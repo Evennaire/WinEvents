@@ -1,0 +1,10 @@
+D:\projects\WinEvents\bin\Debug\WinEvents.exe.config
+D:\projects\WinEvents\bin\Debug\WinEvents.exe
+D:\projects\WinEvents\bin\Debug\WinEvents.pdb
+D:\projects\WinEvents\obj\Debug\WinEvents.csprojAssemblyReference.cache
+D:\projects\WinEvents\obj\Debug\WinEvents.Form1.resources
+D:\projects\WinEvents\obj\Debug\WinEvents.Properties.Resources.resources
+D:\projects\WinEvents\obj\Debug\WinEvents.csproj.GenerateResource.cache
+D:\projects\WinEvents\obj\Debug\WinEvents.csproj.CoreCompileInputs.cache
+D:\projects\WinEvents\obj\Debug\WinEvents.exe
+D:\projects\WinEvents\obj\Debug\WinEvents.pdb
