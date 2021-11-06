@@ -15,6 +15,7 @@ namespace WinEvents
     public partial class Form1 : Form
     {
         GlobalHook hook = null;
+        UIElement ui = null;
 
         public Form1()
         {
@@ -34,6 +35,9 @@ namespace WinEvents
                 hook.KeyPress += new KeyPressEventHandler(hook_KeyPress);
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
                 hook.OnMouseActivity += new MouseEventHandler(hook_OnMouseActivity);
+            }
+            if (ui == null) {
+                ui = new UIElement();
             }
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
@@ -99,14 +103,19 @@ namespace WinEvents
         void hook_OnMouseActivity(object sender, MouseEventArgs e)
         {
             //if (e.Clicks == 2) 
-            lbMouseState.Text = "BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y;
-            if (e.Clicks == 1)
+            state.Text = "BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y;
+            if (e.Button == MouseButtons.Left & e.Clicks == 1)
             {
                 try
                 {
-                    AutomationElement element = AutomationElement.FocusedElement; //RootElement
-                                                                                  //AutomationElementCollection aec = FindByMultipleConditions(element);
-                    lbMouseState.Text = element.Current.Name + " " + element.Current.ClassName + " " + element.Current.ItemStatus + " " + element.Current.IsContentElement.ToString();
+                    //AutomationElement element = AutomationElement.FocusedElement; //RootElement
+                    //AutomationElementCollection aec = FindByMultipleConditions(element);
+
+                    //AutomationElement element = AutomationElement.ElementFromPoint(ctypes.wintypes.POINT(x, y))
+                    //this.element.Text = ui.getTextFromCursor(AutomationElement.FocusedElement);
+                    this.element.Text = ui.getText(ui.getWord());//ui.getAllText(AutomationElement.FocusedElement);
+                    //record.AppendText(element.Current.Name);
+                    //record.AppendText(Environment.NewLine);
                 } catch { }
 
             }
@@ -116,7 +125,7 @@ namespace WinEvents
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e)
         {
-            lbKeyState.Text = "键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue;
+            state.Text = "键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue;
         }
         /// <summary>
         /// 键盘输入
@@ -128,7 +137,11 @@ namespace WinEvents
         /// </summary>
         void hook_KeyDown(object sender, KeyEventArgs e)
         {
-            lbKeyState.Text = "键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue;
+            state.Text = "键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue;
+        }
+
+        private void traverse_button_Click(object sender, EventArgs e) {
+            this.element.Text = ui.getAllText(AutomationElement.RootElement);
         }
     }
 }
