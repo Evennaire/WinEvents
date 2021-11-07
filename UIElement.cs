@@ -5,9 +5,11 @@ using System.Text;
 using System.Threading.Tasks;
 
 using System.Windows.Automation;
+using System.Windows.Forms;
 
 namespace WinEvents
 {
+
     class Txt {
         public Txt() {
         }
@@ -24,6 +26,11 @@ namespace WinEvents
 
     class UIElement
     {
+        /// <summary>
+        /// 得到元素的内容（Text或Value）
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
         public string getText(AutomationElement element) {
             object patternObj;
             if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
@@ -37,6 +44,30 @@ namespace WinEvents
             }
         }
 
+        /// <summary>
+        /// 获取当前鼠标位置的元素
+        /// </summary>
+        public AutomationElement getElementFromCursor() {
+            System.Windows.Point point = new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y);
+            AutomationElement element = AutomationElement.FromPoint(point);
+            return element;
+        }
+
+        /// <summary>
+        /// 获取当前鼠标位置的元素的内容
+        /// </summary>
+        /// <returns></returns>
+        public string getTextFromCursor() {
+            AutomationElement element = getElementFromCursor();
+            return getText(element);
+        }
+
+
+
+        /// <summary>
+        /// 查找界面上的元素？
+        /// </summary>
+        /// <returns></returns>
         public AutomationElement getWord() {
             var desktop = AutomationElement.RootElement;
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window); // 定义我们的查找条件，名字是test
@@ -44,12 +75,33 @@ namespace WinEvents
             return window;
         }
 
-        
-        public string getTextFromCursor(AutomationElement element) {
-            return getText(element);
-            return "NULL";
+
+
+
+
+
+
+
+
+        /// <summary>
+        ///  按照多个条件查找
+        /// </summary>
+        AutomationElementCollection FindByMultipleConditions(AutomationElement elementWindowElement) {
+            if (elementWindowElement == null) {
+                throw new ArgumentException();
+            }
+            Condition conditions = new AndCondition(
+              new PropertyCondition(AutomationElement.IsEnabledProperty, true),
+              new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)
+              );
+
+            // Find all children that match the specified conditions.
+            AutomationElementCollection elementCollection = elementWindowElement.FindAll(TreeScope.Children, conditions);
+            return elementCollection;
         }
 
+
+        /// 遍历界面（禁用）
         public string getAllText(AutomationElement rootElement) {
             StringBuilder elementInfoCompile = new StringBuilder();
 
@@ -102,56 +154,6 @@ namespace WinEvents
                     //.Append(" - ")
                     //.Append(autoIdName)
                     .Append(")\n");
-
-                
-
-                /*
-                // Test for the control patterns of interest for this sample.
-                object objPattern;
-                ExpandCollapsePattern expcolPattern;
-                if (true == elementNode.TryGetCurrentPattern(ExpandCollapsePattern.Pattern, out objPattern)) {
-                    expcolPattern = objPattern as ExpandCollapsePattern;
-                    if (expcolPattern.Current.ExpandCollapseState != ExpandCollapseState.LeafNode) {
-                        Button expcolButton = new Button();
-                        expcolButton.Margin = new Thickness(0, 0, 0, 5);
-                        expcolButton.Height = 20;
-                        expcolButton.Width = 100;
-                        expcolButton.Content = "ExpandCollapse";
-                        expcolButton.Tag = expcolPattern;
-                        expcolButton.Click +=
-                            new RoutedEventHandler(ExpandCollapse_Click);
-                        clientTreeViews[treeviewIndex].Children.Add(expcolButton);
-                    }
-                }
-                TogglePattern togPattern;
-                if (true == elementNode.TryGetCurrentPattern(TogglePattern.Pattern, out objPattern)) {
-                    togPattern = objPattern as TogglePattern;
-                    Button togButton = new Button();
-                    togButton.Margin = new Thickness(0, 0, 0, 5);
-                    togButton.Height = 20;
-                    togButton.Width = 100;
-                    togButton.Content = "Toggle";
-                    togButton.Tag = togPattern;
-                    togButton.Click += new RoutedEventHandler(Toggle_Click);
-                    clientTreeViews[treeviewIndex].Children.Add(togButton);
-                }
-                InvokePattern invPattern;
-                if (true == elementNode.TryGetCurrentPattern(InvokePattern.Pattern, out objPattern)) {
-                    invPattern = objPattern as InvokePattern;
-                    Button invButton = new Button();
-                    invButton.Margin = new Thickness(0);
-                    invButton.Height = 20;
-                    invButton.Width = 100;
-                    invButton.Content = "Invoke";
-                    invButton.Tag = invPattern;
-                    invButton.Click += new RoutedEventHandler(Invoke_Click);
-                    clientTreeViews[treeviewIndex].Children.Add(invButton);
-                }
-                // Display compiled information about the control.
-                elementInfo.Content = elementInfoCompile;
-                Separator sep = new Separator();
-                clientTreeViews[treeviewIndex].Children.Add(sep);
-                */
 
                 // Iterate to next element.
                 // elementNode - Current element.

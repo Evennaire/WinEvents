@@ -76,26 +76,6 @@ namespace WinEvents
             }
         }
 
-        /// <summary>
-        /// Finds all enabled buttons in the specified window element.
-        /// </summary>
-        /// <param name="elementWindowElement">An application or dialog window.</param>
-        /// <returns>A collection of elements that meet the conditions.</returns>
-        AutomationElementCollection FindByMultipleConditions(AutomationElement elementWindowElement)
-        {
-            if (elementWindowElement == null)
-            {
-                throw new ArgumentException();
-            }
-            Condition conditions = new AndCondition(
-              new PropertyCondition(AutomationElement.IsEnabledProperty, true),
-              new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)
-              );
-
-            // Find all children that match the specified conditions.
-            AutomationElementCollection elementCollection = elementWindowElement.FindAll(TreeScope.Children, conditions);
-            return elementCollection;
-        }
 
         /// <summary>
         /// 鼠标移动事件
@@ -103,19 +83,13 @@ namespace WinEvents
         void hook_OnMouseActivity(object sender, MouseEventArgs e)
         {
             //if (e.Clicks == 2) 
-            state.Text = "BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y;
+            state.AppendText("BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y);
+            state.AppendText(Environment.NewLine);
             if (e.Button == MouseButtons.Left & e.Clicks == 1)
             {
                 try
                 {
-                    //AutomationElement element = AutomationElement.FocusedElement; //RootElement
-                    //AutomationElementCollection aec = FindByMultipleConditions(element);
-
-                    //AutomationElement element = AutomationElement.ElementFromPoint(ctypes.wintypes.POINT(x, y))
-                    //this.element.Text = ui.getTextFromCursor(AutomationElement.FocusedElement);
-                    this.element.Text = ui.getText(ui.getWord());//ui.getAllText(AutomationElement.FocusedElement);
-                    //record.AppendText(element.Current.Name);
-                    //record.AppendText(Environment.NewLine);
+                    this.element.Text = ui.getTextFromCursor();
                 } catch { }
 
             }
@@ -125,7 +99,8 @@ namespace WinEvents
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e)
         {
-            state.Text = "键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue;
+            state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
+            state.AppendText(Environment.NewLine);
         }
         /// <summary>
         /// 键盘输入
@@ -137,7 +112,8 @@ namespace WinEvents
         /// </summary>
         void hook_KeyDown(object sender, KeyEventArgs e)
         {
-            state.Text = "键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue;
+            state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
+            state.AppendText(Environment.NewLine);
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {

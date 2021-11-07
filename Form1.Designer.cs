@@ -41,45 +41,47 @@
             this.btnInstallHook.Name = "btnInstallHook";
             this.btnInstallHook.Size = new System.Drawing.Size(125, 23);
             this.btnInstallHook.TabIndex = 0;
-            this.btnInstallHook.Text = "btnInstallHook";
+            this.btnInstallHook.Text = "开始记录";
             this.btnInstallHook.UseVisualStyleBackColor = true;
             this.btnInstallHook.Click += new System.EventHandler(this.btnInstallHook_Click);
             // 
             // element
             // 
             this.element.BackColor = System.Drawing.Color.White;
-            this.element.Location = new System.Drawing.Point(47, 101);
+            this.element.Location = new System.Drawing.Point(47, 196);
             this.element.Multiline = true;
             this.element.Name = "element";
             this.element.ReadOnly = true;
             this.element.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.element.Size = new System.Drawing.Size(602, 297);
+            this.element.Size = new System.Drawing.Size(602, 202);
             this.element.TabIndex = 1;
             // 
             // state
             // 
             this.state.Location = new System.Drawing.Point(47, 46);
+            this.state.Multiline = true;
             this.state.Name = "state";
-            this.state.Size = new System.Drawing.Size(602, 21);
+            this.state.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.state.Size = new System.Drawing.Size(602, 127);
             this.state.TabIndex = 2;
             // 
             // btnUnInstall
             // 
-            this.btnUnInstall.Location = new System.Drawing.Point(663, 99);
+            this.btnUnInstall.Location = new System.Drawing.Point(663, 75);
             this.btnUnInstall.Name = "btnUnInstall";
-            this.btnUnInstall.Size = new System.Drawing.Size(108, 23);
+            this.btnUnInstall.Size = new System.Drawing.Size(125, 23);
             this.btnUnInstall.TabIndex = 3;
-            this.btnUnInstall.Text = "btnUnInstall";
+            this.btnUnInstall.Text = "停止记录";
             this.btnUnInstall.UseVisualStyleBackColor = true;
             this.btnUnInstall.Click += new System.EventHandler(this.btnUnInstall_Click);
             // 
             // traverse_button
             // 
-            this.traverse_button.Location = new System.Drawing.Point(663, 150);
+            this.traverse_button.Location = new System.Drawing.Point(663, 196);
             this.traverse_button.Name = "traverse_button";
-            this.traverse_button.Size = new System.Drawing.Size(75, 23);
+            this.traverse_button.Size = new System.Drawing.Size(125, 23);
             this.traverse_button.TabIndex = 4;
-            this.traverse_button.Text = "遍历界面";
+            this.traverse_button.Text = "遍历界面（禁用）";
             this.traverse_button.UseVisualStyleBackColor = true;
             this.traverse_button.Click += new System.EventHandler(this.traverse_button_Click);
             // 
