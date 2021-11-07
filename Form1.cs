@@ -91,7 +91,7 @@ namespace WinEvents
             {
                 try
                 {
-                    this.element.Text = ui.getTextFromCursor();
+                    this.element.Text = ui.getTxt();//getTextFromCursor();
                 } catch { }
 
             }

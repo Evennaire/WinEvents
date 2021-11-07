@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+
 using System.Windows.Automation;
 using System.Windows.Forms;
 
@@ -11,12 +12,51 @@ namespace WinEvents
 {
 
     class Txt {
-        public Txt() {
+        AutomationElement txt = null;
+        public Txt(UIElement ui) {
+            txt = getTxt(ui);
         }
         ~Txt() { }
 
-        public string getText() {
-            return "NULL";
+        public bool isNULL() {
+            return (txt == null);
+        }
+
+        /// <summary>
+        /// 获取当前可见的第一个txt窗口元素
+        /// </summary>
+        /// <returns></returns>
+        private AutomationElement getTxt(UIElement ui) {
+            var windows = ui.getVisibleWindowElements();
+            //StringBuilder elementInfoCompile = new StringBuilder();
+            foreach (AutomationElement window in windows) {
+                if (window.Current.Name.Contains("txt")) {
+                    //elementInfoCompile.Append(window.Current.Name).Append(Environment.NewLine);
+                    return window;
+                }
+            }
+            return null;
+        }
+
+        public string getInfo() {
+            if (txt == null) return "NULL";
+            StringBuilder stringBuilder = new StringBuilder();
+            stringBuilder.Append(txt.Current.Name).Append(Environment.NewLine);
+            object patternObj;
+            if (txt.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                var textPattern = (TextPattern)patternObj;
+                stringBuilder.Append(textPattern.DocumentRange.GetText(-1).TrimEnd('\r')); // often there is an extra '\r' hanging off the end.
+            }
+            /*else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                var valuePattern = (ValuePattern)patternObj;
+                return valuePattern.Current.Value;
+            } else {
+                return element.Current.Name;
+            }*/
+            return stringBuilder.ToString();
+            
+
+
         }
     }
 
@@ -62,17 +102,44 @@ namespace WinEvents
             return getText(element);
         }
 
+        /// <summary>
+        /// 获取当前可见txt的控件信息
+        /// </summary>
+        /// <returns></returns>
+        public string getTxtInfo() {
+            Txt txt = new Txt(this);
+            if (txt.isNULL()) {
+                return "No txt found!";
+            } else {
+                return txt.getInfo();
+            }
+        }
 
 
         /// <summary>
-        /// 查找界面上的元素？
+        /// 获取桌面上所有可见窗口（可能会包含某些不可见窗口）
         /// </summary>
         /// <returns></returns>
-        public AutomationElement getWord() {
+        public List<AutomationElement> getVisibleWindowElements() {
+            /// 找到所有可见窗口
             var desktop = AutomationElement.RootElement;
-            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window); // 定义我们的查找条件，名字是test
-            var window = desktop.FindFirst(TreeScope.Children, condition); // 在桌面的子控件中查找第一个符合条件的窗体。
-            return window;
+            var condition = new AndCondition(
+                new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
+                );
+            var elementCollection = desktop.FindAll(TreeScope.Children, condition);
+
+            /// 过滤已经最小化的窗口
+            var windows = new List<AutomationElement>();
+            foreach (AutomationElement window in elementCollection) {
+                object patternObj;
+                if (window.TryGetCurrentPattern(WindowPattern.Pattern, out patternObj)) {
+                    var windowPattern = (WindowPattern)patternObj;
+                    if (windowPattern.Current.WindowVisualState != WindowVisualState.Minimized)
+                        windows.Add(window);
+                }
+            }
+            return windows;
         }
 
 
@@ -83,8 +150,11 @@ namespace WinEvents
 
 
 
+        /// ======================== 下面的都不用看
+
+
         /// <summary>
-        ///  按照多个条件查找
+        ///  example: 按照多个条件查找
         /// </summary>
         AutomationElementCollection FindByMultipleConditions(AutomationElement elementWindowElement) {
             if (elementWindowElement == null) {
@@ -92,7 +162,7 @@ namespace WinEvents
             }
             Condition conditions = new AndCondition(
               new PropertyCondition(AutomationElement.IsEnabledProperty, true),
-              new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)
+              new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
               );
 
             // Find all children that match the specified conditions.
@@ -101,7 +171,7 @@ namespace WinEvents
         }
 
 
-        /// 遍历界面（禁用）
+        /// example: 遍历界面（禁用）
         public string getAllText(AutomationElement rootElement) {
             StringBuilder elementInfoCompile = new StringBuilder();
 
