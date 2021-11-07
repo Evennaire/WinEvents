@@ -61,6 +61,7 @@
             this.state.Location = new System.Drawing.Point(47, 46);
             this.state.Multiline = true;
             this.state.Name = "state";
+            this.state.ReadOnly = true;
             this.state.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.state.Size = new System.Drawing.Size(602, 127);
             this.state.TabIndex = 2;

@@ -107,13 +107,14 @@ namespace WinEvents
         /// <summary>
         /// 键盘输入
         /// </summary>
-        void hook_KeyPress(object sender, KeyPressEventArgs e)
-        { }
+        void hook_KeyPress(object sender, KeyPressEventArgs e) {
+            state.AppendText("键盘输入, " + e.KeyChar.ToString());
+            state.AppendText(Environment.NewLine);
+        }
         /// <summary>
         /// 键盘按下
         /// </summary>
-        void hook_KeyDown(object sender, KeyEventArgs e)
-        {
+        void hook_KeyDown(object sender, KeyEventArgs e) {
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
         }
