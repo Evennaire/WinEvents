@@ -82,9 +82,11 @@ namespace WinEvents
         /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e)
         {
-            //if (e.Clicks == 2) 
-            state.AppendText("BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y);
-            state.AppendText(Environment.NewLine);
+            if (e.Button != MouseButtons.None) {
+                state.AppendText("BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y);
+                state.AppendText(Environment.NewLine);
+            }
+               
             if (e.Button == MouseButtons.Left & e.Clicks == 1)
             {
                 try
