@@ -40,10 +40,17 @@ namespace WinEvents
 
         public string getInfo() {
             if (txt == null) return "NULL";
+            // 记事本名称
             StringBuilder stringBuilder = new StringBuilder();
             stringBuilder.Append(txt.Current.Name).Append(Environment.NewLine);
+
+            // 记事本内容
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document);
+            var document = txt.FindFirst(TreeScope.Children, condition);
+
+
             object patternObj;
-            if (txt.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+            if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                 var textPattern = (TextPattern)patternObj;
                 stringBuilder.Append(textPattern.DocumentRange.GetText(-1).TrimEnd('\r')); // often there is an extra '\r' hanging off the end.
             }
