@@ -67,7 +67,92 @@ namespace WinEvents
         }
     }
 
+    /// <summary>
+    /// MS Edge浏览器
+    /// </summary>
     class Browser {
+        AutomationElement browser;
+
+        public Browser(UIElement ui) {
+            browser = getBrowser(ui);
+        }
+
+        public bool isNULL() {
+            return (browser == null);
+        }
+
+        /// <summary>
+        /// 获取当前网页url
+        /// </summary>
+        /// <returns></returns>
+        public string getUrl() {
+            if (browser != null) {
+                //var aeHtmlDocPanel = browser.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ClassNameProperty, "Internet Explorer_Server"));
+                //var htmlDocumentTitle = aeHtmlDocPanel.GetCurrentPropertyValue(AutomationElement.NameProperty).ToString();
+                //return htmlDocumentTitle;
+                StringBuilder elementInfoCompile = new StringBuilder();
+                var document = browser.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+                if (document != null) {
+                    object patternObj;
+                    if (document.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                        var valuePattern = (ValuePattern)patternObj;
+                        elementInfoCompile.Append(valuePattern.Current.Value);
+                        return elementInfoCompile.ToString();
+                    }
+                }
+            }
+            return "NULL";
+        }
+
+        /// <summary>
+        /// 根据当前网页url获取html
+        /// </summary>
+        /// <returns></returns>
+        public string getHtmlFromUrl() {
+            var url = getUrl();
+            return "NULL";
+        }
+
+        /// <summary>
+        /// 直接获取当前网页html//todo
+        /// </summary>
+        /// <returns></returns>
+        public string getHtml() {
+            if (browser != null) {
+                //var aeHtmlDocPanel = browser.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ClassNameProperty, "Internet Explorer_Server"));
+                //var htmlDocumentTitle = aeHtmlDocPanel.GetCurrentPropertyValue(AutomationElement.NameProperty).ToString();
+                //return htmlDocumentTitle;
+                StringBuilder elementInfoCompile = new StringBuilder();
+                var document = browser.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+                object patternObj;
+                if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                    var textPattern = (TextPattern)patternObj;
+                    var children = textPattern.DocumentRange.GetChildren();
+                    foreach (AutomationElement child in children) {
+                        elementInfoCompile.Append(child.Current.Name).Append(Environment.NewLine);
+                    }
+
+                    
+                }
+                return elementInfoCompile.ToString();
+            }
+            return "NULL";
+        }
+        /// <summary>
+        /// 获取当前可见的第一个浏览器窗口元素
+        /// </summary>
+        /// <returns></returns>
+        private AutomationElement getBrowser(UIElement ui) {
+            var windows = ui.getVisibleWindowElements();
+            //StringBuilder elementInfoCompile = new StringBuilder();
+            foreach (AutomationElement window in windows) {
+                if (window.Current.Name.Contains("Edge")) {
+                    //elementInfoCompile.Append(window.Current.Name).Append(Environment.NewLine);
+                    return window;
+                }
+            }
+            return null;
+        }
 
     }
 
@@ -122,6 +207,14 @@ namespace WinEvents
             }
         }
 
+        public string getBrowserInfo() {
+            Browser browser = new Browser(this);
+            if (browser.isNULL()) {
+                return "No browser found!";
+            } else {
+                return browser.getUrl();
+            }
+        }
 
         /// <summary>
         /// 获取桌面上所有可见窗口（可能会包含某些不可见窗口）
