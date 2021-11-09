@@ -93,7 +93,10 @@ namespace WinEvents
                 {
                     this.element.Text = ui.getTxtInfo();//getTextFromCursor();
                 } catch { }
-
+                try
+                {
+                    this.element.Text = ui.getExcelInfo();//getExcelFromCursor();
+                } catch { }
             }
         }
         /// <summary>

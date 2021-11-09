@@ -61,8 +61,67 @@ namespace WinEvents
             return stringBuilder.ToString();
         }
     }
-    
 
+    class Excel
+    {
+        AutomationElement excel = null;
+        public Excel(AutomationElement _excel = null)
+        {
+            excel = _excel;
+        }
+
+        /// <summary>
+        /// 获取当前可见的第一个excel窗口元素
+        /// </summary>
+        /// <returns></returns>
+        public bool getExcel(UIElement ui)
+        {
+            var windows = ui.getVisibleWindowElements();
+            foreach (AutomationElement window in windows)
+            {
+                if (window.Current.Name.Contains("xlsx"))
+                {
+                    excel = window;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool isNULL()
+        {
+            return (excel == null);
+        }
+
+
+        public string getInfo()
+        {
+            if (excel == null) return "NULL";
+            // excel名称
+            StringBuilder stringBuilder = new StringBuilder();
+            stringBuilder.Append(excel.Current.Name).Append(Environment.NewLine);
+            // excel内容
+            var condition1 = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem);
+            var condition2 = new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty,true); 
+            Condition conditions = new AndCondition(condition1,condition2);
+            var grid_data = excel.FindAll(TreeScope.Descendants, conditions);  //grid_data 包含了拿到的所有表格内容
+            object patternObj;
+            if(grid_data != null) { 
+                //接下来只遍历了前100个，展示可以拿到行、列、Value
+               for(int i = 0; i <= 100; i++)
+                {
+                    string autoid = grid_data[i].GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                    stringBuilder.Append(autoid).Append(":");
+                    if (grid_data[i].TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+                    {  
+                        var valuePattern = (ValuePattern)patternObj;
+                        stringBuilder.Append(valuePattern.Current.Value).Append("\r\n"); // often there is an extra '\r' hanging off the end.
+                    }
+                }
+            }          
+            return stringBuilder.ToString();
+        }
+    }
 
 
 
@@ -210,6 +269,24 @@ namespace WinEvents
                 return element.Current.Name;
             }
         }
+        public string getExcel(AutomationElement element)
+        {
+            object patternObj;
+            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
+            {
+                var textPattern = (TextPattern)patternObj;
+                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+            }
+            else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+            {
+                var valuePattern = (ValuePattern)patternObj;
+                return valuePattern.Current.Value;
+            }
+            else
+            {
+                return element.Current.Name;
+            }
+        }
 
         /// <summary>
         /// 获取当前鼠标位置的元素
@@ -239,6 +316,18 @@ namespace WinEvents
                 return txt.getInfo();
             } else {
                 return "No txt found!";
+            }
+        }
+        public string getExcelInfo()
+        {
+            Excel excel = new Excel();
+            if (excel.getExcel(this))
+            {
+                return excel.getInfo();
+            }
+            else
+            {
+                return "No excel found!";
             }
         }
 
@@ -311,6 +400,11 @@ namespace WinEvents
             } else if (window.Current.Name.Contains("edge")) {
                 var browser = new Browser(window);
                 return browser.getElements();
+            }
+            else if (window.Current.Name.Contains("xlsx"))
+            {
+                var excel = new Excel(window);
+                return excel.getInfo();
             }
             return getText(window);
         }
