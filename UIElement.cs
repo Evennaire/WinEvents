@@ -107,12 +107,12 @@ namespace WinEvents
             var grid_data = excel.FindAll(TreeScope.Descendants, conditions);  //grid_data 包含了拿到的所有表格内容
             object patternObj;
             if(grid_data != null) { 
-                //接下来只遍历了前100个，展示可以拿到行、列、Value
-               for(int i = 0; i <= 100; i++)
+                //展示可以拿到全部grid的行列、内容
+                foreach(AutomationElement data_1grid in grid_data)
                 {
-                    string autoid = grid_data[i].GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                    string autoid = data_1grid.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
                     stringBuilder.Append(autoid).Append(":");
-                    if (grid_data[i].TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+                    if (data_1grid.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
                     {  
                         var valuePattern = (ValuePattern)patternObj;
                         stringBuilder.Append(valuePattern.Current.Value).Append("\r\n"); // often there is an extra '\r' hanging off the end.
