@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using System.Windows.Automation;
 using System.Windows.Forms;
+using System.Windows.Automation.Text;
 
 namespace WinEvents
 {
@@ -123,6 +124,105 @@ namespace WinEvents
         }
     }
 
+    
+    class Word
+    {
+        AutomationElement word = null;
+        public Word(AutomationElement _word = null)
+        {
+            word = _word;
+        }
+
+        /// <summary>
+        /// 获取当前可见的第一个word窗口元素
+        /// </summary>
+        /// <returns></returns>
+        public bool getWord(UIElement ui)
+        {
+            var windows = ui.getVisibleWindowElements();
+            foreach (AutomationElement window in windows)
+            {
+                if (window.Current.Name.Contains("docx"))
+                {
+                    word = window;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool isNULL()
+        {
+            return (word == null);
+        }
+
+        private string GetFontNameAttribute(AutomationElement targetTextElement)
+        {
+            string fontname="";
+            TextPattern textPattern = targetTextElement.GetCurrentPattern(TextPattern.Pattern) as TextPattern;
+            if (textPattern == null){
+                fontname="Target control doesn't support TextPattern.";
+                return fontname;
+            }
+            TextPatternRange[] textRanges;
+            if (textPattern.SupportedTextSelection == SupportedTextSelection.None){
+                fontname="Target control doesn't support TextPattern.";
+                return fontname;
+            }
+            else
+            {
+                textRanges = textPattern.GetSelection();
+            }
+
+            foreach (TextPatternRange textRange in textRanges)
+            {
+                Object textAttribute =textRange.GetAttributeValue(TextPattern.FontNameAttribute);
+                if (textAttribute == TextPattern.MixedAttributeValue)
+                {
+                    // Returns MixedAttributeValue if the value of the
+                    // specified attribute varies over the text range.
+                    fontname+="Mixed fonts.";
+                }
+                else if (textAttribute == AutomationElement.NotSupported)
+                {
+                    fontname+="FontNameAttribute not supported by provider.";
+                }
+                else
+                {
+                    fontname+=textAttribute.ToString();
+                }
+                fontname+="\n";
+            }
+            return fontname;
+        }
+        public string getInfo()
+        {
+            if (word == null) return "NULL";
+            // word名称
+            StringBuilder stringBuilder = new StringBuilder();
+            stringBuilder.Append(word.Current.Name).Append(Environment.NewLine);
+            // word内容
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Custom);
+            var pages = word.FindAll(TreeScope.Descendants, condition);  //grid_data 包含了拿到的所有表格内容
+            object patternObj;
+            if(pages != null) { 
+                foreach(AutomationElement page in pages)
+                {
+                    //Text
+                    string page_num = page.GetCurrentPropertyValue(AutomationElement.NameProperty) as string;
+                    stringBuilder.Append(page_num).Append(":").Append("\r\n");
+                    if (page.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
+                    {  
+                        var textPattern = (TextPattern)patternObj;
+                        stringBuilder.Append(textPattern.DocumentRange.GetText(-1).TrimEnd('\r')).Append("\r\n");
+                    }
+                    //字体样式
+                    stringBuilder.Append("字体：").Append(GetFontNameAttribute(page)).Append("\r\n");
+                }
+            }          
+            return stringBuilder.ToString();
+        }
+    }
 
 
     /// <summary>
@@ -287,6 +387,24 @@ namespace WinEvents
                 return element.Current.Name;
             }
         }
+        public string getWord(AutomationElement element)
+        {
+            object patternObj;
+            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
+            {
+                var textPattern = (TextPattern)patternObj;
+                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+            }
+            else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+            {
+                var valuePattern = (ValuePattern)patternObj;
+                return valuePattern.Current.Value;
+            }
+            else
+            {
+                return element.Current.Name;
+            }
+        }
 
         /// <summary>
         /// 获取当前鼠标位置的元素
@@ -328,6 +446,18 @@ namespace WinEvents
             else
             {
                 return "No excel found!";
+            }
+        }
+        public string getWordInfo()
+        {
+            Word word = new Word();
+            if (word.getWord(this))
+            {
+                return word.getInfo();
+            }
+            else
+            {
+                return "No word found!";
             }
         }
 
@@ -405,6 +535,11 @@ namespace WinEvents
             {
                 var excel = new Excel(window);
                 return excel.getInfo();
+            }
+            else if (window.Current.Name.Contains("docx"))
+            {
+                var word = new Word(window);
+                return word.getInfo();
             }
             return getText(window);
         }
