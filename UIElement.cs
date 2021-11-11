@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.IO;
 
 
 using System.Windows.Automation;
 using System.Windows.Forms;
+using Newtonsoft.Json;
 
 namespace WinEvents
 {
@@ -171,19 +173,76 @@ namespace WinEvents
         /// <returns></returns>
         public string getElements() {
             if (browser != null) {
-                StringBuilder elementInfoCompile = new StringBuilder();
                 var document = getDocument();
-                /// todo
-                /// 问题：响应速度慢
-                object patternObj;
-                if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
-                    var textPattern = (TextPattern)patternObj;
-                    var children = textPattern.DocumentRange.GetChildren();
-                    foreach (AutomationElement child in children) {
-                        elementInfoCompile.Append(child.Current.Name).Append(Environment.NewLine);
+                if (document != null) {
+                    // todo:超链接和文本有重复
+                    // todo:层级结构
+                    StringBuilder elementInfoCompile = new StringBuilder();
+                    StringWriter sw = new StringWriter();
+                    JsonWriter writer = new JsonTextWriter(sw);
+                    writer.WriteStartArray();
+
+                    // 搜索页面中的元素
+                    var condition = new OrCondition(
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem)
+                        );
+                    var elementCollection = document.FindAll(TreeScope.Descendants, condition);
+                    // 对每个元素
+                    foreach (AutomationElement ele in elementCollection) {
+                        writer.WriteStartObject();
+                        writer.WritePropertyName("name");
+                        writer.WriteValue(ele.Current.Name);
+                        writer.WritePropertyName("position");
+                        writer.WriteStartArray();
+                        writer.WriteValue(ele.Current.BoundingRectangle.X);
+                        writer.WriteValue(ele.Current.BoundingRectangle.Y);
+                        writer.WriteValue(ele.Current.BoundingRectangle.Width);
+                        writer.WriteValue(ele.Current.BoundingRectangle.Height);
+                        writer.WriteEndArray();
+                        writer.WriteEndObject();
+
+                        /*
+                        elementInfoCompile.Append(ele.Current.Name)
+                                          //.Append(ele.Current.ControlType.LocalizedControlType)
+                                          .Append(" ++++ ")
+                                          .Append(ele.Current.NativeWindowHandle)
+                                          .Append(" ++++ ")
+                                          .Append(ele.Current.BoundingRectangle.X+","+ele.Current.BoundingRectangle.Y+"," + ele.Current.BoundingRectangle.Width+ "," + ele.Current.BoundingRectangle.Height)
+                                          .Append(Environment.NewLine);
+                        */
                     }
+                    writer.WriteEndArray();
+                    writer.Flush();
+                    string jsonText = sw.GetStringBuilder().ToString();
+                    return jsonText;
+
+                    /*
+                    /// todo
+                    /// 问题：响应速度慢
+                    object patternObj;
+                    if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                        var textPattern = (TextPattern)patternObj;
+                        var children = textPattern.DocumentRange.GetChildren();
+                        elementInfoCompile.Append(children.Length.ToString()).Append(Environment.NewLine);
+                        foreach (AutomationElement child in children) {
+                            //if (child.Current.IsContentElement)
+                            //elementInfoCompile.Append("one child").Append(Environment.NewLine);
+                            object patternObj_;
+                            if (child.TryGetCurrentPattern(TextPattern.Pattern, out patternObj_)) {
+                                var textPattern_ = (TextPattern)patternObj_;
+                                elementInfoCompile.Append("text: ").Append(textPattern_.DocumentRange.GetText(-1).TrimEnd('\r')).Append(Environment.NewLine);
+                            }
+                        }
+                        //var ele = textPattern.DocumentRange.GetBoundingRectangles(); //屏幕可见文字的坐标
+                    }
+                    */
+                    //return elementInfoCompile.ToString();
                 }
-                return elementInfoCompile.ToString();
+                
             }
             return "NULL";
         }
