@@ -258,15 +258,21 @@ namespace WinEvents
         /// <param name="element"></param>
         /// <returns></returns>
         public string getText(AutomationElement element) {
-            object patternObj;
-            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
-                var textPattern = (TextPattern)patternObj;
-                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-            } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
-                var valuePattern = (ValuePattern)patternObj;
-                return valuePattern.Current.Value;
-            } else {
-                return element.Current.Name;
+            string text = "ERROR!";
+            try {
+                object patternObj;
+                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                    var textPattern = (TextPattern)patternObj;
+                    text =  textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                    var valuePattern = (ValuePattern)patternObj;
+                    text =  valuePattern.Current.Value;
+                } else {
+                    text =  element.Current.Name;
+                }
+                return text;
+            } catch {
+                return text;
             }
         }
 
