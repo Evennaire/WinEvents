@@ -92,14 +92,22 @@ namespace WinEvents
                 try
                 {
                     this.element.Text = ui.getTxtInfo();//getTextFromCursor();
+                    this.element.Text +="\r\n";
                 } catch { }
                 try
                 {
-                    this.element.Text = ui.getExcelInfo();//getExcelFromCursor();
+                    this.element.Text += ui.getExcelInfo();//getExcelFromCursor();
+                    this.element.Text +="\r\n";
                 } catch { }
                 try
                 {
-                    this.element.Text = ui.getWordInfo();//getWordFromCursor();
+                    this.element.Text += ui.getWordInfo();//getWordFromCursor();
+                    this.element.Text +="\r\n";
+                } catch {  }
+                try
+                {
+                    this.element.Text += ui.getPptInfo();//getPptFromCursor();
+                    this.element.Text +="\r\n";
                 } catch {  }
             }
         }

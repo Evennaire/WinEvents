@@ -224,7 +224,90 @@ namespace WinEvents
         }
     }
 
+    class Ppt
+    {
+        AutomationElement ppt = null;
+        public Ppt(AutomationElement _ppt = null)
+        {
+            ppt = _ppt;
+        }
 
+        /// <summary>
+        /// 获取当前可见的第一个ppt窗口元素
+        /// </summary>
+        /// <returns></returns>
+        public bool getPpt(UIElement ui)
+        {
+            var windows = ui.getVisibleWindowElements();
+            foreach (AutomationElement window in windows)
+            {
+                if (window.Current.Name.Contains("pptx"))
+                {
+                    ppt = window;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool isNULL()
+        {
+            return (ppt == null);
+        }
+
+        private string GetFontNameAttribute(AutomationElement targetTextElement)
+        {
+            string fontname="";
+            TextPattern textPattern = targetTextElement.GetCurrentPattern(TextPattern.Pattern) as TextPattern;
+            if (textPattern == null){
+                fontname="Target control doesn't support TextPattern.";
+                return fontname;
+            }
+            TextPatternRange[] textRanges;
+            if (textPattern.SupportedTextSelection == SupportedTextSelection.None){
+                fontname="Target control doesn't support TextPattern.";
+                return fontname;
+            }
+            else
+            {
+                textRanges = textPattern.GetSelection();
+            }
+
+            foreach (TextPatternRange textRange in textRanges)
+            {
+                Object textAttribute =textRange.GetAttributeValue(TextPattern.FontNameAttribute);
+                if (textAttribute == TextPattern.MixedAttributeValue)
+                {
+                    // Returns MixedAttributeValue if the value of the
+                    // specified attribute varies over the text range.
+                    fontname+="Mixed fonts.";
+                }
+                else if (textAttribute == AutomationElement.NotSupported)
+                {
+                    fontname+="FontNameAttribute not supported by provider.";
+                }
+                else
+                {
+                    fontname+=textAttribute.ToString();
+                }
+                fontname+="\n";
+            }
+            return fontname;
+        }
+        public string getInfo()
+        {
+            if (ppt == null) return "NULL";
+            // ppt名称
+            StringBuilder stringBuilder = new StringBuilder();
+            stringBuilder.Append(ppt.Current.Name).Append(Environment.NewLine);
+            // ppt内容
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Custom);
+            var pages = ppt.FindAll(TreeScope.Descendants, condition);  //grid_data 包含了拿到的所有表格内容
+            object patternObj;
+            
+            return stringBuilder.ToString();
+        }
+    }
     /// <summary>
     /// MS Edge浏览器
     /// </summary>
@@ -406,6 +489,25 @@ namespace WinEvents
             }
         }
 
+        public string getPpt(AutomationElement element)
+        {
+            object patternObj;
+            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
+            {
+                var textPattern = (TextPattern)patternObj;
+                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+            }
+            else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+            {
+                var valuePattern = (ValuePattern)patternObj;
+                return valuePattern.Current.Value;
+            }
+            else
+            {
+                return element.Current.Name;
+            }
+        }
+
         /// <summary>
         /// 获取当前鼠标位置的元素
         /// </summary>
@@ -458,6 +560,19 @@ namespace WinEvents
             else
             {
                 return "No word found!";
+            }
+        }
+
+        public string getPptInfo()
+        {
+            Ppt ppt = new Ppt();
+            if (ppt.getPpt(this))
+            {
+                return ppt.getInfo();
+            }
+            else
+            {
+                return "No ppt found!";
             }
         }
 
@@ -540,6 +655,11 @@ namespace WinEvents
             {
                 var word = new Word(window);
                 return word.getInfo();
+            }
+            else if (window.Current.Name.Contains("pptx"))
+            {
+                var ppt = new Ppt(window);
+                return ppt.getInfo();
             }
             return getText(window);
         }
