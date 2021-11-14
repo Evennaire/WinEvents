@@ -104,9 +104,28 @@ namespace WinEvents
             o.Add("type", "file_explorer");
             // 当前文件夹名
             o.Add("name", fileExplorer.Current.Name);
-            JArray elements = new JArray();
-            
-            o.Add("elements", elements);
+            // 当前文件
+            JArray files = new JArray();
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.List);
+            var filelist = fileExplorer.FindFirst(TreeScope.Descendants, condition);
+            condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem);
+            AutomationElementCollection children = filelist.FindAll(TreeScope.Children, condition);
+            foreach (AutomationElement listitem in children) {
+                JObject item = new JObject();
+                //item.Add("name", listitem.Current.Name);
+                condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
+                AutomationElementCollection info = listitem.FindAll(TreeScope.Children, condition);
+                foreach (AutomationElement infoitem in info) {
+                    object patternObj;
+                    if (infoitem.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                        var valuePattern = (ValuePattern)patternObj;
+                        item.Add(infoitem.Current.Name, valuePattern.Current.Value);
+                    }
+                }
+                files.Add(item);
+            }
+
+            o.Add("files", files);
             return o;
         }
     }
