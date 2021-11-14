@@ -9,6 +9,7 @@ using System.IO;
 using System.Windows.Automation;
 using System.Windows.Forms;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace WinEvents
 {
@@ -39,12 +40,16 @@ namespace WinEvents
         }
 
 
-        public string getInfo() {
-            if (txt == null) return "NULL";
+        public JObject getInfo() {
+            if (txt == null) return null;
+            JObject o = new JObject();
+            o.Add("type", "txt");
             // 记事本名称
             StringBuilder stringBuilder = new StringBuilder();
             stringBuilder.Append(txt.Current.Name).Append(Environment.NewLine);
+            o.Add("name", txt.Current.Name);
 
+            JArray elements = new JArray();
             // 记事本内容
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document);
             var document = txt.FindFirst(TreeScope.Children, condition);
@@ -53,14 +58,12 @@ namespace WinEvents
             if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                 var textPattern = (TextPattern)patternObj;
                 stringBuilder.Append(textPattern.DocumentRange.GetText(-1).TrimEnd('\r')); // often there is an extra '\r' hanging off the end.
+                JObject element = new JObject();
+                element.Add("content", textPattern.DocumentRange.GetText(-1).TrimEnd('\r'));
+                elements.Add(element);
             }
-            /*else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
-                var valuePattern = (ValuePattern)patternObj;
-                return valuePattern.Current.Value;
-            } else {
-                return element.Current.Name;
-            }*/
-            return stringBuilder.ToString();
+            o.Add("elements", elements);
+            return o;
         }
     }
     
@@ -171,17 +174,18 @@ namespace WinEvents
         /// ui automation直接获取当前网页结构 //todo
         /// </summary>
         /// <returns></returns>
-        public string getElements() {
+        public JObject getElements() {
             if (browser != null) {
                 var document = getDocument();
                 if (document != null) {
                     // todo:超链接和文本有重复
                     // todo:层级结构
                     StringBuilder elementInfoCompile = new StringBuilder();
-                    StringWriter sw = new StringWriter();
-                    JsonWriter writer = new JsonTextWriter(sw);
-                    writer.WriteStartArray();
-
+                    JObject o = new JObject();
+                    o.Add("type", "edge");
+                    
+                    JArray elements = new JArray();
+                    
                     // 搜索页面中的元素
                     var condition = new OrCondition(
                         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
@@ -193,18 +197,15 @@ namespace WinEvents
                     var elementCollection = document.FindAll(TreeScope.Descendants, condition);
                     // 对每个元素
                     foreach (AutomationElement ele in elementCollection) {
-                        writer.WriteStartObject();
-                        writer.WritePropertyName("name");
-                        writer.WriteValue(ele.Current.Name);
-                        writer.WritePropertyName("position");
-                        writer.WriteStartArray();
-                        writer.WriteValue(ele.Current.BoundingRectangle.X);
-                        writer.WriteValue(ele.Current.BoundingRectangle.Y);
-                        writer.WriteValue(ele.Current.BoundingRectangle.Width);
-                        writer.WriteValue(ele.Current.BoundingRectangle.Height);
-                        writer.WriteEndArray();
-                        writer.WriteEndObject();
-
+                        JObject element = new JObject();
+                        element.Add("name", ele.Current.Name);
+                        JArray position = new JArray();
+                        position.Add(ele.Current.BoundingRectangle.X);
+                        position.Add(ele.Current.BoundingRectangle.Y);
+                        position.Add(ele.Current.BoundingRectangle.Width);
+                        position.Add(ele.Current.BoundingRectangle.Height);
+                        element.Add("position",position);
+                        elements.Add(element);
                         /*
                         elementInfoCompile.Append(ele.Current.Name)
                                           //.Append(ele.Current.ControlType.LocalizedControlType)
@@ -215,10 +216,8 @@ namespace WinEvents
                                           .Append(Environment.NewLine);
                         */
                     }
-                    writer.WriteEndArray();
-                    writer.Flush();
-                    string jsonText = sw.GetStringBuilder().ToString();
-                    return jsonText;
+                    o.Add("elements", elements);
+                    return o;
 
                     /*
                     /// todo
@@ -244,7 +243,7 @@ namespace WinEvents
                 }
                 
             }
-            return "NULL";
+            return null;
         }
 
 
@@ -300,8 +299,9 @@ namespace WinEvents
         /// <returns></returns>
         public string getTxtInfo() {
             Txt txt = new Txt();
-            if (txt.getTxt(this)) {
-                return txt.getInfo();
+            JObject o = null;
+            if (txt.getTxt(this) && (o = txt.getInfo()) != null) {
+                return o.ToString();
             } else {
                 return "No txt found!";
             }
@@ -314,7 +314,9 @@ namespace WinEvents
         public string getBrowserInfo() {
             Browser browser = new Browser();
             if (browser.getBrowser(this)) {
-                return browser.getElements();
+                JObject o = browser.getElements();
+                if (o != null) return o.ToString();
+                else return "null";
             } else {
                 return "No browser found!";
             }
@@ -348,7 +350,32 @@ namespace WinEvents
 
 
 
+        public JObject getContext() {
+            JObject o = new JObject();
+            JArray windows_list = new JArray();
+            JObject windows_object = null;
+            // 所有窗口内容
+            // system file
+            // txt
+            Txt txt = new Txt();
+            if (txt.getTxt(this) && (windows_object = txt.getInfo()) != null) {
+                windows_list.Add(windows_object);
+            }
+            // word
+            // excel
+            // ppt
+            // browser
+            Browser browser = new Browser();
+            if (browser.getBrowser(this) && (windows_object = browser.getElements()) != null) {
+                windows_list.Add(windows_object);
+            }
 
+            o.Add("windows_list", windows_list);
+
+            //当前窗口数量
+            o.Add("windows_cnt", -1);
+            return o;
+        }
 
 
 
@@ -372,10 +399,10 @@ namespace WinEvents
             if (window == null) return "NULL";
             if (window.Current.Name.Contains("txt")) {
                 var txt = new Txt(window);
-                return txt.getInfo();
+                return txt.getInfo().ToString();
             } else if (window.Current.Name.Contains("edge")) {
                 var browser = new Browser(window);
-                return browser.getElements();
+                return browser.getElements().ToString();
             }
             return getText(window);
         }

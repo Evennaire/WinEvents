@@ -11,6 +11,7 @@ using System.IO;
 
 using System.Windows.Automation;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace WinEvents
 {
@@ -105,23 +106,19 @@ namespace WinEvents
             {
                 try
                 {
-                    this.element.Text = ui.getBrowserInfo();
+                    this.element.Text = "seefile";// ui.getTxtInfo();
                     // 记录
-                    json.WriteStartObject();
-                    json.WritePropertyName("type");
-                    json.WriteValue("MOUSE");
-                    json.WritePropertyName("button");
-                    json.WriteValue(e.Button);
-                    json.WritePropertyName("clicks");
-                    json.WriteValue(e.Clicks);
-                    json.WritePropertyName("x");
-                    json.WriteValue(e.X);
-                    json.WritePropertyName("y");
-                    json.WriteValue(e.Y);
-                    json.WritePropertyName("element");
-                    json.WriteValue(ui.getTextFromCursor());
-                    json.WriteEndObject();
+                    JObject event_object = new JObject();
+                    event_object.Add("type", "mouse");
+                    event_object.Add("button", e.Button.ToString());
+                    event_object.Add("clicks", e.Clicks);
+                    event_object.Add("x", e.X);
+                    event_object.Add("y", e.Y);
+                    event_object.Add("element", ui.getTextFromCursor());
+                    event_object.Add("context", ui.getContext());
+                    event_object.WriteToAsync(json);
                     json.Flush();
+                    
                 } catch { }
 
             }
@@ -148,14 +145,12 @@ namespace WinEvents
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             // 记录
-            json.WriteStartObject();
-            json.WritePropertyName("type");
-            json.WriteValue("KEYBOARD");
-            json.WritePropertyName("keydata");
-            json.WriteValue(e.KeyData.ToString());
-            json.WritePropertyName("keyvalue");
-            json.WriteValue(e.KeyValue);
-            json.WriteEndObject();
+            JObject event_object = new JObject();
+            event_object.Add("type", "keyboard");
+            event_object.Add("keydata", e.KeyData.ToString());
+            event_object.Add("keyvalue", e.KeyValue);
+            event_object.WriteToAsync(json);
+            json.Flush();
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {
