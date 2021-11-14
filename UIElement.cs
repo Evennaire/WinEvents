@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.IO;
+using System.Diagnostics;
 
 
 using System.Windows.Automation;
@@ -66,7 +67,50 @@ namespace WinEvents
             return o;
         }
     }
-    
+
+    /// <summary>
+    /// 本地文件夹File Explorer
+    /// </summary>
+    class FileExplorer {
+        AutomationElement fileExplorer = null;
+        public FileExplorer(AutomationElement _fileExplorer = null) {
+            fileExplorer = _fileExplorer;
+        }
+
+        /// <summary>
+        /// 获取当前可见的第一个本地文件夹窗口元素
+        /// </summary>
+        /// <returns></returns>
+        public bool getFileExplorer(UIElement ui) {
+            var windows = ui.getVisibleWindowElements();
+            foreach (AutomationElement window in windows) {
+                Process p = Process.GetProcessById(window.Current.ProcessId);
+                if (p.ProcessName.Contains("explorer")) {
+                    fileExplorer = window;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool isNULL() {
+            return (fileExplorer == null);
+        }
+
+
+        public JObject getInfo() {
+            if (fileExplorer == null) return null;
+            JObject o = new JObject();
+            o.Add("type", "file_explorer");
+            // 当前文件夹名
+            o.Add("name", fileExplorer.Current.Name);
+            JArray elements = new JArray();
+            
+            o.Add("elements", elements);
+            return o;
+        }
+    }
+
 
 
 
@@ -356,6 +400,10 @@ namespace WinEvents
             JObject windows_object = null;
             // 所有窗口内容
             // system file
+            FileExplorer fileExplorer = new FileExplorer();
+            if (fileExplorer.getFileExplorer(this) && (windows_object = fileExplorer.getInfo()) != null) {
+                windows_list.Add(windows_object);
+            }
             // txt
             Txt txt = new Txt();
             if (txt.getTxt(this) && (windows_object = txt.getInfo()) != null) {
