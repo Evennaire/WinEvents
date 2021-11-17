@@ -23,6 +23,13 @@ namespace WinEvents
         JsonWriter json = null;
         StreamWriter streamWriter = null;
 
+        //判断左键
+        double mouseVerticalPosition;
+        double mouseHorizontalPosition;
+        DateTime clickedTime;
+        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond*200);// 10ms
+        bool IsSecondClick = false;
+
         public Form1()
         {
             InitializeComponent();
@@ -92,36 +99,57 @@ namespace WinEvents
         }
 
 
+
         /// <summary>
-        /// 鼠标移动事件
+        /// 鼠标事件
         /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.None) {
+            if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
                 state.AppendText("BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y);
                 state.AppendText(Environment.NewLine);
+                if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
+                    bool isDoubleClick = false;
+                    if (IsSecondClick) {
+                        IsSecondClick = false;
+                        if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
+                            /// 双击事件
+                            this.element.Text = "double click!";
+                            isDoubleClick = true;
+                        }
+                    } else {
+                        IsSecondClick = true;
+                        clickedTime = DateTime.Now;
+                        mouseVerticalPosition = e.Y;
+                        mouseHorizontalPosition = e.X;
+                    }
+                    if (!isDoubleClick) {
+                        /// 单击事件
+                        IsSecondClick = true;
+                        clickedTime = DateTime.Now;
+                        mouseVerticalPosition = e.Y;
+                        mouseHorizontalPosition = e.X;
+                        try {
+                            this.element.Text = "seefile";// ui.getTxtInfo();
+                            JObject event_object = new JObject();
+                            event_object.Add("type", "mouse");
+                            event_object.Add("button", e.Button.ToString());
+                            event_object.Add("clicks", e.Clicks);
+                            event_object.Add("x", e.X);
+                            event_object.Add("y", e.Y);
+                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("context", ui.getContext());
+                            event_object.WriteToAsync(json);
+                            json.Flush();
+
+                        } catch { }
+                    }
+                    
+
+                }
             }
                
-            if (e.Button == MouseButtons.Left & e.Clicks == 1)
-            {
-                try
-                {
-                    this.element.Text = "seefile";// ui.getTxtInfo();
-                    // 记录
-                    JObject event_object = new JObject();
-                    event_object.Add("type", "mouse");
-                    event_object.Add("button", e.Button.ToString());
-                    event_object.Add("clicks", e.Clicks);
-                    event_object.Add("x", e.X);
-                    event_object.Add("y", e.Y);
-                    event_object.Add("element", ui.getTextFromCursor());
-                    event_object.Add("context", ui.getContext());
-                    event_object.WriteToAsync(json);
-                    json.Flush();
-                    
-                } catch { }
-
-            }
+            
         }
         /// <summary>
         /// 键盘抬起
