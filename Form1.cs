@@ -19,16 +19,15 @@ namespace WinEvents
     {
         GlobalHook hook = null;
         UIElement ui = null;
-        StringWriter sw = null;
         JsonWriter json = null;
         StreamWriter streamWriter = null;
+        JArray event_list = null;
 
         //判断左键
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
         DateTime clickedTime;
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond*200);// 10ms
-        bool IsSecondClick = false;
 
         public Form1()
         {
@@ -73,7 +72,8 @@ namespace WinEvents
                     streamWriter = File.CreateText(gen_log_path());
                     json = new JsonTextWriter(streamWriter);
                     json.Formatting = Formatting.Indented;
-                    json.WriteStartArray();
+                    //json.WriteStartArray();
+                    event_list = new JArray();
                     MessageBox.Show("开始记录！");
                 }
                 else {
@@ -90,7 +90,8 @@ namespace WinEvents
                 btnInstallHook.Enabled = true;
                 MessageBox.Show("停止记录!");
                 // 保存文件
-                json.WriteEndArray();
+                //json.WriteEndArray();
+                event_list.WriteTo(json);
                 json.Flush();
                 streamWriter.Close();
             } else {
@@ -106,26 +107,31 @@ namespace WinEvents
         void hook_OnMouseActivity(object sender, MouseEventArgs e)
         {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
-                state.AppendText("BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y);
-                state.AppendText(Environment.NewLine);
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
-                    bool isDoubleClick = false;
-                    if (IsSecondClick) {
-                        IsSecondClick = false;
-                        if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
-                            /// 双击事件
+                    if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
+                        /// 双击事件
+                        state.AppendText("BUTTON:" + e.Button + " Clicks: 2" + " X:" + e.X + " Y:" + e.Y);
+                        state.AppendText(Environment.NewLine);
+                        try {
                             this.element.Text = "double click!";
-                            isDoubleClick = true;
-                        }
+                            JObject event_object = new JObject();
+                            event_object.Add("type", "mouse");
+                            event_object.Add("button", e.Button.ToString());
+                            event_object.Add("clicks", 2);
+                            event_object.Add("x", e.X);
+                            event_object.Add("y", e.Y);
+                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("context", ui.getContext());
+                            event_list.Add(event_object);
+                            //event_object.WriteToAsync(json);
+                            //json.Flush();
+
+                        } catch { }
+
                     } else {
-                        IsSecondClick = true;
-                        clickedTime = DateTime.Now;
-                        mouseVerticalPosition = e.Y;
-                        mouseHorizontalPosition = e.X;
-                    }
-                    if (!isDoubleClick) {
                         /// 单击事件
-                        IsSecondClick = true;
+                        state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
+                        state.AppendText(Environment.NewLine);
                         clickedTime = DateTime.Now;
                         mouseVerticalPosition = e.Y;
                         mouseHorizontalPosition = e.X;
@@ -134,18 +140,34 @@ namespace WinEvents
                             JObject event_object = new JObject();
                             event_object.Add("type", "mouse");
                             event_object.Add("button", e.Button.ToString());
-                            event_object.Add("clicks", e.Clicks);
+                            event_object.Add("clicks", 1);
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
                             event_object.Add("element", ui.getTextFromCursor());
                             event_object.Add("context", ui.getContext());
-                            event_object.WriteToAsync(json);
-                            json.Flush();
-
+                            event_list.Add(event_object);
+                            //event_object.WriteToAsync(json);
+                            //json.Flush();
                         } catch { }
                     }
-                    
+                } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
+                    state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
+                    state.AppendText(Environment.NewLine);
+                    try {
+                        this.element.Text = "right";
+                        JObject event_object = new JObject();
+                        event_object.Add("type", "mouse");
+                        event_object.Add("button", e.Button.ToString());
+                        event_object.Add("clicks", 1);
+                        event_object.Add("x", e.X);
+                        event_object.Add("y", e.Y);
+                        event_object.Add("element", ui.getTextFromCursor());
+                        event_object.Add("context", ui.getContext());
+                        event_list.Add(event_object);
+                        //event_object.WriteToAsync(json);
+                        //json.Flush();
 
+                    } catch { }
                 }
             }
                
