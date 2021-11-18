@@ -1,13 +1,18 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.IO;
+using System.Diagnostics;
 
 
 using System.Windows.Automation;
 using System.Windows.Forms;
 using System.Windows.Automation.Text;
+
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace WinEvents
 {
@@ -38,12 +43,16 @@ namespace WinEvents
         }
 
 
-        public string getInfo() {
-            if (txt == null) return "NULL";
+        public JObject getInfo() {
+            if (txt == null) return null;
+            JObject o = new JObject();
+            o.Add("type", "txt");
             // 记事本名称
             StringBuilder stringBuilder = new StringBuilder();
             stringBuilder.Append(txt.Current.Name).Append(Environment.NewLine);
+            o.Add("name", txt.Current.Name);
 
+            JArray elements = new JArray();
             // 记事本内容
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document);
             var document = txt.FindFirst(TreeScope.Children, condition);
@@ -52,14 +61,76 @@ namespace WinEvents
             if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                 var textPattern = (TextPattern)patternObj;
                 stringBuilder.Append(textPattern.DocumentRange.GetText(-1).TrimEnd('\r')); // often there is an extra '\r' hanging off the end.
+                JObject element = new JObject();
+                element.Add("content", textPattern.DocumentRange.GetText(-1).TrimEnd('\r'));
+                elements.Add(element);
             }
-            /*else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
-                var valuePattern = (ValuePattern)patternObj;
-                return valuePattern.Current.Value;
-            } else {
-                return element.Current.Name;
-            }*/
-            return stringBuilder.ToString();
+            o.Add("elements", elements);
+            return o;
+        }
+    }
+
+    
+    /// <summary>
+    /// 本地文件夹File Explorer
+    /// </summary>
+    class FileExplorer {
+        AutomationElement fileExplorer = null;
+        public FileExplorer(AutomationElement _fileExplorer = null) {
+            fileExplorer = _fileExplorer;
+        }
+
+        /// <summary>
+        /// 获取当前可见的第一个本地文件夹窗口元素
+        /// </summary>
+        /// <returns></returns>
+        public bool getFileExplorer(UIElement ui) {
+            var windows = ui.getVisibleWindowElements();
+            foreach (AutomationElement window in windows) {
+                Process p = Process.GetProcessById(window.Current.ProcessId);
+                if (p.ProcessName.Contains("explorer")) {
+                    fileExplorer = window;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        public bool isNULL() {
+            return (fileExplorer == null);
+        }
+
+
+        public JObject getInfo() {
+            if (fileExplorer == null) return null;
+            JObject o = new JObject();
+            o.Add("type", "file_explorer");
+            // 当前文件夹名
+            o.Add("name", fileExplorer.Current.Name);
+            // 当前文件
+            JArray files = new JArray();
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.List);
+            var filelist = fileExplorer.FindFirst(TreeScope.Descendants, condition);
+            condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem);
+            AutomationElementCollection children = filelist.FindAll(TreeScope.Children, condition);
+            foreach (AutomationElement listitem in children) {
+                JObject item = new JObject();
+                //item.Add("name", listitem.Current.Name);
+                condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
+                AutomationElementCollection info = listitem.FindAll(TreeScope.Children, condition);
+                foreach (AutomationElement infoitem in info) {
+                    object patternObj;
+                    if (infoitem.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                        var valuePattern = (ValuePattern)patternObj;
+                        item.Add(infoitem.Current.Name, valuePattern.Current.Value);
+                    }
+                }
+                files.Add(item);
+            }
+
+            o.Add("files", files);
+            return o;
         }
     }
 
@@ -408,23 +479,76 @@ namespace WinEvents
         /// ui automation直接获取当前网页结构 //todo
         /// </summary>
         /// <returns></returns>
-        public string getElements() {
+        public JObject getElements() {
             if (browser != null) {
-                StringBuilder elementInfoCompile = new StringBuilder();
                 var document = getDocument();
-                /// todo
-                /// 问题：响应速度慢
-                object patternObj;
-                if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
-                    var textPattern = (TextPattern)patternObj;
-                    var children = textPattern.DocumentRange.GetChildren();
-                    foreach (AutomationElement child in children) {
-                        elementInfoCompile.Append(child.Current.Name).Append(Environment.NewLine);
+                if (document != null) {
+                    // todo:超链接和文本有重复
+                    // todo:层级结构
+                    StringBuilder elementInfoCompile = new StringBuilder();
+                    JObject o = new JObject();
+                    o.Add("type", "edge");
+                    
+                    JArray elements = new JArray();
+                    
+                    // 搜索页面中的元素
+                    var condition = new OrCondition(
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem)
+                        );
+                    var elementCollection = document.FindAll(TreeScope.Descendants, condition);
+                    // 对每个元素
+                    foreach (AutomationElement ele in elementCollection) {
+                        JObject element = new JObject();
+                        element.Add("name", ele.Current.Name);
+                        JArray position = new JArray();
+                        position.Add(ele.Current.BoundingRectangle.X);
+                        position.Add(ele.Current.BoundingRectangle.Y);
+                        position.Add(ele.Current.BoundingRectangle.Width);
+                        position.Add(ele.Current.BoundingRectangle.Height);
+                        element.Add("position",position);
+                        elements.Add(element);
+                        /*
+                        elementInfoCompile.Append(ele.Current.Name)
+                                          //.Append(ele.Current.ControlType.LocalizedControlType)
+                                          .Append(" ++++ ")
+                                          .Append(ele.Current.NativeWindowHandle)
+                                          .Append(" ++++ ")
+                                          .Append(ele.Current.BoundingRectangle.X+","+ele.Current.BoundingRectangle.Y+"," + ele.Current.BoundingRectangle.Width+ "," + ele.Current.BoundingRectangle.Height)
+                                          .Append(Environment.NewLine);
+                        */
                     }
+                    o.Add("elements", elements);
+                    return o;
+
+                    /*
+                    /// todo
+                    /// 问题：响应速度慢
+                    object patternObj;
+                    if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                        var textPattern = (TextPattern)patternObj;
+                        var children = textPattern.DocumentRange.GetChildren();
+                        elementInfoCompile.Append(children.Length.ToString()).Append(Environment.NewLine);
+                        foreach (AutomationElement child in children) {
+                            //if (child.Current.IsContentElement)
+                            //elementInfoCompile.Append("one child").Append(Environment.NewLine);
+                            object patternObj_;
+                            if (child.TryGetCurrentPattern(TextPattern.Pattern, out patternObj_)) {
+                                var textPattern_ = (TextPattern)patternObj_;
+                                elementInfoCompile.Append("text: ").Append(textPattern_.DocumentRange.GetText(-1).TrimEnd('\r')).Append(Environment.NewLine);
+                            }
+                        }
+                        //var ele = textPattern.DocumentRange.GetBoundingRectangles(); //屏幕可见文字的坐标
+                    }
+                    */
+                    //return elementInfoCompile.ToString();
                 }
-                return elementInfoCompile.ToString();
+                
             }
-            return "NULL";
+            return null;
         }
 
 
@@ -438,15 +562,21 @@ namespace WinEvents
         /// <param name="element"></param>
         /// <returns></returns>
         public string getText(AutomationElement element) {
-            object patternObj;
-            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
-                var textPattern = (TextPattern)patternObj;
-                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-            } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
-                var valuePattern = (ValuePattern)patternObj;
-                return valuePattern.Current.Value;
-            } else {
-                return element.Current.Name;
+            string text = "ERROR!";
+            try {
+                object patternObj;
+                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                    var textPattern = (TextPattern)patternObj;
+                    text =  textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                    var valuePattern = (ValuePattern)patternObj;
+                    text =  valuePattern.Current.Value;
+                } else {
+                    text =  element.Current.Name;
+                }
+                return text;
+            } catch {
+                return text;
             }
         }
         public string getExcel(AutomationElement element)
@@ -529,8 +659,9 @@ namespace WinEvents
         /// <returns></returns>
         public string getTxtInfo() {
             Txt txt = new Txt();
-            if (txt.getTxt(this)) {
-                return txt.getInfo();
+            JObject o = null;
+            if (txt.getTxt(this) && (o = txt.getInfo()) != null) {
+                return o.ToString();
             } else {
                 return "No txt found!";
             }
@@ -580,7 +711,9 @@ namespace WinEvents
         public string getBrowserInfo() {
             Browser browser = new Browser();
             if (browser.getBrowser(this)) {
-                return browser.getElements();
+                JObject o = browser.getElements();
+                if (o != null) return o.ToString();
+                else return "null";
             } else {
                 return "No browser found!";
             }
@@ -614,7 +747,36 @@ namespace WinEvents
 
 
 
+        public JObject getContext() {
+            JObject o = new JObject();
+            JArray windows_list = new JArray();
+            JObject windows_object = null;
+            // 所有窗口内容
+            // system file
+            FileExplorer fileExplorer = new FileExplorer();
+            if (fileExplorer.getFileExplorer(this) && (windows_object = fileExplorer.getInfo()) != null) {
+                windows_list.Add(windows_object);
+            }
+            // txt
+            Txt txt = new Txt();
+            if (txt.getTxt(this) && (windows_object = txt.getInfo()) != null) {
+                windows_list.Add(windows_object);
+            }
+            // word
+            // excel
+            // ppt
+            // browser
+            Browser browser = new Browser();
+            if (browser.getBrowser(this) && (windows_object = browser.getElements()) != null) {
+                windows_list.Add(windows_object);
+            }
 
+            o.Add("windows_list", windows_list);
+
+            //当前窗口数量
+            o.Add("windows_cnt", -1);
+            return o;
+        }
 
 
 
@@ -638,10 +800,10 @@ namespace WinEvents
             if (window == null) return "NULL";
             if (window.Current.Name.Contains("txt")) {
                 var txt = new Txt(window);
-                return txt.getInfo();
+                return txt.getInfo().ToString();
             } else if (window.Current.Name.Contains("edge")) {
                 var browser = new Browser(window);
-                return browser.getElements();
+                return browser.getElements().ToString();
             }
             else if (window.Current.Name.Contains("xlsx"))
             {

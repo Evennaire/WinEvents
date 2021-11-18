@@ -7,8 +7,11 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.IO;
 
 using System.Windows.Automation;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace WinEvents
 {
@@ -16,6 +19,15 @@ namespace WinEvents
     {
         GlobalHook hook = null;
         UIElement ui = null;
+        JsonWriter json = null;
+        StreamWriter streamWriter = null;
+        JArray event_list = null;
+
+        //判断左键
+        double mouseVerticalPosition;
+        double mouseHorizontalPosition;
+        DateTime clickedTime;
+        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond*200);// 10ms
 
         public Form1()
         {
@@ -36,9 +48,11 @@ namespace WinEvents
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
                 hook.OnMouseActivity += new MouseEventHandler(hook_OnMouseActivity);
             }
+            // 初始化UI工具
             if (ui == null) {
                 ui = new UIElement();
             }
+
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
@@ -48,19 +62,21 @@ namespace WinEvents
             }
         }
 
-        private void btnInstallHook_Click(object sender, EventArgs e)
-        {
-            if (btnInstallHook.Enabled == true)
-            {
+        private void btnInstallHook_Click(object sender, EventArgs e) {
+            if (btnInstallHook.Enabled == true) {
                 bool r = hook.Start();
-                if (r)
-                {
+                if (r) {
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
-                    MessageBox.Show("安装钩子成功!");
+                    /// 设置记录文件
+                    streamWriter = File.CreateText(gen_log_path());
+                    json = new JsonTextWriter(streamWriter);
+                    json.Formatting = Formatting.Indented;
+                    //json.WriteStartArray();
+                    event_list = new JArray();
+                    MessageBox.Show("开始记录！");
                 }
-                else
-                {
+                else {
                     MessageBox.Show("安装钩子失败!");
                 }
             }
@@ -72,44 +88,90 @@ namespace WinEvents
                 hook.Stop();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
-                MessageBox.Show("卸载钩子成功!");
+                MessageBox.Show("停止记录!");
+                // 保存文件
+                //json.WriteEndArray();
+                event_list.WriteTo(json);
+                json.Flush();
+                streamWriter.Close();
+            } else {
+                MessageBox.Show("卸载钩子失败!");
             }
         }
 
 
+
         /// <summary>
-        /// 鼠标移动事件
+        /// 鼠标事件
         /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.None) {
-                state.AppendText("BUTTON:" + e.Button + " Clicks:" + e.Clicks + " X:" + e.X + " Y:" + e.Y);
-                state.AppendText(Environment.NewLine);
+            if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
+                if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
+                    if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
+                        /// 双击事件
+                        state.AppendText("BUTTON:" + e.Button + " Clicks: 2" + " X:" + e.X + " Y:" + e.Y);
+                        state.AppendText(Environment.NewLine);
+                        try {
+                            this.element.Text = "double click!";
+                            JObject event_object = new JObject();
+                            event_object.Add("type", "mouse");
+                            event_object.Add("button", e.Button.ToString());
+                            event_object.Add("clicks", 2);
+                            event_object.Add("x", e.X);
+                            event_object.Add("y", e.Y);
+                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("context", ui.getContext());
+                            event_list.Add(event_object);
+                            //event_object.WriteToAsync(json);
+                            //json.Flush();
+
+                        } catch { }
+
+                    } else {
+                        /// 单击事件
+                        state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
+                        state.AppendText(Environment.NewLine);
+                        clickedTime = DateTime.Now;
+                        mouseVerticalPosition = e.Y;
+                        mouseHorizontalPosition = e.X;
+                        try {
+                            this.element.Text = "seefile";// ui.getTxtInfo();
+                            JObject event_object = new JObject();
+                            event_object.Add("type", "mouse");
+                            event_object.Add("button", e.Button.ToString());
+                            event_object.Add("clicks", 1);
+                            event_object.Add("x", e.X);
+                            event_object.Add("y", e.Y);
+                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("context", ui.getContext());
+                            event_list.Add(event_object);
+                            //event_object.WriteToAsync(json);
+                            //json.Flush();
+                        } catch { }
+                    }
+                } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
+                    state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
+                    state.AppendText(Environment.NewLine);
+                    try {
+                        this.element.Text = "right";
+                        JObject event_object = new JObject();
+                        event_object.Add("type", "mouse");
+                        event_object.Add("button", e.Button.ToString());
+                        event_object.Add("clicks", 1);
+                        event_object.Add("x", e.X);
+                        event_object.Add("y", e.Y);
+                        event_object.Add("element", ui.getTextFromCursor());
+                        event_object.Add("context", ui.getContext());
+                        event_list.Add(event_object);
+                        //event_object.WriteToAsync(json);
+                        //json.Flush();
+
+                    } catch { }
+                }
             }
                
-            if (e.Button == MouseButtons.Left & e.Clicks == 1)
-            {
-                try
-                {
-                    this.element.Text = ui.getTxtInfo();//getTextFromCursor();
-                    this.element.Text +="\r\n";
-                } catch { }
-                try
-                {
-                    this.element.Text += ui.getExcelInfo();//getExcelFromCursor();
-                    this.element.Text +="\r\n";
-                } catch { }
-                try
-                {
-                    this.element.Text += ui.getWordInfo();//getWordFromCursor();
-                    this.element.Text +="\r\n";
-                } catch {  }
-                try
-                {
-                    this.element.Text += ui.getPptInfo();//getPptFromCursor();
-                    this.element.Text +="\r\n";
-                } catch {  }
-            }
+            
         }
         /// <summary>
         /// 键盘抬起
@@ -132,10 +194,35 @@ namespace WinEvents
         void hook_KeyDown(object sender, KeyEventArgs e) {
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
+            // 记录
+            JObject event_object = new JObject();
+            event_object.Add("type", "keyboard");
+            event_object.Add("keydata", e.KeyData.ToString());
+            event_object.Add("keyvalue", e.KeyValue);
+            event_object.WriteToAsync(json);
+            json.Flush();
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {
             this.element.Text = ui.getAllText(AutomationElement.RootElement);
+        }
+
+        /// <summary>
+        /// 根据时间戳生成新的log文件路径
+        /// </summary>
+        /// <returns></returns>
+        private string gen_log_path() {
+            string dir = "./log/";
+            if (!Directory.Exists(dir)) {
+                Directory.CreateDirectory(dir);
+            }
+            var dt = DateTime.Now;
+            DateTime dtStart = TimeZone.CurrentTimeZone.ToLocalTime(new DateTime(1970, 1, 1));
+            DateTime dtNow = DateTime.Parse(DateTime.Now.ToString());
+            TimeSpan toNow = dtNow.Subtract(dtStart);
+            string timeStamp = toNow.Ticks.ToString();
+            timeStamp = timeStamp.Substring(0, timeStamp.Length - 4);
+            return dir + "log_" + timeStamp + ".json";
         }
     }
 }
