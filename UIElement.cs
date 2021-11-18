@@ -300,11 +300,8 @@ namespace WinEvents
             // ppt名称
             StringBuilder stringBuilder = new StringBuilder();
             stringBuilder.Append(ppt.Current.Name).Append(Environment.NewLine);
-            // ppt内容
-            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Custom);
-            var pages = ppt.FindAll(TreeScope.Descendants, condition);  //grid_data 包含了拿到的所有表格内容
-            object patternObj;
-            
+            // ppt内容  //todo
+
             return stringBuilder.ToString();
         }
     }
