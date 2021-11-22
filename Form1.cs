@@ -25,7 +25,7 @@ namespace WinEvents
 
         JsonWriter op_json = null;
         StreamWriter op_sw = null;
-        JArray op_list = null;
+        OperationList op_list = null;
 
         //判断左键
         double mouseVerticalPosition;
@@ -64,7 +64,11 @@ namespace WinEvents
                 hook.Stop();
             }
         }
-
+        /// <summary>
+        /// 安装钩子，开始记录
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
         private void btnInstallHook_Click(object sender, EventArgs e) {
             if (btnInstallHook.Enabled == true) {
                 bool r = hook.Start();
@@ -81,7 +85,7 @@ namespace WinEvents
                     op_sw = File.CreateText(gen_log_path("op"));
                     op_json = new JsonTextWriter(op_sw);
                     op_json.Formatting = Formatting.Indented;
-                    op_list = new JArray();
+                    op_list = new OperationList();
                     MessageBox.Show("开始记录！");
                 }
                 else {
@@ -89,6 +93,11 @@ namespace WinEvents
                 }
             }
         }
+        /// <summary>
+        /// 卸载钩子，停止记录
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
         private void btnUnInstall_Click(object sender, EventArgs e)
         {
             if (btnUnInstall.Enabled == true)
@@ -102,7 +111,7 @@ namespace WinEvents
                 event_list.WriteTo(json);
                 json.Flush();
                 streamWriter.Close();
-                op_list.WriteTo(op_json);
+                op_list.op_list.WriteTo(op_json);
                 op_json.Flush();
                 op_sw.Close();
 
@@ -135,6 +144,7 @@ namespace WinEvents
                             event_object.Add("element", ui.getTextFromCursor());
                             event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
+                            op_list.new_event(event_object);
                         } catch { }
                     } else {
                         /// 单击事件
@@ -154,14 +164,7 @@ namespace WinEvents
                             event_object.Add("element", ui.getTextFromCursor());
                             event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
-                            // 检查此次单击是否为"copy",上次单击是否为右键按下，如果是则记录为一次“copy”操作
-                            if (event_object["element"].ToString().Contains("复制")) {
-                                if (event_list.Last.Previous["type"].ToString() == "mouse" && event_list.Last.Previous["button"].ToString() == "Right") {
-                                    JObject op_object = new JObject();
-                                    op_object.Add("type", "copy");
-                                    op_list.Add(op_object);
-                                }
-                            }
+                            op_list.new_event(event_object);
                         } catch { }
                     }
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
@@ -178,6 +181,7 @@ namespace WinEvents
                         event_object.Add("element", ui.getTextFromCursor());
                         event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
+                        op_list.new_event(event_object);
                     } catch { }
                 }
             }
