@@ -23,6 +23,10 @@ namespace WinEvents
         StreamWriter streamWriter = null;
         JArray event_list = null;
 
+        JsonWriter op_json = null;
+        StreamWriter op_sw = null;
+        JArray op_list = null;
+
         //判断左键
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
@@ -52,7 +56,6 @@ namespace WinEvents
             if (ui == null) {
                 ui = new UIElement();
             }
-
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
@@ -74,6 +77,11 @@ namespace WinEvents
                     json.Formatting = Formatting.Indented;
                     //json.WriteStartArray();
                     event_list = new JArray();
+                    /// 设置操作记录文件
+                    op_sw = File.CreateText(gen_log_path("op"));
+                    op_json = new JsonTextWriter(op_sw);
+                    op_json.Formatting = Formatting.Indented;
+                    op_list = new JArray();
                     MessageBox.Show("开始记录！");
                 }
                 else {
@@ -94,6 +102,10 @@ namespace WinEvents
                 event_list.WriteTo(json);
                 json.Flush();
                 streamWriter.Close();
+                op_list.WriteTo(op_json);
+                op_json.Flush();
+                op_sw.Close();
+
             } else {
                 MessageBox.Show("卸载钩子失败!");
             }
@@ -123,11 +135,7 @@ namespace WinEvents
                             event_object.Add("element", ui.getTextFromCursor());
                             event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
-                            //event_object.WriteToAsync(json);
-                            //json.Flush();
-
                         } catch { }
-
                     } else {
                         /// 单击事件
                         state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
@@ -146,8 +154,14 @@ namespace WinEvents
                             event_object.Add("element", ui.getTextFromCursor());
                             event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
-                            //event_object.WriteToAsync(json);
-                            //json.Flush();
+                            // 检查此次单击是否为"copy",上次单击是否为右键按下，如果是则记录为一次“copy”操作
+                            if (event_object["element"].ToString().Contains("复制")) {
+                                if (event_list.Last.Previous["type"].ToString() == "mouse" && event_list.Last.Previous["button"].ToString() == "Right") {
+                                    JObject op_object = new JObject();
+                                    op_object.Add("type", "copy");
+                                    op_list.Add(op_object);
+                                }
+                            }
                         } catch { }
                     }
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
@@ -164,9 +178,6 @@ namespace WinEvents
                         event_object.Add("element", ui.getTextFromCursor());
                         event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
-                        //event_object.WriteToAsync(json);
-                        //json.Flush();
-
                     } catch { }
                 }
             }
@@ -211,7 +222,7 @@ namespace WinEvents
         /// 根据时间戳生成新的log文件路径
         /// </summary>
         /// <returns></returns>
-        private string gen_log_path() {
+        private string gen_log_path(string type="event") {
             string dir = "./log/";
             if (!Directory.Exists(dir)) {
                 Directory.CreateDirectory(dir);
@@ -222,7 +233,7 @@ namespace WinEvents
             TimeSpan toNow = dtNow.Subtract(dtStart);
             string timeStamp = toNow.Ticks.ToString();
             timeStamp = timeStamp.Substring(0, timeStamp.Length - 4);
-            return dir + "log_" + timeStamp + ".json";
+            return dir + "log_" + timeStamp + "_" + type + ".json";
         }
     }
 }
