@@ -558,6 +558,9 @@ namespace WinEvents
 
     class UIElement
     {
+
+        public AutomationElement focused_window = null;
+
         /// <summary>
         /// 获取元素的父级窗口
         /// </summary>
@@ -687,6 +690,7 @@ namespace WinEvents
             //AutomationElement element = getElementFromCursor();
             AutomationElement focused_element = getElementFromCursor();
             var window = GetParentWindow(focused_element);
+            if (window != null) focused_window = window;
             return getWindowInfo(window);
         }
 

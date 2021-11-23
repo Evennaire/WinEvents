@@ -235,6 +235,7 @@ namespace WinEvents
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", JArray.FromObject(down_keys));
+            event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_list.Add(event_object);
             op_list.new_event_keyboard(event_object);
         }
@@ -282,6 +283,7 @@ namespace WinEvents
                 if (topLevelWindow != _lastWindow) {
                     _lastWindow = topLevelWindow;
                     op_list.window_focus_changed(topLevelWindow.Current.Name);
+                    ui.focused_window = topLevelWindow;
                 } else {
                     //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
                 }

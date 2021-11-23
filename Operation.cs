@@ -36,13 +36,12 @@ namespace WinEvents {
         /// <returns></returns>
         public bool new_event_keyboard(JObject current_event) {
             if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("LControlKey")) {
-                /// 获取复制内容
-                JObject current_op = (JObject)op_list.Last();
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Copy.ToString());
+                /// 获取复制内容
                 string copy_data = "";
-                if (current_op["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
-                    copy_data = current_op["data"]["window"]["selected"].ToString();
+                if (current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
+                    copy_data = current_event["window"]["selected"].ToString();
                 }
                 op_object.Add("data", copy_data);
                 op_list.Add(op_object);
@@ -58,16 +57,18 @@ namespace WinEvents {
 
 
         public bool window_focus_changed(string window_info) {
-            // 如果上一事件是WindowOpened就忽略
-            JObject current_op = (JObject)op_list.Last();
-            if (current_op["type"].ToString() == Operation.WindowOpened.ToString()) {
-                return true;
-            }
-            // 删除一次左键点击
-            if (current_op["type"].ToString() == Operation.Event.ToString() &&
-                current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["button"].ToString() == "Left") {
-                op_list.Remove(current_op);
+            if (op_list.HasValues) { 
+                // 如果上一事件是WindowOpened就忽略
+                JObject current_op = (JObject)op_list.Last();
+                if (current_op["type"].ToString() == Operation.WindowOpened.ToString()) {
+                    return true;
+                }
+                // 删除一次左键点击
+                if (current_op["type"].ToString() == Operation.Event.ToString() &&
+                    current_op["data"]["type"].ToString() == "mouse" &&
+                    current_op["data"]["button"].ToString() == "Left") {
+                    op_list.Remove(current_op);
+                }
             }
             // 替换成切换窗口
             JObject op_object = new JObject();
