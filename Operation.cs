@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, WindowFocusChanged, WindowOpened }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChanged, WindowOpened }
     class OperationList {
         public JArray op_list = null;
         public OperationList() {
@@ -36,20 +36,32 @@ namespace WinEvents {
         /// <returns></returns>
         public bool new_event_keyboard(JObject current_event) {
             if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("LControlKey")) {
+                // 复制
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Copy.ToString());
                 /// 获取复制内容
-                string copy_data = "";
+                string data = "";
                 if (current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
-                    copy_data = current_event["window"]["selected"].ToString();
+                    data = current_event["window"]["selected"].ToString();
                 }
-                op_object.Add("data", copy_data);
+                op_object.Add("data", data);
                 op_list.Add(op_object);
-            }else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("LControlKey")) {
+            } else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("LControlKey")) {
+                // 粘贴
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
-                string paste_data = "";
-                op_object.Add("data", paste_data);
+                string data = "";
+                op_object.Add("data", data);
+                op_list.Add(op_object);
+            } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
+                // 保存
+                JObject op_object = new JObject();
+                op_object.Add("type", Operation.Save.ToString());
+                string data = "";
+                if (current_event["window"].HasValues) {
+                    data = current_event["window"]["name"].ToString();
+                }
+                op_object.Add("data", data);
                 op_list.Add(op_object);
             }
             return true;
@@ -95,7 +107,10 @@ namespace WinEvents {
             return true;
         }
 
-
+        /// <summary>
+        /// 检查一下有没有可以merge成operation的event
+        /// </summary>
+        /// <returns></returns>
         private bool check_merge() {
             JObject current_op = (JObject)op_list.Last();
             JObject last_op_1 = (JObject)op_list.Last().Previous;
