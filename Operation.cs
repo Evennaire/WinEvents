@@ -8,11 +8,16 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste }
+    enum Operation { Event, Copy, Paste, WindowFocusChanged, WindowOpened }
     class OperationList {
         public JArray op_list = null;
         public OperationList() {
             op_list = new JArray();
+        }
+
+        public bool remove_last() {
+            op_list.Remove(op_list.Last());
+            return true;
         }
 
         public bool new_event(JObject current_event) {
@@ -24,6 +29,72 @@ namespace WinEvents {
             return true;
         }
 
+        /// <summary>
+        /// 键盘事件单独处理？
+        /// </summary>
+        /// <param name="current_event"></param>
+        /// <returns></returns>
+        public bool new_event_keyboard(JObject current_event) {
+            if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("LControlKey")) {
+                /// 获取复制内容
+                JObject current_op = (JObject)op_list.Last();
+                JObject op_object = new JObject();
+                op_object.Add("type", Operation.Copy.ToString());
+                string copy_data = "";
+                if (current_op["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
+                    copy_data = current_op["data"]["window"]["selected"].ToString();
+                }
+                op_object.Add("data", copy_data);
+                op_list.Add(op_object);
+            }else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("LControlKey")) {
+                JObject op_object = new JObject();
+                op_object.Add("type", Operation.Paste.ToString());
+                string paste_data = "";
+                op_object.Add("data", paste_data);
+                op_list.Add(op_object);
+            }
+            return true;
+        }
+
+
+        public bool window_focus_changed(string window_info) {
+            // 如果上一事件是WindowOpened就忽略
+            JObject current_op = (JObject)op_list.Last();
+            if (current_op["type"].ToString() == Operation.WindowOpened.ToString()) {
+                return true;
+            }
+            // 删除一次左键点击
+            if (current_op["type"].ToString() == Operation.Event.ToString() &&
+                current_op["data"]["type"].ToString() == "mouse" &&
+                current_op["data"]["button"].ToString() == "Left") {
+                op_list.Remove(current_op);
+            }
+            // 替换成切换窗口
+            JObject op_object = new JObject();
+            op_object.Add("type", Operation.WindowFocusChanged.ToString());
+            op_object.Add("data", window_info);
+            op_list.Add(op_object);
+            return true;
+        }
+
+        public bool window_opened(string window_info) {
+            // 删除一次双击
+            JObject current_op = (JObject)op_list.Last();
+            if (current_op["type"].ToString() == Operation.Event.ToString() &&
+                current_op["data"]["type"].ToString() == "mouse" &&
+                current_op["data"]["button"].ToString() == "Left" &&
+                current_op["data"]["clicks"].ToString() == "2") {
+                op_list.Remove(current_op);
+            }
+            // 替换成切换窗口
+            JObject op_object = new JObject();
+            op_object.Add("type", Operation.WindowOpened.ToString());
+            op_object.Add("data", window_info);
+            op_list.Add(op_object);
+            return true;
+        }
+
+
         private bool check_merge() {
             JObject current_op = (JObject)op_list.Last();
             JObject last_op_1 = (JObject)op_list.Last().Previous;
@@ -31,21 +102,54 @@ namespace WinEvents {
 
             /// 判断Copy
             /// 检查此次操作是否为单击"复制",
-            if (current_op["type"].ToString() == Operation.Event.ToString() && 
+            if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
                 (current_op["data"]["element"].ToString().Contains("复制") || current_op["data"]["element"].ToString().Contains("Copy"))) {
                 /// 上次单击是否为右键按下，
                 if (last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Right") {
                     /// 如果是则记录为一次“copy”操作
+                    JObject op_object = new JObject();
+                    op_object.Add("type", Operation.Copy.ToString());
+                    /// 获取复制内容
+                    string copy_data = "";
+                    if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
+                        copy_data = last_op_1["data"]["window"]["selected"].ToString();
+                    }
+                    op_object.Add("data", copy_data);
                     /// 且删除前两次操作
                     op_list.Remove(current_op);
                     op_list.Remove(last_op_1);
-                    JObject op_object = new JObject();
-                    op_object.Add("type", Operation.Copy.ToString());
-                    op_object.Add("data", "todo");
                     op_list.Add(op_object);
                     return true;
                 }
             }
+
+            /// 判断Paste
+            /// 检查此次操作是否为单击"粘贴",
+            if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
+                (current_op["data"]["element"].ToString().Contains("粘贴") || current_op["data"]["element"].ToString().Contains("Paste"))) {
+                /// 上次单击是否为右键按下，
+                if (last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Right") {
+                    /// 如果是则记录为一次“paste”操作
+                    JObject op_object = new JObject();
+                    op_object.Add("type", Operation.Paste.ToString());
+                    /// 获取复制内容
+                    string paste_data = "";
+                    /*
+                    if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
+                        paste_data = last_op_1["data"]["window"]["selected"].ToString();
+                    }
+                    */
+                    op_object.Add("data", paste_data);
+                    /// 且删除前两次操作
+                    op_list.Remove(current_op);
+                    op_list.Remove(last_op_1);
+                    op_list.Add(op_object);
+                    return true;
+                }
+            }
+
+
+
             return true;
         }
 

@@ -27,11 +27,13 @@ namespace WinEvents
         StreamWriter op_sw = null;
         OperationList op_list = null;
 
+        HashSet<string> down_keys = new HashSet<string>();
+
         //判断左键
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
         DateTime clickedTime;
-        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond*200);// 10ms
+        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond*500);// 500ms=0.5s
 
         public Form1()
         {
@@ -41,6 +43,7 @@ namespace WinEvents
 
         private void Form1_Load(object sender, EventArgs e)
         {
+            TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
             // 初始化钩子对象
@@ -56,6 +59,13 @@ namespace WinEvents
             if (ui == null) {
                 ui = new UIElement();
             }
+
+            
+
+            //Console.ReadLine();
+            //Automation.RemoveAllEventHandlers();
+
+
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
@@ -87,8 +97,14 @@ namespace WinEvents
                     op_json.Formatting = Formatting.Indented;
                     op_list = new OperationList();
                     MessageBox.Show("开始记录！");
-                }
-                else {
+                    Automation.AddAutomationEventHandler(
+                        eventId: WindowPattern.WindowOpenedEvent,
+                        element: AutomationElement.RootElement,
+                        scope: TreeScope.Children,
+                        eventHandler: OnWindowOpened);
+                    Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
+
+                } else {
                     MessageBox.Show("安装钩子失败!");
                 }
             }
@@ -120,8 +136,6 @@ namespace WinEvents
             }
         }
 
-
-
         /// <summary>
         /// 鼠标事件
         /// </summary>
@@ -135,6 +149,8 @@ namespace WinEvents
                         state.AppendText(Environment.NewLine);
                         try {
                             this.element.Text = "double click!";
+                            event_list.Remove(event_list.Last());
+                            op_list.remove_last();
                             JObject event_object = new JObject();
                             event_object.Add("type", "mouse");
                             event_object.Add("button", e.Button.ToString());
@@ -142,6 +158,7 @@ namespace WinEvents
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
                             event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("window", ui.getWindowInfoFromCursor());
                             event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
                             op_list.new_event(event_object);
@@ -162,6 +179,7 @@ namespace WinEvents
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
                             event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("window", ui.getWindowInfoFromCursor());
                             event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
                             op_list.new_event(event_object);
@@ -179,6 +197,7 @@ namespace WinEvents
                         event_object.Add("x", e.X);
                         event_object.Add("y", e.Y);
                         event_object.Add("element", ui.getTextFromCursor());
+                        event_object.Add("window", ui.getWindowInfoFromCursor());
                         event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
                         op_list.new_event(event_object);
@@ -195,6 +214,7 @@ namespace WinEvents
         {
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
+            down_keys.Remove(e.KeyData.ToString());
         }
         /// <summary>
         /// 键盘输入
@@ -209,13 +229,14 @@ namespace WinEvents
         void hook_KeyDown(object sender, KeyEventArgs e) {
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
+            down_keys.Add(e.KeyData.ToString());
             // 记录
             JObject event_object = new JObject();
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
-            event_object.Add("keyvalue", e.KeyValue);
-            event_object.WriteToAsync(json);
-            json.Flush();
+            event_object.Add("keys", JArray.FromObject(down_keys));
+            event_list.Add(event_object);
+            op_list.new_event_keyboard(event_object);
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {
@@ -238,6 +259,34 @@ namespace WinEvents
             string timeStamp = toNow.Ticks.ToString();
             timeStamp = timeStamp.Substring(0, timeStamp.Length - 4);
             return dir + "log_" + timeStamp + "_" + type + ".json";
+        }
+
+        private void OnWindowOpened(object sender, AutomationEventArgs automationEventArgs) {
+            try {
+                var window = sender as AutomationElement;
+                if (window != null) {
+                    op_list.window_opened(window.Current.Name);
+                }
+                    
+            } catch (ElementNotAvailableException) {
+            }
+        }
+
+        static AutomationElement _lastWindow;
+        private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
+            AutomationElement elementFocused = sender as AutomationElement;
+            if (elementFocused == null) return;
+            try {
+                AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
+                if (topLevelWindow == null) return;
+                if (topLevelWindow != _lastWindow) {
+                    _lastWindow = topLevelWindow;
+                    op_list.window_focus_changed(topLevelWindow.Current.Name);
+                } else {
+                    //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
+                }
+            } catch (ElementNotAvailableException) {
+            }
         }
     }
 }

@@ -48,11 +48,9 @@ namespace WinEvents
             JObject o = new JObject();
             o.Add("type", "txt");
             // 记事本名称
-            StringBuilder stringBuilder = new StringBuilder();
-            stringBuilder.Append(txt.Current.Name).Append(Environment.NewLine);
             o.Add("name", txt.Current.Name);
 
-            JArray elements = new JArray();
+            
             // 记事本内容
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document);
             var document = txt.FindFirst(TreeScope.Children, condition);
@@ -60,11 +58,12 @@ namespace WinEvents
             object patternObj;
             if (document.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                 var textPattern = (TextPattern)patternObj;
-                stringBuilder.Append(textPattern.DocumentRange.GetText(-1).TrimEnd('\r')); // often there is an extra '\r' hanging off the end.
-                JObject element = new JObject();
-                element.Add("content", textPattern.DocumentRange.GetText(-1).TrimEnd('\r'));
-                elements.Add(element);
+                o.Add("content", textPattern.DocumentRange.GetText(-1).TrimEnd('\r'));
+                o.Add("selected", textPattern.GetSelection()[0].GetText(-1).TrimEnd('\r'));
             }
+
+
+            JArray elements = new JArray();
             o.Add("elements", elements);
             return o;
         }
@@ -112,22 +111,25 @@ namespace WinEvents
             JArray files = new JArray();
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.List);
             var filelist = fileExplorer.FindFirst(TreeScope.Descendants, condition);
-            condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem);
-            AutomationElementCollection children = filelist.FindAll(TreeScope.Children, condition);
-            foreach (AutomationElement listitem in children) {
-                JObject item = new JObject();
-                //item.Add("name", listitem.Current.Name);
-                condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
-                AutomationElementCollection info = listitem.FindAll(TreeScope.Children, condition);
-                foreach (AutomationElement infoitem in info) {
-                    object patternObj;
-                    if (infoitem.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
-                        var valuePattern = (ValuePattern)patternObj;
-                        item.Add(infoitem.Current.Name, valuePattern.Current.Value);
+            if (filelist != null) {
+                condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem);
+                AutomationElementCollection children = filelist.FindAll(TreeScope.Children, condition);
+                foreach (AutomationElement listitem in children) {
+                    JObject item = new JObject();
+                    //item.Add("name", listitem.Current.Name);
+                    condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
+                    AutomationElementCollection info = listitem.FindAll(TreeScope.Children, condition);
+                    foreach (AutomationElement infoitem in info) {
+                        object patternObj;
+                        if (infoitem.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                            var valuePattern = (ValuePattern)patternObj;
+                            item.Add(infoitem.Current.Name, valuePattern.Current.Value);
+                        }
                     }
+                    files.Add(item);
                 }
-                files.Add(item);
             }
+            
 
             o.Add("files", files);
             return o;
@@ -557,28 +559,51 @@ namespace WinEvents
     class UIElement
     {
         /// <summary>
+        /// 获取元素的父级窗口
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public static AutomationElement GetParentWindow(AutomationElement element) {
+            AutomationElement node = element;
+            try {
+                while (!Equals(node.Current.ControlType, ControlType.Window)) {
+                    node = TreeWalker.ControlViewWalker.GetParent(node);
+                    if (node == null)
+                        return null;
+                }
+
+                return node;
+            } catch (ElementNotAvailableException) {
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// 得到元素的内容（Text或Value）
         /// </summary>
         /// <param name="element"></param>
         /// <returns></returns>
-        public string getText(AutomationElement element) {
+        public static string getText(AutomationElement element) {
             string text = "ERROR!";
             try {
                 object patternObj;
                 if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                     var textPattern = (TextPattern)patternObj;
-                    text =  textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                    text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                 } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
                     var valuePattern = (ValuePattern)patternObj;
-                    text =  valuePattern.Current.Value;
+                    text = valuePattern.Current.Value;
                 } else {
-                    text =  element.Current.Name;
+                    text = element.Current.Name;
                 }
                 return text;
             } catch {
                 return text;
             }
         }
+
+
         public string getExcel(AutomationElement element)
         {
             object patternObj;
@@ -635,6 +660,7 @@ namespace WinEvents
             }
         }
 
+
         /// <summary>
         /// 获取当前鼠标位置的元素
         /// </summary>
@@ -652,6 +678,45 @@ namespace WinEvents
             AutomationElement element = getElementFromCursor();
             return getText(element);
         }
+
+        /// <summary>
+        /// 获取当前鼠标点击的窗口信息 //todo
+        /// </summary>
+        /// <returns></returns>
+        public JObject getWindowInfoFromCursor() {
+            //AutomationElement element = getElementFromCursor();
+            AutomationElement focused_element = getElementFromCursor();
+            var window = GetParentWindow(focused_element);
+            return getWindowInfo(window);
+        }
+
+        public JObject getWindowInfo(AutomationElement window) {
+            if (window == null) return new JObject();
+            if (window.Current.Name.Contains("txt")) {
+                var txt = new Txt(window);
+                return txt.getInfo();
+            } else if (window.Current.Name.Contains("edge")) {
+                var browser = new Browser(window);
+                return browser.getElements();
+                /*
+                } else if (window.Current.Name.Contains("xlsx")) {
+                    var excel = new Excel(window);
+                    return excel.getInfo();
+                } else if (window.Current.Name.Contains("docx")) {
+                    var word = new Word(window);
+                    return word.getInfo();
+                } else if (window.Current.Name.Contains("pptx")) {
+                    var ppt = new Ppt(window);
+                    return ppt.getInfo();
+                */
+            } else if (Process.GetProcessById(window.Current.ProcessId).ProcessName.Contains("explorer")) {
+                var file_explorer = new FileExplorer(window);
+                return file_explorer.getInfo();
+            }
+            return new JObject();
+        }
+
+
 
         /// <summary>
         /// 获取当前可见txt的控件信息
@@ -719,34 +784,6 @@ namespace WinEvents
             }
         }
 
-        /// <summary>
-        /// 获取桌面上所有可见窗口（可能会包含某些不可见窗口）
-        /// </summary>
-        /// <returns></returns>
-        public List<AutomationElement> getVisibleWindowElements() {
-            /// 找到所有可见窗口
-            var desktop = AutomationElement.RootElement;
-            var condition = new AndCondition(
-                new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
-                );
-            var elementCollection = desktop.FindAll(TreeScope.Children, condition);
-
-            /// 过滤已经最小化的窗口
-            var windows = new List<AutomationElement>();
-            foreach (AutomationElement window in elementCollection) {
-                object patternObj;
-                if (window.TryGetCurrentPattern(WindowPattern.Pattern, out patternObj)) {
-                    var windowPattern = (WindowPattern)patternObj;
-                    if (windowPattern.Current.WindowVisualState != WindowVisualState.Minimized)
-                        windows.Add(window);
-                }
-            }
-            return windows;
-        }
-
-
-
         public JObject getContext() {
             JObject o = new JObject();
             JArray windows_list = new JArray();
@@ -779,51 +816,35 @@ namespace WinEvents
         }
 
 
+        /// <summary>
+        /// 获取桌面上所有可见窗口（可能会包含某些不可见窗口）
+        /// </summary>
+        /// <returns></returns>
+        public List<AutomationElement> getVisibleWindowElements() {
+            /// 找到所有可见窗口
+            var desktop = AutomationElement.RootElement;
+            var condition = new AndCondition(
+                new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
+                );
+            var elementCollection = desktop.FindAll(TreeScope.Children, condition);
+
+            /// 过滤已经最小化的窗口
+            var windows = new List<AutomationElement>();
+            foreach (AutomationElement window in elementCollection) {
+                object patternObj;
+                if (window.TryGetCurrentPattern(WindowPattern.Pattern, out patternObj)) {
+                    var windowPattern = (WindowPattern)patternObj;
+                    if (windowPattern.Current.WindowVisualState != WindowVisualState.Minimized)
+                        windows.Add(window);
+                }
+            }
+            return windows;
+        }
 
 
 
         /// xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 下面的不用看
-        /// 
-
-        /// <summary>
-        /// 获取当前鼠标点击的窗口信息 //todo
-        /// </summary>
-        /// <returns></returns>
-        public string getWindowInfoFromCursor() {
-            //AutomationElement element = getElementFromCursor();
-            var desktop = AutomationElement.RootElement;
-            var condition = new AndCondition(
-                new PropertyCondition(AutomationElement.HasKeyboardFocusProperty, true),
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
-                );
-            var window = desktop.FindFirst(TreeScope.Children, condition);
-            if (window == null) return "NULL";
-            if (window.Current.Name.Contains("txt")) {
-                var txt = new Txt(window);
-                return txt.getInfo().ToString();
-            } else if (window.Current.Name.Contains("edge")) {
-                var browser = new Browser(window);
-                return browser.getElements().ToString();
-            }
-            else if (window.Current.Name.Contains("xlsx"))
-            {
-                var excel = new Excel(window);
-                return excel.getInfo();
-            }
-            else if (window.Current.Name.Contains("docx"))
-            {
-                var word = new Word(window);
-                return word.getInfo();
-            }
-            else if (window.Current.Name.Contains("pptx"))
-            {
-                var ppt = new Ppt(window);
-                return ppt.getInfo();
-            }
-            return getText(window);
-        }
-
-
 
         /// <summary>
         ///  example: 按照多个条件查找
