@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.IO;
 using System.Diagnostics;
+using System.Threading;
 
 
 using System.Windows.Automation;
@@ -559,6 +560,7 @@ namespace WinEvents
     class UIElement
     {
 
+        //public IUIAutomationElement element = null;
         public AutomationElement focused_window = null;
 
         /// <summary>
@@ -669,7 +671,8 @@ namespace WinEvents
         /// </summary>
         public AutomationElement getElementFromCursor() {
             System.Windows.Point point = new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y);
-            AutomationElement element = AutomationElement.FromPoint(point);
+            AutomationElement element = null;
+            Task.Factory.StartNew(() => { element = AutomationElement.FromPoint(point); }).Wait();
             return element;
         }
 
