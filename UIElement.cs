@@ -168,33 +168,69 @@ namespace WinEvents
             return (excel == null);
         }
 
-
-        public string getInfo()
-        {
-            if (excel == null) return "NULL";
+         public JObject getInfo() {
+            if (excel == null) return null;
+            JObject o = new JObject();
+            o.Add("type", "excel");
             // excel名称
-            StringBuilder stringBuilder = new StringBuilder();
-            stringBuilder.Append(excel.Current.Name).Append(Environment.NewLine);
+            o.Add("name", excel.Current.Name);           
             // excel内容
             var condition1 = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem);
             var condition2 = new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty,true); 
             Condition conditions = new AndCondition(condition1,condition2);
             var grid_data = excel.FindAll(TreeScope.Descendants, conditions);  //grid_data 包含了拿到的所有表格内容
             object patternObj;
+            JArray grid_o = new JArray();
+     
+            //添加所有非空的格子信息 
             if(grid_data != null) {
-                //展示可以拿到全部grid的行列、内容
+                 
                 foreach(AutomationElement data_1grid in grid_data)
                 {
-                    string autoid = data_1grid.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
-                    stringBuilder.Append(autoid).Append(":");
+                    JObject grid_single = new JObject();
+
                     if (data_1grid.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
                     {  
-                        var valuePattern = (ValuePattern)patternObj;
-                        stringBuilder.Append(valuePattern.Current.Value).Append("\r\n"); // often there is an extra '\r' hanging off the end.
-                    }
+                         var valuePattern = (ValuePattern)patternObj;
+                        if(valuePattern.Current.Value!="")
+                        {
+                            try { 
+                                 string autoid = data_1grid.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                                grid_single.Add("pos",autoid);
+                                grid_single.Add("value",valuePattern.Current.Value);
+                                grid_o.Add(grid_single);
+                            }
+                            catch { }
+                           
+                        }
+                    }                    
                 }
             }
-            return stringBuilder.ToString();
+            o.Add("grids", grid_o);
+            //添加选中的格子信息
+            JObject select_o = new JObject();
+            var condition_select = new PropertyCondition(AutomationElement.HasKeyboardFocusProperty,true); //test****
+            Condition condition_selectgrid = new AndCondition(conditions,condition_select);
+            var grid_select= excel.FindFirst(TreeScope.Descendants, condition_selectgrid);
+            if(grid_select != null) {
+                if (grid_select.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+                    {  
+                         var valuePattern = (ValuePattern)patternObj;
+                         try{ 
+                                 string autoid = grid_select.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                                select_o.Add("pos",autoid);
+                                select_o.Add("value",valuePattern.Current.Value);
+                         }
+                         catch { }
+
+                    }  
+            }
+            
+            o.Add("selected", select_o);
+
+            JArray elements = new JArray();
+            o.Add("elements", elements);
+            return o;
         }
     }
 
@@ -705,11 +741,11 @@ namespace WinEvents
             } else if (window.Current.Name.Contains("edge")) {
                 var browser = new Browser(window);
                 return browser.getElements();
-                /*
-                } else if (window.Current.Name.Contains("xlsx")) {
+                
+            } else if (window.Current.Name.Contains("xlsx")) {
                     var excel = new Excel(window);
                     return excel.getInfo();
-                } else if (window.Current.Name.Contains("docx")) {
+              /*   }else if (window.Current.Name.Contains("docx")) {
                     var word = new Word(window);
                     return word.getInfo();
                 } else if (window.Current.Name.Contains("pptx")) {
@@ -729,6 +765,7 @@ namespace WinEvents
         /// 获取当前可见txt的控件信息
         /// </summary>
         /// <returns></returns>
+        /*
         public string getTxtInfo() {
             Txt txt = new Txt();
             JObject o = null;
@@ -790,6 +827,7 @@ namespace WinEvents
                 return "No browser found!";
             }
         }
+        */
 
         public JObject getContext() {
             JObject o = new JObject();
@@ -808,6 +846,10 @@ namespace WinEvents
             }
             // word
             // excel
+             Excel excel = new Excel();
+            if (excel.getExcel(this) && (windows_object = excel.getInfo()) != null) {
+                windows_list.Add(windows_object);
+            }
             // ppt
             // browser
             Browser browser = new Browser();
