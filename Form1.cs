@@ -127,6 +127,7 @@ namespace WinEvents
                 event_list.WriteTo(json);
                 json.Flush();
                 streamWriter.Close();
+                op_list.Clear();
                 op_list.op_list.WriteTo(op_json);
                 op_json.Flush();
                 op_sw.Close();
@@ -159,7 +160,7 @@ namespace WinEvents
                             event_object.Add("y", e.Y);
                             event_object.Add("element", ui.getTextFromCursor());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
-                            event_object.Add("context", ui.getContext());
+                            //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
                             op_list.new_event(event_object);
                         } catch { }
@@ -180,7 +181,7 @@ namespace WinEvents
                             event_object.Add("y", e.Y);
                             event_object.Add("element", ui.getTextFromCursor());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
-                            event_object.Add("context", ui.getContext());
+                            //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
                             op_list.new_event(event_object);
                         } catch { }
@@ -198,7 +199,7 @@ namespace WinEvents
                         event_object.Add("y", e.Y);
                         event_object.Add("element", ui.getTextFromCursor());
                         event_object.Add("window", ui.getWindowInfoFromCursor());
-                        event_object.Add("context", ui.getContext());
+                        //event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
                         op_list.new_event(event_object);
                     } catch { }

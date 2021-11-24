@@ -181,7 +181,7 @@ namespace WinEvents
             Condition conditions = new AndCondition(condition1,condition2);
             var grid_data = excel.FindAll(TreeScope.Descendants, conditions);  //grid_data 包含了拿到的所有表格内容
             object patternObj;
-            if(grid_data != null) { 
+            if(grid_data != null) {
                 //展示可以拿到全部grid的行列、内容
                 foreach(AutomationElement data_1grid in grid_data)
                 {
@@ -193,7 +193,7 @@ namespace WinEvents
                         stringBuilder.Append(valuePattern.Current.Value).Append("\r\n"); // often there is an extra '\r' hanging off the end.
                     }
                 }
-            }          
+            }
             return stringBuilder.ToString();
         }
     }
