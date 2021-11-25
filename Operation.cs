@@ -53,6 +53,8 @@ namespace WinEvents {
                 string data = "";
                 if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"].ToString();
+                } else if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                    data = current_event["window"]["selected"]["value"].ToString();
                 }
                 op_object.Add("data", data);
                 op_list.Add(op_object);
@@ -61,6 +63,9 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
                 string data = "";
+                if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                    data = current_event["window"]["selected"]["pos"].ToString();
+                }
                 op_object.Add("data", data);
                 op_list.Add(op_object);
             } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
@@ -141,6 +146,8 @@ namespace WinEvents {
                     string copy_data = "";
                     if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                         copy_data = last_op_1["data"]["window"]["selected"].ToString();
+                    } else if (last_op_1["window"].HasValues && last_op_1["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                        copy_data = last_op_1["window"]["selected"]["value"].ToString();
                     }
                     op_object.Add("data", copy_data);
                     /// 且删除前两次操作
@@ -167,6 +174,9 @@ namespace WinEvents {
                         paste_data = last_op_1["data"]["window"]["selected"].ToString();
                     }
                     */
+                    if (last_op_1["window"].HasValues && last_op_1["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                        paste_data = last_op_1["window"]["selected"]["pos"].ToString();
+                    }
                     op_object.Add("data", paste_data);
                     /// 且删除前两次操作
                     op_list.Remove(current_op);
