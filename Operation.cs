@@ -22,6 +22,16 @@ namespace WinEvents {
             return true;
         }
 
+        public void Clear() {
+            JArray new_list = new JArray();
+            foreach (JToken obj in op_list) {
+                if (obj["type"].ToString() != Operation.Event.ToString()) {
+                    new_list.Add(obj);
+                }
+            }
+            op_list = new_list;
+        }
+
         public bool new_event(JObject current_event) {
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Event.ToString());
@@ -43,8 +53,10 @@ namespace WinEvents {
                 op_object.Add("type", Operation.Copy.ToString());
                 /// 获取复制内容
                 string data = "";
-                if (current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
+                if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"].ToString();
+                } else if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                    data = current_event["window"]["selected"]["value"].ToString();
                 }
                 op_object.Add("data", data);
                 op_list.Add(op_object);
@@ -53,6 +65,9 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
                 string data = "";
+                if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                    data = current_event["window"]["selected"]["pos"].ToString();
+                }
                 op_object.Add("data", data);
                 op_list.Add(op_object);
             } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
@@ -105,13 +120,15 @@ namespace WinEvents {
         }
 
         public bool window_opened(string window_info) {
-            // 删除一次双击
-            JObject current_op = (JObject)op_list.Last();
-            if (current_op["type"].ToString() == Operation.Event.ToString() &&
-                current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["button"].ToString() == "Left" &&
-                current_op["data"]["clicks"].ToString() == "2") {
-                op_list.Remove(current_op);
+            if (op_list.HasValues) {
+                // 删除一次双击
+                JObject current_op = (JObject)op_list.Last();
+                if (current_op["type"].ToString() == Operation.Event.ToString() &&
+                    current_op["data"]["type"].ToString() == "mouse" &&
+                    current_op["data"]["button"].ToString() == "Left" &&
+                    current_op["data"]["clicks"].ToString() == "2") {
+                    op_list.Remove(current_op);
+                }
             }
             // 替换成切换窗口
             JObject op_object = new JObject();
@@ -143,6 +160,8 @@ namespace WinEvents {
                     string copy_data = "";
                     if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                         copy_data = last_op_1["data"]["window"]["selected"].ToString();
+                    } else if (last_op_1["window"].HasValues && last_op_1["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                        copy_data = last_op_1["window"]["selected"]["value"].ToString();
                     }
                     op_object.Add("data", copy_data);
                     /// 且删除前两次操作
@@ -169,6 +188,9 @@ namespace WinEvents {
                         paste_data = last_op_1["data"]["window"]["selected"].ToString();
                     }
                     */
+                    if (last_op_1["window"].HasValues && last_op_1["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                        paste_data = last_op_1["window"]["selected"]["pos"].ToString();
+                    }
                     op_object.Add("data", paste_data);
                     /// 且删除前两次操作
                     op_list.Remove(current_op);
