@@ -59,10 +59,6 @@ namespace WinEvents
             if (ui == null) {
                 ui = new UIElement();
             }
-            OperationList ol = new OperationList();
-            ol.file_watcher();
-
-
             //Console.ReadLine();
             //Automation.RemoveAllEventHandlers();
 
@@ -105,7 +101,7 @@ namespace WinEvents
                         eventHandler: OnWindowOpened);
                     Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
 
-                    
+                    op_list.file_watcher();
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
