@@ -183,7 +183,7 @@ namespace WinEvents
             JArray grid_o = new JArray();
      
             //添加所有非空的格子信息 
-            if(grid_data != null) {
+            /*if(grid_data != null) {
                  
                 foreach(AutomationElement data_1grid in grid_data)
                 {
@@ -205,25 +205,32 @@ namespace WinEvents
                         }
                     }                    
                 }
-            }
+            }*/
             o.Add("grids", grid_o);
             //添加选中的格子信息
             JObject select_o = new JObject();
-            var condition_select = new PropertyCondition(AutomationElement.HasKeyboardFocusProperty,true); //test****
+            var condition_select = new PropertyCondition(AutomationElement.HasKeyboardFocusProperty,true); 
             Condition condition_selectgrid = new AndCondition(conditions,condition_select);
             var grid_select= excel.FindFirst(TreeScope.Descendants, condition_selectgrid);
             if(grid_select != null) {
                 if (grid_select.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-                    {  
+                {  
                          var valuePattern = (ValuePattern)patternObj;
                          try{ 
                                  string autoid = grid_select.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
                                 select_o.Add("pos",autoid);
-                                select_o.Add("value",valuePattern.Current.Value);
+                                
                          }
-                         catch { }
-
-                    }  
+                         catch { 
+                                select_o.Add("pos","notfound");
+                         }
+                         try { 
+                            select_o.Add("value",valuePattern.Current.Value); 
+                         }
+                         catch { 
+                                select_o.Add("value","notfound");
+                         }
+                }  
             }
             
             o.Add("selected", select_o);

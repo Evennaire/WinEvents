@@ -237,7 +237,7 @@ namespace WinEvents
             event_object.Add("keys", JArray.FromObject(down_keys));
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_list.Add(event_object);
-            op_list.new_event_keyboard(event_object);
+            op_list.new_event_keyboard(event_object,(JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {
