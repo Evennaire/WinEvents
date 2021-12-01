@@ -1,0 +1,230 @@
+[
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 1504,
+    "y": 1095,
+    "element": "确定",
+    "window": {}
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 123,
+    "y": 1073,
+    "element": "26783",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "A1",
+        "value": "26783"
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 153,
+    "y": 1107,
+    "element": "5",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "A2",
+        "value": "5"
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 146,
+    "y": 1143,
+    "element": "",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "A3",
+        "value": ""
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 270,
+    "y": 1077,
+    "element": "",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "B1",
+        "value": ""
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 268,
+    "y": 1115,
+    "element": "dnrwuv",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "B2",
+        "value": "dnrwuv"
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 268,
+    "y": 1153,
+    "element": "qcqwiohef",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "B3",
+        "value": "qcqwiohef"
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 1342,
+    "y": 958,
+    "element": "停止记录",
+    "window": {}
+  }
+]
