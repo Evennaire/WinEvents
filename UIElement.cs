@@ -627,7 +627,33 @@ namespace WinEvents
         /// <returns></returns>
         public static string getText(AutomationElement element) {
             string text = "ERROR!";
+            
             try {
+                ///Task.Factory.StartNew(() => {
+                //string autoId = element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                //string autoIdString;
+                //object autoIdNoDefault =
+                //    element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty, true);
+                //if (autoIdNoDefault == AutomationElement.NotSupported)
+                //{
+                //    // TODO Handle the case where you do not wish to proceed using the default value.
+                //    autoIdString = "NotSupported";
+                //}
+                //else
+                //{
+                //    autoIdString = autoIdNoDefault as string;
+                //}
+                //Console.WriteLine(element.Current.AutomationId);
+                //Console.WriteLine(element.Current.Name);
+                //text = element.Current.AutomationId;
+
+                //Console.WriteLine(autoIdString);
+
+                //string autoId = element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                //object automationIdP = element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty);
+                
+                //Console.WriteLine(automationIdP);
+
                 object patternObj;
                 if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                     var textPattern = (TextPattern)patternObj;
@@ -638,8 +664,63 @@ namespace WinEvents
                 } else {
                     text = element.Current.Name;
                 }
+                ControlType controlTypeId = element.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty) as ControlType;
+                if (controlTypeId == ControlType.SplitButton)
+                    Console.WriteLine("SplitButton");
+                else if (controlTypeId.ToString() == "ControlType.ListItem")
+                    Console.WriteLine("ListItem");
+                else if (controlTypeId.ToString() == "System.Windows.Automation.ControlType")
+                    Console.WriteLine("System.Windows.Automation.ControlType");
+                else
+                    Console.WriteLine("Others");
+
+                //var desktop = AutomationElement.RootElement;
+                var condition = new AndCondition(
+                    new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
+                    );
+                var elementCollection = element.FindAll(TreeScope.Ancestors, condition);
+                /// 过滤已经最小化的窗口
+                var windows = new List<AutomationElement>();
+                foreach (AutomationElement window in elementCollection)
+                {
+                    Console.WriteLine("window");
+                    //object patternObj;
+                    //if (window.TryGetCurrentPattern(WindowPattern.Pattern, out patternObj))
+                    //{
+                    //    var windowPattern = (WindowPattern)patternObj;
+                    //    if (windowPattern.Current.WindowVisualState != WindowVisualState.Minimized)
+                    //        windows.Add(window);
+                    //}
+                }
+
+                //Console.WriteLine(element.GetType().ToString());
+                //Console.WriteLine(element.GetType());
+                //Console.WriteLine(element.Current.ControlType);
+                Console.WriteLine(element.Current.Name);
+                //Console.WriteLine(element.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty));
+
+                //if (element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out patternObj))
+                //{
+                //    var textPattern = (SelectionItemPattern)patternObj;
+                //    text = textPattern.Current.ToString();
+                //    Console.WriteLine("SelectionItemPattern: ",text);
+                //}
+                //if (element.TryGetCurrentPattern(SelectionPattern.Pattern, out patternObj))
+                //{
+                //    var textPattern = (SelectionPattern)patternObj;
+                //    text = textPattern.Current.ToString();
+                //    Console.WriteLine("SelectionPattern: ", text);
+                //}
+                //if (element.TryGetCurrentPattern(InvokePattern.Pattern, out patternObj))
+                //{
+                //    var textPattern = (InvokePattern)patternObj;
+                //    text = textPattern.ToString();
+                //    Console.WriteLine("InvokePattern: ", text);
+                //}
+                ///}).Wait();
                 return text;
-            } catch {
+        } catch {
                 return text;
             }
         }

@@ -200,33 +200,6 @@ namespace WinEvents {
                 }
             }
 
-            /// 判断Rename
-            /// 检查此次操作是否为单击"重命名",
-            if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                (current_op["data"]["element"].ToString().Contains("重命名") || current_op["data"]["element"].ToString().Contains("Rename")))
-            {
-                /// 上次单击是否为右键按下，
-                if (last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Right")
-                {
-                    /// 如果是则记录为一次“rename”操作
-                    JObject op_object = new JObject();
-                    op_object.Add("type", Operation.Rename.ToString());
-
-                    /// 获取重命名内容
-                    //string paste_data = "";
-                    ///*
-                    //if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
-                    //    paste_data = last_op_1["data"]["window"]["selected"].ToString();
-                    //}
-                    //*/
-                    //op_object.Add("data", paste_data);
-                    /// 且删除前两次操作
-                    op_list.Remove(current_op);
-                    op_list.Remove(last_op_1);
-                    op_list.Add(op_object);
-                    return true;
-                }
-            }
 
             /// 判断Click
             /// 检查此次操作元素非空
@@ -286,35 +259,9 @@ namespace WinEvents {
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Rename.ToString());
             op_object.Add("path", e.FullPath);
-            Console.WriteLine("File: {0} {1}", e.FullPath, e.ChangeType);
-            Console.WriteLine(op_object["type"].ToString());
-            Console.WriteLine(op_list.Last()["type"].ToString());
             op_list.Add(op_object);
             //Console.WriteLine(op_list.Last()["type"].ToString());
 
-            JObject current_op = (JObject)op_list.Last();
-            JObject last_op_1 = (JObject)op_list.Last().Previous;
-
-            /// 上次单击空白或者回车
-            if ((current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["element"].ToString().Contains("") ) 
-                || (current_op["type"].ToString() == Operation.Return.ToString()))
-            {
-                /// 上次操作是否为重命名
-                if (last_op_1["type"].ToString() == Operation.Rename.ToString())
-                {
-                    /// 且删除前两次操作
-                    op_list.Remove(current_op);
-                    op_list.Remove(last_op_1);
-                    op_list.Add(op_object);
-                }
-                /// 上次操作是否为两次单击
-                else if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                (current_op["data"]["clicks"].ToString().Contains("2")))
-                {
-                    ;
-                }
-            }
         }
     }
 
