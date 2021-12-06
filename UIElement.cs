@@ -207,6 +207,8 @@ namespace WinEvents
                 }
             }*/
             o.Add("grids", grid_o);
+            //
+             JArray parent = new JArray();
             //添加选中的格子信息
             JObject select_o = new JObject();
             var condition_select = new PropertyCondition(AutomationElement.HasKeyboardFocusProperty,true); 
@@ -225,16 +227,38 @@ namespace WinEvents
                                 select_o.Add("pos","notfound");
                          }
                          try { 
-                            select_o.Add("value",valuePattern.Current.Value); 
+                                select_o.Add("value",valuePattern.Current.Value); 
                          }
                          catch { 
                                 select_o.Add("value","notfound");
                          }
-                }  
+                           //回溯祖先信息
+                          try {
+                                AutomationElement cur = grid_select;
+                                AutomationElement parent_cur;
+                                while (true)
+                                {
+                                    if(cur==AutomationElement.RootElement) break;
+                                    TreeWalker walker = TreeWalker.ControlViewWalker;
+                                    parent_cur= walker.GetParent(cur);
+                                    string autoid_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                                    JObject par = new JObject();
+                                    par.Add("autoid", autoid_parent);
+                                    parent.Add(par);
+                                    cur=parent_cur;
+                                }
+                                
+                          }
+                          catch { 
+                                JObject par = new JObject();
+                                par.Add("autoid", "error");
+                                parent.Add(par);
+                          }
+                }
             }
             
             o.Add("selected", select_o);
-
+            o.Add("parent", parent);
             JArray elements = new JArray();
             o.Add("elements", elements);
             return o;
