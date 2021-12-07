@@ -55,7 +55,7 @@ namespace WinEvents {
                 string data = "";
                 if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"].ToString();
-                } else if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                } else if (current_event["window"].HasValues && current_event["window"]["selected"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"]["value"].ToString();
                 }
                 op_object.Add("data", data);
@@ -65,11 +65,15 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
                 string position = "";
+                JArray parents= new JArray();
                 if (last_event["window"].HasValues && last_event["window"]["selected"].HasValues && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     position += last_event["window"]["selected"]["pos"].ToString();
                 }
+                if (last_event["window"].HasValues  && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                    parents=(JArray)last_event["window"]["parent"];
+                }
                 op_object.Add("position", position);
-
+                op_object.Add("parent", parents);
                 op_list.Add(op_object);
             } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 保存
