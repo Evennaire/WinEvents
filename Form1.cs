@@ -29,6 +29,7 @@ namespace WinEvents
 
         HashSet<string> down_keys = new HashSet<string>();
 
+        ShowEvent show = null;
         //判断左键
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
@@ -289,6 +290,32 @@ namespace WinEvents
                 }
             } catch (ElementNotAvailableException) {
             }
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            show = new ShowEvent();
+
+            //以后会加上
+            /*if (op_list == null)
+            {
+                MessageBox.Show("没有可以复现的操作！");
+                return;
+            }*/
+
+            ///为了测试用，更改OPlist为特定值，以后会删掉
+            OperationList test_list = new OperationList();
+            JObject copy = new JObject();
+            copy.Add("type","Copy");  copy.Add("data", "aaa");
+            JObject paste = new JObject(); 
+            JArray par = new JArray(); JObject p1 = new JObject(); JObject p2 = new JObject(); JObject p3 = new JObject();
+            p1.Add("autoid", "Grid"); p2.Add("autoid", "Sheet1"); p3.Add("autoid", "新建 Microsoft Excel 工作表.xlsx"); par.Add(p1); par.Add(p2); par.Add(p3);
+            paste.Add("type", "Paste"); paste.Add("position", "A1"); paste.Add("parent", par);
+            test_list.op_list.Add(copy); test_list.op_list.Add(paste);
+            ///
+            bool flag= show.showevent(test_list,ui);
+            if(flag)
+                MessageBox.Show("复现成功!");
         }
     }
 }

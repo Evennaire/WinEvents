@@ -246,6 +246,7 @@ namespace WinEvents
                                     par.Add("autoid", autoid_parent);
                                     parent.Add(par);
                                     cur=parent_cur;
+                                    if(autoid_parent.Contains("xlsx")) break;
                                 }
                                 
                           }
