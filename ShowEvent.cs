@@ -51,35 +51,40 @@ namespace WinEvents
             JArray parents = (JArray)op["parent"];
             string id1 = parents[2]["autoid"].ToString(); string id2 = parents[1]["autoid"].ToString(); string id3 = parents[0]["autoid"].ToString();
             string id4= op["position"].ToString();
-            //debug
-            Console.WriteLine("id1"); Console.WriteLine(id1);
-            Console.WriteLine("id2"); Console.WriteLine(id2);
-            Console.WriteLine("id3"); Console.WriteLine(id3);
-            Console.WriteLine("id4"); Console.WriteLine(id4);
-
             foreach (AutomationElement window in windows)
             {
-                if (window.Current.Name.Contains("xlsx") /*&& window.Current.AutomationId.Equals(id1)*/)
+                if (window.Current.Name.Contains("xlsx") /*&& window.Current.AutomationId.Contains(id1)*/)
                 {
                     search = window;
+                    Console.WriteLine("window.Current.AutomationId"); Console.WriteLine(window.Current.AutomationId);
+                    Console.WriteLine(id1); Console.WriteLine(id1);
                     break;
                 }
             }
             if (search == null) { Console.WriteLine("404"); return; }
             var condition2 = new PropertyCondition(AutomationElement.AutomationIdProperty, id2);
-            search = search.FindFirst(TreeScope.Children, condition2);
+            search = search.FindFirst(TreeScope.Descendants, condition2);
             var condition3 = new PropertyCondition(AutomationElement.AutomationIdProperty, id3);
-            search = search.FindFirst(TreeScope.Children, condition3);
+            search = search.FindFirst(TreeScope.Descendants, condition3);
             var condition4 = new PropertyCondition(AutomationElement.AutomationIdProperty, id4);
-            search = search.FindFirst(TreeScope.Children, condition4);
+            search = search.FindFirst(TreeScope.Descendants, condition4);
             object patternObj;
             if (search != null)
             {
                 if (search.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-                {
+                {  
                     var currentPattern = (ValuePattern)patternObj;
                     currentPattern.SetValue(content);
+                    Console.WriteLine("set");
+                    Console.WriteLine(currentPattern.Current.Value);
                 }
+                /*if (search.TryGetCurrentPattern(InvokePattern.Pattern, out patternObj))
+                {
+                    Console.WriteLine("invoke click");
+                    var clickPattern = (InvokePattern)patternObj;
+                    clickPattern.Invoke();
+                    clickPattern.Invoke();
+                }*/
             }
         }
     }
