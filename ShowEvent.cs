@@ -30,15 +30,11 @@ namespace WinEvents
                 if (op["type"].ToString() == "Copy")
                 {
                     copy_text = op["data"].ToString();
-                    Console.WriteLine("Copy");
-                    continue;
                 }
                 //复制操作
                 if (op["type"].ToString() == "Paste")
                 {
-                    Console.WriteLine("Paste");
                     paste(op, copy_text,ui);
-                    continue;
                 }
             }
             return true;
@@ -53,38 +49,33 @@ namespace WinEvents
             string id4= op["position"].ToString();
             foreach (AutomationElement window in windows)
             {
-                if (window.Current.Name.Contains("xlsx") /*&& window.Current.AutomationId.Contains(id1)*/)
+                if (window.Current.Name.Contains("xlsx") && window.Current.Name.Contains(id1))
                 {
                     search = window;
-                    Console.WriteLine("window.Current.AutomationId"); Console.WriteLine(window.Current.AutomationId);
-                    Console.WriteLine(id1); Console.WriteLine(id1);
                     break;
                 }
             }
-            if (search == null) { Console.WriteLine("404"); return; }
+            if (search == null) { Console.WriteLine("not found"); return; }
             var condition2 = new PropertyCondition(AutomationElement.AutomationIdProperty, id2);
             search = search.FindFirst(TreeScope.Descendants, condition2);
             var condition3 = new PropertyCondition(AutomationElement.AutomationIdProperty, id3);
             search = search.FindFirst(TreeScope.Descendants, condition3);
             var condition4 = new PropertyCondition(AutomationElement.AutomationIdProperty, id4);
             search = search.FindFirst(TreeScope.Descendants, condition4);
-            object patternObj;
             if (search != null)
             {
-                if (search.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-                {  
-                    var currentPattern = (ValuePattern)patternObj;
-                    currentPattern.SetValue(content);
-                    Console.WriteLine("set");
-                    Console.WriteLine(currentPattern.Current.Value);
-                }
+                object patternObj;
                 /*if (search.TryGetCurrentPattern(InvokePattern.Pattern, out patternObj))
                 {
-                    Console.WriteLine("invoke click");
                     var clickPattern = (InvokePattern)patternObj;
                     clickPattern.Invoke();
-                    clickPattern.Invoke();
                 }*/
+                search.SetFocus();
+                Console.WriteLine("paste");
+                Console.WriteLine(search.Current.Name);
+                SendKeys.SendWait("^{HOME}"); // Move to start of control
+                SendKeys.SendWait("{DEL}");  // Delete selection
+                SendKeys.SendWait(content);
             }
         }
     }

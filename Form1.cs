@@ -305,14 +305,22 @@ namespace WinEvents
 
             ///为了测试用，更改OPlist为特定值，以后会删掉
             OperationList test_list = new OperationList();
-            JObject copy = new JObject();
-            copy.Add("type","Copy");  copy.Add("data", "aaa");
-            JObject paste = new JObject(); 
-            JArray par = new JArray(); JObject p1 = new JObject(); JObject p2 = new JObject(); JObject p3 = new JObject();
-            p1.Add("autoid", "Grid"); p2.Add("autoid", "Sheet1"); p3.Add("autoid", "新建 Microsoft Excel 工作表.xlsx"); par.Add(p1); par.Add(p2); par.Add(p3);
-            paste.Add("type", "Paste"); paste.Add("position", "A1"); paste.Add("parent", par);
-            test_list.op_list.Add(copy); test_list.op_list.Add(paste);
-            ///
+            string json = @"[ 
+            { 'type': 'Copy', 'data': 'a'} , 
+            { 'type': 'Paste','position': 'A5','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'b'} , 
+            { 'type': 'Paste','position': 'A4','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'c'} , 
+            { 'type': 'Paste','position': 'A3','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'd'} , 
+            { 'type': 'Paste','position': 'A2','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'e'} , 
+            { 'type': 'Paste','position': 'A1','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]}
+            ]";
+            JArray test_oplist = JArray.Parse(json);
+            test_list.op_list = test_oplist;
+            ///end
+
             bool flag= show.showevent(test_list,ui);
             if(flag)
                 MessageBox.Show("复现成功!");
