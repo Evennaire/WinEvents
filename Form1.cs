@@ -29,6 +29,7 @@ namespace WinEvents
 
         HashSet<string> down_keys = new HashSet<string>();
 
+        ShowEvent show = null;
         //判断左键
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
@@ -237,7 +238,7 @@ namespace WinEvents
             event_object.Add("keys", JArray.FromObject(down_keys));
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_list.Add(event_object);
-            op_list.new_event_keyboard(event_object);
+            op_list.new_event_keyboard(event_object,(JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {
@@ -289,6 +290,40 @@ namespace WinEvents
                 }
             } catch (ElementNotAvailableException) {
             }
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            show = new ShowEvent();
+
+            //以后会加上
+            /*if (op_list == null)
+            {
+                MessageBox.Show("没有可以复现的操作！");
+                return;
+            }*/
+
+            ///为了测试用，更改OPlist为特定值，以后会删掉
+            OperationList test_list = new OperationList();
+            string json = @"[ 
+            { 'type': 'Copy', 'data': 'a'} , 
+            { 'type': 'Paste','position': 'A5','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'b'} , 
+            { 'type': 'Paste','position': 'A4','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'c'} , 
+            { 'type': 'Paste','position': 'A3','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'd'} , 
+            { 'type': 'Paste','position': 'A2','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Copy', 'data': 'e'} , 
+            { 'type': 'Paste','position': 'A1','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]}
+            ]";
+            JArray test_oplist = JArray.Parse(json);
+            test_list.op_list = test_oplist;
+            ///end
+
+            bool flag= show.showevent(test_list,ui);
+            if(flag)
+                MessageBox.Show("复现成功!");
         }
     }
 }

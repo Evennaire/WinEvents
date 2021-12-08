@@ -46,7 +46,7 @@ namespace WinEvents {
         /// </summary>
         /// <param name="current_event"></param>
         /// <returns></returns>
-        public bool new_event_keyboard(JObject current_event) {
+        public bool new_event_keyboard(JObject current_event,JObject last_event) {
             if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 复制
                 JObject op_object = new JObject();
@@ -55,7 +55,7 @@ namespace WinEvents {
                 string data = "";
                 if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"].ToString();
-                } else if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                } else if (current_event["window"].HasValues && current_event["window"]["selected"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"]["value"].ToString();
                 }
                 op_object.Add("data", data);
@@ -64,11 +64,16 @@ namespace WinEvents {
                 // 粘贴
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
-                string data = "";
-                if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
-                    data = current_event["window"]["selected"]["pos"].ToString();
+                string position = "";
+                JArray parents= new JArray();
+                if (last_event["window"].HasValues && last_event["window"]["selected"].HasValues && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                    position += last_event["window"]["selected"]["pos"].ToString();
                 }
-                op_object.Add("data", data);
+                if (last_event["window"].HasValues  && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                    parents=(JArray)last_event["window"]["parent"];
+                }
+                op_object.Add("position", position);
+                op_object.Add("parent", parents);
                 op_list.Add(op_object);
             } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 保存
@@ -261,7 +266,7 @@ namespace WinEvents {
         public int file_watcher()
         {
             FileSystemWatcher fsWatcher = new FileSystemWatcher();
-            fsWatcher.Path = "E:\\";
+            fsWatcher.Path = "C:\\";  
 
             fsWatcher.NotifyFilter = NotifyFilters.LastAccess |    //上一次打开的日期。 
                                      NotifyFilters.LastWrite |     //上一次写入内容的日期
