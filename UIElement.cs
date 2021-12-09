@@ -677,6 +677,137 @@ namespace WinEvents
         }
 
 
+
+        /// <summary>
+        /// 得到文件的路径
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public static string getPath(AutomationElement element)
+        {
+            string path = "ERROR!";
+            try
+            {
+                var window = GetParentWindow(element);
+                if (window == null)
+                {
+                    return null;
+                }
+                if (window.Current.ClassName != "CabinetWClass")
+                {
+                    return null;
+                }
+
+                var listItem = TreeWalker.ControlViewWalker.GetParent(element);
+                string name = listItem.Current.Name;
+
+                var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
+                var progressBar = window.FindFirst(TreeScope.Descendants, condition);
+                if (progressBar != null)
+                {
+                    condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Pane);
+                    var pane = progressBar.FindFirst(TreeScope.Children, condition);
+                    if (pane != null)
+                    {
+                        condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ToolBar);
+                        var toolBar = pane.FindFirst(TreeScope.Children, condition);
+                        if (toolBar != null)
+                        {
+                            path = toolBar.Current.Name;
+                            path = path.Split(new char[] { ' ' })[1];
+                            if (listItem != null)
+                            {
+                                path = path + "\\" + listItem.Current.Name;
+                            }
+                            Console.WriteLine(path);
+                        }
+                    }
+                }
+                return path;
+            }
+            catch
+            {
+                return path;
+            }
+        }
+
+
+
+        /// <summary>
+        /// 得到元素的类型
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public static string getType(AutomationElement element)
+        {
+            string type = " ";
+
+            try
+            {
+                //if (element != null)
+                {
+                    var parent = TreeWalker.ControlViewWalker.GetParent(element);
+                    if (parent != null)
+                    {
+                        // 未定义类型Custom，则记录上一级的类型
+                        if (Equals(element.Current.ControlType, ControlType.Custom))
+                        {
+                            element = parent;
+                        }
+                    }
+                    // 按钮Button
+                    if (Equals(element.Current.ControlType, ControlType.Button))
+                    {
+                        type = "Button";
+                    }
+                    // 滑动条ScrollBar，滑动控件Thumb
+                    else if (Equals(element.Current.ControlType, ControlType.ScrollBar)
+                        || Equals(element.Current.ControlType, ControlType.Thumb))
+                    {
+                        type = "ScrollBar";
+                    }
+                    //// 滑动控件Thumb
+                    //else if (Equals(element.Current.ControlType, ControlType.Thumb))
+                    //{
+                    //    type = "Thumb";
+                    //}
+                    // 滑块Slider
+                    else if (Equals(element.Current.ControlType, ControlType.Slider))
+                    {
+                        type = "Slider";
+                    }
+                    // 菜单项MenuItem
+                    else if (Equals(element.Current.ControlType, ControlType.MenuItem))
+                    {
+                        type = "MenuItem";
+                    }
+                    // 选项卡项目TabItem
+                    else if (Equals(element.Current.ControlType, ControlType.TabItem))
+                    {
+                        type = "TabItem";
+                    }
+                    // 编辑Edit
+                    else if (Equals(element.Current.ControlType, ControlType.Edit))
+                    {
+                        type = "Edit";
+                    }
+                    // 列表项ListItem
+                    else if (Equals(element.Current.ControlType, ControlType.ListItem))
+                    {
+                        type = "ListItem";
+                    }
+                }
+                // Console.WriteLine(type);
+                return type;
+            }
+            catch
+            {
+                return type;
+            }
+        }
+
+
+
         public string getExcel(AutomationElement element)
         {
             object patternObj;
@@ -743,6 +874,27 @@ namespace WinEvents
             Task.Factory.StartNew(() => { element = AutomationElement.FromPoint(point); }).Wait();
             return element;
         }
+
+
+
+        /// <summary>
+        /// 获取当前鼠标位置的元素的内容
+        /// </summary>
+        /// <returns></returns>
+        public JObject getElementInfoFromCursor()
+        {
+            AutomationElement element = getElementFromCursor();
+            if (element == null) return null;
+            JObject element_obj = new JObject();
+            element_obj.Add("text", getText(element));
+            string path = getPath(element);
+            if(path != null) element_obj.Add("path", path);
+            element_obj.Add("type", getType(element));
+
+            return element_obj;
+        }
+
+
 
         /// <summary>
         /// 获取当前鼠标位置的元素的内容
