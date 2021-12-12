@@ -179,7 +179,7 @@ namespace WinEvents
                             event_object.Add("clicks", 1);
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
-                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("element", ui.getElementInfoFromCursor());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
                             //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
@@ -197,7 +197,7 @@ namespace WinEvents
                         event_object.Add("clicks", 1);
                         event_object.Add("x", e.X);
                         event_object.Add("y", e.Y);
-                        event_object.Add("element", ui.getTextFromCursor());
+                        event_object.Add("element", ui.getElementInfoFromCursor());
                         event_object.Add("window", ui.getWindowInfoFromCursor());
                         //event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
@@ -307,15 +307,15 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             string json = @"[ 
             { 'type': 'Copy', 'data': 'a'} , 
-            { 'type': 'Paste','position': 'A5','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Paste','position': 'A5','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
             { 'type': 'Copy', 'data': 'b'} , 
-            { 'type': 'Paste','position': 'A4','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Paste','position': 'A4','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
             { 'type': 'Copy', 'data': 'c'} , 
-            { 'type': 'Paste','position': 'A3','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Paste','position': 'A3','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
             { 'type': 'Copy', 'data': 'd'} , 
-            { 'type': 'Paste','position': 'A2','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]},
+            { 'type': 'Paste','position': 'A2','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
             { 'type': 'Copy', 'data': 'e'} , 
-            { 'type': 'Paste','position': 'A1','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 Microsoft Excel 工作表.xlsx'}]}
+            { 'type': 'Paste','position': 'A1','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]}
             ]";
             JArray test_oplist = JArray.Parse(json);
             test_list.op_list = test_oplist;
