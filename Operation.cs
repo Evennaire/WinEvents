@@ -9,6 +9,8 @@ using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
+
+
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChanged, WindowOpened, Return, Rename, Confirm, Cancel }
     class OperationList {
@@ -200,11 +202,20 @@ namespace WinEvents {
                 }
             }
 
+            /// 判断DoubleClick
+            /// 检查此次操作元素非空
+            if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
+                current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "2")
+            {
+                if (current_op["data"]["element"].ToString() != "")
+                {
+                }
+            }
 
             /// 判断Click
             /// 检查此次操作元素非空
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["button"].ToString() == "Left")
+                current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "1")
             {
                 if (current_op["data"]["element"].ToString() != "")
                 {

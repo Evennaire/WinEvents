@@ -629,31 +629,6 @@ namespace WinEvents
             string text = "ERROR!";
             
             try {
-                ///Task.Factory.StartNew(() => {
-                //string autoId = element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
-                //string autoIdString;
-                //object autoIdNoDefault =
-                //    element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty, true);
-                //if (autoIdNoDefault == AutomationElement.NotSupported)
-                //{
-                //    // TODO Handle the case where you do not wish to proceed using the default value.
-                //    autoIdString = "NotSupported";
-                //}
-                //else
-                //{
-                //    autoIdString = autoIdNoDefault as string;
-                //}
-                //Console.WriteLine(element.Current.AutomationId);
-                //Console.WriteLine(element.Current.Name);
-                //text = element.Current.AutomationId;
-
-                //Console.WriteLine(autoIdString);
-
-                //string autoId = element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
-                //object automationIdP = element.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty);
-                
-                //Console.WriteLine(automationIdP);
-
                 object patternObj;
                 if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                     var textPattern = (TextPattern)patternObj;
@@ -664,64 +639,135 @@ namespace WinEvents
                 } else {
                     text = element.Current.Name;
                 }
-                ControlType controlTypeId = element.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty) as ControlType;
-                if (controlTypeId == ControlType.SplitButton)
-                    Console.WriteLine("SplitButton");
-                else if (controlTypeId.ToString() == "ControlType.ListItem")
-                    Console.WriteLine("ListItem");
-                else if (controlTypeId.ToString() == "System.Windows.Automation.ControlType")
-                    Console.WriteLine("System.Windows.Automation.ControlType");
-                else
-                    Console.WriteLine("Others");
+                return text;
+            } catch {
+                return text;
+            }
+        }
 
-                //var desktop = AutomationElement.RootElement;
-                var condition = new AndCondition(
-                    new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
-                    );
-                var elementCollection = element.FindAll(TreeScope.Ancestors, condition);
-                /// 过滤已经最小化的窗口
-                var windows = new List<AutomationElement>();
-                foreach (AutomationElement window in elementCollection)
+        /// <summary>
+        /// 得到文件的路径
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public static string getPath(AutomationElement element)
+        {
+            string path = "ERROR!";
+            try
+            {
+                var window = GetParentWindow(element);
+                if (window == null)
                 {
-                    Console.WriteLine("window");
-                    //object patternObj;
-                    //if (window.TryGetCurrentPattern(WindowPattern.Pattern, out patternObj))
-                    //{
-                    //    var windowPattern = (WindowPattern)patternObj;
-                    //    if (windowPattern.Current.WindowVisualState != WindowVisualState.Minimized)
-                    //        windows.Add(window);
-                    //}
+                    return null;
+                }
+                if (window.Current.ClassName != "CabinetWClass")
+                {
+                    return null;
                 }
 
-                //Console.WriteLine(element.GetType().ToString());
-                //Console.WriteLine(element.GetType());
-                //Console.WriteLine(element.Current.ControlType);
-                Console.WriteLine(element.Current.Name);
-                //Console.WriteLine(element.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty));
+                var listItem = TreeWalker.ControlViewWalker.GetParent(element);
+                string name = listItem.Current.Name;
+                
+                var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
+                var progressBar = window.FindFirst(TreeScope.Descendants, condition);
+                if (progressBar != null)
+                {
+                    condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Pane);
+                    var pane = progressBar.FindFirst(TreeScope.Children, condition);
+                    if (pane != null)
+                    {
+                        condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ToolBar);
+                        var toolBar = pane.FindFirst(TreeScope.Children, condition);
+                        if (toolBar != null)
+                        {
+                            path = toolBar.Current.Name;
+                            path = path.Split(new char[] { ' ' })[1];
+                            if (listItem != null)
+                            {
+                                path = path + "\\" + listItem.Current.Name;
+                            }
+                            Console.WriteLine(path);
+                        }
+                    }
+                }
+                return path;
+            }
+            catch
+            {
+                return path;
+            }
+        }
 
-                //if (element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out patternObj))
-                //{
-                //    var textPattern = (SelectionItemPattern)patternObj;
-                //    text = textPattern.Current.ToString();
-                //    Console.WriteLine("SelectionItemPattern: ",text);
-                //}
-                //if (element.TryGetCurrentPattern(SelectionPattern.Pattern, out patternObj))
-                //{
-                //    var textPattern = (SelectionPattern)patternObj;
-                //    text = textPattern.Current.ToString();
-                //    Console.WriteLine("SelectionPattern: ", text);
-                //}
-                //if (element.TryGetCurrentPattern(InvokePattern.Pattern, out patternObj))
-                //{
-                //    var textPattern = (InvokePattern)patternObj;
-                //    text = textPattern.ToString();
-                //    Console.WriteLine("InvokePattern: ", text);
-                //}
-                ///}).Wait();
-                return text;
-        } catch {
-                return text;
+        /// <summary>
+        /// 得到元素的类型
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public static string getType(AutomationElement element)
+        {
+            string type = " ";
+
+            try
+            {
+                //if (element != null)
+                {
+                    var parent = TreeWalker.ControlViewWalker.GetParent(element);
+                    if (parent != null)
+                    {
+                        // 未定义类型Custom，则记录上一级的类型
+                        if (Equals(element.Current.ControlType, ControlType.Custom))
+                        {
+                            element = parent;
+                        }
+                    }
+                    // 按钮Button
+                    if (Equals(element.Current.ControlType, ControlType.Button))
+                    {
+                        type = "Button";
+                    }
+                    // 滑动条ScrollBar，滑动控件Thumb
+                    else if (Equals(element.Current.ControlType, ControlType.ScrollBar) 
+                        || Equals(element.Current.ControlType, ControlType.Thumb))
+                    {
+                        type = "ScrollBar";
+                    }
+                    //// 滑动控件Thumb
+                    //else if (Equals(element.Current.ControlType, ControlType.Thumb))
+                    //{
+                    //    type = "Thumb";
+                    //}
+                    // 滑块Slider
+                    else if (Equals(element.Current.ControlType, ControlType.Slider))
+                    {
+                        type = "Slider";
+                    }
+                    // 菜单项MenuItem
+                    else if (Equals(element.Current.ControlType, ControlType.MenuItem))
+                    {
+                        type = "MenuItem";
+                    }
+                    // 选项卡项目TabItem
+                    else if (Equals(element.Current.ControlType, ControlType.TabItem))
+                    {
+                        type = "TabItem";
+                    }
+                    // 编辑Edit
+                    else if (Equals(element.Current.ControlType, ControlType.Edit))
+                    {
+                        type = "Edit";
+                    }
+                    // 列表项ListItem
+                    else if (Equals(element.Current.ControlType, ControlType.ListItem))
+                    {
+                        type = "ListItem";
+                    }
+                }
+                Console.WriteLine(type);
+                return type;
+            }
+            catch
+            {
+                return type;
             }
         }
 
@@ -797,9 +843,34 @@ namespace WinEvents
         /// 获取当前鼠标位置的元素的内容
         /// </summary>
         /// <returns></returns>
-        public string getTextFromCursor() {
+        public JObject getElementInfoFromCursor() {
             AutomationElement element = getElementFromCursor();
-            return getText(element);
+            if (element == null) return null;
+            JObject element_obj = new JObject();
+            element_obj.Add("text", getText(element));
+            element_obj.Add("path", getPath(element));
+
+            return element_obj;
+        }
+
+        /// <summary>
+        /// 获取当前鼠标位置的文件的路径
+        /// </summary>
+        /// <returns></returns>
+        public string getPathFromCursor()
+        {
+            AutomationElement element = getElementFromCursor();
+            return getPath(element);
+        }
+
+        /// <summary>
+        /// 获取当前鼠标位置的元素的类型
+        /// </summary>
+        /// <returns></returns>
+        public string getTypeFromCursor()
+        {
+            AutomationElement element = getElementFromCursor();
+            return getType(element);
         }
 
         /// <summary>

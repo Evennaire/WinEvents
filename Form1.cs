@@ -157,7 +157,8 @@ namespace WinEvents
                             event_object.Add("clicks", 2);
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
-                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("element", ui.getElementInfoFromCursor());
+                            //event_object.Add("path", ui.getPathFromCursor());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
                             //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
@@ -178,7 +179,8 @@ namespace WinEvents
                             event_object.Add("clicks", 1);
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
-                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("element", ui.getElementInfoFromCursor());
+                            event_object.Add("element_type", ui.getTypeFromCursor());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
                             //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
@@ -196,7 +198,7 @@ namespace WinEvents
                         event_object.Add("clicks", 1);
                         event_object.Add("x", e.X);
                         event_object.Add("y", e.Y);
-                        event_object.Add("element", ui.getTextFromCursor());
+                        event_object.Add("element", ui.getElementInfoFromCursor());
                         event_object.Add("window", ui.getWindowInfoFromCursor());
                         //event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
