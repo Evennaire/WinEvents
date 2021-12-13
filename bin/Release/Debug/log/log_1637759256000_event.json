@@ -1,0 +1,250 @@
+[
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 1549,
+    "y": 1109,
+    "element": "确定",
+    "window": {}
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 112,
+    "y": 1074,
+    "element": "26783",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "B3",
+        "value": "qcqwiohef"
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 248,
+    "y": 1116,
+    "element": "dnrwuv",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {
+        "pos": "B2",
+        "value": "dnrwuv"
+      },
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 2,
+    "x": 141,
+    "y": 1109,
+    "element": "5",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {},
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 141,
+    "y": 1109,
+    "element": "5",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {},
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 141,
+    "y": 1108,
+    "element": "",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {},
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 2,
+    "x": 118,
+    "y": 1071,
+    "element": "26783",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {},
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 118,
+    "y": 1071,
+    "element": "",
+    "window": {
+      "type": "excel",
+      "name": "新建 Microsoft Excel 工作表.xlsx - Excel",
+      "grids": [
+        {
+          "pos": "A1",
+          "value": "26783"
+        },
+        {
+          "pos": "A2",
+          "value": "5"
+        },
+        {
+          "pos": "B2",
+          "value": "dnrwuv"
+        },
+        {
+          "pos": "B3",
+          "value": "qcqwiohef"
+        }
+      ],
+      "selected": {},
+      "elements": []
+    }
+  },
+  {
+    "type": "mouse",
+    "button": "Left",
+    "clicks": 1,
+    "x": 2151,
+    "y": 222,
+    "element": "停止记录",
+    "window": {}
+  }
+]

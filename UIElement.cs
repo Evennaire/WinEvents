@@ -183,7 +183,7 @@ namespace WinEvents
             JArray grid_o = new JArray();
      
             //添加所有非空的格子信息 
-            if(grid_data != null) {
+            /*if(grid_data != null) {
                  
                 foreach(AutomationElement data_1grid in grid_data)
                 {
@@ -205,29 +205,61 @@ namespace WinEvents
                         }
                     }                    
                 }
-            }
+            }*/
             o.Add("grids", grid_o);
+            //
+             JArray parent = new JArray();
             //添加选中的格子信息
             JObject select_o = new JObject();
-            var condition_select = new PropertyCondition(AutomationElement.HasKeyboardFocusProperty,true); //test****
+            var condition_select = new PropertyCondition(AutomationElement.HasKeyboardFocusProperty,true); 
             Condition condition_selectgrid = new AndCondition(conditions,condition_select);
             var grid_select= excel.FindFirst(TreeScope.Descendants, condition_selectgrid);
             if(grid_select != null) {
                 if (grid_select.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-                    {  
+                {  
                          var valuePattern = (ValuePattern)patternObj;
                          try{ 
                                  string autoid = grid_select.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
                                 select_o.Add("pos",autoid);
-                                select_o.Add("value",valuePattern.Current.Value);
+                                
                          }
-                         catch { }
-
-                    }  
+                         catch { 
+                                select_o.Add("pos","notfound");
+                         }
+                         try { 
+                                select_o.Add("value",valuePattern.Current.Value); 
+                         }
+                         catch { 
+                                select_o.Add("value","notfound");
+                         }
+                           //回溯祖先信息
+                          try {
+                                AutomationElement cur = grid_select;
+                                AutomationElement parent_cur;
+                                while (true)
+                                {
+                                    if(cur==AutomationElement.RootElement) break;
+                                    TreeWalker walker = TreeWalker.ControlViewWalker;
+                                    parent_cur= walker.GetParent(cur);
+                                    string autoid_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                                    JObject par = new JObject();
+                                    par.Add("autoid", autoid_parent);
+                                    parent.Add(par);
+                                    cur=parent_cur;
+                                    if(autoid_parent.Contains("xlsx")) break;
+                                }
+                                
+                          }
+                          catch { 
+                                JObject par = new JObject();
+                                par.Add("autoid", "error");
+                                parent.Add(par);
+                          }
+                }
             }
             
             o.Add("selected", select_o);
-
+            o.Add("parent", parent);
             JArray elements = new JArray();
             o.Add("elements", elements);
             return o;
@@ -772,6 +804,50 @@ namespace WinEvents
         }
 
 
+
+        /// <summary>
+        /// 得到元素的AutomationId和Name
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public JArray getAutoIds(AutomationElement element)
+        {
+            //TryGetCurrentProperty; while? if-break
+            JArray autoids = new JArray();
+            try
+            {
+                string autoid = element.Current.AutomationId;
+                string name = element.Current.Name;
+
+                while (autoid != "" || name != "")
+                {
+                    //if (autoid == null && name == null) break;
+                    JObject temp = new JObject();
+                    temp.Add("autoid", autoid);
+                    temp.Add("name",name);
+                    //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
+                    autoids.Add(temp);
+                    element = TreeWalker.ControlViewWalker.GetParent(element);
+                    if (element != null)
+                    {
+                        autoid = element.Current.AutomationId;
+                        name = element.Current.Name;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                return autoids;
+            }
+            catch
+            {
+                return autoids;
+            }
+        }
+
+
+
         public string getExcel(AutomationElement element)
         {
             object patternObj;
@@ -839,39 +915,26 @@ namespace WinEvents
             return element;
         }
 
+
+
         /// <summary>
         /// 获取当前鼠标位置的元素的内容
         /// </summary>
         /// <returns></returns>
-        public JObject getElementInfoFromCursor() {
+        public JObject getElementInfoFromCursor()
+        {
             AutomationElement element = getElementFromCursor();
             if (element == null) return null;
             JObject element_obj = new JObject();
             element_obj.Add("text", getText(element));
-            element_obj.Add("path", getPath(element));
-
+            string path = getPath(element);
+            if(path != null) element_obj.Add("path", path);
+            element_obj.Add("type", getType(element));
+            element_obj.Add("autoids", getAutoIds(element));
             return element_obj;
         }
 
-        /// <summary>
-        /// 获取当前鼠标位置的文件的路径
-        /// </summary>
-        /// <returns></returns>
-        public string getPathFromCursor()
-        {
-            AutomationElement element = getElementFromCursor();
-            return getPath(element);
-        }
 
-        /// <summary>
-        /// 获取当前鼠标位置的元素的类型
-        /// </summary>
-        /// <returns></returns>
-        public string getTypeFromCursor()
-        {
-            AutomationElement element = getElementFromCursor();
-            return getType(element);
-        }
 
         /// <summary>
         /// 获取当前鼠标点击的窗口信息 //todo
