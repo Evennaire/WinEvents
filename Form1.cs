@@ -12,11 +12,11 @@ using System.IO;
 using System.Windows.Automation;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Security.Permissions;
 
 namespace WinEvents
 {
-    public partial class Form1 : Form
-    {
+    public partial class Form1 : Form {
         GlobalHook hook = null;
         UIElement ui = null;
         JsonWriter json = null;
@@ -26,6 +26,7 @@ namespace WinEvents
         JsonWriter op_json = null;
         StreamWriter op_sw = null;
         OperationList op_list = null;
+        List<FileSystemWatcher> fileSystemWatchers = new List<FileSystemWatcher>();
 
         HashSet<string> down_keys = new HashSet<string>();
 
@@ -34,22 +35,19 @@ namespace WinEvents
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
         DateTime clickedTime;
-        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond*500);// 500ms=0.5s
+        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
 
-        public Form1()
-        {
+        public Form1() {
             InitializeComponent();
         }
 
 
-        private void Form1_Load(object sender, EventArgs e)
-        {
+        private void Form1_Load(object sender, EventArgs e) {
             TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
             // 初始化钩子对象
-            if (hook == null)
-            {
+            if (hook == null) {
                 hook = new GlobalHook();
                 hook.KeyDown += new KeyEventHandler(hook_KeyDown);
                 hook.KeyPress += new KeyPressEventHandler(hook_KeyPress);
@@ -65,10 +63,8 @@ namespace WinEvents
 
 
         }
-        private void Form1_FormClosing(object sender, FormClosingEventArgs e)
-        {
-            if (btnUnInstall.Enabled == true)
-            {
+        private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
+            if (btnUnInstall.Enabled == true) {
                 hook.Stop();
             }
         }
@@ -102,7 +98,8 @@ namespace WinEvents
                         eventHandler: OnWindowOpened);
                     Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
 
-                    op_list.file_watcher();
+                    add_file_watcher();
+
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -114,14 +111,13 @@ namespace WinEvents
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnUnInstall_Click(object sender, EventArgs e)
-        {
-            if (btnUnInstall.Enabled == true)
-            {
+        private void btnUnInstall_Click(object sender, EventArgs e) {
+            if (btnUnInstall.Enabled == true) {
                 hook.Stop();
+                remove_file_watcher();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
-                MessageBox.Show("停止记录!");
+
                 // 保存文件
                 //json.WriteEndArray();
                 event_list.WriteTo(json);
@@ -131,6 +127,7 @@ namespace WinEvents
                 op_list.op_list.WriteTo(op_json);
                 op_json.Flush();
                 op_sw.Close();
+                MessageBox.Show("停止记录!");
 
             } else {
                 MessageBox.Show("卸载钩子失败!");
@@ -140,8 +137,7 @@ namespace WinEvents
         /// <summary>
         /// 鼠标事件
         /// </summary>
-        void hook_OnMouseActivity(object sender, MouseEventArgs e)
-        {
+        void hook_OnMouseActivity(object sender, MouseEventArgs e) {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
                     if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
@@ -153,6 +149,7 @@ namespace WinEvents
                             event_list.Remove(event_list.Last());
                             op_list.remove_last();
                             JObject event_object = new JObject();
+                            event_object.Add("timestamp_ms", get_timestamp_ms());
                             event_object.Add("type", "mouse");
                             event_object.Add("button", e.Button.ToString());
                             event_object.Add("clicks", 2);
@@ -174,6 +171,7 @@ namespace WinEvents
                         try {
                             this.element.Text = "seefile";// ui.getTxtInfo();
                             JObject event_object = new JObject();
+                            event_object.Add("timestamp_ms", get_timestamp_ms());
                             event_object.Add("type", "mouse");
                             event_object.Add("button", e.Button.ToString());
                             event_object.Add("clicks", 1);
@@ -192,6 +190,7 @@ namespace WinEvents
                     try {
                         this.element.Text = "right";
                         JObject event_object = new JObject();
+                        event_object.Add("timestamp_ms", get_timestamp_ms());
                         event_object.Add("type", "mouse");
                         event_object.Add("button", e.Button.ToString());
                         event_object.Add("clicks", 1);
@@ -205,14 +204,13 @@ namespace WinEvents
                     } catch { }
                 }
             }
-               
-            
+
+
         }
         /// <summary>
         /// 键盘抬起
         /// </summary>
-        void hook_KeyUp(object sender, KeyEventArgs e)
-        {
+        void hook_KeyUp(object sender, KeyEventArgs e) {
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
@@ -233,12 +231,13 @@ namespace WinEvents
             down_keys.Add(e.KeyData.ToString());
             // 记录
             JObject event_object = new JObject();
+            event_object.Add("timestamp_ms", get_timestamp_ms());
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", JArray.FromObject(down_keys));
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_list.Add(event_object);
-            op_list.new_event_keyboard(event_object,(JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
+            op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {
@@ -249,7 +248,7 @@ namespace WinEvents
         /// 根据时间戳生成新的log文件路径
         /// </summary>
         /// <returns></returns>
-        private string gen_log_path(string type="event") {
+        private string gen_log_path(string type = "event") {
             string dir = "./log/";
             if (!Directory.Exists(dir)) {
                 Directory.CreateDirectory(dir);
@@ -263,13 +262,21 @@ namespace WinEvents
             return dir + "log_" + timeStamp + "_" + type + ".json";
         }
 
+        public static string get_timestamp_ms() {
+            var ts = DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, 0);
+            long times = Convert.ToInt64(ts.TotalMilliseconds);
+            return times.ToString();
+        }
+
+
+
         private void OnWindowOpened(object sender, AutomationEventArgs automationEventArgs) {
             try {
                 var window = sender as AutomationElement;
                 if (window != null) {
                     op_list.window_opened(window.Current.Name);
                 }
-                    
+
             } catch (ElementNotAvailableException) {
             }
         }
@@ -291,6 +298,45 @@ namespace WinEvents
             } catch (ElementNotAvailableException) {
             }
         }
+
+        [PermissionSet(SecurityAction.Demand, Name = "FullTrust")]
+        private void add_file_watcher() {
+            if (fileSystemWatchers.Count == 0) {
+                String[] drives = Environment.GetLogicalDrives();
+                foreach (string drive_name in drives) {
+                    FileSystemWatcher fsWatcher = new FileSystemWatcher();
+
+                    fsWatcher.Path = drive_name;
+                    fsWatcher.NotifyFilter = //NotifyFilters.LastAccess |    //上一次打开的日期。 
+                                             //NotifyFilters.LastWrite |     //上一次写入内容的日期
+                                             NotifyFilters.FileName |      //文件名
+                                             NotifyFilters.DirectoryName;  //目录名
+                                                                           //NotifyFilters.Size;           //大小
+                    //监听子目录
+                    fsWatcher.IncludeSubdirectories = true;
+                    //监听文件类型
+                    //fsWatcher.Filter = "*.txt";
+                    //添加事件处理
+                    fsWatcher.Renamed += new RenamedEventHandler(op_list.OnRenamed);
+                    fsWatcher.EnableRaisingEvents = true;
+
+                    fileSystemWatchers.Add(fsWatcher);
+                }
+            } else {
+                foreach (FileSystemWatcher fsWatcher in fileSystemWatchers) {
+                    fsWatcher.EnableRaisingEvents = true;
+                }
+            }
+           
+            return;
+        }
+
+        private void remove_file_watcher() {
+            foreach (FileSystemWatcher fsWatcher in fileSystemWatchers) {
+                fsWatcher.EnableRaisingEvents = false;
+            }
+        }
+
 
         private void button1_Click(object sender, EventArgs e)
         {

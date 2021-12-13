@@ -108,9 +108,27 @@ namespace WinEvents
             o.Add("type", "file_explorer");
             // 当前文件夹名
             o.Add("name", fileExplorer.Current.Name);
+            // 当前文件夹路径
+            string path = null;
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
+            var progressBar = fileExplorer.FindFirst(TreeScope.Descendants, condition);
+            if (progressBar != null) {
+                condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Pane);
+                var pane = progressBar.FindFirst(TreeScope.Children, condition);
+                if (pane != null) {
+                    condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ToolBar);
+                    var toolBar = pane.FindFirst(TreeScope.Children, condition);
+                    if (toolBar != null) {
+                        path = toolBar.Current.Name;
+                        path = path.Split(new char[] { ' ' })[1];
+                    }
+                }
+            }
+            o.Add("path", path);
+
             // 当前文件
             JArray files = new JArray();
-            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.List);
+            condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.List);
             var filelist = fileExplorer.FindFirst(TreeScope.Descendants, condition);
             if (filelist != null) {
                 condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem);
@@ -919,26 +937,31 @@ namespace WinEvents
 
         public JObject getWindowInfo(AutomationElement window) {
             if (window == null) return new JObject();
-            if (window.Current.Name.Contains("txt")) {
-                var txt = new Txt(window);
-                return txt.getInfo();
-            } else if (window.Current.Name.Contains("edge")) {
-                var browser = new Browser(window);
-                return browser.getElements();
-                
-            } else if (window.Current.Name.Contains("xlsx")) {
+            try {
+                if (window.Current.Name.Contains("txt")) {
+                    var txt = new Txt(window);
+                    return txt.getInfo();
+                } else if (window.Current.Name.Contains("edge")) {
+                    var browser = new Browser(window);
+                    return browser.getElements();
+
+                } else if (window.Current.Name.Contains("xlsx")) {
                     var excel = new Excel(window);
                     return excel.getInfo();
-              /*   }else if (window.Current.Name.Contains("docx")) {
-                    var word = new Word(window);
-                    return word.getInfo();
-                } else if (window.Current.Name.Contains("pptx")) {
-                    var ppt = new Ppt(window);
-                    return ppt.getInfo();
-                */
-            } else if (Process.GetProcessById(window.Current.ProcessId).ProcessName.Contains("explorer")) {
-                var file_explorer = new FileExplorer(window);
-                return file_explorer.getInfo();
+                    /*   }else if (window.Current.Name.Contains("docx")) {
+                          var word = new Word(window);
+                          return word.getInfo();
+                      } else if (window.Current.Name.Contains("pptx")) {
+                          var ppt = new Ppt(window);
+                          return ppt.getInfo();
+                      */
+                } else if (Process.GetProcessById(window.Current.ProcessId).ProcessName.Contains("explorer")) {
+                    var file_explorer = new FileExplorer(window);
+                    return file_explorer.getInfo();
+                }
+                
+            } catch  {
+
             }
             return new JObject();
         }

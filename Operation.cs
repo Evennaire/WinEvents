@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Security.Permissions;
 using System.IO;
 
 using Newtonsoft.Json;
@@ -13,6 +12,7 @@ namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChanged, WindowOpened, Return, Rename, Confirm, Cancel }
     class OperationList {
         public JArray op_list = null;
+        
         public OperationList() {
             op_list = new JArray();
         }
@@ -33,6 +33,7 @@ namespace WinEvents {
         }
 
         public bool new_event(JObject current_event) {
+            //Console.WriteLine(current_event);
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Event.ToString());
             op_object.Add("data", current_event);
@@ -85,8 +86,7 @@ namespace WinEvents {
                 }
                 op_object.Add("data", data);
                 op_list.Add(op_object);
-            } else if (current_event["keydata"].ToString() == "Return")
-            {
+            } else if (current_event["keydata"].ToString() == "Return") {
                 // 确认
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Return.ToString());
@@ -96,6 +96,7 @@ namespace WinEvents {
                 //    data = current_event["window"]["name"].ToString();
                 //}
                 //op_object.Add("data", data);
+                op_object.Add("window", current_event["window"]);
                 op_list.Add(op_object);
             }
             return true;
@@ -244,6 +245,7 @@ namespace WinEvents {
                     {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Confirm.ToString());
+                        op_object.Add("data", new JObject());
                         op_list.Remove(current_op);
                         op_list.Add(op_object);
                         return true;
@@ -252,6 +254,7 @@ namespace WinEvents {
                     {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Cancel.ToString());
+                        op_object.Add("data", new JObject());
                         op_list.Remove(current_op);
                         op_list.Add(op_object);
                         return true;
@@ -262,43 +265,34 @@ namespace WinEvents {
             return true;
         }
 
-        [PermissionSet(SecurityAction.Demand, Name = "FullTrust")]
-        public int file_watcher()
-        {
-            FileSystemWatcher fsWatcher = new FileSystemWatcher();
-            fsWatcher.Path = "C:\\";  
 
-            fsWatcher.NotifyFilter = NotifyFilters.LastAccess |    //上一次打开的日期。 
-                                     NotifyFilters.LastWrite |     //上一次写入内容的日期
-                                     NotifyFilters.FileName |      //文件名
-                                     NotifyFilters.DirectoryName | //目录名
-                                     NotifyFilters.Size;           //大小
-
-            //监听子目录
-            fsWatcher.IncludeSubdirectories = true;
-            //监听文件类型
-            fsWatcher.Filter = "*.txt";
-
-            //添加事件处理
-            fsWatcher.Renamed += new RenamedEventHandler(OnRenamed);
-
-            fsWatcher.EnableRaisingEvents = true;
-            return 0;
-        }
         //重命名时的处理
-        private void OnRenamed(Object source, FileSystemEventArgs e)
-        {
+        public void OnRenamed(Object source, FileSystemEventArgs e) {
+            // 过滤无关文件（如日志文件）
+            //while (){
+            Console.WriteLine("RENAME!!!!!!!!!!!!!!!!" + e.FullPath);
+
+            //}
+            //if (e.FullPath.EndsWith(".trn")) return;
+            JObject current_op = (JObject)op_list.Last();
+            JObject last_op_1 = (JObject)op_list.Last().Previous;
+            if (current_op != null && current_op.ContainsKey("window") && current_op["window"].HasValues && current_op["window"] != null) {
+                Console.WriteLine(current_op["window"]["path"]);
+            } else if(last_op_1 != null && last_op_1.ContainsKey("window") && last_op_1["window"].HasValues && last_op_1["window"] != null) {
+                Console.WriteLine(current_op["window"]["path"]);
+            }
+
+
+
+
+
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Rename.ToString());
             op_object.Add("path", e.FullPath);
-            Console.WriteLine("File: {0} {1}", e.FullPath, e.ChangeType);
-            Console.WriteLine(op_object["type"].ToString());
-            Console.WriteLine(op_list.Last()["type"].ToString());
             op_list.Add(op_object);
-            //Console.WriteLine(op_list.Last()["type"].ToString());
 
-            JObject current_op = (JObject)op_list.Last();
-            JObject last_op_1 = (JObject)op_list.Last().Previous;
+            
+            
 
             /// 上次单击空白或者回车
             if ((current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
