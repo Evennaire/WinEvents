@@ -304,15 +304,7 @@ namespace WinEvents {
             // 如果不一致就过滤
             if (current_dir == null || current_dir != file_dir) return;
 
-
-            // 添加op_object
-            JObject op_object = new JObject();
-            op_object.Add("type", Operation.Rename.ToString());
-            op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
-            op_object.Add("path", e.FullPath);
-            op_list.Add(op_object);
-
-            
+            string old_path = e.OldName
             /*
 
             /// 上次单击空白或者回车
@@ -336,6 +328,13 @@ namespace WinEvents {
                 }
             }
             */
+
+            // 添加op_object
+            JObject op_object = new JObject();
+            op_object.Add("type", Operation.Rename.ToString());
+            op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
+            op_object.Add("path", e.FullPath);
+            op_list.Add(op_object);
         }
     }
 

@@ -687,17 +687,17 @@ namespace WinEvents
             
             try {
                 object patternObj;
-                if (element.TryGetCachedPattern(TextPattern.Pattern, out patternObj)) {
+                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
                     var textPattern = (TextPattern)patternObj;
                     text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                } else if (element.TryGetCachedPattern(ValuePattern.Pattern, out patternObj)) {
+                } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
                     var valuePattern = (ValuePattern)patternObj;
                     text = valuePattern.Current.Value;
                 } else {
-                    text = element.Cached.Name;
+                    text = element.Current.Name;
                 }
                 return text;
-            } catch(COMException ce) {
+            } catch(COMException) {
                 return text;
             }
         }
@@ -961,6 +961,7 @@ namespace WinEvents
             AutomationElement element = getElementFromCursor();
             if (element == null) return null;
             JObject element_obj = new JObject();
+            
             element_obj.Add("text", getText(element));
             string path = getPath(element);
             if(path != null) element_obj.Add("path", path);
@@ -985,8 +986,12 @@ namespace WinEvents
 
         public JObject getWindowInfo(AutomationElement window) {
             if (window == null) return new JObject();
-            string window_name = window.GetCurrentPropertyValue(AutomationElement.NameProperty) as string; // todo: Managed Debugging Assistant:DistconnetedContext
 
+            string window_name = "";
+            try {
+                window_name = window.GetCurrentPropertyValue(AutomationElement.NameProperty) as string; // todo: Managed Debugging Assistant:DistconnetedContext
+            }
+            catch (ElementNotAvailableException) { }
             string process_name = Process.GetProcessById(window.Current.ProcessId).ProcessName;
 
             try {
