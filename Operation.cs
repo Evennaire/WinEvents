@@ -269,21 +269,32 @@ namespace WinEvents {
         //重命名时的处理
         public void OnRenamed(Object source, FileSystemEventArgs e) {
             // 过滤无关文件（如日志文件）
-            //while (){
-            Console.WriteLine("RENAME!!!!!!!!!!!!!!!!" + e.FullPath);
+            // 获取当前所在文件夹路径
+            string[] tmp = e.FullPath.Split('\\');
+            tmp[tmp.Length - 1] = "";
+            string file_dir = string.Join("\\", tmp);
+            Console.WriteLine(file_dir);
 
-            //}
-            //if (e.FullPath.EndsWith(".trn")) return;
-
+            //获取当前所在文件夹路径
+            string current_dir = null;
             JObject current_op = null;
             if (op_list.Count > 0) current_op = (JObject)op_list.Last();
             JObject last_op_1 = null;
             if (op_list.Count > 1) last_op_1 = (JObject)op_list.Last().Previous;
-            if (current_op != null && current_op.ContainsKey("window") && current_op["window"].HasValues && current_op["window"] != null) {
-                Console.WriteLine(current_op["window"]["path"]);
-            } else if(last_op_1 != null && last_op_1.ContainsKey("window") && last_op_1["window"].HasValues && last_op_1["window"] != null) {
-                Console.WriteLine(current_op["window"]["path"]);
+            if (current_op != null && current_op.ContainsKey("window") && current_op["window"].HasValues && current_op["window"]["path"] != null) {
+                //Console.WriteLine(current_op);
+                //Console.WriteLine(current_op["window"]["path"]);
+                current_dir = (string)current_op["window"]["path"];
+            } else if(last_op_1 != null && last_op_1.ContainsKey("window") && last_op_1["window"].HasValues && last_op_1["window"]["path"] != null) {
+                //Console.WriteLine(last_op_1["window"]["path"]);
+                current_dir = (string)last_op_1["window"]["path"];
             }
+            current_dir += '\\';
+            Console.WriteLine(current_dir);
+            
+            // 如果不一致就过滤
+            if (current_dir == null || current_dir != file_dir) return;
+
 
 
 

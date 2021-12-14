@@ -238,7 +238,6 @@ namespace WinEvents
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_list.Add(event_object);
 
-
             var last_event = (JObject)event_list.Last().Previous;
             if (last_event != null) last_event = (JObject)last_event.Previous;
 
