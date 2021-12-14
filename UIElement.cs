@@ -14,6 +14,8 @@ using System.Windows.Automation.Text;
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Runtime.InteropServices;
+
 
 namespace WinEvents
 {
