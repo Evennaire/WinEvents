@@ -97,11 +97,6 @@ namespace WinEvents
                         scope: TreeScope.Children,
                         eventHandler: OnWindowOpened);
                     Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
-                    //Automation.AddAutomationEventHandler(
-                    //    TextPattern.TextChangedEvent,
-                    //    AutomationElement.RootElement,
-                    //    TreeScope.Element, 
-                    //    OnTextChanged);
 
                     add_file_watcher();
 
@@ -220,6 +215,12 @@ namespace WinEvents
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
+            string text = null;
+            text = ui.getEditedText();
+            if (text != null)
+            {
+                op_list.new_event_edit(text);
+            }
         }
         /// <summary>
         /// 键盘输入
@@ -242,12 +243,9 @@ namespace WinEvents
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", JArray.FromObject(down_keys));
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
+            //event_object.Add("text_edited", ui.getEditedText());
             event_list.Add(event_object);
-
-            var last_event = (JObject)event_list.Last().Previous;
-            if (last_event != null) last_event = (JObject)last_event.Previous;
-
-            op_list.new_event_keyboard(event_object, last_event); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
+            op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
 
         private void traverse_button_Click(object sender, EventArgs e) {
