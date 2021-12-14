@@ -684,6 +684,7 @@ namespace WinEvents
         /// <returns></returns>
         public static string getText(AutomationElement element) {
             string text = "ERROR!";
+            
             try {
                 object patternObj;
                 if (element.TryGetCachedPattern(TextPattern.Pattern, out patternObj)) {
@@ -700,8 +701,6 @@ namespace WinEvents
                 return text;
             }
         }
-
-
 
         /// <summary>
         /// 得到文件的路径
@@ -725,7 +724,7 @@ namespace WinEvents
 
                 var listItem = TreeWalker.ControlViewWalker.GetParent(element);
                 string name = listItem.Current.Name;
-
+                
                 var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
                 var progressBar = window.FindFirst(TreeScope.Descendants, condition);
                 if (progressBar != null)
@@ -756,8 +755,6 @@ namespace WinEvents
             }
         }
 
-
-
         /// <summary>
         /// 得到元素的类型
         /// </summary>
@@ -786,7 +783,7 @@ namespace WinEvents
                         type = "Button";
                     }
                     // 滑动条ScrollBar，滑动控件Thumb
-                    else if (Equals(element.Current.ControlType, ControlType.ScrollBar)
+                    else if (Equals(element.Current.ControlType, ControlType.ScrollBar) 
                         || Equals(element.Current.ControlType, ControlType.Thumb))
                     {
                         type = "ScrollBar";
@@ -822,7 +819,7 @@ namespace WinEvents
                         type = "ListItem";
                     }
                 }
-                // Console.WriteLine(type);
+                //Console.WriteLine(type);
                 return type;
             }
             catch
@@ -830,6 +827,59 @@ namespace WinEvents
                 return type;
             }
         }
+
+
+
+        /// <summary>
+        /// 得到元素的AutomationId和Name
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public JArray getAutoIds(AutomationElement element)
+        {
+            //TryGetCurrentProperty; while? if-break
+            JArray autoids = new JArray();
+            try
+            {
+                string autoid = element.Current.AutomationId;
+                string name = element.Current.Name;
+
+                while (autoid != "" || name != "")
+                {
+                    //if (autoid == null && name == null) break;
+                    JObject temp = new JObject();
+                    temp.Add("autoid", autoid);
+                    temp.Add("name",name);
+                    //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
+                    autoids.Add(temp);
+                    element = TreeWalker.ControlViewWalker.GetParent(element);
+                    if (element != null)
+                    {
+                        autoid = element.Current.AutomationId;
+                        name = element.Current.Name;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                return autoids;
+            }
+            catch
+            {
+                return autoids;
+            }
+        }
+
+
+
+        public string getEditedText(AutomationElement element)
+        {
+            string text = "ERROR!";
+
+            return text;
+        }
+
 
 
 
@@ -915,20 +965,11 @@ namespace WinEvents
             string path = getPath(element);
             if(path != null) element_obj.Add("path", path);
             element_obj.Add("type", getType(element));
-
+            element_obj.Add("autoids", getAutoIds(element));
             return element_obj;
         }
 
 
-
-        /// <summary>
-        /// 获取当前鼠标位置的元素的内容
-        /// </summary>
-        /// <returns></returns>
-        public string getTextFromCursor() {
-            AutomationElement element = getElementFromCursor();
-            return getText(element);
-        }
 
         /// <summary>
         /// 获取当前鼠标点击的窗口信息 //todo

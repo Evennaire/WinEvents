@@ -98,6 +98,11 @@ namespace WinEvents
                         scope: TreeScope.Children,
                         eventHandler: OnWindowOpened);
                     Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
+                    //Automation.AddAutomationEventHandler(
+                    //    TextPattern.TextChangedEvent,
+                    //    AutomationElement.RootElement,
+                    //    TreeScope.Element, 
+                    //    OnTextChanged);
 
                     add_file_watcher();
 
@@ -156,7 +161,8 @@ namespace WinEvents
                             event_object.Add("clicks", 2);
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
-                            event_object.Add("element", ui.getTextFromCursor());
+                            event_object.Add("element", ui.getElementInfoFromCursor());
+                            //event_object.Add("path", ui.getPathFromCursor());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
                             //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
@@ -303,6 +309,31 @@ namespace WinEvents
             } catch (ElementNotAvailableException) {
             }
         }
+
+
+
+        //private void OnTextChanged(object sender, AutomationEventArgs automationEventArgs)
+        //{
+        //    AutomationElement text_edited = sender as AutomationElement;
+        //    if (text_edited == null) return;
+        //    Console.WriteLine("Edit!");
+        //    try
+        //    {
+        //        Console.WriteLine(text_edited.Current.Name);
+        //        if (automationEventArgs.EventId == InvokePattern.InvokedEvent)
+        //        {
+        //            // TODO Add handling code.
+        //        }
+        //        else
+        //        {
+        //            // TODO Handle any other events that have been subscribed to.
+        //        }
+
+        //    }
+        //    catch (ElementNotAvailableException)
+        //    {
+        //    }
+        //}
 
         [PermissionSet(SecurityAction.Demand, Name = "FullTrust")]
         private void add_file_watcher() {

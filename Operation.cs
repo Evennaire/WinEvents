@@ -8,6 +8,8 @@ using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
+
+
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChanged, WindowOpened, Return, Rename, Confirm, Cancel }
     class OperationList {
@@ -228,39 +230,20 @@ namespace WinEvents {
                 }
             }
 
-            /// 判断Rename
-            /// 检查此次操作是否为单击"重命名",
+            /// 判断DoubleClick
+            /// 检查此次操作元素非空
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                (current_op["data"]["element"].ToString().Contains("重命名") || current_op["data"]["element"].ToString().Contains("Rename")))
+                current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "2")
             {
-                /// 上次单击是否为右键按下，
-                if (last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Right")
+                if (current_op["data"]["element"].ToString() != "")
                 {
-                    /// 如果是则记录为一次“rename”操作
-                    JObject op_object = new JObject();
-                    op_object.Add("type", Operation.Rename.ToString());
-                    op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
-
-                    /// 获取重命名内容
-                    //string paste_data = "";
-                    ///*
-                    //if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
-                    //    paste_data = last_op_1["data"]["window"]["selected"].ToString();
-                    //}
-                    //*/
-                    //op_object.Add("data", paste_data);
-                    /// 且删除前两次操作
-                    op_list.Remove(current_op);
-                    op_list.Remove(last_op_1);
-                    op_list.Add(op_object);
-                    return true;
                 }
             }
 
             /// 判断Click
             /// 检查此次操作元素非空
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["button"].ToString() == "Left")
+                current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "1")
             {
                 if (current_op["data"]["element"].ToString() != "")
                 {
