@@ -158,7 +158,13 @@ namespace WinEvents {
             if (current_op != null && 
                 current_op["type"].ToString() == Operation.WindowOpened.ToString() &&
                 current_op["data"].ToString() == op_object["data"].ToString() &&
-                (Convert.ToInt64(current_op["timestamp_ms"]) - Convert.ToInt64(op_object["timestamp_ms"])) < 10) {
+                (Convert.ToInt64(current_op["timestamp_ms"]) - Convert.ToInt64(op_object["timestamp_ms"])) < 10000) {
+                op_list.Remove(current_op);
+            } else 
+            // 如果上一事件是focuschanged也删掉上一次
+            if (current_op != null &&
+                current_op["type"].ToString() == Operation.WindowFocusChanged.ToString() &&
+                current_op["data"].ToString() == op_object["data"].ToString()) { 
                 op_list.Remove(current_op);
             }
 
@@ -304,7 +310,7 @@ namespace WinEvents {
             // 如果不一致就过滤
             if (current_dir == null || current_dir != file_dir) return;
 
-            string old_path = e.OldName
+            
             /*
 
             /// 上次单击空白或者回车
