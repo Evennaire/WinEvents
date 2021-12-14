@@ -14,6 +14,7 @@ using System.Windows.Automation.Text;
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Runtime.InteropServices;
 
 namespace WinEvents
 {
@@ -680,17 +681,17 @@ namespace WinEvents
             
             try {
                 object patternObj;
-                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                if (element.TryGetCachedPattern(TextPattern.Pattern, out patternObj)) {
                     var textPattern = (TextPattern)patternObj;
                     text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                } else if (element.TryGetCachedPattern(ValuePattern.Pattern, out patternObj)) {
                     var valuePattern = (ValuePattern)patternObj;
                     text = valuePattern.Current.Value;
                 } else {
-                    text = element.Current.Name;
+                    text = element.Cached.Name;
                 }
                 return text;
-            } catch {
+            } catch(COMException ce) {
                 return text;
             }
         }
@@ -978,25 +979,29 @@ namespace WinEvents
 
         public JObject getWindowInfo(AutomationElement window) {
             if (window == null) return new JObject();
+            string window_name = window.GetCurrentPropertyValue(AutomationElement.NameProperty) as string; // todo: Managed Debugging Assistant:DistconnetedContext
+
+            string process_name = Process.GetProcessById(window.Current.ProcessId).ProcessName;
+
             try {
-                if (window.Current.Name.Contains("txt")) {
+                if (window_name.Contains("txt")) {
                     var txt = new Txt(window);
                     return txt.getInfo();
-                } else if (window.Current.Name.Contains("edge")) {
+                } else if (window_name.Contains("edge")) {
                     var browser = new Browser(window);
                     return browser.getElements();
-
-                } else if (window.Current.Name.Contains("xlsx")) {
+                } else if (window_name.Contains("xlsx")) {
                     var excel = new Excel(window);
                     return excel.getInfo();
-                    /*   }else if (window.Current.Name.Contains("docx")) {
+                    /*   }else if (window_name.Contains("docx")) {
                           var word = new Word(window);
                           return word.getInfo();
-                      } else if (window.Current.Name.Contains("pptx")) {
+                      } else if (window_name.Contains("pptx")) {
                           var ppt = new Ppt(window);
                           return ppt.getInfo();
                       */
-                } else if (Process.GetProcessById(window.Current.ProcessId).ProcessName.Contains("explorer")) {
+                }
+                else if (process_name.Contains("explorer")) {
                     var file_explorer = new FileExplorer(window);
                     return file_explorer.getInfo();
                 }
