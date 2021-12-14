@@ -38,6 +38,7 @@ namespace WinEvents {
             //Console.WriteLine(current_event);
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Event.ToString());
+            op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
             op_object.Add("data", current_event);
             op_list.Add(op_object);
             check_merge();
@@ -67,6 +68,7 @@ namespace WinEvents {
                 // 复制
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Copy.ToString());
+                op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                 /// 获取复制内容
                 string data = "";
                 if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
@@ -80,6 +82,7 @@ namespace WinEvents {
                 // 粘贴
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
+                op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                 string position = "";
                 JArray parents= new JArray();
                 if (last_event["window"].HasValues && last_event["window"]["selected"].HasValues && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
@@ -95,6 +98,7 @@ namespace WinEvents {
                 // 保存
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Save.ToString());
+                op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                 string data = "";
                 if (current_event["window"].HasValues) {
                     data = current_event["window"]["name"].ToString();
@@ -105,6 +109,7 @@ namespace WinEvents {
                 // 确认
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Return.ToString());
+                op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                 //string data = "";
                 //if (current_event["window"].HasValues)
                 //{
@@ -135,26 +140,47 @@ namespace WinEvents {
             // 替换成切换窗口
             JObject op_object = new JObject();
             op_object.Add("type", Operation.WindowFocusChanged.ToString());
+            op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
             op_object.Add("data", window_info);
             op_list.Add(op_object);
             return true;
         }
 
         public bool window_opened(string window_info) {
+            JObject current_op = null;
             if (op_list.HasValues) {
-                // 删除一次双击
-                JObject current_op = (JObject)op_list.Last();
-                if (current_op["type"].ToString() == Operation.Event.ToString() &&
-                    current_op["data"]["type"].ToString() == "mouse" &&
-                    current_op["data"]["button"].ToString() == "Left" &&
-                    current_op["data"]["clicks"].ToString() == "2") {
-                    op_list.Remove(current_op);
-                }
+                current_op = (JObject)op_list.Last();
             }
+            // 删除一次双击
+            if (current_op != null && 
+                current_op["type"].ToString() == Operation.Event.ToString() &&
+                current_op["data"]["type"].ToString() == "mouse" &&
+                current_op["data"]["button"].ToString() == "Left" &&
+                current_op["data"]["clicks"].ToString() == "2") {
+                op_list.Remove(current_op);
+            }
+            
+
             // 替换成切换窗口
             JObject op_object = new JObject();
             op_object.Add("type", Operation.WindowOpened.ToString());
+            op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
             op_object.Add("data", window_info);
+
+            // 删除重复的open
+            if (current_op != null && 
+                current_op["type"].ToString() == Operation.WindowOpened.ToString() &&
+                current_op["data"].ToString() == op_object["data"].ToString() &&
+                (Convert.ToInt64(current_op["timestamp_ms"]) - Convert.ToInt64(op_object["timestamp_ms"])) < 10000) {
+                op_list.Remove(current_op);
+            } else 
+            // 如果上一事件是focuschanged也删掉上一次
+            if (current_op != null &&
+                current_op["type"].ToString() == Operation.WindowFocusChanged.ToString() &&
+                current_op["data"].ToString() == op_object["data"].ToString()) { 
+                op_list.Remove(current_op);
+            }
+
             op_list.Add(op_object);
             return true;
         }
@@ -177,6 +203,7 @@ namespace WinEvents {
                     /// 如果是则记录为一次“copy”操作
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.Copy.ToString());
+                    op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                     /// 获取复制内容
                     string copy_data = "";
                     if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
@@ -202,6 +229,7 @@ namespace WinEvents {
                     /// 如果是则记录为一次“paste”操作
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.Paste.ToString());
+                    op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                     /// 获取复制内容
                     string paste_data = "";
                     /*
@@ -242,6 +270,7 @@ namespace WinEvents {
                     {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Confirm.ToString());
+                        op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                         op_object.Add("data", new JObject());
                         op_list.Remove(current_op);
                         op_list.Add(op_object);
@@ -251,6 +280,7 @@ namespace WinEvents {
                     {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Cancel.ToString());
+                        op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                         op_object.Add("data", new JObject());
                         op_list.Remove(current_op);
                         op_list.Add(op_object);
@@ -274,30 +304,35 @@ namespace WinEvents {
         //重命名时的处理
         public void OnRenamed(Object source, FileSystemEventArgs e) {
             // 过滤无关文件（如日志文件）
-            //while (){
-            Console.WriteLine("RENAME!!!!!!!!!!!!!!!!" + e.FullPath);
+            // 获取rename文件所在文件夹路径
+            string[] tmp = e.FullPath.Split('\\');
+            tmp[tmp.Length - 1] = "";
+            string file_dir = string.Join("\\", tmp);
+            //Console.WriteLine(file_dir);
 
-            //}
-            //if (e.FullPath.EndsWith(".trn")) return;
-            JObject current_op = (JObject)op_list.Last();
-            JObject last_op_1 = (JObject)op_list.Last().Previous;
-            if (current_op != null && current_op.ContainsKey("window") && current_op["window"].HasValues && current_op["window"] != null) {
-                Console.WriteLine(current_op["window"]["path"]);
-            } else if(last_op_1 != null && last_op_1.ContainsKey("window") && last_op_1["window"].HasValues && last_op_1["window"] != null) {
-                Console.WriteLine(current_op["window"]["path"]);
+            //获取当前操作所在文件夹路径（向前找3个operation）
+            string current_dir = null;
+            JObject current_op = null;
+            if (op_list.Count > 0) current_op = (JObject)op_list.Last();
+            JObject last_op_1 = null;
+            if (op_list.Count > 1) last_op_1 = (JObject)current_op.Previous;
+            JObject last_op_2 = null;
+            if (op_list.Count > 2) last_op_2 = (JObject)last_op_1.Previous;
+            if (current_op != null && current_op.ContainsKey("window") && current_op["window"].HasValues && (string)current_op["window"]["path"] != "null") {
+                current_dir = (string)current_op["window"]["path"];
+            } else if (last_op_1 != null && last_op_1.ContainsKey("window") && last_op_1["window"].HasValues && (string)last_op_1["window"]["path"] != "null") {
+                current_dir = (string)last_op_1["window"]["path"];
+            } else if (last_op_2 != null && last_op_2.ContainsKey("window") && last_op_2["window"].HasValues && (string)last_op_2["window"]["path"] != "null") {
+                current_dir = (string)last_op_2["window"]["path"];
             }
-
-
-
-
-
-            JObject op_object = new JObject();
-            op_object.Add("type", Operation.Rename.ToString());
-            op_object.Add("path", e.FullPath);
-            op_list.Add(op_object);
+            current_dir += '\\';
+            //Console.WriteLine(current_dir);
+            
+            // 如果不一致就过滤
+            if (current_dir == null || current_dir != file_dir) return;
 
             
-            
+            /*
 
             /// 上次单击空白或者回车
             if ((current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
@@ -319,6 +354,14 @@ namespace WinEvents {
                     ;
                 }
             }
+            */
+
+            // 添加op_object
+            JObject op_object = new JObject();
+            op_object.Add("type", Operation.Rename.ToString());
+            op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
+            op_object.Add("path", e.FullPath);
+            op_list.Add(op_object);
         }
     }
 

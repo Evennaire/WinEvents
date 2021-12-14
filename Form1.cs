@@ -13,6 +13,7 @@ using System.Windows.Automation;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
+using System.Threading;
 
 namespace WinEvents
 {
@@ -115,6 +116,10 @@ namespace WinEvents
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
                 remove_file_watcher();
+                Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
+                        element: AutomationElement.RootElement,
+                        eventHandler: OnWindowOpened);
+                Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
 
