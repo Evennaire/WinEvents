@@ -110,7 +110,7 @@ namespace WinEvents
             // 当前文件夹名
             o.Add("name", fileExplorer.Current.Name);
             // 当前文件夹路径
-            string path = null;
+            string path = "null";
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
             var progressBar = fileExplorer.FindFirst(TreeScope.Descendants, condition);
             if (progressBar != null) {
@@ -657,16 +657,22 @@ namespace WinEvents
         /// <returns></returns>
         public static AutomationElement GetParentWindow(AutomationElement element) {
             AutomationElement node = element;
-            try {
-                while (!Equals(node.Current.ControlType, ControlType.Window)) {
-                    node = TreeWalker.ControlViewWalker.GetParent(node);
-                    if (node == null)
-                        return null;
-                }
+            try
+            {
+                try
+                {
+                    while (!Equals(node.Current.ControlType, ControlType.Window))
+                    {
+                        node = TreeWalker.ControlViewWalker.GetParent(node);
+                        if (node == null)
+                            return null;
+                    }
 
-                return node;
-            } catch (ElementNotAvailableException) {
-            }
+                    return node;
+                }
+                catch (ElementNotAvailableException)
+                { }
+            } catch  (COMException) { }
 
             return null;
         }

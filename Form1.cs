@@ -13,6 +13,7 @@ using System.Windows.Automation;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
+using System.Threading;
 
 namespace WinEvents
 {
