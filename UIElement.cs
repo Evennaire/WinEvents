@@ -14,6 +14,7 @@ using System.Windows.Automation.Text;
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Runtime.InteropServices;
 
 namespace WinEvents
 {
@@ -679,17 +680,17 @@ namespace WinEvents
             string text = "ERROR!";
             try {
                 object patternObj;
-                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                if (element.TryGetCachedPattern(TextPattern.Pattern, out patternObj)) {
                     var textPattern = (TextPattern)patternObj;
                     text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                } else if (element.TryGetCachedPattern(ValuePattern.Pattern, out patternObj)) {
                     var valuePattern = (ValuePattern)patternObj;
                     text = valuePattern.Current.Value;
                 } else {
-                    text = element.Current.Name;
+                    text = element.Cached.Name;
                 }
                 return text;
-            } catch {
+            } catch(COMException ce) {
                 return text;
             }
         }

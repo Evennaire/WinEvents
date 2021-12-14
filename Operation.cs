@@ -274,8 +274,11 @@ namespace WinEvents {
 
             //}
             //if (e.FullPath.EndsWith(".trn")) return;
-            JObject current_op = (JObject)op_list.Last();
-            JObject last_op_1 = (JObject)op_list.Last().Previous;
+
+            JObject current_op = null;
+            if (op_list.Count > 0) current_op = (JObject)op_list.Last();
+            JObject last_op_1 = null;
+            if (op_list.Count > 1) last_op_1 = (JObject)op_list.Last().Previous;
             if (current_op != null && current_op.ContainsKey("window") && current_op["window"].HasValues && current_op["window"] != null) {
                 Console.WriteLine(current_op["window"]["path"]);
             } else if(last_op_1 != null && last_op_1.ContainsKey("window") && last_op_1["window"].HasValues && last_op_1["window"] != null) {
@@ -292,7 +295,7 @@ namespace WinEvents {
             op_list.Add(op_object);
 
             
-            
+            /*
 
             /// 上次单击空白或者回车
             if ((current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
@@ -314,6 +317,7 @@ namespace WinEvents {
                     ;
                 }
             }
+            */
         }
     }
 
