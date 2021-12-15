@@ -21,7 +21,7 @@ namespace WinEvents
     {
         public bool showevent(OperationList op_list_, UIElement ui)
         {
-            Console.WriteLine("showevent");
+            Debug.WriteLine("showevent");
             JArray list = op_list_.op_list;
             string copy_text = "";
             foreach(JObject op in list)
@@ -47,15 +47,16 @@ namespace WinEvents
             JArray parents = (JArray)op["parent"];
             string id1 = parents[2]["autoid"].ToString(); string id2 = parents[1]["autoid"].ToString(); string id3 = parents[0]["autoid"].ToString();
             string id4= op["position"].ToString();
+            var condition1 = new PropertyCondition(AutomationElement.AutomationIdProperty,id1);
             foreach (AutomationElement window in windows)
             {
-                if (window.Current.Name.Contains("xlsx") && window.Current.Name.Contains(id1))
+                if (window.Current.Name.Contains("xlsx") /*&& window.Current.Name.Contains(id1)*/)
                 {
                     search = window;
                     break;
                 }
             }
-            if (search == null) { Console.WriteLine("not found"); return; }
+            if (search == null) { Debug.WriteLine("window not found"); return; }
             var condition2 = new PropertyCondition(AutomationElement.AutomationIdProperty, id2);
             search = search.FindFirst(TreeScope.Descendants, condition2);
             var condition3 = new PropertyCondition(AutomationElement.AutomationIdProperty, id3);
@@ -69,10 +70,9 @@ namespace WinEvents
                 {
                     var clickPattern = (InvokePattern)patternObj;
                     clickPattern.Invoke();
-                }*/
+                }*/ 
                 search.SetFocus();
-                Console.WriteLine("paste");
-                Console.WriteLine(search.Current.Name);
+                Debug.WriteLine("paste to",search.Current.Name);
                 SendKeys.SendWait("^{HOME}"); // Move to start of control
                 SendKeys.SendWait("{DEL}");  // Delete selection
                 SendKeys.SendWait(content);
