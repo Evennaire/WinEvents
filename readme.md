@@ -86,7 +86,7 @@
 | Rename            | 重命名                                          | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） | callback   |         |      |
 | WindowFocusChange | 切换窗口                                        | 1右键单击任务栏图标<br />2右键单击窗口顶端                   | callback   |         |      |
 | WindowOpene       | 打开窗口                                        | 1双击文件<br />2回车（焦点在可打开文件上）                   | callback   |         |      |
-| WindowClosed      | 关闭窗口                                        | 右键单击关闭                                                 | callback   |         |      |
+| WindowClosed      | 关闭窗口                                        | 右键单击关闭                                                 | hook event |         |      |
 | TextInput         | 输入文字                                        |                                                              |            |         |      |
 | TextSelect        | 选中文字                                        |                                                              |            |         |      |
 | PathSelect        | 选择路径                                        |                                                              |            |         |      |
