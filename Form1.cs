@@ -277,10 +277,10 @@ namespace WinEvents
             return dir + "log_" + timeStamp + "_" + type + ".json";
         }
 
-        public static string get_timestamp_ms() {
+        public static long get_timestamp_ms() {
             var ts = DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, 0);
             long times = Convert.ToInt64(ts.TotalMilliseconds);
-            return times.ToString();
+            return times;
         }
 
 

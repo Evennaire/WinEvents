@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChanged, WindowOpened, Return, Rename, Confirm, Cancel }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, Return, Rename, Confirm, Cancel }
     class OperationList {
         public JArray op_list = null;
         
@@ -112,9 +112,9 @@ namespace WinEvents {
 
         public bool window_focus_changed(string window_info) {
             if (op_list.HasValues) { 
-                // 如果上一事件是WindowOpened就忽略
+                // 如果上一事件是WindowOpen就忽略
                 JObject current_op = (JObject)op_list.Last();
-                if (current_op["type"].ToString() == Operation.WindowOpened.ToString()) {
+                if (current_op["type"].ToString() == Operation.WindowOpen.ToString()) {
                     return true;
                 }
                 // 删除一次左键点击
@@ -126,7 +126,7 @@ namespace WinEvents {
             }
             // 替换成切换窗口
             JObject op_object = new JObject();
-            op_object.Add("type", Operation.WindowFocusChanged.ToString());
+            op_object.Add("type", Operation.WindowFocusChange.ToString());
             op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
             op_object.Add("data", window_info);
             op_list.Add(op_object);
@@ -150,20 +150,20 @@ namespace WinEvents {
 
             // 替换成切换窗口
             JObject op_object = new JObject();
-            op_object.Add("type", Operation.WindowOpened.ToString());
+            op_object.Add("type", Operation.WindowOpen.ToString());
             op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
             op_object.Add("data", window_info);
 
             // 删除重复的open
             if (current_op != null && 
-                current_op["type"].ToString() == Operation.WindowOpened.ToString() &&
+                current_op["type"].ToString() == Operation.WindowOpen.ToString() &&
                 current_op["data"].ToString() == op_object["data"].ToString() &&
                 (Convert.ToInt64(current_op["timestamp_ms"]) - Convert.ToInt64(op_object["timestamp_ms"])) < 10000) {
                 op_list.Remove(current_op);
             } else 
             // 如果上一事件是focuschanged也删掉上一次
             if (current_op != null &&
-                current_op["type"].ToString() == Operation.WindowFocusChanged.ToString() &&
+                current_op["type"].ToString() == Operation.WindowFocusChange.ToString() &&
                 current_op["data"].ToString() == op_object["data"].ToString()) { 
                 op_list.Remove(current_op);
             }
