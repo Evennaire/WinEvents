@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, Return, Rename, Confirm, Cancel }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, Return, Rename, Confirm, Cancel, Edit }
     class OperationList {
         public JArray op_list = null;
         
@@ -41,6 +41,19 @@ namespace WinEvents {
             op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
             op_object.Add("data", current_event);
             op_list.Add(op_object);
+            check_merge();
+            return true;
+        }
+
+
+        public bool new_event_edit(string text)
+        {
+            //Console.WriteLine(current_event);
+            JObject op_object = new JObject();
+            op_object.Add("type", Operation.Edit.ToString());
+            op_object.Add("data", text);
+            op_list.Add(op_object);
+            //Console.WriteLine("new_event_edit: {0}", text);
             check_merge();
             return true;
         }
@@ -274,6 +287,14 @@ namespace WinEvents {
                         return true;
                     }
                 }
+            }
+
+            /// 判断Edit
+            /// 检查此次操作和上次操作均为Edit
+            if (current_op["type"].ToString() == Operation.Edit.ToString() && last_op_1["type"].ToString() == Operation.Edit.ToString())
+            {
+                op_list.Remove(last_op_1);
+                return true;
             }
 
             return true;
