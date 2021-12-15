@@ -42,7 +42,9 @@ namespace WinEvents
 
         public void paste(JObject op, string content, UIElement ui)
         {
-            var windows = ui.getVisibleWindowElements();
+            AutomationElement x = AutomationElement.RootElement;
+            JArray element_list = (JArray)op["element"];
+            /*var windows = ui.getVisibleWindowElements();
             AutomationElement search=null;
             JArray parents = (JArray)op["parent"];
             string id1 = parents[2]["autoid"].ToString(); string id2 = parents[1]["autoid"].ToString(); string id3 = parents[0]["autoid"].ToString();
@@ -50,7 +52,7 @@ namespace WinEvents
             var condition1 = new PropertyCondition(AutomationElement.AutomationIdProperty,id1);
             foreach (AutomationElement window in windows)
             {
-                if (window.Current.Name.Contains("xlsx") /*&& window.Current.Name.Contains(id1)*/)
+                if (window.Current.Name.Contains("xlsx") )
                 {
                     search = window;
                     break;
@@ -66,17 +68,17 @@ namespace WinEvents
             if (search != null)
             {
                 object patternObj;
-                /*if (search.TryGetCurrentPattern(InvokePattern.Pattern, out patternObj))
+                if (search.TryGetCurrentPattern(InvokePattern.Pattern, out patternObj))
                 {
                     var clickPattern = (InvokePattern)patternObj;
                     clickPattern.Invoke();
-                }*/ 
+                } 
                 search.SetFocus();
                 Debug.WriteLine("paste to",search.Current.Name);
                 SendKeys.SendWait("^{HOME}"); // Move to start of control
                 SendKeys.SendWait("{DEL}");  // Delete selection
                 SendKeys.SendWait(content);
-            }
+            }*/
         }
     }
 }
