@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, Return, Rename, Confirm, Cancel, Edit }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Return, Rename, Confirm, Cancel, Edit }
     class OperationList {
         public JArray op_list = null;
         
@@ -161,7 +161,6 @@ namespace WinEvents {
             }
             
 
-            // 替换成切换窗口
             JObject op_object = new JObject();
             op_object.Add("type", Operation.WindowOpen.ToString());
             op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
@@ -184,6 +183,40 @@ namespace WinEvents {
             op_list.Add(op_object);
             return true;
         }
+
+        /*
+        public bool window_closed(string window_info)
+        {
+            JObject current_op = null;
+            if (op_list.HasValues) {
+                current_op = (JObject)op_list.Last();
+            }
+            // 删除一次单击关闭?
+            if (current_op != null &&
+                current_op["type"].ToString() == Operation.Event.ToString() &&
+                current_op["data"]["type"].ToString() == "mouse" &&
+                current_op["data"]["button"].ToString() == "Left" &&
+                current_op["data"]["clicks"].ToString() == "1" && 
+                current_op["data"]["text"].ToString() == "关闭") {
+                op_list.Remove(current_op);
+            }
+
+            JObject op_object = new JObject();
+            op_object.Add("type", Operation.WindowClose.ToString());
+            op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
+            op_object.Add("data", window_info);
+
+            // 如果上一事件是focuschanged也删掉上一次
+            //if (current_op != null &&
+            //    current_op["type"].ToString() == Operation.WindowFocusChange.ToString() &&
+            //    current_op["data"].ToString() == op_object["data"].ToString()) {
+            //    op_list.Remove(current_op);
+            //}
+
+            op_list.Add(op_object);
+            return true;
+        }
+        */
 
         /// <summary>
         /// 检查一下有没有可以merge成operation的event
@@ -260,13 +293,13 @@ namespace WinEvents {
             }
 
             /// 判断Click
-            /// 检查此次操作元素非空
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
                 current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "1")
             {
-                if (current_op["data"]["element"].ToString() != "")
+                /// 检查此次操作元素非空
+                if (current_op["data"]["element"].HasValues)
                 {
-                    if (current_op["data"]["element"].ToString().Contains("确定") || current_op["data"]["element"].ToString().Contains("Confirm"))
+                    if (current_op["data"]["element"]["text"].ToString().Contains("确定") || current_op["data"]["element"]["text"].ToString().Contains("Confirm"))
                     {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Confirm.ToString());
@@ -276,10 +309,20 @@ namespace WinEvents {
                         op_list.Add(op_object);
                         return true;
                     }
-                    else if (current_op["data"]["element"].ToString().Contains("取消") || current_op["data"]["element"].ToString().Contains("Cancel"))
+                    else if (current_op["data"]["element"]["text"].ToString().Contains("取消") || current_op["data"]["element"]["text"].ToString().Contains("Cancel"))
                     {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Cancel.ToString());
+                        op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
+                        op_object.Add("data", new JObject());
+                        op_list.Remove(current_op);
+                        op_list.Add(op_object);
+                        return true;
+                    }
+                    else if (current_op["data"]["element"]["text"].ToString().Contains("关闭") || current_op["data"]["element"]["text"].ToString().Contains("Close"))
+                    {
+                        JObject op_object = new JObject();
+                        op_object.Add("type", Operation.WindowClose.ToString());
                         op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                         op_object.Add("data", new JObject());
                         op_list.Remove(current_op);

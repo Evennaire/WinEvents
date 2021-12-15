@@ -712,6 +712,7 @@ namespace WinEvents
         public static AutomationElement GetParentWindow(AutomationElement element)
         {
             AutomationElement node = element;
+            if (node == null) return null;
             try
             {
                 try

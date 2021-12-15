@@ -284,6 +284,27 @@ namespace WinEvents
             }
         }
 
+        /*
+        private void OnWindowClosed(object sender, AutomationEventArgs automationEventArgs)
+        {
+            try
+            {
+                var window = sender as AutomationElement;
+                Console.WriteLine("closed " + window.Cached.Name);
+                if (window != null)
+                {
+                    Console.WriteLine("closed " + window.Cached.Name);
+                    op_list.window_closed(window.Cached.Name);
+                    
+                }
+
+            }
+            catch (ElementNotAvailableException)
+            {
+            }
+        }
+        */
+
         static AutomationElement _lastWindow;
         private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
             AutomationElement elementFocused = sender as AutomationElement;
@@ -334,6 +355,13 @@ namespace WinEvents
                         element: AutomationElement.RootElement,
                         scope: TreeScope.Children,
                         eventHandler: OnWindowOpened);
+            /*
+            Automation.AddAutomationEventHandler(
+                        eventId: WindowPattern.WindowClosedEvent,
+                        element: AutomationElement.RootElement,
+                        scope: TreeScope.Subtree,
+                        eventHandler: OnWindowClosed);
+            */
             Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
             add_file_watcher();
             callback = true;
