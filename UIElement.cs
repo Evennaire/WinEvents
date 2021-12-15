@@ -1077,7 +1077,13 @@ namespace WinEvents
         {
             System.Windows.Point point = new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y);
             AutomationElement element = null;
-            Task.Factory.StartNew(() => { element = AutomationElement.FromPoint(point); }).Wait();
+            Task.Factory.StartNew(() => {
+                try
+                {
+                    element = AutomationElement.FromPoint(point);
+                }
+                catch (ElementNotAvailableException) { }
+                }).Wait();
             return element;
         }
 

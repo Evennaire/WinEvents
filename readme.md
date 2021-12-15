@@ -11,13 +11,13 @@
   {
   	"type": "mouse"/"keyboard",
   	"timestamp_ms": [long],
-  	"button": "Left"/"Middle"/"Right", 	// mouse only
-  	"clicks": [int], 					// mouse only
-  	"x": [int], 						// mouse only
-  	"y": [int], 						// mouse only
-      "keydata": [string],  				// keyboard only
-      "keys": [list of string], 			// keyboard only, 当前被按下的键集合
-  	"element": [element],
+  	"button": "Left"/"Middle"/"Right",	// mouse only
+  	"clicks": [int],	// mouse only
+  	"x": [int],	// mouse only
+  	"y": [int],	// mouse only
+  	"keydata": [string],	// keyboard only
+      "keys": [list of string],	// keyboard only, 当前被按下的键集合
+      "element": [element],
   	"window": [window],
   	"context": {
   		"windows_list": [ list of window ],
@@ -32,9 +32,9 @@
       "text": [string],
       "path": [string],
       "type": [string],
-      "autoids": [{"autoid":[string], "name":[string]}, // 元素本身
-                 	{"autoid":[string], "name":[string]}, // 父级元素
-                 	...]								  // 祖先元素，一直找到window或两个值都为空为止
+      "autoids": [{"autoid":[string], "name":[string]},	// 元素本身
+                 	{"autoid":[string], "name":[string]},	// 父级元素
+                 	...]	// 祖先元素，一直找到window或两个值都为空为止
   }
   ```
 
@@ -48,9 +48,9 @@
           "pos": [string],
           "value": [string],
       },
-      "path": [string], 		// file_explorer only
-      "files": [{file1}, {file2}, {file3}...], // todo
-      "elements": [{"name":[string], "position": [x, y, w, h]}, // 页面上所有元素
+      "path": [string], 	// file_explorer only
+      "files": [{file1}, {file2}, {file3}...],	// todo
+      "elements": [{"name":[string], "position": [x, y, w, h]},	// 页面上所有元素
                    ...]
   }
   ```

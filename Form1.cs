@@ -19,6 +19,7 @@ namespace WinEvents
 {
     public partial class Form1 : Form {
         GlobalHook hook = null;
+        bool callback = false;
         UIElement ui = null;
         JsonWriter json = null;
         StreamWriter streamWriter = null;
@@ -91,16 +92,10 @@ namespace WinEvents
                     op_json = new JsonTextWriter(op_sw);
                     op_json.Formatting = Formatting.Indented;
                     op_list = new OperationList();
+
+                    if (!callback) init_callback();
+                    
                     MessageBox.Show("开始记录！");
-                    Automation.AddAutomationEventHandler(
-                        eventId: WindowPattern.WindowOpenedEvent,
-                        element: AutomationElement.RootElement,
-                        scope: TreeScope.Children,
-                        eventHandler: OnWindowOpened);
-                    Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
-
-                    add_file_watcher();
-
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -115,11 +110,7 @@ namespace WinEvents
         private void btnUnInstall_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
-                remove_file_watcher();
-                Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
-                        element: AutomationElement.RootElement,
-                        eventHandler: OnWindowOpened);
-                Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
+                //remove_callback();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
 
@@ -282,7 +273,6 @@ namespace WinEvents
         }
 
 
-
         private void OnWindowOpened(object sender, AutomationEventArgs automationEventArgs) {
             try {
                 var window = sender as AutomationElement;
@@ -337,6 +327,29 @@ namespace WinEvents
         //    }
         //}
 
+
+        private void init_callback() {
+            Automation.AddAutomationEventHandler(
+                        eventId: WindowPattern.WindowOpenedEvent,
+                        element: AutomationElement.RootElement,
+                        scope: TreeScope.Children,
+                        eventHandler: OnWindowOpened);
+            Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
+            add_file_watcher();
+            callback = true;
+        }
+
+        private void remove_callback() {
+            remove_file_watcher();
+            Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
+                    element: AutomationElement.RootElement,
+                    eventHandler: OnWindowOpened);
+            Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
+            callback = false;
+        }
+
+
+
         [PermissionSet(SecurityAction.Demand, Name = "FullTrust")]
         private void add_file_watcher() {
             if (fileSystemWatchers.Count == 0) {
@@ -374,6 +387,9 @@ namespace WinEvents
                 fsWatcher.EnableRaisingEvents = false;
             }
         }
+
+
+
 
 
         private void button1_Click(object sender, EventArgs e)
