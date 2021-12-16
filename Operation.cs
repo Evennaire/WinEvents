@@ -84,15 +84,15 @@ namespace WinEvents {
                 op_object.Add("type", Operation.Paste.ToString());
                 op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                 string position = "";
-                JArray parents= new JArray();
+                JArray element= new JArray();
                 if (last_event["window"].HasValues && last_event["window"]["selected"].HasValues && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     position += last_event["window"]["selected"]["pos"].ToString();
                 }
                 if (last_event["window"].HasValues  && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
-                    parents=(JArray)last_event["window"]["parent"];
+                    element=(JArray)last_event["window"]["element"];
                 }
                 op_object.Add("position", position);
-                op_object.Add("parent", parents);
+                op_object.Add("element", element);
                 op_list.Add(op_object);
             } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 保存
