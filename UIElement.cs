@@ -1083,7 +1083,7 @@ namespace WinEvents
                 {
                     element = AutomationElement.FromPoint(point);
                 }
-                catch (ElementNotAvailableException) { }
+                catch (Exception) { }
                 }).Wait();
             return element;
         }

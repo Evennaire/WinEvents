@@ -13,11 +13,12 @@
   	"timestamp_ms": [long],
   	"button": "Left"/"Middle"/"Right",	// mouse only
   	"clicks": [int],	// mouse only
-  	"x": [int],	// mouse only
-  	"y": [int],	// mouse only
-  	"keydata": [string],	// keyboard only
-      "keys": [list of string],	// keyboard only, 当前被按下的键集合
-      "element": [element],
+  	"x": [int],				// mouse only
+  	"y": [int],				// mouse only
+  	"keydata": [string],			// keyboard only
+  	"keys": [list of string],			// keyboard only, 当前被按下的键集合
+  	"element": [element],
+      "focused_element": [element],		// 当前焦点元素
   	"window": [window],
   	"context": {
   		"windows_list": [ list of window ],

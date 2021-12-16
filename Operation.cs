@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Return, Rename, Confirm, Cancel, Edit }
+    enum Operation { Event, Click, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Return, Rename, Confirm, Cancel, Edit }
     class OperationList {
         public JArray op_list = null;
         
@@ -348,6 +348,7 @@ namespace WinEvents {
         public void OnRenamed(Object source, FileSystemEventArgs e) {
             // 过滤无关文件（如日志文件）
             // 获取rename文件所在文件夹路径
+            
             string[] tmp = e.FullPath.Split('\\');
             tmp[tmp.Length - 1] = "";
             string file_dir = string.Join("\\", tmp);
