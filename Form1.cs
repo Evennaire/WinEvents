@@ -391,15 +391,15 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             string json = @"[ 
             { 'type': 'Copy', 'data': 'a'} , 
-            { 'type': 'Paste','position': 'A5','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
+            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A1', 'element': [ {'autoid': 'A1','name': '\'A\' 1','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
             { 'type': 'Copy', 'data': 'b'} , 
-            { 'type': 'Paste','position': 'A4','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
+            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A2', 'element': [ {'autoid': 'A2','name': '\'A\' 2','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
             { 'type': 'Copy', 'data': 'c'} , 
-            { 'type': 'Paste','position': 'A3','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
+            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A3', 'element': [ {'autoid': 'A3','name': '\'A\' 3','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
             { 'type': 'Copy', 'data': 'd'} , 
-            { 'type': 'Paste','position': 'A2','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]},
+            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A4', 'element': [ {'autoid': 'A4','name': '\'A\' 4','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
             { 'type': 'Copy', 'data': 'e'} , 
-            { 'type': 'Paste','position': 'A1','parent': [{ 'autoid': 'Grid'},{'autoid': 'Sheet1'},{ 'autoid': '新建 XLSX 工作表.xlsx'}]}
+            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A5', 'element': [ {'autoid': 'A5','name': '\'A\' 5','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]}
             ]";
             JArray test_oplist = JArray.Parse(json);
             test_list.op_list = test_oplist;
