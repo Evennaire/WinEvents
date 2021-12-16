@@ -219,8 +219,8 @@ namespace WinEvents
             o.Add("name", excel.Current.Name);
             // excel内容
             var condition1 = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem);
-            var condition2 = new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty, true);
-            Condition conditions = new AndCondition(condition1, condition2);
+            var condition2 = new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty,true);
+            Condition conditions = new AndCondition(condition1,condition2);
             var grid_data = excel.FindAll(TreeScope.Descendants, conditions);  //grid_data 包含了拿到的所有表格内容
             object patternObj;
             JArray grid_o = new JArray();
@@ -262,15 +262,18 @@ namespace WinEvents
                 if (grid_select.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
                 {
                     var valuePattern = (ValuePattern)patternObj;
+                    JObject parent_first = new JObject();
                     try
                     {
                         string autoid = grid_select.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
                         select_o.Add("pos", autoid);
+                        parent_first.Add("autoid", autoid);
 
                     }
                     catch
                     {
                         select_o.Add("pos", "notfound");
+                        parent_first.Add("autoid", "notfound");
                     }
                     try
                     {
@@ -280,6 +283,19 @@ namespace WinEvents
                     {
                         select_o.Add("value", "notfound");
                     }
+                    try
+                    {
+                        string name = grid_select.GetCurrentPropertyValue(AutomationElement.NameProperty) as string;
+                        string classname = grid_select.GetCurrentPropertyValue(AutomationElement.ClassNameProperty) as string;
+                         parent_first.Add("name", name);
+                         parent_first.Add("classname", classname);
+                    }
+                    catch
+                    {
+                         parent_first.Add("name","notfound");
+                         parent_first.Add("classname", "notfound");
+                    }
+                    parent.Add(parent_first);
                     //回溯祖先信息
                     try
                     {
@@ -291,11 +307,14 @@ namespace WinEvents
                             TreeWalker walker = TreeWalker.ControlViewWalker;
                             parent_cur = walker.GetParent(cur);
                             string autoid_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
+                            string name_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.NameProperty) as string;
+                            string class_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.ClassNameProperty) as string;
                             JObject par = new JObject();
                             par.Add("autoid", autoid_parent);
+                            par.Add("name",name_parent);
+                            par.Add("classname",class_parent);
                             parent.Add(par);
                             cur = parent_cur;
-                            if (autoid_parent.Contains("xlsx")) break;
                         }
 
                     }
@@ -303,13 +322,14 @@ namespace WinEvents
                     {
                         JObject par = new JObject();
                         par.Add("autoid", "error");
+                        par.Add("name", "error");
                         parent.Add(par);
                     }
                 }
             }
 
             o.Add("selected", select_o);
-            o.Add("parent", parent);
+            o.Add("element", parent);
             JArray elements = new JArray();
             o.Add("elements", elements);
             return o;
