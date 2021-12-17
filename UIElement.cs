@@ -945,13 +945,28 @@ namespace WinEvents
 
 
 
+        public JObject getFocusedElementInfo()
+        {
+            AutomationElement element = getFocusedElement();
+            JObject element_obj = new JObject();
+
+            element_obj.Add("text", getText(element));
+            string path = getPath(element);
+            if (path != null) element_obj.Add("path", path);
+            element_obj.Add("type", getType(element));
+            element_obj.Add("autoids", getAutoIds(element));
+            return element_obj;
+        }
+
+
+
         static string _text;
         static AutomationElement _element;
         /// <summary>
         /// 获取文本编辑结果
         /// </summary>
         /// <returns></returns>
-        public string getEditedText()
+        public JObject getEditedText()
         {
             string text = null;
             try
@@ -964,6 +979,7 @@ namespace WinEvents
                 if (element != _element)
                 {
                     _element = element;
+                    _text = null;
                 }
                 else
                 {
@@ -974,7 +990,14 @@ namespace WinEvents
                         //Console.WriteLine("{0}__", text);
                     }
                 }
-                return text;
+                if (text != null)
+                {
+                    JObject element_obj = new JObject();
+                    element_obj.Add("text", text);
+                    element_obj.Add("autoids", getAutoIds(element));
+                    return element_obj;
+                }
+                return null;
             }
             catch { return null; }
 

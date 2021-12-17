@@ -152,6 +152,7 @@ namespace WinEvents
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
                             event_object.Add("element", ui.getElementInfoFromCursor());
+                            event_object.Add("focused_element", ui.getFocusedElementInfo());
                             //event_object.Add("path", ui.getPathFromCursor());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
                             //event_object.Add("context", ui.getContext());
@@ -175,6 +176,7 @@ namespace WinEvents
                             event_object.Add("x", e.X);
                             event_object.Add("y", e.Y);
                             event_object.Add("element", ui.getElementInfoFromCursor());
+                            event_object.Add("focused_element", ui.getFocusedElementInfo());
                             event_object.Add("window", ui.getWindowInfoFromCursor());
                             //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
@@ -194,6 +196,7 @@ namespace WinEvents
                         event_object.Add("x", e.X);
                         event_object.Add("y", e.Y);
                         event_object.Add("element", ui.getElementInfoFromCursor());
+                        event_object.Add("focused_element", ui.getFocusedElementInfo());
                         event_object.Add("window", ui.getWindowInfoFromCursor());
                         //event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
@@ -211,11 +214,11 @@ namespace WinEvents
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
-            string text = null;
-            text = ui.getEditedText();
-            if (text != null)
+            JObject element_obj = null;
+            element_obj = ui.getEditedText();
+            if (element_obj != null)
             {
-                op_list.new_event_edit(text);
+                op_list.new_event_edit(element_obj);
             }
         }
         /// <summary>
@@ -239,6 +242,7 @@ namespace WinEvents
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", JArray.FromObject(down_keys));
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
+            event_object.Add("focused_element", ui.getFocusedElementInfo());
             //event_object.Add("text_edited", ui.getEditedText());
             event_list.Add(event_object);
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
