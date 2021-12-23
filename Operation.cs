@@ -75,7 +75,7 @@ namespace WinEvents {
                 string data = "";
                 if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"].ToString();
-                } else if (current_event["window"].HasValues && current_event["window"]["selected"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                } else if (current_event["window"].HasValues && ((JObject)current_event["window"]).ContainsKey("selected") && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"]["value"].ToString();
                 }
                 op_object.Add("data", data);
@@ -87,7 +87,7 @@ namespace WinEvents {
                 op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                 string position = "";
                 JArray element= new JArray();
-                if (last_event["window"].HasValues && last_event["window"]["selected"].HasValues && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                if (last_event["window"].HasValues && ((JObject)last_event["window"]).ContainsKey("selected") && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     position += last_event["window"]["selected"]["pos"].ToString();
                 }
                 if (last_event["window"].HasValues  && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
@@ -192,7 +192,6 @@ namespace WinEvents {
                 op_list.Remove(current_op);
                 current_op = (JObject)op_list.Last();
             }
-
             // 删除一次双击
             if (current_op != null &&
                 current_op["type"].ToString() == Operation.Event.ToString() &&
@@ -207,8 +206,9 @@ namespace WinEvents {
                 current_op["type"].ToString() == Operation.Click.ToString())
             {
                 string data = window_info;
-                Console.WriteLine("name: {0}  {1}", data, current_op["autoids"][1]["name"].ToString());
-                if (data.Contains(current_op["autoids"][1]["name"].ToString()))
+                //Console.WriteLine("name: {0}  {1}", data, current_op["autoids"][1]["name"].ToString());
+                // todo: argumentNullException
+                //if (current_op["autoids"].Count() > 1 && current_op["autoids"][1]["name"].ToString() != null && data.Contains(current_op["autoids"][1]["name"].ToString()))
                 {
                     op_list.Remove(current_op);
                 }
@@ -368,7 +368,7 @@ namespace WinEvents {
                 //    op_list.Remove(current_op);
                 //else
                 Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["text"].ToString(), current_op["text"].ToString());
-                    op_list.Remove(last_op_1);
+                op_list.Remove(last_op_1);
                 return true;
             }
 

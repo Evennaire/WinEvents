@@ -45,7 +45,7 @@ namespace WinEvents
 
 
         private void Form1_Load(object sender, EventArgs e) {
-            TopMost = true;
+            //TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
             // 初始化钩子对象
@@ -145,19 +145,9 @@ namespace WinEvents
                             event_list.Remove(event_list.Last());
                             op_list.remove_last();
                             JObject event_object = new JObject();
-                            event_object.Add("timestamp_ms", get_timestamp_ms());
-                            event_object.Add("type", "mouse");
-                            event_object.Add("button", e.Button.ToString());
-                            event_object.Add("clicks", 2);
-                            event_object.Add("x", e.X);
-                            event_object.Add("y", e.Y);
-                            event_object.Add("element", ui.getElementInfoFromCursor());
-                            event_object.Add("focused_element", ui.getFocusedElementInfo());
-                            //event_object.Add("path", ui.getPathFromCursor());
-                            event_object.Add("window", ui.getWindowInfoFromCursor());
-                            //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
-                            op_list.new_event(event_object);
+                            Thread t = new Thread(new ThreadStart(() => double_click(event_object, e)));
+                            t.Start();
                         } catch { }
                     } else {
                         /// 单击事件
@@ -169,18 +159,9 @@ namespace WinEvents
                         try {
                             this.element.Text = "seefile";// ui.getTxtInfo();
                             JObject event_object = new JObject();
-                            event_object.Add("timestamp_ms", get_timestamp_ms());
-                            event_object.Add("type", "mouse");
-                            event_object.Add("button", e.Button.ToString());
-                            event_object.Add("clicks", 1);
-                            event_object.Add("x", e.X);
-                            event_object.Add("y", e.Y);
-                            event_object.Add("element", ui.getElementInfoFromCursor());
-                            event_object.Add("focused_element", ui.getFocusedElementInfo());
-                            event_object.Add("window", ui.getWindowInfoFromCursor());
-                            //event_object.Add("context", ui.getContext());
                             event_list.Add(event_object);
-                            op_list.new_event(event_object);
+                            Thread t = new Thread(new ThreadStart(() => left_click(event_object, e)));
+                            t.Start();
                         } catch { }
                     }
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
@@ -189,18 +170,10 @@ namespace WinEvents
                     try {
                         this.element.Text = "right";
                         JObject event_object = new JObject();
-                        event_object.Add("timestamp_ms", get_timestamp_ms());
-                        event_object.Add("type", "mouse");
-                        event_object.Add("button", e.Button.ToString());
-                        event_object.Add("clicks", 1);
-                        event_object.Add("x", e.X);
-                        event_object.Add("y", e.Y);
-                        event_object.Add("element", ui.getElementInfoFromCursor());
-                        event_object.Add("focused_element", ui.getFocusedElementInfo());
-                        event_object.Add("window", ui.getWindowInfoFromCursor());
-                        //event_object.Add("context", ui.getContext());
                         event_list.Add(event_object);
-                        op_list.new_event(event_object);
+                        
+                        Thread t = new Thread(new ThreadStart(() => right_click(event_object, e)));
+                        t.Start();
                     } catch { }
                 }
             }
@@ -237,6 +210,76 @@ namespace WinEvents
             down_keys.Add(e.KeyData.ToString());
             // 记录
             JObject event_object = new JObject();
+            event_list.Add(event_object);
+            Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
+            t.Start();
+        }
+
+        /// <summary>
+        /// LeftClick事件多线程处理
+        /// </summary>
+        private void left_click(object _event_object, object _e) {
+            MouseEventArgs e = (MouseEventArgs)_e;
+            JObject event_object = (JObject)_event_object;
+            event_object.Add("timestamp_ms", get_timestamp_ms());
+            event_object.Add("type", "mouse");
+            event_object.Add("button", e.Button.ToString());
+            event_object.Add("clicks", 1);
+            event_object.Add("x", e.X);
+            event_object.Add("y", e.Y);
+            event_object.Add("element", ui.getElementInfoFromCursor());
+            event_object.Add("focused_element", ui.getFocusedElementInfo());
+            event_object.Add("window", ui.getWindowInfoFromCursor());
+            //event_object.Add("context", ui.getContext());
+            op_list.new_event(event_object);
+        }
+
+        /// <summary>
+        /// LeftClick事件多线程处理
+        /// </summary>
+        private void right_click(object _event_object, object _e) {
+            MouseEventArgs e = (MouseEventArgs)_e;
+            JObject event_object = (JObject)_event_object;
+            event_object.Add("timestamp_ms", get_timestamp_ms());
+            event_object.Add("type", "mouse");
+            event_object.Add("button", e.Button.ToString());
+            event_object.Add("clicks", 1);
+            event_object.Add("x", e.X);
+            event_object.Add("y", e.Y);
+            event_object.Add("element", ui.getElementInfoFromCursor());
+            event_object.Add("focused_element", ui.getFocusedElementInfo());
+            event_object.Add("window", ui.getWindowInfoFromCursor());
+            //event_object.Add("context", ui.getContext());
+            op_list.new_event(event_object);
+        }
+        
+
+        /// <summary>
+        /// 双击事件多线程处理
+        /// </summary>
+        private void double_click(object _event_object, object _e) {
+            MouseEventArgs e = (MouseEventArgs)_e;
+            JObject event_object = (JObject)_event_object;
+            event_object.Add("timestamp_ms", get_timestamp_ms());
+            event_object.Add("type", "mouse");
+            event_object.Add("button", e.Button.ToString());
+            event_object.Add("clicks", 2);
+            event_object.Add("x", e.X);
+            event_object.Add("y", e.Y);
+            event_object.Add("element", ui.getElementInfoFromCursor());
+            event_object.Add("focused_element", ui.getFocusedElementInfo());
+            //event_object.Add("path", ui.getPathFromCursor());
+            event_object.Add("window", ui.getWindowInfoFromCursor());
+            //event_object.Add("context", ui.getContext());
+            op_list.new_event(event_object);
+        }
+
+        /// <summary>
+        /// keyboard事件多线程处理
+        /// </summary>
+        private void key_input(object _event_object, object _e) {
+            KeyEventArgs e = (KeyEventArgs)_e;
+            JObject event_object = (JObject)_event_object;
             event_object.Add("timestamp_ms", get_timestamp_ms());
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
@@ -244,13 +287,9 @@ namespace WinEvents
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             //event_object.Add("text_edited", ui.getEditedText());
-            event_list.Add(event_object);
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
 
-        private void traverse_button_Click(object sender, EventArgs e) {
-            this.element.Text = ui.getAllText(AutomationElement.RootElement);
-        }
 
         /// <summary>
         /// 根据时间戳生成新的log文件路径

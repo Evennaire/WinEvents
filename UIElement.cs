@@ -306,6 +306,7 @@ namespace WinEvents
                             if (cur == AutomationElement.RootElement) break;
                             TreeWalker walker = TreeWalker.ControlViewWalker;
                             parent_cur = walker.GetParent(cur);
+                            if (parent_cur != null) break;
                             string autoid_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
                             string name_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.NameProperty) as string;
                             string class_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.ClassNameProperty) as string;
@@ -761,23 +762,33 @@ namespace WinEvents
         public static string getText(AutomationElement element)
         {
             string text = "ERROR!";
-
             try
             {
-                object patternObj;
-                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
-                    var textPattern = (TextPattern)patternObj;
-                    text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
-                    var valuePattern = (ValuePattern)patternObj;
-                    text = valuePattern.Current.Value;
-                } else {
-                    text = element.Current.Name;
+                try
+                {
+                    object patternObj;
+                    if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
+                    {
+                        var textPattern = (TextPattern)patternObj;
+                        text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                    }
+                    else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+                    {
+                        var valuePattern = (ValuePattern)patternObj;
+                        text = valuePattern.Current.Value;
+                    }
+                    else
+                    {
+                        text = element.Current.Name;
+                    }
+                    return text;
                 }
-                return text;
-            } catch(COMException) {
-                return text;
+                catch (COMException)
+                {
+                    return text;
+                }
             }
+            catch (ElementNotAvailableException) { return text; }
         }
 
         /// <summary>
@@ -957,16 +968,19 @@ namespace WinEvents
         public AutomationElement getFocusedElement()
         {
             AutomationElement element = null;
-            Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
+            //Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             //Console.WriteLine("getFocusedElement: {0}, {1}", element.Current.Name, element.Current.AutomationId);
+            try {
+                element = AutomationElement.FocusedElement;
+            } catch (ElementNotAvailableException) { }
+            
 
             return element;
         }
 
 
 
-        public JObject getFocusedElementInfo()
-        {
+        public JObject getFocusedElementInfo() {
             AutomationElement element = getFocusedElement();
             JObject element_obj = new JObject();
 
@@ -989,20 +1003,16 @@ namespace WinEvents
         public JObject getEditedText()
         {
             string text = null;
-            try
-            {
+            try {
                 AutomationElement element = getFocusedElement();
-                if (element != null)
-                {
+                if (element != null) {
                     text = isText(element);
                 }
-                if (element != _element)
-                {
+                if (element != _element) {
                     _element = element;
                     _text = null;
                 }
-                else
-                {
+                else {
                     //Console.WriteLine("Editing!");
                     if (text != _text)
                     {
