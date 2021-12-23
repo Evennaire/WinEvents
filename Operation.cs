@@ -52,7 +52,20 @@ namespace WinEvents {
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Edit.ToString());
             op_object.Add("text", element_obj["text"]);
-            op_object.Add("autoids", element_obj["autoids"]);
+            if (element_obj["window"] != null)
+            {
+                //Console.WriteLine("Has window!");
+                if (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
+                    || element_obj["window"]["name"].ToString().Contains(".xls - Excel"))
+                {
+                    //Console.WriteLine("Excel!");
+                    op_object.Add("autoids", element_obj["window"]["element"]);
+                }
+                else
+                    op_object.Add("autoids", element_obj["autoids"]);
+            }
+            else
+                op_object.Add("autoids", element_obj["autoids"]);
             op_list.Add(op_object);
             Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
             check_merge();
@@ -202,12 +215,27 @@ namespace WinEvents {
             {
                 op_list.Remove(current_op);
             }
-            // 删除“单击+回车”打开操作中的“单击”
+            // 删除“打开方式”，删除“单击+回车”打开操作或“打开方式”打开操作中的“单击”
             else if (current_op != null &&
                 current_op["type"].ToString() == Operation.Click.ToString())
             {
                 string data = window_info;
-                Console.WriteLine("name: {0}  {1}", data, current_op["autoids"][1]["name"].ToString());
+                // Console.WriteLine("name: {0}  {1}", data, current_op["autoids"][1]["name"].ToString());
+                //if (current_op["autoids"][1]["name"].ToString().Contains("打开方式")) {
+                //    while (current_op["autoids"][1]["name"].ToString().Contains("打开方式") 
+                //        || current_op["autoids"][0]["name"].ToString().Contains("打开方式"))
+                //    {
+                //        Console.WriteLine("000");
+                //        op_list.Remove(current_op);
+                //        if (op_list.HasValues)
+                //            current_op = (JObject)op_list.Last();
+                //        else
+                //            break;
+                //        if (current_op["type"].ToString() != Operation.Click.ToString() || !(current_op["autoids"].HasValues))    
+                //            break;
+                //    } 
+                //}
+                //if (current_op["autoids"].HasValues)
                 if (data.Contains(current_op["autoids"][1]["name"].ToString()))
                 {
                     op_list.Remove(current_op);
@@ -369,6 +397,7 @@ namespace WinEvents {
                 //else
                 Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["text"].ToString(), current_op["text"].ToString());
                     op_list.Remove(last_op_1);
+                
                 return true;
             }
 

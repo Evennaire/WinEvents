@@ -218,6 +218,7 @@ namespace WinEvents
             element_obj = ui.getEditedText();
             if (element_obj != null)
             {
+                element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
                 op_list.new_event_edit(element_obj);
             }
         }

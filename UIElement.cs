@@ -975,6 +975,11 @@ namespace WinEvents
             if (path != null) element_obj.Add("path", path);
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
+            JArray autoIds = getAutoIds(element);
+
+            //Console.Write("GetFocusedElement: ");
+            //foreach (var a in autoIds) Console.Write("{0}, {1}; ", a["autoid"].ToString(), a["name"].ToString());
+            //Console.WriteLine("");
             return element_obj;
         }
 
@@ -1164,6 +1169,8 @@ namespace WinEvents
             if (window != null) focused_window = window;
             return getWindowInfo(window);
         }
+
+
 
         public JObject getWindowInfo(AutomationElement window)
         {
