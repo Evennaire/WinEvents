@@ -306,6 +306,7 @@ namespace WinEvents
                             if (cur == AutomationElement.RootElement) break;
                             TreeWalker walker = TreeWalker.ControlViewWalker;
                             parent_cur = walker.GetParent(cur);
+                            if (parent_cur != null) break;
                             string autoid_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
                             string name_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.NameProperty) as string;
                             string class_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.ClassNameProperty) as string;
@@ -761,23 +762,33 @@ namespace WinEvents
         public static string getText(AutomationElement element)
         {
             string text = "ERROR!";
-
             try
             {
-                object patternObj;
-                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
-                    var textPattern = (TextPattern)patternObj;
-                    text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                } else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
-                    var valuePattern = (ValuePattern)patternObj;
-                    text = valuePattern.Current.Value;
-                } else {
-                    text = element.Current.Name;
+                try
+                {
+                    object patternObj;
+                    if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
+                    {
+                        var textPattern = (TextPattern)patternObj;
+                        text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                    }
+                    else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+                    {
+                        var valuePattern = (ValuePattern)patternObj;
+                        text = valuePattern.Current.Value;
+                    }
+                    else
+                    {
+                        text = element.Current.Name;
+                    }
+                    return text;
                 }
-                return text;
-            } catch(COMException) {
-                return text;
+                catch (COMException)
+                {
+                    return text;
+                }
             }
+            catch (ElementNotAvailableException) { return text; }
         }
 
         /// <summary>
@@ -957,20 +968,26 @@ namespace WinEvents
         public AutomationElement getFocusedElement()
         {
             AutomationElement element = null;
-            Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
+            //Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             //Console.WriteLine("getFocusedElement: {0}, {1}", element.Current.Name, element.Current.AutomationId);
+            try {
+                element = AutomationElement.FocusedElement;
+            } catch (ElementNotAvailableException) { }
+            
 
             return element;
         }
 
 
+        
+        JObject current_focused_element_info = new JObject();
 
-        public JObject getFocusedElementInfo()
-        {
+        public JObject getFocusedElementInfo() {
             AutomationElement element = getFocusedElement();
             JObject element_obj = new JObject();
 
             element_obj.Add("text", getText(element));
+
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
             element_obj.Add("type", getType(element));
@@ -980,6 +997,8 @@ namespace WinEvents
             //Console.Write("GetFocusedElement: ");
             //foreach (var a in autoIds) Console.Write("{0}, {1}; ", a["autoid"].ToString(), a["name"].ToString());
             //Console.WriteLine("");
+            //current_focused_element_autoids = element_obj;
+            current_focused_element_info = element_obj;
             return element_obj;
         }
 
@@ -993,24 +1012,33 @@ namespace WinEvents
         /// <returns></returns>
         public JObject getEditedText()
         {
-            string text = null;
-            try
-            {
+            //Console.WriteLine("getEditText");
+            string text = "";
+            try {
                 AutomationElement element = getFocusedElement();
-                if (element != null)
-                {
+                if (element != null) {
                     text = isText(element);
-                }
-                if (element != _element)
-                {
-                    _element = element;
-                    _text = null;
                 }
                 else
                 {
-                    //Console.WriteLine("Editing!");
+                    text = null;
+                }
+                // 焦点元素发生变化，不是Edit
+                if (element != _element) {
+                    //Console.WriteLine("Element Changed!");
+                    // while editing in Excel, it will be regarded as "Element Changed!", perhaps it's because of "bian ji nei rong"
+                    _element = element;
+                    _text = text;
+                    // ??不应该为空，应该记录该元素的初始值
+                    //text = null;
+                    // 如果把text记为null，很可能之后无法记录element_obj
+                }
+                // 焦点元素不变，判断text是否变化
+                else {
+                    //Console.WriteLine("Element not Changed! {0}，{1}", text, _text);
                     if (text != _text)
                     {
+                        //Console.WriteLine("Editing!");
                         _text = text;
                         //Console.WriteLine("{0}__", text);
                     }
@@ -1019,9 +1047,19 @@ namespace WinEvents
                 {
                     JObject element_obj = new JObject();
                     element_obj.Add("text", text);
+                    if (current_focused_element_info["text"] != null)
+                    {
+                        //Console.WriteLine("original_text: {0}; text: {1}", current_focused_element_info["text"].ToString(),
+                        //    element_obj["text"].ToString());
+                        if (element_obj["text"].ToString() != current_focused_element_info["text"].ToString())
+                            {
+                            element_obj.Add("original_text", current_focused_element_info["text"]);
+                        }
+                    }
                     element_obj.Add("autoids", getAutoIds(element));
                     return element_obj;
                 }
+                
                 return null;
             }
             catch { return null; }

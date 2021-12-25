@@ -48,28 +48,34 @@ namespace WinEvents {
 
         public bool new_event_edit(JObject element_obj)
         {
-            //Console.WriteLine(current_event);
-            JObject op_object = new JObject();
-            op_object.Add("type", Operation.Edit.ToString());
-            op_object.Add("text", element_obj["text"]);
-            if (element_obj["window"] != null)
+            //Console.WriteLine("New Event Editing!");
+            if (element_obj.Property("original_text") != null)
             {
-                //Console.WriteLine("Has window!");
-                if (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
-                    || element_obj["window"]["name"].ToString().Contains(".xls - Excel"))
+                JObject op_object = new JObject();
+                op_object.Add("type", Operation.Edit.ToString());
+                JObject element = new JObject();
+                element.Add("text", element_obj["text"]);
+                if (element_obj.Property("window") != null)
                 {
-                    //Console.WriteLine("Excel!");
-                    op_object.Add("autoids", element_obj["window"]["element"]);
+                    //Console.WriteLine("Has window!");
+                    if (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
+                        || element_obj["window"]["name"].ToString().Contains(".xls - Excel"))
+                    {
+                        //Console.WriteLine("Excel!");
+                        //op_object.Add("autoids", element_obj["window"]["element"]);
+                        element.Add("autoids", element_obj["window"]["element"]);
+                    }
+                    else
+                        element.Add("autoids", element_obj["autoids"]);
                 }
                 else
-                    op_object.Add("autoids", element_obj["autoids"]);
+                    element.Add("autoids", element_obj["autoids"]);
+                op_object.Add("element", element);
+                op_object.Add("window", element_obj["window"]);
+                op_list.Add(op_object);
+                Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
+                check_merge();
             }
-            else
-                op_object.Add("autoids", element_obj["autoids"]);
-            op_list.Add(op_object);
-            Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
-            check_merge();
-            
             return true;
         }
 
@@ -88,7 +94,7 @@ namespace WinEvents {
                 string data = "";
                 if (current_event["window"].HasValues && current_event["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"].ToString();
-                } else if (current_event["window"].HasValues && current_event["window"]["selected"].HasValues && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                } else if (current_event["window"].HasValues && ((JObject)current_event["window"]).ContainsKey("selected") && current_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     data = current_event["window"]["selected"]["value"].ToString();
                 }
                 op_object.Add("data", data);
@@ -100,7 +106,7 @@ namespace WinEvents {
                 op_object.Add("timestamp_ms", Form1.get_timestamp_ms());
                 string position = "";
                 JArray element= new JArray();
-                if (last_event["window"].HasValues && last_event["window"]["selected"].HasValues && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                if (last_event["window"].HasValues && ((JObject)last_event["window"]).ContainsKey("selected") && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
                     position += last_event["window"]["selected"]["pos"].ToString();
                 }
                 if (last_event["window"].HasValues  && last_event["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
@@ -205,7 +211,6 @@ namespace WinEvents {
                 op_list.Remove(current_op);
                 current_op = (JObject)op_list.Last();
             }
-
             // 删除一次双击
             if (current_op != null &&
                 current_op["type"].ToString() == Operation.Event.ToString() &&
@@ -395,9 +400,34 @@ namespace WinEvents {
                 //    && current_op["autoids"][0]["autoid"].ToString() == "")
                 //    op_list.Remove(current_op);
                 //else
-                Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["text"].ToString(), current_op["text"].ToString());
-                    op_list.Remove(last_op_1);
-                
+                bool flag = true;
+                if (current_op["element"]["autoids"].HasValues && last_op_1["element"]["autoids"].HasValues)
+                {
+                    JObject current_autoids = new JObject();
+                    JObject last_autoids = new JObject();
+                    current_autoids = (JObject)current_op["element"]["autoids"][0];
+                    last_autoids = (JObject)last_op_1["element"]["autoids"][0];
+                    while (current_autoids != null && last_autoids != null)
+                    {
+                        if ((current_autoids["autoid"].ToString() == last_autoids["autoid"].ToString())
+                            && (current_autoids["name"].ToString() == last_autoids["name"].ToString())
+                            && (current_autoids["classname"].ToString() == last_autoids["classname"].ToString()))
+                        {
+                            Console.WriteLine("compare: {0}, {1}", current_autoids["autoid"].ToString(), last_autoids["autoid"].ToString());
+                            current_autoids = (JObject)current_autoids.Next;
+                            last_autoids = (JObject)last_autoids.Next;
+                        }
+                        else { flag = false; break; }
+                    }
+
+                }
+                else flag = false;
+                if (flag) 
+                {
+                    Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["element"]["text"].ToString(), 
+                    current_op["element"]["text"].ToString());
+                    op_list.Remove(last_op_1); 
+                }
                 return true;
             }
 

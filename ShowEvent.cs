@@ -41,7 +41,7 @@ namespace WinEvents
                 {
                     copy_text = op["data"].ToString();
                 }
-                //复制操作
+                //粘贴操作
                 if (op["type"].ToString() == "Paste")
                 {
                     paste(op, copy_text,ui);
@@ -49,6 +49,26 @@ namespace WinEvents
             }
             return true;
         }
+
+        public void click(AutomationElement element)
+        {
+            int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
+            int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
+
+         public void click(int dx, int dy)
+        {
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
+
+
 
         public void paste(JObject op, string content, UIElement ui)
         {
