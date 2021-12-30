@@ -30,7 +30,8 @@ namespace WinEvents
         OperationList op_list = null;
         List<FileSystemWatcher> fileSystemWatchers = new List<FileSystemWatcher>();
 
-        HashSet<string> down_keys = new HashSet<string>();
+// HashSet<string> down_keys = new HashSet<string>();
+        JArray down_keys = new JArray();
 
         ShowEvent show = null;
         //判断左键
@@ -54,7 +55,7 @@ namespace WinEvents
                 hook.KeyDown += new KeyEventHandler(hook_KeyDown);
                 hook.KeyPress += new KeyPressEventHandler(hook_KeyPress);
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
-                hook.OnMouseActivity += new MouseEventHandler(hook_OnMouseActivity);
+                hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
             }
             // 初始化UI工具
             if (ui == null) {
@@ -133,7 +134,7 @@ namespace WinEvents
         /// <summary>
         /// 鼠标事件
         /// </summary>
-        void hook_OnMouseActivity(object sender, MouseEventArgs e) {
+        void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp) {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
                     if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
@@ -151,6 +152,7 @@ namespace WinEvents
                         } catch { }
                     } else {
                         /// 单击事件
+                        Console.WriteLine(timestamp);
                         state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                         state.AppendText(Environment.NewLine);
                         clickedTime = DateTime.Now;
@@ -285,7 +287,7 @@ namespace WinEvents
             event_object.Add("timestamp_ms", get_timestamp_ms());
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
-            event_object.Add("keys", JArray.FromObject(down_keys));
+            event_object.Add("keys", down_keys); // 集合已修改，无法进行遍历
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             //event_object.Add("text_edited", ui.getEditedText());
@@ -319,10 +321,11 @@ namespace WinEvents
 
 
         private void OnWindowOpened(object sender, AutomationEventArgs automationEventArgs) {
+            long timestamp_ms = get_timestamp_ms();
             try {
                 var window = sender as AutomationElement;
                 if (window != null) {
-                    op_list.window_opened(window.Current.Name);
+                    op_list.window_opened(window.Current.Name, timestamp_ms);
                 }
 
             } catch (ElementNotAvailableException) {
@@ -353,13 +356,14 @@ namespace WinEvents
         static AutomationElement _lastWindow;
         private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
             AutomationElement elementFocused = sender as AutomationElement;
+            long timestamp_ms = get_timestamp_ms();
             if (elementFocused == null) return;
             try {
                 AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
                 if (topLevelWindow == null) return;
                 if (topLevelWindow != _lastWindow) {
                     _lastWindow = topLevelWindow;
-                    op_list.window_focus_changed(topLevelWindow.Current.Name);
+                    op_list.window_focus_changed(topLevelWindow.Current.Name, timestamp_ms);
                     ui.focused_window = topLevelWindow;
                 } else {
                     //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
@@ -393,7 +397,9 @@ namespace WinEvents
         //    }
         //}
 
-
+        /// <summary>
+        /// 初始化Callback事件
+        /// </summary>
         private void init_callback() {
             Automation.AddAutomationEventHandler(
                         eventId: WindowPattern.WindowOpenedEvent,
@@ -492,6 +498,17 @@ namespace WinEvents
             ]";
             JArray test_oplist = JArray.Parse(json);
             test_list.op_list = test_oplist;
+
+
+            JArray o = null;
+            string jsonfile = "./log/click.txt";//JSON文件路径
+            using (System.IO.StreamReader file = System.IO.File.OpenText(jsonfile)) {
+                using (JsonTextReader reader = new JsonTextReader(file)) {
+                     o = (JArray)JToken.ReadFrom(reader);
+                }
+            }
+            test_list.op_list = o;
+            
             ///end
 
             bool flag= show.showevent(test_list,ui);

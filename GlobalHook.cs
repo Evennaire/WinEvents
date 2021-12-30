@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Reflection;
 using System.Windows.Forms;
 
+public delegate void MyMouseEventHandler(object sender, MouseEventArgs e, int timestamp);
 
 namespace WinEvents
 {
@@ -22,11 +23,19 @@ namespace WinEvents
     [StructLayout(LayoutKind.Sequential)]
     public class MouseHookStruct
     {
+        //public POINT pt;
+        //public int hwnd;
+        //public int wHitTestCode;
+        //public int dwExtraInfo;
         public POINT pt;
-        public int hwnd;
-        public int wHitTestCode;
-        public int dwExtraInfo;
+        public int mouseData;
+        public int flags;
+        public int time;
+        public IntPtr dwExtraInfo;
     }
+
+    
+
     //Declare wrapper managed KeyboardHookStruct class.
 
     [StructLayout(LayoutKind.Sequential)]
@@ -52,7 +61,7 @@ namespace WinEvents
         {
             Stop();
         }
-        public event MouseEventHandler OnMouseActivity;
+        public event MyMouseEventHandler OnMouseActivity;
         public event KeyEventHandler KeyDown;
         public event KeyPressEventHandler KeyPress;
         public event KeyEventHandler KeyUp;
@@ -258,7 +267,7 @@ namespace WinEvents
                     MyMouseHookStruct.pt.x,
                     MyMouseHookStruct.pt.y,
                     0);
-                OnMouseActivity(this, e);
+                OnMouseActivity(this, e, MyMouseHookStruct.time);
             }
             return CallNextHookEx(_hMouseHook, nCode, wParam, lParam);
         }

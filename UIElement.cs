@@ -306,7 +306,7 @@ namespace WinEvents
                             if (cur == AutomationElement.RootElement) break;
                             TreeWalker walker = TreeWalker.ControlViewWalker;
                             parent_cur = walker.GetParent(cur);
-                            if (parent_cur != null) break;
+                            if (parent_cur == null) break; // todo?
                             string autoid_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string;
                             string name_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.NameProperty) as string;
                             string class_parent = parent_cur.GetCurrentPropertyValue(AutomationElement.ClassNameProperty) as string;
@@ -762,6 +762,7 @@ namespace WinEvents
         public static string getText(AutomationElement element)
         {
             string text = "ERROR!";
+            if (element == null) return text;
             try
             {
                 try
@@ -932,13 +933,14 @@ namespace WinEvents
             {
                 string autoid = element.Current.AutomationId;
                 string name = element.Current.Name;
+                string classname = element.Current.ClassName;
 
-                while (autoid != "" || name != "")
-                {
+                while (autoid != "" || name != "") {
                     //if (autoid == null && name == null) break;
                     JObject temp = new JObject();
                     temp.Add("autoid", autoid);
                     temp.Add("name", name);
+                    temp.Add("classname", classname);
                     //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
                     autoids.Add(temp);
                     element = TreeWalker.ControlViewWalker.GetParent(element);
@@ -972,7 +974,7 @@ namespace WinEvents
             //Console.WriteLine("getFocusedElement: {0}, {1}", element.Current.Name, element.Current.AutomationId);
             try {
                 element = AutomationElement.FocusedElement;
-            } catch (ElementNotAvailableException) { }
+            } catch (Exception) { }
             
 
             return element;
@@ -985,6 +987,7 @@ namespace WinEvents
         public JObject getFocusedElementInfo() {
             AutomationElement element = getFocusedElement();
             JObject element_obj = new JObject();
+            if (element == null) return element_obj;
 
             element_obj.Add("text", getText(element));
 
@@ -992,7 +995,7 @@ namespace WinEvents
             if (path != null) element_obj.Add("path", path);
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
-            JArray autoIds = getAutoIds(element);
+            //JArray autoIds = getAutoIds(element);
 
             //Console.Write("GetFocusedElement: ");
             //foreach (var a in autoIds) Console.Write("{0}, {1}; ", a["autoid"].ToString(), a["name"].ToString());
@@ -1018,9 +1021,7 @@ namespace WinEvents
                 AutomationElement element = getFocusedElement();
                 if (element != null) {
                     text = isText(element);
-                }
-                else
-                {
+                } else {
                     text = null;
                 }
                 // 焦点元素发生变化，不是Edit
@@ -1183,9 +1184,9 @@ namespace WinEvents
         public JObject getElementInfoFromCursor()
         {
             AutomationElement element = getElementFromCursor();
-            if (element == null) return null;
             JObject element_obj = new JObject();
-            
+            if (element == null) return element_obj;
+
             element_obj.Add("text", getText(element));
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);

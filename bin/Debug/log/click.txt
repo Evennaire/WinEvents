@@ -1,0 +1,102 @@
+[
+  {
+    "type": "WindowFocusChange",
+    "timestamp_ms": 1640846436548,
+    "data": "Form1"
+  },
+  {
+    "type": "WindowFocusChange",
+    "timestamp_ms": 1640846437434,
+    "data": "新建标签页 - 个人 - Microsoft​ Edge"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1640846438744,
+    "data": {},
+    "element": {
+      "autoids": [
+        {
+          "autoid": "view_1055",
+          "name": "百度\nhttps://www.baidu.com",
+          "classname": "BookmarkButton"
+        },
+        {
+          "autoid": "view_1052",
+          "name": "收藏夹栏",
+          "classname": "BookmarkButton"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1640846439674,
+    "data": {},
+    "element": {
+      "autoids": [
+        {
+          "autoid": "view_1055",
+          "name": "google\nhttps://www.google.com",
+          "classname": "BookmarkButton"
+        },
+        {
+          "autoid": "view_1052",
+          "name": "收藏夹栏",
+          "classname": "BookmarkButton"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1640846441575,
+    "data": {},
+    "element": {
+      "autoids": [
+        {
+          "autoid": "view_1055",
+          "name": "清华邮箱\nhttps://mails.tsinghua.edu.cn",
+          "classname": "BookmarkButton"
+        },
+        {
+          "autoid": "view_1052",
+          "name": "收藏夹栏",
+          "classname": "BookmarkButton"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1640846443380,
+    "data": {},
+    "element": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "登录",
+          "classname": "loginbtn"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1640846451159,
+    "data": {},
+    "element": {
+      "autoids": [
+        {
+          "autoid": "td_subject_2:1tbiAgIAA17nFM+b4AAAsa",
+          "name": "实验数据",
+          "classname": "crop subject td_subject2"
+        }
+      ]
+    }
+  },
+  {
+    "type": "WindowFocusChange",
+    "timestamp_ms": 1640846454407,
+    "data": "Form1"
+  }
+]
