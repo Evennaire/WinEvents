@@ -800,37 +800,31 @@ namespace WinEvents
         public static string getPath(AutomationElement element)
         {
             string path = "ERROR!";
-            try
-            {
+            try {
                 var window = GetParentWindow(element);
-                if (window == null)
-                {
+                if (window == null) {
                     return null;
                 }
-                if (window.Current.ClassName != "CabinetWClass")
-                {
+                if (window.Current.ClassName != "CabinetWClass") {
                     return null;
                 }
 
                 var listItem = TreeWalker.ControlViewWalker.GetParent(element);
+                if (listItem == null) { return path; }
                 string name = listItem.Current.Name;
 
                 var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
                 var progressBar = window.FindFirst(TreeScope.Descendants, condition);
-                if (progressBar != null)
-                {
+                if (progressBar != null) {
                     condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Pane);
                     var pane = progressBar.FindFirst(TreeScope.Children, condition);
-                    if (pane != null)
-                    {
+                    if (pane != null) {
                         condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ToolBar);
                         var toolBar = pane.FindFirst(TreeScope.Children, condition);
-                        if (toolBar != null)
-                        {
+                        if (toolBar != null) {
                             path = toolBar.Current.Name;
                             path = path.Split(new char[] { ' ' })[1];
-                            if (listItem != null)
-                            {
+                            if (listItem != null) {
                                 path = path + "\\" + listItem.Current.Name;
                             }
                             Console.WriteLine(path);
@@ -838,8 +832,7 @@ namespace WinEvents
                     }
                 }
                 return path;
-            }
-            catch
+            } catch
             {
                 return path;
             }

@@ -501,7 +501,7 @@ namespace WinEvents
 
 
             JArray o = null;
-            string jsonfile = "./log/click.txt";//JSON文件路径
+            string jsonfile = "./log/click.json";//JSON文件路径
             using (System.IO.StreamReader file = System.IO.File.OpenText(jsonfile)) {
                 using (JsonTextReader reader = new JsonTextReader(file)) {
                      o = (JArray)JToken.ReadFrom(reader);

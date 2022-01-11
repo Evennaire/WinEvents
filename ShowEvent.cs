@@ -43,8 +43,10 @@ namespace WinEvents
                         break;
                     case "Click":
                         Console.WriteLine(op);
-                        JArray autoids = (JArray)op["element"]["autoids"];
-                        click(autoids, ui);
+                        if (op.ContainsKey("element")) {
+                            JArray autoids = (JArray)op["element"]["autoids"];
+                            click(autoids, ui);
+                        }
                         break;
                     default:
                         break;
@@ -93,16 +95,6 @@ namespace WinEvents
             for (int i = autoids.Count()-1; i >= 0; i--) {
                 JObject element = (JObject)autoids[i];
                 //按autoid、name、classname的优先级进行定位
-                if (element["autoid"].ToString() != "") {
-                    Debug.WriteLine("find autoid");
-                    var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, element["autoid"].ToString());
-                    AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
-                    if (y != null) {
-                        x = y;
-                        Debug.WriteLine("find element(a):", x.Current.AutomationId.ToString());
-                        continue;
-                    }
-                }
                 if (element["name"].ToString() != "") {
                     Debug.WriteLine("find name");
                     var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
@@ -110,6 +102,16 @@ namespace WinEvents
                     if (y != null) {
                         x = y;
                         Debug.WriteLine("find element(n):", x.Current.Name.ToString());
+                        continue;
+                    }
+                }
+                if (element["autoid"].ToString() != "") {
+                    Debug.WriteLine("find autoid");
+                    var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, element["autoid"].ToString());
+                    AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
+                    if (y != null) {
+                        x = y;
+                        Debug.WriteLine("find element(a):", x.Current.AutomationId.ToString());
                         continue;
                     }
                 }

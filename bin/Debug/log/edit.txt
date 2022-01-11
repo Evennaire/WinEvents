@@ -1,0 +1,98 @@
+[
+  {
+    "type": "WindowFocusChange",
+    "timestamp_ms": 1641885822793,
+    "data": "Form1"
+  },
+  {
+    "type": "WindowFocusChange",
+    "timestamp_ms": 1641885823333,
+    "data": "搜索"
+  },
+  {
+    "type": "WindowFocusChange",
+    "timestamp_ms": 1641885823333,
+    "data": "启动"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1641885824489,
+    "data": {},
+    "element": {
+      "autoids": [
+        {
+          "autoid": "state",
+          "name": "BUTTON:Left Clicks: 1 X:1068 Y:686\r\nBUTTON:Left Clicks: 1 X:0 Y:0\r\nBUTTON:Left Clicks: 1 X:606 Y:256\r\n",
+          "classname": "WindowsForms10.EDIT.app.0.141b42a_r8_ad1"
+        },
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.EDIT.app.0.141b42a_r8_ad1"
+        }
+      ]
+    }
+  },
+  {
+    "type": "WindowOpen",
+    "timestamp_ms": 1641885824489,
+    "data": "无标题 - 个人 - Microsoft​ Edge"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1641885828309,
+    "data": {},
+    "element": {
+      "autoids": [
+        {
+          "autoid": "ThreadedWaitDialogWindow",
+          "name": "Microsoft Visual Studio",
+          "classname": "Window"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Edit",
+    "element": {
+      "text": "niha",
+      "autoids": [
+        {
+          "autoid": "kw",
+          "name": "",
+          "classname": "s_ipt nobg_s_fm_focus nobg_s_fm_hover"
+        },
+        {
+          "autoid": "form",
+          "name": "",
+          "classname": "s_ipt nobg_s_fm_focus nobg_s_fm_hover"
+        },
+        {
+          "autoid": "head",
+          "name": "",
+          "classname": "s_ipt nobg_s_fm_focus nobg_s_fm_hover"
+        }
+      ]
+    },
+    "window": {}
+  },
+  {
+    "type": "Edit",
+    "element": {
+      "text": "￼\n￼\n新闻hao123地图贴吧视频图片网盘更多\n设置\n￼\nkukitta\n￼\n￼\n你好\n\n￼\n百度一下\n￼\n关于百度About Baidu使用百度前必读帮助中心京公网安备11000002000001号京ICP证030173号©2022 Baidu 互联网药品信息服务资格证书 (京)-经营性-2017-0020信息网络传播视听节目许可证 0110516\n￼",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "百度一下，你就知道",
+          "classname": ""
+        }
+      ]
+    },
+    "window": {}
+  },
+  {
+    "type": "WindowFocusChange",
+    "timestamp_ms": 1641885833756,
+    "data": "Form1"
+  }
+]

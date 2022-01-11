@@ -58,8 +58,9 @@ namespace WinEvents {
                 if (element_obj.Property("window") != null)
                 {
                     //Console.WriteLine("Has window!");
-                    if (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
-                        || element_obj["window"]["name"].ToString().Contains(".xls - Excel"))
+                    if (element_obj["window"]["name"] != null
+                        && (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
+                        || element_obj["window"]["name"].ToString().Contains(".xls - Excel")))
                     {
                         //Console.WriteLine("Excel!");
                         //op_object.Add("autoids", element_obj["window"]["element"]);
@@ -297,7 +298,8 @@ namespace WinEvents {
         /// </summary>
         /// <returns></returns>
         private bool check_merge() {
-            try {
+            Console.WriteLine(op_list);
+            //try {
 
 
                 JObject current_op = (JObject)op_list.Last();
@@ -319,8 +321,8 @@ namespace WinEvents {
                         string copy_data = "";
                         if (last_op_1["data"]["window"]["type"].ToString() == "txt") {// || last_op_1["data"]["window"]["type"] == "word"
                             copy_data = last_op_1["data"]["window"]["selected"].ToString();
-                        } else if (last_op_1["window"].HasValues && last_op_1["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
-                            copy_data = last_op_1["window"]["selected"]["value"].ToString();
+                        } else if (last_op_1["data"]["window"].HasValues && last_op_1["data"]["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                            copy_data = last_op_1["data"]["window"]["selected"]["value"].ToString();
                         }
                         op_object.Add("data", copy_data);
                         /// 且删除前两次操作
@@ -348,8 +350,8 @@ namespace WinEvents {
                             paste_data = last_op_1["data"]["window"]["selected"].ToString();
                         }
                         */
-                        if (last_op_1["window"].HasValues && last_op_1["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
-                            paste_data = last_op_1["window"]["selected"]["pos"].ToString();
+                        if (last_op_1["data"]["window"].HasValues && last_op_1["data"]["window"]["type"].ToString() == "excel") {// || last_op_1["data"]["window"]["type"] == "word"
+                            paste_data = last_op_1["data"]["window"]["selected"]["pos"].ToString();
                         }
                         op_object.Add("data", paste_data);
                         /// 且删除前两次操作
@@ -430,7 +432,7 @@ namespace WinEvents {
                     }
                     return true;
                 }
-            } catch (InvalidOperationException) { }
+            //} catch (InvalidOperationException) { }
             return true;
         }
 
