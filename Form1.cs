@@ -13,6 +13,7 @@ using System.Windows.Automation;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
+using System.Diagnostics;
 using System.Threading;
 
 namespace WinEvents
@@ -482,24 +483,9 @@ namespace WinEvents
                 return;
             }*/
 
-            ///为了测试用，更改OPlist为特定值，以后会删掉
+            
             OperationList test_list = new OperationList();
-            string json = @"[ 
-            { 'type': 'Copy', 'data': 'a'} , 
-            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A1', 'element': [ {'autoid': 'A1','name': '\'A\' 1','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
-            { 'type': 'Copy', 'data': 'b'} , 
-            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A2', 'element': [ {'autoid': 'A2','name': '\'A\' 2','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
-            { 'type': 'Copy', 'data': 'c'} , 
-            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A3', 'element': [ {'autoid': 'A3','name': '\'A\' 3','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
-            { 'type': 'Copy', 'data': 'd'} , 
-            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A4', 'element': [ {'autoid': 'A4','name': '\'A\' 4','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]},
-            { 'type': 'Copy', 'data': 'e'} , 
-            {'type': 'Paste','timestamp_ms': '1639572680372','position': 'A5', 'element': [ {'autoid': 'A5','name': '\'A\' 5','classname': ''}, {'autoid': 'Grid','name': '网格','classname': ''},{'autoid': 'Sheet1','name': '工作表 Sheet1', 'classname': '' },{ 'autoid': '新建 Microsoft Excel 工作表.xlsx','name': '新建 Microsoft Excel 工作表', 'classname': 'ExcelGrid'},{ 'autoid': '','name': '', 'classname': 'XLDESK'}, {'autoid': '','name': '新建 Microsoft Excel 工作表.xlsx - Excel','classname': 'XLMAIN'},{'autoid': '','name': '','classname': '#32769'}]}
-            ]";
-            JArray test_oplist = JArray.Parse(json);
-            test_list.op_list = test_oplist;
-
-
+            ///添加测试用的oplist
             JArray o = null;
             string jsonfile = "./log/click.json";//JSON文件路径
             using (System.IO.StreamReader file = System.IO.File.OpenText(jsonfile)) {
@@ -508,12 +494,11 @@ namespace WinEvents
                 }
             }
             test_list.op_list = o;
-            
             ///end
-
-            bool flag= show.showevent(test_list,ui);
-            if(flag)
-                MessageBox.Show("复现成功!");
+           
+           JArray fail_list= show.showevent(test_list,ui);
+           MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
+           
         }
     }
 }
