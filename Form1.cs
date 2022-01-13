@@ -196,6 +196,7 @@ namespace WinEvents
             {
                 //Console.WriteLine("Ready for Edit!");
                 element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
+                element_obj.Add("timestamp_ms", get_timestamp_ms());
                 op_list.new_event_edit(element_obj);
             }
         }
@@ -326,7 +327,11 @@ namespace WinEvents
             try {
                 var window = sender as AutomationElement;
                 if (window != null) {
-                    op_list.window_opened(window.Current.Name, timestamp_ms);
+                    JObject element_info = new JObject();
+                    element_info.Add("autoid",window.Current.AutomationId);
+                    element_info.Add("name",window.Current.Name);
+                    element_info.Add("classname",window.Current.ClassName);
+                    op_list.window_opened(element_info, timestamp_ms);
                 }
 
             } catch (ElementNotAvailableException) {
@@ -364,7 +369,11 @@ namespace WinEvents
                 if (topLevelWindow == null) return;
                 if (topLevelWindow != _lastWindow) {
                     _lastWindow = topLevelWindow;
-                    op_list.window_focus_changed(topLevelWindow.Current.Name, timestamp_ms);
+                    JObject element_info = new JObject();
+                    element_info.Add("autoid",topLevelWindow.Current.AutomationId);
+                    element_info.Add("name",topLevelWindow.Current.Name);
+                    element_info.Add("classname",topLevelWindow.Current.ClassName);
+                    op_list.window_focus_changed(element_info, timestamp_ms);
                     ui.focused_window = topLevelWindow;
                 } else {
                     //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
@@ -487,7 +496,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/click.json";//JSON文件路径
+            string jsonfile = "./log/click_test.json";//JSON文件路径
             using (System.IO.StreamReader file = System.IO.File.OpenText(jsonfile)) {
                 using (JsonTextReader reader = new JsonTextReader(file)) {
                      o = (JArray)JToken.ReadFrom(reader);
