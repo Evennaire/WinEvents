@@ -196,6 +196,7 @@ namespace WinEvents
             {
                 //Console.WriteLine("Ready for Edit!");
                 element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
+                element_obj.Add("timestamp_ms", get_timestamp_ms());
                 op_list.new_event_edit(element_obj);
             }
         }
@@ -326,7 +327,11 @@ namespace WinEvents
             try {
                 var window = sender as AutomationElement;
                 if (window != null) {
-                    op_list.window_opened(window.Current.Name, timestamp_ms);
+                    JObject element_info = new JObject();
+                    element_info.Add("autoid",window.Current.AutomationId);
+                    element_info.Add("name",window.Current.Name);
+                    element_info.Add("classname",window.Current.ClassName);
+                    op_list.window_opened(element_info, timestamp_ms);
                 }
 
             } catch (ElementNotAvailableException) {
