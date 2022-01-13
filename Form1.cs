@@ -364,7 +364,11 @@ namespace WinEvents
                 if (topLevelWindow == null) return;
                 if (topLevelWindow != _lastWindow) {
                     _lastWindow = topLevelWindow;
-                    op_list.window_focus_changed(topLevelWindow.Current.Name, timestamp_ms);
+                    JObject element_info = new JObject();
+                    element_info.Add("autoid",topLevelWindow.Current.AutomationId);
+                    element_info.Add("name",topLevelWindow.Current.Name);
+                    element_info.Add("classname",topLevelWindow.Current.ClassName);
+                    op_list.window_focus_changed(element_info, timestamp_ms);
                     ui.focused_window = topLevelWindow;
                 } else {
                     //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
@@ -487,7 +491,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/click.json";//JSON文件路径
+            string jsonfile = "./log/click_test.json";//JSON文件路径
             using (System.IO.StreamReader file = System.IO.File.OpenText(jsonfile)) {
                 using (JsonTextReader reader = new JsonTextReader(file)) {
                      o = (JArray)JToken.ReadFrom(reader);

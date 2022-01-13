@@ -55,8 +55,10 @@ namespace WinEvents
                         }
                         break;
                     case "WindowFocusChange":
-                        ///todo
-                        break;
+                        JArray autoids_ = (JArray)op["element"]["autoids"];
+                        if_succeed=windowFocusChange(autoids_, ui);
+                        if(!if_succeed) fail_list.Add(op);
+                         break;
                     default:
                         break;
                 }
@@ -156,8 +158,13 @@ namespace WinEvents
                 Debug.WriteLine(i,"element not found");
                 break;
             }
-            Debug.WriteLine(x.Current.Name.ToString(),"find element");
             return x;
+        }
+
+        ///复现 windowFocusChange
+        bool windowFocusChange(JArray autoids, UIElement ui){
+            ///todo
+            return false;
         }
     }
 }
