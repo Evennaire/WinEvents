@@ -149,6 +149,7 @@ namespace WinEvents
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
                             Thread t = new Thread(new ThreadStart(() => double_click(event_object, e)));
+                            t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                         } catch { }
                     } else {
@@ -164,6 +165,7 @@ namespace WinEvents
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
                             Thread t = new Thread(new ThreadStart(() => left_click(event_object, e)));
+                            t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                         } catch { }
                     }
@@ -176,6 +178,7 @@ namespace WinEvents
                         event_list.Add(event_object);
                         
                         Thread t = new Thread(new ThreadStart(() => right_click(event_object, e)));
+                        t.SetApartmentState(ApartmentState.STA);
                         t.Start();
                     } catch { }
                 }
@@ -190,6 +193,7 @@ namespace WinEvents
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
+            /*
             JObject element_obj = null;
             element_obj = ui.getEditedText();
             if (element_obj != null)
@@ -199,6 +203,7 @@ namespace WinEvents
                 element_obj.Add("timestamp_ms", get_timestamp_ms());
                 op_list.new_event_edit(element_obj);
             }
+            */
         }
         /// <summary>
         /// 键盘输入
@@ -218,6 +223,7 @@ namespace WinEvents
             JObject event_object = new JObject();
             event_list.Add(event_object);
             Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
+            t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
 
@@ -509,5 +515,7 @@ namespace WinEvents
            MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
            
         }
+
+
     }
 }

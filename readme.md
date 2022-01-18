@@ -82,7 +82,7 @@
 | Copy              | 复制                                            | 1右键单击+左键单击“复制”<br />2ctrl+c                        | hook event |         |      |
 | Paste             | 粘贴                                            | 1右键单击+左键单击“复制”<br />2ctrl+v                        | hook event |         |      |
 | Save              | 保存                                            | 1ctrl+s<br />2文件-保存?                                     | hook event |         |      |
-| Rename            | 重命名                                          | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） | callback   |         |      |
+| Rename            | 重命名（应该要拆分）                            | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） | callback   |         |      |
 | WindowFocusChange | 切换窗口                                        | 1右键单击任务栏图标<br />2右键单击窗口顶端                   | callback   |         |      |
 | WindowOpen        | 打开窗口                                        | 1双击文件<br />2单击+回车                                    | callback   |         |      |
 | WindowClose       | 关闭窗口                                        | 右键单击关闭                                                 | hook event |         |      |
