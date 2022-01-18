@@ -189,14 +189,12 @@ namespace WinEvents
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
-            JObject element_obj = null;
-            element_obj = ui.getEditedText();
-            if (element_obj != null)
-            {
-                //Console.WriteLine("Ready for Edit!");
-                element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
-                op_list.new_event_edit(element_obj);
-            }
+            
+             //多线程
+            Thread t = new Thread(new ThreadStart(() => edit_input(e)));
+            t.Start();
+
+            
         }
         /// <summary>
         /// 键盘输入
@@ -212,11 +210,15 @@ namespace WinEvents
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Add(e.KeyData.ToString());
+
             // 记录
             JObject event_object = new JObject();
             event_list.Add(event_object);
             Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
             t.Start();
+
+            //JObject element_obj = null;
+            //element_obj = ui.getEditedText();
         }
 
         /// <summary>
@@ -290,8 +292,21 @@ namespace WinEvents
             event_object.Add("keys", down_keys); // 集合已修改，无法进行遍历
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
-            //event_object.Add("text_edited", ui.getEditedText());
+            event_object.Add("text_edited", ui.getEditedText());
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
+        }
+
+        private void edit_input(object _e)
+        {
+            KeyEventArgs e = (KeyEventArgs)_e;
+            JObject element_obj = null;
+            element_obj = ui.getEditedText();            
+            if (element_obj != null)
+            {
+                //Console.WriteLine("Ready for Edit!");
+                element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
+                op_list.new_event_edit(element_obj);
+            }
         }
 
 

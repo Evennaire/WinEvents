@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, Edit }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, Edit, TextInput }
     class OperationList {
         public JArray op_list = null;
         
@@ -48,13 +48,14 @@ namespace WinEvents {
 
         public bool new_event_edit(JObject element_obj)
         {
-            //Console.WriteLine("New Event Editing!");
+            System.Diagnostics.Debug.WriteLine(element_obj["text"]);
             if (element_obj.Property("original_text") != null)
             {
                 JObject op_object = new JObject();
-                op_object.Add("type", Operation.Edit.ToString());
+                op_object.Add("type", Operation.TextInput.ToString());
                 JObject element = new JObject();
                 element.Add("text", element_obj["text"]);
+
                 if (element_obj.Property("window") != null)
                 {
                     //Console.WriteLine("Has window!");
@@ -77,6 +78,7 @@ namespace WinEvents {
                 Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
                 check_merge();
             }
+            
             return true;
         }
 
@@ -100,7 +102,8 @@ namespace WinEvents {
                 }
                 op_object.Add("data", data);
                 op_list.Add(op_object);
-            } else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("LControlKey")) {
+            } 
+            else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 粘贴
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
@@ -116,7 +119,8 @@ namespace WinEvents {
                 op_object.Add("position", position);
                 op_object.Add("element", element);
                 op_list.Add(op_object);
-            } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
+            } 
+            else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 保存
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Save.ToString());
@@ -127,7 +131,8 @@ namespace WinEvents {
                 }
                 op_object.Add("data", data);
                 op_list.Add(op_object);
-            } else if (current_event["keydata"].ToString() == "Return") {
+            } 
+            else if (current_event["keydata"].ToString() == "Return") {
                 // 确认
                 // ??是不是焦点元素
                 JObject op_object = new JObject();
@@ -152,7 +157,6 @@ namespace WinEvents {
             }
             return true;
         }
-
 
         public bool window_focus_changed(string window_info, long timestamp_ms) {
             if (op_list.HasValues) { 
