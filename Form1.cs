@@ -149,6 +149,7 @@ namespace WinEvents
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
                             Thread t = new Thread(new ThreadStart(() => double_click(event_object, e)));
+                            t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                         } catch { }
                     } else {
@@ -164,6 +165,7 @@ namespace WinEvents
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
                             Thread t = new Thread(new ThreadStart(() => left_click(event_object, e)));
+                            t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                         } catch { }
                     }
@@ -176,6 +178,7 @@ namespace WinEvents
                         event_list.Add(event_object);
                         
                         Thread t = new Thread(new ThreadStart(() => right_click(event_object, e)));
+                        t.SetApartmentState(ApartmentState.STA);
                         t.Start();
                     } catch { }
                 }
@@ -190,6 +193,7 @@ namespace WinEvents
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
+            /*
             JObject element_obj = null;
             element_obj = ui.getEditedText();
             if (element_obj != null)
@@ -199,6 +203,7 @@ namespace WinEvents
                 element_obj.Add("timestamp_ms", get_timestamp_ms());
                 op_list.new_event_edit(element_obj);
             }
+            */
         }
         /// <summary>
         /// 键盘输入
@@ -218,6 +223,7 @@ namespace WinEvents
             JObject event_object = new JObject();
             event_list.Add(event_object);
             Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
+            t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
 
@@ -296,6 +302,31 @@ namespace WinEvents
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
 
+        /// <summary>
+        /// window focus change事件多线程处理
+        /// </summary>
+        private void window_focus_change(object sender, AutomationFocusChangedEventArgs e) {
+            AutomationElement elementFocused = sender as AutomationElement;
+            long timestamp_ms = get_timestamp_ms();
+            if (elementFocused == null) return;
+            try {
+                AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
+                if (topLevelWindow == null) return;
+                if (topLevelWindow != _lastWindow) {
+                    _lastWindow = topLevelWindow;
+                    JObject element_info = new JObject();
+                    element_info.Add("autoid", topLevelWindow.Current.AutomationId);
+                    element_info.Add("name", topLevelWindow.Current.Name);
+                    element_info.Add("classname", topLevelWindow.Current.ClassName);
+                    op_list.window_focus_changed(element_info, timestamp_ms);
+                    ui.focused_window = topLevelWindow;
+                } else {
+                    //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
+                }
+            } catch (ElementNotAvailableException) {
+            }
+        }
+
 
         /// <summary>
         /// 根据时间戳生成新的log文件路径
@@ -361,25 +392,9 @@ namespace WinEvents
 
         static AutomationElement _lastWindow;
         private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
-            AutomationElement elementFocused = sender as AutomationElement;
-            long timestamp_ms = get_timestamp_ms();
-            if (elementFocused == null) return;
-            try {
-                AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
-                if (topLevelWindow == null) return;
-                if (topLevelWindow != _lastWindow) {
-                    _lastWindow = topLevelWindow;
-                    JObject element_info = new JObject();
-                    element_info.Add("autoid",topLevelWindow.Current.AutomationId);
-                    element_info.Add("name",topLevelWindow.Current.Name);
-                    element_info.Add("classname",topLevelWindow.Current.ClassName);
-                    op_list.window_focus_changed(element_info, timestamp_ms);
-                    ui.focused_window = topLevelWindow;
-                } else {
-                    //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
-                }
-            } catch (ElementNotAvailableException) {
-            }
+            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
         }
 
 
@@ -509,5 +524,7 @@ namespace WinEvents
            MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
            
         }
+
+
     }
 }

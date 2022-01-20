@@ -221,7 +221,7 @@ namespace WinEvents
             var condition1 = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem);
             var condition2 = new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty,true);
             Condition conditions = new AndCondition(condition1,condition2);
-            var grid_data = excel.FindAll(TreeScope.Descendants, conditions);  //grid_data 包含了拿到的所有表格内容
+            //var grid_data = excel.FindAll(TreeScope.Descendants, conditions);  //grid_data 包含了拿到的所有表格内容
             object patternObj;
             JArray grid_o = new JArray();
 
