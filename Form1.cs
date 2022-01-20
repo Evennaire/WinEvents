@@ -302,6 +302,31 @@ namespace WinEvents
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
 
+        /// <summary>
+        /// window focus change事件多线程处理
+        /// </summary>
+        private void window_focus_change(object sender, AutomationFocusChangedEventArgs e) {
+            AutomationElement elementFocused = sender as AutomationElement;
+            long timestamp_ms = get_timestamp_ms();
+            if (elementFocused == null) return;
+            try {
+                AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
+                if (topLevelWindow == null) return;
+                if (topLevelWindow != _lastWindow) {
+                    _lastWindow = topLevelWindow;
+                    JObject element_info = new JObject();
+                    element_info.Add("autoid", topLevelWindow.Current.AutomationId);
+                    element_info.Add("name", topLevelWindow.Current.Name);
+                    element_info.Add("classname", topLevelWindow.Current.ClassName);
+                    op_list.window_focus_changed(element_info, timestamp_ms);
+                    ui.focused_window = topLevelWindow;
+                } else {
+                    //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
+                }
+            } catch (ElementNotAvailableException) {
+            }
+        }
+
 
         /// <summary>
         /// 根据时间戳生成新的log文件路径
@@ -367,25 +392,9 @@ namespace WinEvents
 
         static AutomationElement _lastWindow;
         private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
-            AutomationElement elementFocused = sender as AutomationElement;
-            long timestamp_ms = get_timestamp_ms();
-            if (elementFocused == null) return;
-            try {
-                AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
-                if (topLevelWindow == null) return;
-                if (topLevelWindow != _lastWindow) {
-                    _lastWindow = topLevelWindow;
-                    JObject element_info = new JObject();
-                    element_info.Add("autoid",topLevelWindow.Current.AutomationId);
-                    element_info.Add("name",topLevelWindow.Current.Name);
-                    element_info.Add("classname",topLevelWindow.Current.ClassName);
-                    op_list.window_focus_changed(element_info, timestamp_ms);
-                    ui.focused_window = topLevelWindow;
-                } else {
-                    //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
-                }
-            } catch (ElementNotAvailableException) {
-            }
+            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
         }
 
 

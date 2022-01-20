@@ -34,13 +34,35 @@ namespace WinEvents {
             op_list = new_list;
         }
 
+        /// <summary>
+        /// 根据Opreation的timestamp插入到合适的位置
+        /// </summary>
+        /// <param name="new_op"></param>
+        /// <returns></returns>
+        public bool insert(JObject new_op) {
+            if (op_list.Count == 0) {
+                op_list.Add(new_op);
+                return true;
+            }
+            int i = op_list.Count - 1;
+            while (i >= 0 && (long)op_list[i]["timestamp_ms"] >= (long)new_op["timestamp_ms"]) {
+                i--;
+            }
+            if (i < 0) {
+                return false;
+            }
+            op_list[i].AddAfterSelf(new_op);
+            return true;
+        }
+
+
         public bool new_event(JObject current_event) {
             //Console.WriteLine(current_event);
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Event.ToString());
             op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
             op_object.Add("data", current_event);
-            op_list.Add(op_object);
+            this.insert(op_object);
             check_merge();
             return true;
         }
@@ -74,7 +96,7 @@ namespace WinEvents {
                 op_object.Add("data", element_obj["text"]);
                 op_object.Add("element", element);
                 op_object.Add("window", element_obj["window"]);
-                op_list.Add(op_object);
+                this.insert(op_object);
                 Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
                 check_merge();
             }
@@ -104,7 +126,7 @@ namespace WinEvents {
                 //Console.WriteLine(get_clickboard());
                 data = get_clickboard();
                 op_object.Add("data", data);
-                op_list.Add(op_object);
+                this.insert(op_object);
             } else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 粘贴
                 JObject op_object = new JObject();
@@ -120,7 +142,7 @@ namespace WinEvents {
                 }
                 //op_object.Add("position", position);
                 op_object.Add("element", element);
-                op_list.Add(op_object);
+                this.insert(op_object);
             } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 保存
                 JObject op_object = new JObject();
@@ -131,7 +153,7 @@ namespace WinEvents {
                     data = current_event["window"]["name"].ToString();
                 }
                 op_object.Add("data", data);
-                op_list.Add(op_object);
+                this.insert(op_object);
             } else if (current_event["keydata"].ToString() == "Return") {
                 // 确认
                 // ??是不是焦点元素
@@ -151,7 +173,7 @@ namespace WinEvents {
                     //}
                     //op_object.Add("data", data);
                     op_object.Add("window", current_event["window"]);
-                    op_list.Add(op_object);
+                    this.insert(op_object);
                 }
                 
             }
@@ -181,7 +203,7 @@ namespace WinEvents {
             op_object.Add("type", Operation.WindowFocusChange.ToString());
             op_object.Add("timestamp_ms", timestamp_ms);
             op_object.Add("data", window_info);
-            op_list.Add(op_object);
+            this.insert(op_object);
 
             return true;
         }*/
@@ -213,7 +235,7 @@ namespace WinEvents {
             autoids.Add(element_info);
             element.Add("autoids",autoids);
             op_object.Add("element", element);
-            op_list.Add(op_object);
+            this.insert(op_object);
             return true;
         }
 
@@ -295,7 +317,7 @@ namespace WinEvents {
                 }
             }
 
-            op_list.Add(op_object);
+            this.insert(op_object);
             return true;
         }
 
@@ -328,7 +350,7 @@ namespace WinEvents {
             //    op_list.Remove(current_op);
             //}
 
-            op_list.Add(op_object);
+            this.insert(op_object);
             return true;
         }
         */
@@ -371,7 +393,7 @@ namespace WinEvents {
                         /// 且删除前两次操作
                         op_list.Remove(current_op);
                         op_list.Remove(last_op_1);
-                        op_list.Add(op_object);
+                        this.insert(op_object);
                         return true;
                     }
                 }
@@ -400,7 +422,7 @@ namespace WinEvents {
                         /// 且删除前两次操作
                         op_list.Remove(current_op);
                         op_list.Remove(last_op_1);
-                        op_list.Add(op_object);
+                        this.insert(op_object);
                         return true;
                     }
                 }
@@ -424,7 +446,7 @@ namespace WinEvents {
                             op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                             op_object.Add("data", new JObject());
                             op_list.Remove(current_op);
-                            op_list.Add(op_object);
+                            this.insert(op_object);
                             return true;
                         } else {
                             JObject op_object = new JObject();
@@ -437,7 +459,7 @@ namespace WinEvents {
                                 op_object.Add("element", element);
                             }
                             op_list.Remove(current_op);
-                            op_list.Add(op_object);
+                            this.insert(op_object);
                             return true;
                         }
                     }
@@ -524,7 +546,7 @@ namespace WinEvents {
                     /// 且删除前两次操作
                     op_list.Remove(current_op);
                     op_list.Remove(last_op_1);
-                    op_list.Add(op_object);
+                    this.insert(op_object);
                 }
                 /// 上次操作是否为两次单击
                 else if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
@@ -540,7 +562,7 @@ namespace WinEvents {
             op_object.Add("type", Operation.Rename.ToString());
             op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
             op_object.Add("data", e.FullPath);
-            op_list.Add(op_object);
+            this.insert(op_object);
         }
         string get_clickboard() {
             // GetDataObject获取当前剪贴板上的数据
