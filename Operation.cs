@@ -48,13 +48,15 @@ namespace WinEvents {
 
         public bool new_event_edit(JObject element_obj)
         {
-            System.Diagnostics.Debug.WriteLine(element_obj["text"]);
+            //System.Diagnostics.Debug.WriteLine(element_obj["text"]);
             if (element_obj.Property("original_text") != null)
             {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.TextInput.ToString());
+                op_object.Add("timestamp_ms", element_obj["timestamp_ms"]);
                 JObject element = new JObject();
                 element.Add("text", element_obj["text"]);
+                //element.Add("time", element_obj["time"]);
 
                 if (element_obj.Property("window") != null)
                 {
@@ -406,7 +408,7 @@ namespace WinEvents {
 
                 /// 判断Edit
                 /// 检查此次操作和上次操作均为Edit
-                if (current_op["type"].ToString() == Operation.Edit.ToString() && last_op_1["type"].ToString() == Operation.Edit.ToString()) {
+                if (current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
                     // Excel中的特殊情况？
                     //if (current_op["autoids"][0]["name"].ToString() == "编辑项目" 
                     //    && current_op["autoids"][0]["autoid"].ToString() == "")

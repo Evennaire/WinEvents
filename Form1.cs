@@ -305,6 +305,7 @@ namespace WinEvents
             {
                 //Console.WriteLine("Ready for Edit!");
                 element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
+                element_obj.Add("timestamp_ms", get_timestamp_ms());
                 op_list.new_event_edit(element_obj);
             }
         }
