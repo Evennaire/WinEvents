@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.IO;
+using System.Diagnostics;
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -159,7 +160,7 @@ namespace WinEvents {
                 // ??是不是焦点元素
                 JObject op_object = new JObject();
 
-                if (current_event["focused_element"]["type"].ToString() == "Button")
+                if (current_event!= null && current_event["focused_element"]!= null && current_event["focused_element"]["type"]!= null && current_event["focused_element"]["type"].ToString() == "Button")
                 {
                     //Console.WriteLine("Click Return!");
                     op_object.Add("type", Operation.Click.ToString());
@@ -239,7 +240,7 @@ namespace WinEvents {
             return true;
         }
 
-        public bool window_opened(JObject element_info, long timestamp_ms) {
+        public bool window_opened(JArray autoids, JObject last_event, long timestamp_ms) {
             JObject current_op = null;
             if (op_list.HasValues) {
                 current_op = (JObject)op_list.Last();
@@ -249,11 +250,16 @@ namespace WinEvents {
             JObject op_object = new JObject();
             op_object.Add("type", Operation.WindowOpen.ToString());
             op_object.Add("timestamp_ms", timestamp_ms);
-            op_object.Add("data", new JObject());
+            string path = "";
+            if (last_event != null && ((JObject)last_event).ContainsKey("element") && last_event["element"] != null && ((JObject)last_event["element"]).ContainsKey("path"))
+                path = last_event["element"]["path"].ToString(); //文件夹路径
+            else if (last_event != null && ((JObject)last_event).ContainsKey("focused_element") && last_event["focused_element"] != null && ((JObject)last_event["focused_element"]).ContainsKey("text"))
+            {
+                path = "C:\\Users\\meiyu\\Desktop\\" + last_event["focused_element"]["text"]; //桌面路径:需要自行修改
+            }
+            op_object.Add("data", path);
             JObject element = new JObject();
-            JArray autoids = new JArray();
-            autoids.Add(element_info);
-            element.Add("autoids",autoids);
+            element.Add("autoids", autoids);
             op_object.Add("element", element);
 
             // 删除重复的open
@@ -292,29 +298,35 @@ namespace WinEvents {
             // 删除“打开方式”，删除“单击+回车”打开操作或“打开方式”打开操作中的“单击”
             else if (current_op != null &&
                 current_op["type"].ToString() == Operation.Click.ToString()) {
-                string data = element_info["name"].ToString();
-                // Console.WriteLine("name: {0}  {1}", data, current_op["autoids"][1]["name"].ToString());
-                //if (current_op["autoids"][1]["name"].ToString().Contains("打开方式")) {
-                //    while (current_op["autoids"][1]["name"].ToString().Contains("打开方式") 
-                //        || current_op["autoids"][0]["name"].ToString().Contains("打开方式"))
-                //    {
-                //        Console.WriteLine("000");
-                //        op_list.Remove(current_op);
-                //        if (op_list.HasValues)
-                //            current_op = (JObject)op_list.Last();
-                //        else
-                //            break;
-                //        if (current_op["type"].ToString() != Operation.Click.ToString() || !(current_op["autoids"].HasValues))    
-                //            break;
-                //    } 
-                //}
-                //if (current_op["autoids"].HasValues)
-                if (current_op.ContainsKey("element")
-                    && ((JObject)current_op["element"]).ContainsKey("autoids")
-                    && current_op["element"]["autoids"].Count() > 1 
-                    && data.Contains(current_op["element"]["autoids"][1]["name"].ToString())) {
-                    op_list.Remove(current_op);
+                if(autoids != null)
+                {
+                    JObject element_info = (JObject)autoids[0];
+                    string data = element_info["name"].ToString();
+                    // Console.WriteLine("name: {0}  {1}", data, current_op["autoids"][1]["name"].ToString());
+                    //if (current_op["autoids"][1]["name"].ToString().Contains("打开方式")) {
+                    //    while (current_op["autoids"][1]["name"].ToString().Contains("打开方式") 
+                    //        || current_op["autoids"][0]["name"].ToString().Contains("打开方式"))
+                    //    {
+                    //        Console.WriteLine("000");
+                    //        op_list.Remove(current_op);
+                    //        if (op_list.HasValues)
+                    //            current_op = (JObject)op_list.Last();
+                    //        else
+                    //            break;
+                    //        if (current_op["type"].ToString() != Operation.Click.ToString() || !(current_op["autoids"].HasValues))    
+                    //            break;
+                    //    } 
+                    //}
+                    //if (current_op["autoids"].HasValues)
+                    if (current_op.ContainsKey("element")
+                        && ((JObject)current_op["element"]).ContainsKey("autoids")
+                        && current_op["element"]["autoids"].Count() > 1
+                        && data.Contains(current_op["element"]["autoids"][1]["name"].ToString()))
+                    {
+                        op_list.Remove(current_op);
+                    }
                 }
+                
             }
 
             this.insert(op_object);
@@ -445,6 +457,14 @@ namespace WinEvents {
                             op_object.Add("type", Operation.WindowClose.ToString());
                             op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                             op_object.Add("data", new JObject());
+                            JObject element = null;
+                            JArray autoids = new JArray();
+                            if(current_op["data"]!= null && current_op["data"]["window"]!= null && current_op["data"]["window"]["autoids"]!= null)
+                            {
+                                autoids.Add(current_op["data"]["window"]["autoids"]);
+                                element.Add("autoids", autoids);
+                            }
+                            op_object.Add("element",element);
                             op_list.Remove(current_op);
                             this.insert(op_object);
                             return true;
