@@ -27,7 +27,16 @@ namespace WinEvents
         const int MOUSEEVENTTF_LEFTDOWN = 0x0002;
         const int MOUSEEVENTTF_LEFTUP = 0x0004;
         const int MOUSEEVENTTF_ABSOLUTE = 0x8000;
-        
+
+        [DllImport("User32.dll", EntryPoint = "FindWindow")]
+        private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern void SwitchToThisWindow(IntPtr hWnd, bool turnOn);
+
+        [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
+        public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
+
 
         ///主函数
         ///返回复现失败的操作list
@@ -36,33 +45,57 @@ namespace WinEvents
             string copy_text = "";
             //复现失败的操作list
             JArray fail_list= new JArray();
-            bool if_succeed=false;
-            foreach(JObject op in list) {
-                switch (op["type"].ToString()) {
-                    case "Copy":
-                        copy_text = op["data"].ToString();
-                        break;
-                    case "Paste":
-                        if_succeed=paste(op, copy_text, ui);
-                        if(!if_succeed) fail_list.Add(op);
-                        break;
-                    case "Click":
-                        Console.WriteLine(op);
-                        if (op.ContainsKey("element")) {
-                            JArray autoids = (JArray)op["element"]["autoids"];
-                            if_succeed=click(autoids, ui);
-                            if(!if_succeed) fail_list.Add(op);
-                        }
-                        break;
-                    case "WindowFocusChange":
-                        JArray autoids_ = (JArray)op["element"]["autoids"];
-                        if_succeed=windowFocusChange(autoids_, ui);
-                        if(!if_succeed) fail_list.Add(op);
-                         break;
-                    default:
-                        break;
+            foreach (JObject op in list){
+                bool if_succeed=false;
+                if (op["type"] != null){
+                    switch (op["type"].ToString()){
+                        case "Copy":
+                            copy_text = op["data"].ToString();
+                            break;
+                        case "Paste":
+                            if_succeed = paste(op, copy_text, ui);
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "Click":
+                            Console.WriteLine(op);
+                            if (op.ContainsKey("element"))
+                            {
+                                JArray autoids = (JArray)op["element"]["autoids"];
+                                if_succeed = click(autoids, ui);
+                                if (!if_succeed) fail_list.Add(op);
+                            }
+                            break;
+                        case "WindowFocusChange":
+                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                            {
+                                JArray autoids_ = (JArray)op["element"]["autoids"];
+                                if_succeed = windowFocusChange(autoids_, ui);
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "WindowOpen":
+                            string path = op["data"].ToString();
+                            if_succeed = windowOpen(path);
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "WindowClose":
+                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                            {
+                                JArray autoids_ = (JArray)op["element"]["autoids"];
+                                if_succeed = windowClose(autoids_, ui);
+
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                        default:
+                            break;
+                    }
+                    Thread.Sleep(2000);  //todo
                 }
-            }
+                else{
+                    fail_list.Add(op);
+                }
+            }   
             return fail_list;
         }
 
@@ -84,7 +117,6 @@ namespace WinEvents
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-            Debug.WriteLine(element.Current.Name.ToString(),"click");
             return;
         }
 
@@ -94,7 +126,6 @@ namespace WinEvents
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-            Debug.WriteLine("click");
             return;
         }
 
@@ -155,16 +186,133 @@ namespace WinEvents
                     }
                 }
                 x = null;
-                Debug.WriteLine(i,"element not found");
                 break;
             }
             return x;
         }
 
+        ///查找目标窗口
+        AutomationElement tryFindWindowByAutoIds(JObject autoids, UIElement ui)
+        {
+            if (autoids["name"].ToString() != "")
+            {
+                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                {
+                    if (window.Current.Name == autoids["name"].ToString())
+                        return window;
+                }
+                return null;
+            }
+            else if (autoids["autoid"].ToString() != "")
+            {
+                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                {
+                    if (window.Current.AutomationId == autoids["autoid"].ToString())
+                        return window;
+                }
+                return null;
+            }
+            else if (autoids["classname"].ToString() != "")
+            {
+                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                {
+                    if (window.Current.ClassName == autoids["classname"].ToString())
+                        return window;
+                }
+                return null;
+            }
+            else
+                return null;
+        }
+
+
         ///复现 windowFocusChange
-        bool windowFocusChange(JArray autoids, UIElement ui){
-            ///todo
+        bool windowFocusChange(JArray autoids_, UIElement ui)
+        {
+            JObject autoids = null;
+            try
+            {
+                autoids = (JObject)autoids_[0];
+            }
+            catch
+            {
+                return false;
+            }
+            AutomationElement window = tryFindWindowByAutoIds(autoids, ui);
+            if (window != null)
+            {
+                IntPtr handle = IntPtr.Zero;
+                if (window.Current.Name != "")
+                {
+                    handle = FindWindow(null, window.Current.Name);
+                }
+                else if (window.Current.ClassName != "")
+                {
+                    handle = FindWindow(window.Current.ClassName, null);
+                }
+                if (handle != IntPtr.Zero)
+                {
+                    SwitchToThisWindow(handle, true);
+                    return true;
+                }
+            }
             return false;
         }
+
+        ///复现 windowOpen
+        bool windowOpen(string path)
+        {
+            int val = ShellExecute((int)IntPtr.Zero, "Open", path, "", "", 1);
+            if (val < 32)
+                return false;
+            return true;
+        }
+
+
+
+        ///复现 windowClose
+        bool windowClose(JArray autoids_, UIElement ui)
+        {
+            JObject autoids = null;
+            try
+            {
+                autoids = (JObject)autoids_[0];
+            }
+            catch
+            {
+                return false;
+            }
+            AutomationElement window = tryFindWindowByAutoIds(autoids, ui);
+            if (window != null)
+            {
+                IntPtr handle = IntPtr.Zero;
+                if (window.Current.Name != "")
+                {
+                    handle = FindWindow(null, window.Current.Name);
+                }
+                else if (window.Current.ClassName != "")
+                {
+                    handle = FindWindow(window.Current.ClassName, null);
+                }
+                if (handle != IntPtr.Zero)
+                {
+                    //切换到该窗口
+                    SwitchToThisWindow(handle, true);
+                    //点击关机按钮
+                    var condition1 = new AndCondition(
+                                        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button), 
+                                        new PropertyCondition(AutomationElement.NameProperty,"关闭"));
+                    /*var condition2 = new AndCondition(
+                                        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button), 
+                                        new PropertyCondition(AutomationElement.NameProperty,"Close"));*/
+                    AutomationElement close_button = window.FindFirst(TreeScope.Descendants, condition1);
+                    do_click(close_button);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
     }
 }
