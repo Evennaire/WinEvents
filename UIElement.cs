@@ -1183,6 +1183,7 @@ namespace WinEvents
             element_obj.Add("text", getText(element));
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
+            else  element_obj.Add("path", "");
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             return element_obj;
@@ -1269,7 +1270,7 @@ namespace WinEvents
             }
 
             window_info.Add("autoids", autoids);
-            return new JObject();
+            return window_info;
         }
 
 

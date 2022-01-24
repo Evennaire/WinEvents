@@ -15,7 +15,7 @@
 {
 	"type":"Click",
 	"timestamp_ms": %时间,
-	"data":{},
+	"data":可能是路径,
 	"element": 
 		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}
 }
