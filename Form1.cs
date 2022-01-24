@@ -279,7 +279,7 @@ namespace WinEvents
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
             event_object.Add("element", ui.getElementInfoFromCursor());
-            event_object.Add("focused_element", ui.getFocusedElementInfo());
+            event_object.Add("focused_element", ui.getFocusedElementInfo());    
             //event_object.Add("path", ui.getPathFromCursor());
             event_object.Add("window", ui.getWindowInfoFromCursor());
             //event_object.Add("context", ui.getContext());
@@ -360,7 +360,7 @@ namespace WinEvents
                 if (window != null) {
                     JObject element_info = new JObject();
                     JArray autoids = ui.getAutoIds(window);
-                    op_list.window_opened(autoids, (JObject)event_list.Last() , timestamp_ms);  
+                    op_list.window_opened(autoids, timestamp_ms);
                 }
             } catch (ElementNotAvailableException) {
             }

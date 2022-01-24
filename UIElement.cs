@@ -802,13 +802,14 @@ namespace WinEvents
             string path = "ERROR!";
             try {
                 var window = GetParentWindow(element);
-                if (window == null) {
-                    return null;
+                //桌面文件
+                if (window == null) { 
+                    return "Desktop";
                 }
                 if (window.Current.ClassName != "CabinetWClass") {
                     return null;
                 }
-
+                //文件夹中的文件
                 var listItem = TreeWalker.ControlViewWalker.GetParent(element);
                 if (listItem == null) { return path; }
                 string name = listItem.Current.Name;
@@ -1183,6 +1184,7 @@ namespace WinEvents
             element_obj.Add("text", getText(element));
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
+            else  element_obj.Add("path", "");
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             return element_obj;
@@ -1269,7 +1271,7 @@ namespace WinEvents
             }
 
             window_info.Add("autoids", autoids);
-            return new JObject();
+            return window_info;
         }
 
 
