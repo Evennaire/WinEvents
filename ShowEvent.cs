@@ -90,7 +90,7 @@ namespace WinEvents
                         default:
                             break;
                     }
-                    Thread.Sleep(2000);  //todo
+                    Thread.Sleep(1000);  //todo
                 }
                 else{
                     fail_list.Add(op);

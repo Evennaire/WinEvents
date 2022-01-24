@@ -245,7 +245,6 @@ namespace WinEvents {
             if (op_list.HasValues) {
                 current_op = (JObject)op_list.Last();
                 timestamp_ms = (long)current_op["timestamp_ms"];
-                 Debug.WriteLine(current_op,"______op___________");
             }
 
             JObject op_object = new JObject();
@@ -258,19 +257,23 @@ namespace WinEvents {
                 current_op["data"]["type"].ToString() == "mouse" &&
                 current_op["data"]["button"].ToString() == "Left" &&
                 current_op["data"]["clicks"].ToString() == "2"){
-                if (((JObject)current_op["data"]).ContainsKey("element") && current_op["data"]["element"] != null && ((JObject)current_op["data"]["element"]).ContainsKey("path"))
-                        path = current_op["data"]["element"]["path"].ToString(); //文件夹路径
+                if (((JObject)current_op["data"]).ContainsKey("element") && current_op["data"]["element"] != null && ((JObject)current_op["data"]["element"]).ContainsKey("path")) { 
+                    path = current_op["data"]["element"]["path"].ToString(); //文件夹文件的路径
+                    if (path == "Desktop"){ //桌面文件的路径
+                        if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text")){
+                            path = path+"\\"+ current_op["data"]["focused_element"]["text"].ToString(); 
+                        }  
+                        else path=""; 
+                    }
+                }           
              }
               //记录path：单机+回车方式
              else if (current_op != null &&
                 current_op["type"].ToString() == Operation.Click.ToString()) {
-                if(current_op["data"]!= null)
-                    path = current_op["data"].ToString(); //文件夹路径
+                if(current_op["data"]!= null) {
+                    path = current_op["data"].ToString(); //文件夹文件路径 & 桌面文件的路径
+                }
              }
-            /*else if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text"))
-            {
-                path = "C:\\Users\\meiyu\\Desktop\\" + current_op["data"]["focused_element"]["text"]; //桌面路径:需要自行修改
-            }*/
             op_object.Add("data", path);
             JObject element = new JObject();
             element.Add("autoids", autoids);
@@ -486,9 +489,19 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.Click.ToString());
                             op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
-                            if (current_op["data"]["element"]["path"] != null) 
-                                op_object.Add("data", current_op["data"]["element"]["path"].ToString());
-                            else   op_object.Add("data", new JObject());
+                            if (current_op["data"]["element"]["path"] != null)
+                            {
+                                string path=current_op["data"]["element"]["path"].ToString();
+                                if (path == "Desktop"){ //桌面文件的路径
+                                    if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text")){
+                                        path = path+"\\"+ current_op["data"]["focused_element"]["text"].ToString(); 
+                                    }  
+                                    else path=""; 
+                                }
+                                op_object.Add("data",path);
+                            } 
+                            else   
+                                op_object.Add("data", new JObject());
                             if (current_op["data"]["element"]["autoids"].HasValues) {
                                 JObject element = new JObject();
                                 element.Add("autoids", current_op["data"]["element"]["autoids"]);

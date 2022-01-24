@@ -802,13 +802,14 @@ namespace WinEvents
             string path = "ERROR!";
             try {
                 var window = GetParentWindow(element);
-                if (window == null) {
-                    return null;
+                //桌面文件
+                if (window == null) { 
+                    return "Desktop";
                 }
                 if (window.Current.ClassName != "CabinetWClass") {
                     return null;
                 }
-
+                //文件夹中的文件
                 var listItem = TreeWalker.ControlViewWalker.GetParent(element);
                 if (listItem == null) { return path; }
                 string name = listItem.Current.Name;
