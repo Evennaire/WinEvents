@@ -802,13 +802,14 @@ namespace WinEvents
             string path = "ERROR!";
             try {
                 var window = GetParentWindow(element);
-                if (window == null) {
-                    return null;
+                //桌面文件
+                if (window == null) { 
+                    return "Desktop";
                 }
                 if (window.Current.ClassName != "CabinetWClass") {
                     return null;
                 }
-
+                //文件夹中的文件
                 var listItem = TreeWalker.ControlViewWalker.GetParent(element);
                 if (listItem == null) { return path; }
                 string name = listItem.Current.Name;
@@ -1183,6 +1184,7 @@ namespace WinEvents
             element_obj.Add("text", getText(element));
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
+            else  element_obj.Add("path", "");
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             return element_obj;
@@ -1207,29 +1209,49 @@ namespace WinEvents
         public JObject getWindowInfo(AutomationElement window)
         {
             if (window == null) return new JObject();
-
+            JObject window_info = new JObject();
+            JObject autoids = new JObject();
+            //获取autoids
             string window_name = "";
             try {
-                window_name = window.GetCurrentPropertyValue(AutomationElement.NameProperty) as string; // todo: Managed Debugging Assistant:DistconnetedContext
+                if (window != null)
+                    window_name = window.GetCurrentPropertyValue(AutomationElement.NameProperty) as string; // todo: Managed Debugging Assistant:DistconnetedContext
             }
             catch (ElementNotAvailableException) { }
-            string process_name = Process.GetProcessById(window.Current.ProcessId).ProcessName;
-
-            try {
+            autoids.Add("name", window_name);
+            string window_autoid = "";
+            try
+            {
+                if (window != null)
+                    window_autoid = window.GetCurrentPropertyValue(AutomationElement.AutomationIdProperty) as string; // todo: Managed Debugging Assistant:DistconnetedContext
+            }
+            catch (ElementNotAvailableException) { }
+            autoids.Add("autoid", window_autoid);
+            string window_classname = "";
+            try
+            {
+                if (window != null)
+                    window_classname = window.GetCurrentPropertyValue(AutomationElement.ClassNameProperty) as string; // todo: Managed Debugging Assistant:DistconnetedContext
+            }
+            catch (ElementNotAvailableException) { }
+            autoids.Add("classname", window_classname);
+            //当文件为txt/edge/excel/file，额外获取信息
+            try
+            {
                 if (window_name.Contains("txt")) {
                     var txt = new Txt(window);
-                    return txt.getInfo();
+                    window_info= txt.getInfo();
                 }
                 else if (window.Current.Name.Contains("edge"))
                 {
                     var browser = new Browser(window);
-                    return browser.getElements();
+                    window_info= browser.getElements();
 
                 }
                 else if (window.Current.Name.Contains("xlsx"))
                 {
                     var excel = new Excel(window);
-                    return excel.getInfo();
+                    window_info= excel.getInfo();
                     /*   }else if (window.Current.Name.Contains("docx")) {
                           var word = new Word(window);
                           return word.getInfo();
@@ -1241,14 +1263,15 @@ namespace WinEvents
                 else if (Process.GetProcessById(window.Current.ProcessId).ProcessName.Contains("explorer"))
                 {
                     var file_explorer = new FileExplorer(window);
-                    return file_explorer.getInfo();
+                    window_info= file_explorer.getInfo();
                 }
             }
             catch
             {
-
             }
-            return new JObject();
+
+            window_info.Add("autoids", autoids);
+            return window_info;
         }
 
 

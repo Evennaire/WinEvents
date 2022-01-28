@@ -279,7 +279,7 @@ namespace WinEvents
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
             event_object.Add("element", ui.getElementInfoFromCursor());
-            event_object.Add("focused_element", ui.getFocusedElementInfo());
+            event_object.Add("focused_element", ui.getFocusedElementInfo());    
             //event_object.Add("path", ui.getPathFromCursor());
             event_object.Add("window", ui.getWindowInfoFromCursor());
             //event_object.Add("context", ui.getContext());
@@ -359,12 +359,9 @@ namespace WinEvents
                 var window = sender as AutomationElement;
                 if (window != null) {
                     JObject element_info = new JObject();
-                    element_info.Add("autoid",window.Current.AutomationId);
-                    element_info.Add("name",window.Current.Name);
-                    element_info.Add("classname",window.Current.ClassName);
-                    op_list.window_opened(element_info, timestamp_ms);
+                    JArray autoids = ui.getAutoIds(window);
+                    op_list.window_opened(autoids, timestamp_ms);
                 }
-
             } catch (ElementNotAvailableException) {
             }
         }
@@ -511,7 +508,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/click_test.json";//JSON文件路径
+            string jsonfile = "./log/awindow.json";//JSON文件路径
             using (System.IO.StreamReader file = System.IO.File.OpenText(jsonfile)) {
                 using (JsonTextReader reader = new JsonTextReader(file)) {
                      o = (JArray)JToken.ReadFrom(reader);

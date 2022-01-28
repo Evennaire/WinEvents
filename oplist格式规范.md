@@ -15,7 +15,7 @@
 {
 	"type":"Click",
 	"timestamp_ms": %时间,
-	"data":{},
+	"data":可能是路径,
 	"element": 
 		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}
 }
@@ -50,7 +50,7 @@
 	"timestamp_ms": %时间,
 	"data":{},
 	"element": 
-		{"autoids": [ %从被选中窗口起，自下而上的元素信息 ]}
+		{"autoids": [ %一个窗口的元素信息 ]}
 }
 ```
 
@@ -61,7 +61,7 @@
 	"timestamp_ms": %时间,
 	"data":{},
 	"element": 
-		{"autoids": [ %从被打开的窗口起，自下而上的元素信息 ]}
+		{"autoids": [ %一个窗口的元素信息 ]}
 }
 ```
 
@@ -71,10 +71,13 @@
 {
 	"type":"WindowClose",
 	"timestamp_ms": %时间,
-	"data":{}
+	"data":{}，
+	"element": 
+		{"autoids": [ %一个窗口的元素信息 ]}
+
 }
 ```
-<!--未完成？-->
+
 
 ## Edit
 
