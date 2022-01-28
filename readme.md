@@ -75,21 +75,24 @@
   }
   ```
 
-| Operation type    | 描述                                            | 用户实现方式                                                 | 来源       | element | path |
-| ----------------- | ----------------------------------------------- | ------------------------------------------------------------ | ---------- | ------- | ---- |
-| Event             | Default，无法分类的Event单独包装成一个Operation | 键盘/鼠标输入事件                                            | hook event |         |      |
-| Click             | 单击                                            | 1左键单击<br />2回车（焦点在可点击元素上）                   | hook event |         |      |
-| Copy              | 复制                                            | 1右键单击+左键单击“复制”<br />2ctrl+c                        | hook event |         |      |
-| Paste             | 粘贴                                            | 1右键单击+左键单击“复制”<br />2ctrl+v                        | hook event |         |      |
-| Save              | 保存                                            | 1ctrl+s<br />2文件-保存?                                     | hook event |         |      |
-| Rename            | 重命名（应该要拆分）                            | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） | callback   |         |      |
-| WindowFocusChange | 切换窗口                                        | 1右键单击任务栏图标<br />2右键单击窗口顶端                   | callback   |         |      |
-| WindowOpen        | 打开窗口                                        | 1双击文件<br />2单击+回车                                    | callback   |         |      |
-| WindowClose       | 关闭窗口                                        | 右键单击关闭                                                 | hook event |         |      |
-| TextInput         | 输入文字                                        |                                                              |            |         |      |
-| Drag              | 拖拽（移动）                                    |                                                              |            |         |      |
-| MultiSelect       | 多选                                            |                                                              |            |         |      |
-| TextSelect        | 选中文字                                        |                                                              |            |         |      |
-| Find              | 查找                                            |                                                              |            |         |      |
-| PathSelect        | 选择路径                                        |                                                              |            |         |      |
+| Operation type    | 描述                                            | 用户实现方式                                                 | 来源     | segm | replay |
+| ----------------- | ----------------------------------------------- | ------------------------------------------------------------ | -------- | ---- | ------ |
+| Event             | Default，无法分类的Event单独包装成一个Operation | 键盘/鼠标输入事件                                            | hook     |      |        |
+| Click             | 单击                                            | 1左键单击<br />2回车（焦点在可点击元素上）                   | hook     | √    | √      |
+| Copy              | 复制                                            | 1右键单击+左键单击“复制”<br />2ctrl+c                        | hook     | √    | √      |
+| Paste             | 粘贴                                            | 1右键单击+左键单击“复制”<br />2ctrl+v                        | hook     | √    | √      |
+| Save              | 保存                                            | 1ctrl+s<br />2文件-保存?                                     | hook     | √    |        |
+| Rename            | 重命名（应该要拆分）                            | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） | callback | ？   |        |
+| WindowFocusChange | 切换窗口                                        | 1右键单击任务栏图标<br />2右键单击窗口顶端                   | callback | √    | √      |
+| WindowOpen        | 打开窗口                                        | 1双击文件<br />2单击+回车                                    | callback | √    | √      |
+| WindowClose       | 关闭窗口                                        | 右键单击关闭                                                 | hook     | √？  | √      |
+| TextInput         | 输入文字                                        |                                                              |          | √？  |        |
+| Drag              | 拖拽（移动）                                    |                                                              |          |      |        |
+| MultiSelect       | 多选                                            |                                                              |          |      |        |
+| TextSelect        | 选中文字                                        |                                                              |          |      |        |
+| Find              | 查找                                            |                                                              |          |      |        |
+| PathSelect        | 选择路径                                        |                                                              |          |      |        |
 
+双击打开
+
+有些windowopen 记录不上
