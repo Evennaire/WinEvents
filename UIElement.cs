@@ -966,8 +966,11 @@ namespace WinEvents
             AutomationElement element = null;
             //Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             //Console.WriteLine("getFocusedElement: {0}, {1}", element.Current.Name, element.Current.AutomationId);
+
+            
             try {
                 element = AutomationElement.FocusedElement;
+                //引发的异常:“System.Runtime.InteropServices.COMException”(位于 UIAutomationClient.dll 中)
             } catch (Exception) { }
             
 
@@ -978,11 +981,11 @@ namespace WinEvents
         
         JObject current_focused_element_info = new JObject();
 
-        public JObject getFocusedElementInfo() {
-            AutomationElement element = getFocusedElement();
+        public JObject getFocusedElementInfo() {  
+            //AutomationElement element = getFocusedElement();
+            AutomationElement element = AutomationElement.FocusedElement;
             JObject element_obj = new JObject();
             if (element == null) return element_obj;
-
             element_obj.Add("text", getText(element));
 
             string path = getPath(element);
@@ -1009,15 +1012,19 @@ namespace WinEvents
         /// <returns></returns>
         public JObject getEditedText()
         {
+            System.Diagnostics.Debug.WriteLine("Notice: getEditedText is working");
+
             //Console.WriteLine("getEditText");
             string text = "";
             try {
-                AutomationElement element = getFocusedElement();
+                AutomationElement element = getFocusedElement();                
                 if (element != null) {
                     text = isText(element);
+                    //text = "hello";
                 } else {
                     text = null;
                 }
+
                 // 焦点元素发生变化，不是Edit
                 if (element != _element) {
                     //Console.WriteLine("Element Changed!");
@@ -1040,21 +1047,20 @@ namespace WinEvents
                 }
                 if (text != null)
                 {
+                    //System.Diagnostics.Debug.Write("text is not null");
+                    //System.Diagnostics.Debug.WriteLine(text);
                     JObject element_obj = new JObject();
                     element_obj.Add("text", text);
-                    if (current_focused_element_info["text"] != null)
-                    {
+                    //if (current_focused_element_info["text"] != null)
+                    //{
                         //Console.WriteLine("original_text: {0}; text: {1}", current_focused_element_info["text"].ToString(),
                         //    element_obj["text"].ToString());
-                        if (element_obj["text"].ToString() != current_focused_element_info["text"].ToString())
-                            {
-                            element_obj.Add("original_text", current_focused_element_info["text"]);
-                        }
-                    }
+                        //if (element_obj["text"].ToString() != current_focused_element_info["text"].ToString())                            
+                            element_obj.Add("original_text", current_focused_element_info["text"]);                        
+                    //}
                     element_obj.Add("autoids", getAutoIds(element));
                     return element_obj;
-                }
-                
+                }                
                 return null;
             }
             catch { return null; }
@@ -1075,18 +1081,23 @@ namespace WinEvents
                 if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
                 {
                     var textPattern = (TextPattern)patternObj;
-                    text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                    text += textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                     //Console.WriteLine("text: {0}", text);
                     return text;
                 }
                 else
                 {
                     var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
-                    if (elementCollection == null) return null;
+                    if (elementCollection == null) 
+                        return null;
                     foreach (AutomationElement e in elementCollection)
                     {
-                        text = isText(e);
+                        text = text + isText(e);
+
+                        //text = "a" + "b";
+                        //System.Diagnostics.Debug.WriteLine(text);
                     }
+                    
                     return text;
                 }
             }
