@@ -79,11 +79,11 @@
 ```
 
 
-## Edit
+## TextInput
 
 ```
 {
-	"type":"Edit",
+	"type":"TextInput",
 	"timestamp_ms": %时间,
 	"data":”：%被编辑的内容,
 	"element": 
@@ -108,6 +108,18 @@
 	"type":"Save",
 	"timestamp_ms": %时间,
 	"data": %当前窗口名称
+}
+```
+
+## Event
+
+```
+{
+	"type": Event,
+	"timestamp_ms": [long],
+	"data": {
+		原event
+	}
 }
 ```
 

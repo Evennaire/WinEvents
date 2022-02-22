@@ -137,6 +137,13 @@ namespace WinEvents
         /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp) {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
+                /*
+                CacheRequest cacheRequest = new CacheRequest();
+                cacheRequest.Add(AutomationElement.NameProperty);
+                cacheRequest.Add(AutomationElement.IsEnabledProperty);
+                cacheRequest.Add(SelectionItemPattern.Pattern);
+                cacheRequest.Add(SelectionItemPattern.SelectionContainerProperty);
+                */
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
                     if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
                         /// 双击事件
@@ -154,7 +161,6 @@ namespace WinEvents
                         } catch { }
                     } else {
                         /// 单击事件
-                        Console.WriteLine(timestamp);
                         state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                         state.AppendText(Environment.NewLine);
                         clickedTime = DateTime.Now;
@@ -186,6 +192,26 @@ namespace WinEvents
 
 
         }
+
+
+        /// <summary>
+        /// 键盘按下
+        /// </summary>
+        void hook_KeyDown(object sender, KeyEventArgs e) {
+            state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
+            state.AppendText(Environment.NewLine);
+            down_keys.Add(e.KeyData.ToString());
+
+            // 记录
+            JObject event_object = new JObject();
+            event_list.Add(event_object);
+            Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+
+            //JObject element_obj = null;
+            //element_obj = ui.getEditedText();
+        }
         /// <summary>
         /// 键盘抬起
         /// </summary>
@@ -206,24 +232,7 @@ namespace WinEvents
             state.AppendText("键盘输入, " + e.KeyChar.ToString());
             state.AppendText(Environment.NewLine);
         }
-        /// <summary>
-        /// 键盘按下
-        /// </summary>
-        void hook_KeyDown(object sender, KeyEventArgs e) {
-            state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
-            state.AppendText(Environment.NewLine);
-            down_keys.Add(e.KeyData.ToString());
 
-            // 记录
-            JObject event_object = new JObject();
-            event_list.Add(event_object);
-            Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-
-            //JObject element_obj = null;
-            //element_obj = ui.getEditedText();
-        }
 
         /// <summary>
         /// LeftClick事件多线程处理
@@ -232,6 +241,7 @@ namespace WinEvents
             MouseEventArgs e = (MouseEventArgs)_e;
             JObject event_object = (JObject)_event_object;
             event_object.Add("timestamp_ms", get_timestamp_ms());
+            Console.WriteLine("timestamp_ms" + event_object["timestamp_ms"]);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
             event_object.Add("clicks", 1);
@@ -370,6 +380,7 @@ namespace WinEvents
             long timestamp_ms = get_timestamp_ms();
             try {
                 var window = sender as AutomationElement;
+                //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
                 if (window != null) {
                     JObject element_info = new JObject();
                     JArray autoids = ui.getAutoIds(window);
@@ -382,14 +393,19 @@ namespace WinEvents
         /*
         private void OnWindowClosed(object sender, AutomationEventArgs automationEventArgs)
         {
-            try
-            {
+            try {
                 var window = sender as AutomationElement;
-                Console.WriteLine("closed " + window.Cached.Name);
+                var args = automationEventArgs as WindowClosedEventArgs;
+                var runtimeids = args.GetRuntimeId();
+                Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!closed " + args.GetRuntimeId()[0].ToString());
+                for (int i = 0; i < runtimeids.Length; i++) {
+                    Console.WriteLine(runtimeids[i]);
+                }
+                //Console.WriteLine("closed " + window.Cached.Name);
                 if (window != null)
                 {
                     Console.WriteLine("closed " + window.Cached.Name);
-                    op_list.window_closed(window.Cached.Name);
+                    //op_list.window_closed(window.Cached.Name);
                     
                 }
 
@@ -448,6 +464,7 @@ namespace WinEvents
                         scope: TreeScope.Subtree,
                         eventHandler: OnWindowClosed);
             */
+            
             Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
             add_file_watcher();
             callback = true;
@@ -521,8 +538,21 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/awindow.json";//JSON文件路径
-            using (System.IO.StreamReader file = System.IO.File.OpenText(jsonfile)) {
+            string jsonfile = "./log/click.json";//JSON文件路径
+
+            /// 复现最新的json文件
+            DateTime lastHigh = new DateTime(1900, 1, 1);
+            foreach (string subdir in Directory.GetFiles("./log/")) {
+                DirectoryInfo fi1 = new DirectoryInfo(subdir);
+                DateTime created = fi1.LastWriteTime;
+                if (subdir.EndsWith("_op.json") && subdir.CompareTo(jsonfile) > 0) {// created > lastHigh) {
+                    jsonfile = subdir;
+                    lastHigh = created;
+                }
+            }
+            Console.WriteLine(jsonfile);
+
+            using (StreamReader file = File.OpenText(jsonfile)) {
                 using (JsonTextReader reader = new JsonTextReader(file)) {
                      o = (JArray)JToken.ReadFrom(reader);
                 }

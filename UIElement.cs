@@ -734,22 +734,20 @@ namespace WinEvents
         {
             AutomationElement node = element;
             if (node == null) return null;
-            try
-            {
-                try
+            try {
+                var controltype = node.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty);
+                while (!Equals(controltype, ControlType.Window)) // COMException
                 {
-                    while (!Equals(node.Current.ControlType, ControlType.Window))
-                    {
-                        node = TreeWalker.ControlViewWalker.GetParent(node);
-                        if (node == null)
-                            return null;
-                    }
-
-                    return node;
+                    node = TreeWalker.ControlViewWalker.GetParent(node);
+                    if (node == null)
+                        return null;
+                    controltype = node.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty);
                 }
-                catch (ElementNotAvailableException)
-                { }
-            } catch  (COMException) { }
+
+                return node;
+            } catch (COMException) { } 
+            catch (ElementNotAvailableException) { }
+            
 
             return null;
         }
@@ -765,31 +763,22 @@ namespace WinEvents
             if (element == null) return text;
             try
             {
-                try
-                {
-                    object patternObj;
-                    if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
-                    {
-                        var textPattern = (TextPattern)patternObj;
-                        text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                    }
-                    else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-                    {
-                        var valuePattern = (ValuePattern)patternObj;
-                        text = valuePattern.Current.Value;
-                    }
-                    else
-                    {
-                        text = element.Current.Name;
-                    }
-                    return text;
+                object patternObj;
+                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                    var textPattern = (TextPattern)patternObj;
+                    text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                 }
-                catch (COMException)
-                {
-                    return text;
+                else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj)) {
+                    var valuePattern = (ValuePattern)patternObj;
+                    text = valuePattern.Current.Value;
+                }
+                else {
+                    text = element.Current.Name;
                 }
             }
-            catch (ElementNotAvailableException) { return text; }
+            catch (COMException) { }
+            catch (ElementNotAvailableException) { }
+            return text;
         }
 
         /// <summary>
@@ -981,9 +970,14 @@ namespace WinEvents
         
         JObject current_focused_element_info = new JObject();
 
-        public JObject getFocusedElementInfo() {  
+        public JObject getFocusedElementInfo() {
             //AutomationElement element = getFocusedElement();
-            AutomationElement element = AutomationElement.FocusedElement;
+            AutomationElement element = null;
+            try {
+                element = AutomationElement.FocusedElement;
+            } catch (ArgumentException) { }
+            catch (ElementNotAvailableException) { }
+            
             JObject element_obj = new JObject();
             if (element == null) return element_obj;
             element_obj.Add("text", getText(element));
@@ -1170,13 +1164,13 @@ namespace WinEvents
         {
             System.Windows.Point point = new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y);
             AutomationElement element = null;
-            Task.Factory.StartNew(() => {
-                try
-                {
-                    element = AutomationElement.FromPoint(point);
-                }
-                catch (Exception) { }
-                }).Wait();
+            try {
+                element = AutomationElement.FromPoint(point);
+            } catch (ElementNotAvailableException) {
+                Console.WriteLine("************************from point not avail");
+            }
+            
+            
             return element;
         }
 
