@@ -26,6 +26,8 @@ namespace WinEvents
         private static extern int SetCursorPos(int x, int y);
         const int MOUSEEVENTTF_LEFTDOWN = 0x0002;
         const int MOUSEEVENTTF_LEFTUP = 0x0004;
+        const int MOUSEEVENTTF_RIGHTDOWN = 0x0008;
+        const int MOUSEEVENTTF_RIGHTUP = 0x0010;
         const int MOUSEEVENTTF_ABSOLUTE = 0x8000;
 
         [DllImport("User32.dll", EntryPoint = "FindWindow")]
@@ -81,8 +83,16 @@ namespace WinEvents
                         case "WindowClose":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
                             {
-                                JArray autoids_ = (JArray)op["element"]["autoids"];
-                                if_succeed = windowClose(autoids_, ui);
+                                JArray autoids2 = (JArray)op["element"]["autoids"];
+                                if_succeed = windowClose(autoids2, ui);
+
+                            }
+                            break;
+                         case "RightClick":
+                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                            {
+                                JArray autoids3 = (JArray)op["element"]["autoids"];
+                                if_succeed = rightClick(autoids3, ui);
 
                             }
                             if (!if_succeed) fail_list.Add(op);
@@ -101,7 +111,6 @@ namespace WinEvents
 
         ///复现click
         public bool click(JArray autoids, UIElement ui) {
-            Console.WriteLine(autoids);
             AutomationElement x = findElementByAutoIds(autoids, ui);
             Console.WriteLine(x);
             if (x != null) {
@@ -313,6 +322,29 @@ namespace WinEvents
                 }
             }
             return false;
+        }
+
+
+        ///复现RightClick
+        bool rightClick(JArray autoids, UIElement ui)
+        {
+            AutomationElement x = findElementByAutoIds(autoids, ui);
+            if (x != null) {
+                do_rightclick(x);
+                return true;
+            }
+            return false;
+        }
+
+        ///复现rightclick一次
+        public void do_rightclick(AutomationElement element)
+        {
+            int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
+            int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
+            return;
         }
 
 

@@ -12,7 +12,7 @@ using System.Drawing;
 using System.Windows.Forms;
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, Edit, TextInput }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, Edit, TextInput, RightClick }
     class OperationList {
         public JArray op_list = null;
         
@@ -390,7 +390,7 @@ namespace WinEvents {
                 if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
                     (current_op["data"]["element"].ToString().Contains("复制") || current_op["data"]["element"].ToString().Contains("Copy"))) {
                     /// 上次单击是否为右键按下，
-                    if (last_op_1 != null && last_op_1["type"].ToString() == Operation.Event.ToString() && last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Right") {
+                    if (last_op_1 != null && last_op_1["type"].ToString() == Operation.RightClick.ToString()) {
                         /// 如果是则记录为一次“copy”操作
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Copy.ToString());
@@ -419,7 +419,7 @@ namespace WinEvents {
                 if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
                     (current_op["data"]["element"].ToString().Contains("粘贴") || current_op["data"]["element"].ToString().Contains("Paste"))) {
                 /// 上次单击是否为右键按下，
-                    if (last_op_1 != null && last_op_1["type"].ToString() == Operation.Event.ToString() && last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Right") {
+                    if (last_op_1 != null && last_op_1["type"].ToString() == Operation.RightClick.ToString()) {
                         /// 如果是则记录为一次“paste”操作
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.Paste.ToString());
@@ -533,6 +533,30 @@ namespace WinEvents {
                         op_list.Remove(last_op_1);
                     }
                     return true;
+                }
+
+                ///判断RightClick
+                if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
+                    current_op["data"]["button"].ToString() == "Right")
+                {
+                    JObject op_object = new JObject();
+                    op_object.Add("type", Operation.RightClick.ToString());
+                    op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                    op_object.Add("data", new JObject());
+                    if (current_op["data"]["element"]["autoids"].HasValues && current_op["data"]["element"]["path"].ToString()!="Desktop") {
+                    //非桌面元素使用element的autoids
+                        JObject element = new JObject();
+                        element.Add("autoids", current_op["data"]["element"]["autoids"]);
+                        op_object.Add("element", element);
+                    }
+                    else if (current_op["data"]["focused_element"]["autoids"].HasValues){
+                    //桌面元素使用focused_element的autoids
+                        JObject element = new JObject();
+                        element.Add("autoids", current_op["data"]["focused_element"]["autoids"]);
+                        op_object.Add("element", element);
+                    }
+                    op_list.Remove(current_op);
+                    this.insert(op_object);
                 }
             //} catch (InvalidOperationException) { }
             return true;
