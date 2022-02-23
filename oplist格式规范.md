@@ -22,7 +22,23 @@
 ```
 
 
+
+## RightClick
+
+```
+{
+	"type":"RightClick",
+	"timestamp_ms": %时间,
+	"data":{}
+	"element": 
+		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}
+}
+```
+
+
+
 ## Copy
+
 ```
 {
 	"type":"Copy",

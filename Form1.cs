@@ -255,7 +255,7 @@ namespace WinEvents
         }
 
         /// <summary>
-        /// LeftClick事件多线程处理
+        /// RightClick事件多线程处理
         /// </summary>
         private void right_click(object _event_object, object _e) {
             MouseEventArgs e = (MouseEventArgs)_e;
@@ -538,7 +538,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/click.json";//JSON文件路径
+            string jsonfile = "./log/rightclick.json";//JSON文件路径，更改为待测试oplist
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);
