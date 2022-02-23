@@ -26,12 +26,22 @@
 ## RightClick
 
 ```
+非桌面元素
 {
 	"type":"RightClick",
 	"timestamp_ms": %时间,
 	"data":{}
 	"element": 
 		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}
+}
+
+桌面元素
+{
+	"type":"RightClick",
+	"timestamp_ms": %时间,
+	"data": %相对桌面的路径，即文件名（如果找不到，写为“”）
+	"element": 
+		{"autoids"：{}}
 }
 ```
 

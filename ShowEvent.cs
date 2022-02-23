@@ -95,6 +95,11 @@ namespace WinEvents
                                 if_succeed = rightClick(autoids3, ui);
 
                             }
+                            else if (op["data"] != null && op["data"].ToString() != "")
+                            {
+                                 string name_ = op["data"].ToString();
+                                 if_succeed = rightClick(name_, ui);
+                            }
                             if (!if_succeed) fail_list.Add(op);
                             break;
                         default:
@@ -151,7 +156,7 @@ namespace WinEvents
             return false;
         }
 
-        ///查找目标元素，定期刷新
+        ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
             Task tryFindElement= Task.Run( () => { tryFindElementByAutoIds(autoids,ui); });
             int count_try=1;
@@ -165,7 +170,7 @@ namespace WinEvents
             return null;
         }
 
-        ///查找目标元素
+        ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids, UIElement ui) {
             AutomationElement x = AutomationElement.RootElement;
             for (int i = autoids.Count()-1; i >= 0; i--) {
@@ -202,6 +207,27 @@ namespace WinEvents
             return x;
         }
 
+        ///通过name查找桌面元素
+        public AutomationElement tryFindDesktopElement(string name_)
+        {
+            try
+            {
+                var root = AutomationElement.RootElement;
+                var condition1 = new PropertyCondition(AutomationElement.NameProperty, "Program Manager");
+                var condition2 = new PropertyCondition(AutomationElement.NameProperty,"桌面");
+                var condition3 = new PropertyCondition(AutomationElement.NameProperty,name_);
+                var program_manager =root.FindFirst(TreeScope.Children,condition1);
+                var desktop=program_manager.FindFirst(TreeScope.Children,condition2);
+                var ele = desktop.FindFirst(TreeScope.Children,condition3);
+                return ele;
+            }
+            catch (Exception e)
+            {
+                return null;
+            }
+            return null;
+        }
+
         ///查找目标窗口
         AutomationElement tryFindWindowByAutoIds(JObject autoids, UIElement ui)
         {
@@ -235,6 +261,7 @@ namespace WinEvents
             else
                 return null;
         }
+
 
 
         ///复现 windowFocusChange
@@ -335,6 +362,18 @@ namespace WinEvents
             }
             return false;
         }
+
+         bool rightClick(string name_, UIElement ui)
+         {
+
+            AutomationElement x = tryFindDesktopElement(name_);
+            if (x != null) {
+                do_rightclick(x);
+                return true;
+            }
+            return false;
+         }
+
 
         ///复现rightclick一次
         public void do_rightclick(AutomationElement element)
