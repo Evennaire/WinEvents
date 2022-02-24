@@ -538,7 +538,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/rightclick.json";//JSON文件路径，更改为待测试oplist
+            string jsonfile = "./log/textinput.json";//JSON文件路径，更改为待测试oplist
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);

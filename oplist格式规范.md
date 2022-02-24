@@ -26,12 +26,22 @@
 ## RightClick
 
 ```
+非桌面元素
 {
 	"type":"RightClick",
 	"timestamp_ms": %时间,
 	"data":{}
 	"element": 
 		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}
+}
+
+桌面元素
+{
+	"type":"RightClick",
+	"timestamp_ms": %时间,
+	"data": %相对桌面的路径，即文件名（如果找不到，写为“”）
+	"element": 
+		{"autoids"：{}}
 }
 ```
 
@@ -101,9 +111,12 @@
 {
 	"type":"TextInput",
 	"timestamp_ms": %时间,
-	"data":”：%被编辑的内容,
+	"data":”：%修改后的全部文字内容,
 	"element": 
-		{"autoids": [ %从被编辑的元素起，自下而上的元素信息 ]}
+		{
+			“data”：%修改前的全部文字内容
+			“text”：%修改后的全部文字内容
+			"autoids": [ %从被编辑的元素起，自下而上的元素信息 ]}
 	“window”：%被编辑的元素所在的窗口
 }
 ```
