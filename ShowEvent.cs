@@ -59,13 +59,13 @@ namespace WinEvents
                             if (!if_succeed) fail_list.Add(op);
                             break;
                         case "Click":
-                            Console.WriteLine(op);
                             if (op.ContainsKey("element"))
                             {
                                 JArray autoids = (JArray)op["element"]["autoids"];
                                 if_succeed = click(autoids, ui);
-                                if (!if_succeed) fail_list.Add(op);
+                               
                             }
+                            if (!if_succeed) fail_list.Add(op);
                             break;
                         case "WindowFocusChange":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
@@ -87,6 +87,7 @@ namespace WinEvents
                                 if_succeed = windowClose(autoids2, ui);
 
                             }
+                            if (!if_succeed) fail_list.Add(op);
                             break;
                          case "RightClick":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
@@ -99,6 +100,15 @@ namespace WinEvents
                             {
                                  string name_ = op["data"].ToString();
                                  if_succeed = rightClick(name_, ui);
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "TextInput":
+                            if((JObject)op["element"] != null && op["data"].ToString() != null && (JArray)op["element"]["autoids"] != null)
+                            {
+                                JArray autoids4 = (JArray)op["element"]["autoids"];
+                                string current_text = op["data"].ToString();
+                                if_succeed=textInput(current_text,autoids4,ui);
                             }
                             if (!if_succeed) fail_list.Add(op);
                             break;
@@ -386,6 +396,20 @@ namespace WinEvents
             return;
         }
 
+        ///复现TextInput 
+        public bool textInput(string current_text, JArray autoids, UIElement ui)
+        {
+            AutomationElement x = findElementByAutoIds(autoids, ui);
+            if (x != null) {
+                do_click(x);
+                //删除原有全部文字
+                SendKeys.SendWait("^a{DEL}"); //ctrl+a+del
+                //添加新的全部文字
+                SendKeys.SendWait(current_text);
+                return true;
+            }
+            return false;
+        }
 
     }
 }
