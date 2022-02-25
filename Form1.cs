@@ -201,14 +201,6 @@ namespace WinEvents
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Add(e.KeyData.ToString());
-
-            // 记录
-            JObject event_object = new JObject();
-            event_list.Add(event_object);
-            Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-
             //JObject element_obj = null;
             //element_obj = ui.getEditedText();
         }
@@ -220,9 +212,14 @@ namespace WinEvents
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
             
-             //多线程
-            Thread t = new Thread(new ThreadStart(() => edit_input(e)));
-            t.Start();
+            // 记录
+            JObject event_object = new JObject();
+            event_list.Add(event_object);
+            Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e)));
+            t1.SetApartmentState(ApartmentState.STA);
+            t1.Start();
+            Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
+            t2.Start();
 
         }
         /// <summary>
