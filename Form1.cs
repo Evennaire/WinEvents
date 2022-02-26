@@ -247,9 +247,9 @@ namespace WinEvents
             event_object.Add("clicks", 1);
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
-            event_object.Add("element", ui.getElementInfoFromCursor());
+            event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
-            event_object.Add("window", ui.getWindowInfoFromCursor());
+            event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
             //event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -266,9 +266,9 @@ namespace WinEvents
             event_object.Add("clicks", 1);
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
-            event_object.Add("element", ui.getElementInfoFromCursor());
+            event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
-            event_object.Add("window", ui.getWindowInfoFromCursor());
+            event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
             //event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -286,10 +286,10 @@ namespace WinEvents
             event_object.Add("clicks", 2);
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
-            event_object.Add("element", ui.getElementInfoFromCursor());
+            event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());    
             //event_object.Add("path", ui.getPathFromCursor());
-            event_object.Add("window", ui.getWindowInfoFromCursor());
+            event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
             //event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
