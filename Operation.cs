@@ -70,36 +70,56 @@ namespace WinEvents {
 
         //获取上一条textInput中element的text内容
         //目前只在new_event_edit中使用
-        public string get_last_text()
+        //根据autoids判断是否为同一个编辑栏
+        public string get_last_text(JObject element_obj)
         {
             string data = "";
             var preceded_op = op_list.Last();
-                if((JObject)preceded_op != null) { 
-                    JObject tem = (JObject)preceded_op;
-                    if(tem["type"].ToString() == Operation.TextInput.ToString())
+            if((JObject)preceded_op != null) { 
+                JObject tem = (JObject)preceded_op;
+                string autoID = "";
+                
+                if (element_obj.Property("window") != null)
+                {
+                    //Console.WriteLine("Has window!");
+                    if (element_obj["window"]["name"] != null
+                        && (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
+                        || element_obj["window"]["name"].ToString().Contains(".xls - Excel")))
                     {
-                        data = (string)tem["element"]["data"];
+                        autoID = element_obj["window"]["element"].ToString();
                     }
                     else
-                    {
-                        bool tem_judge = true;
-                        while(tem["type"].ToString() != Operation.TextInput.ToString())
-                        {
-                            preceded_op = preceded_op.Previous;
-                            tem = (JObject)preceded_op;
-                            if(tem == null)
-                            {
-                                tem_judge = false;
-                                break;
-                            }
-                        }
-                        if(tem_judge)
-                            data = (string)tem["element"]["text"];
-                    }
+                        autoID = element_obj["autoids"].ToString();
                 }
-                return data;
-        }
+                else
+                    autoID = element_obj["autoids"].ToString();
 
+
+                if(tem["type"].ToString() == Operation.TextInput.ToString() 
+                    && tem["element"]["autoids"].ToString() == autoID)
+                {
+                    data = (string)tem["element"]["data"];
+                }
+                else
+                {
+                    bool tem_judge = true;
+                    while(tem["type"].ToString() != Operation.TextInput.ToString() 
+                        || tem["element"]["autoids"].ToString() != autoID)
+                    {
+                        preceded_op = preceded_op.Previous;
+                        tem = (JObject)preceded_op;
+                        if(tem == null)
+                        {
+                            tem_judge = false;
+                            break; 
+                        }
+                    }
+                    if(tem_judge)
+                        data = (string)tem["element"]["text"];
+                }
+            }
+            return data;
+        }
 
         public bool new_event_edit(JObject element_obj) {
             //System.Diagnostics.Debug.WriteLine(element_obj["text"]);
@@ -110,7 +130,7 @@ namespace WinEvents {
                 op_object.Add("timestamp_ms", element_obj["timestamp_ms"]);
                 JObject element = new JObject();
 
-                string data = get_last_text();                
+                string data = get_last_text(element_obj);                
 
                 element.Add("data", data);
                 element.Add("text", element_obj["text"]);
