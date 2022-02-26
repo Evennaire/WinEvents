@@ -175,6 +175,10 @@ namespace WinEvents
                             t.Start();
                         } catch { }
                     }
+
+                    Thread t_edit = new Thread(new ThreadStart(() => mouse_edit_input(e)));
+                    t_edit.Start();
+
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
@@ -332,6 +336,19 @@ namespace WinEvents
             }
         }
 
+        private void mouse_edit_input(object _e)
+        {
+            MouseEventArgs e = (MouseEventArgs)_e;
+            JObject element_obj = null;
+            element_obj = ui.getEditedText();            
+            if (element_obj != null)
+            {
+                //Console.WriteLine("Ready for Edit!");
+                element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
+                element_obj.Add("timestamp_ms", get_timestamp_ms());
+                op_list.new_event_edit(element_obj);
+            }
+        }
 
         private void edit_input(object _e)
         {

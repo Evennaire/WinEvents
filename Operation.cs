@@ -116,6 +116,8 @@ namespace WinEvents {
                     }
                     if(tem_judge)
                         data = (string)tem["element"]["text"];
+                    else
+                        data = element_obj["text"].ToString();
                 }
             }
             return data;
