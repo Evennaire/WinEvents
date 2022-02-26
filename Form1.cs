@@ -201,14 +201,6 @@ namespace WinEvents
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
             down_keys.Add(e.KeyData.ToString());
-
-            // 记录
-            JObject event_object = new JObject();
-            event_list.Add(event_object);
-            Thread t = new Thread(new ThreadStart(() => key_input(event_object, e)));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-
             //JObject element_obj = null;
             //element_obj = ui.getEditedText();
         }
@@ -220,9 +212,14 @@ namespace WinEvents
             state.AppendText(Environment.NewLine);
             down_keys.Remove(e.KeyData.ToString());
             
-             //多线程
-            Thread t = new Thread(new ThreadStart(() => edit_input(e)));
-            t.Start();
+            // 记录
+            JObject event_object = new JObject();
+            event_list.Add(event_object);
+            Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e)));
+            t1.SetApartmentState(ApartmentState.STA);
+            t1.Start();
+            Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
+            t2.Start();
 
         }
         /// <summary>
@@ -255,7 +252,7 @@ namespace WinEvents
         }
 
         /// <summary>
-        /// LeftClick事件多线程处理
+        /// RightClick事件多线程处理
         /// </summary>
         private void right_click(object _event_object, object _e) {
             MouseEventArgs e = (MouseEventArgs)_e;
@@ -538,7 +535,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/click.json";//JSON文件路径
+            string jsonfile = "./log/textinput.json";//JSON文件路径，更改为待测试oplist
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);

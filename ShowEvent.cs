@@ -26,6 +26,8 @@ namespace WinEvents
         private static extern int SetCursorPos(int x, int y);
         const int MOUSEEVENTTF_LEFTDOWN = 0x0002;
         const int MOUSEEVENTTF_LEFTUP = 0x0004;
+        const int MOUSEEVENTTF_RIGHTDOWN = 0x0008;
+        const int MOUSEEVENTTF_RIGHTUP = 0x0010;
         const int MOUSEEVENTTF_ABSOLUTE = 0x8000;
 
         [DllImport("User32.dll", EntryPoint = "FindWindow")]
@@ -57,13 +59,13 @@ namespace WinEvents
                             if (!if_succeed) fail_list.Add(op);
                             break;
                         case "Click":
-                            Console.WriteLine(op);
                             if (op.ContainsKey("element"))
                             {
                                 JArray autoids = (JArray)op["element"]["autoids"];
                                 if_succeed = click(autoids, ui);
-                                if (!if_succeed) fail_list.Add(op);
+                               
                             }
+                            if (!if_succeed) fail_list.Add(op);
                             break;
                         case "WindowFocusChange":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
@@ -81,9 +83,32 @@ namespace WinEvents
                         case "WindowClose":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
                             {
-                                JArray autoids_ = (JArray)op["element"]["autoids"];
-                                if_succeed = windowClose(autoids_, ui);
+                                JArray autoids2 = (JArray)op["element"]["autoids"];
+                                if_succeed = windowClose(autoids2, ui);
 
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                         case "RightClick":
+                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                            {
+                                JArray autoids3 = (JArray)op["element"]["autoids"];
+                                if_succeed = rightClick(autoids3, ui);
+
+                            }
+                            else if (op["data"] != null && op["data"].ToString() != "")
+                            {
+                                 string name_ = op["data"].ToString();
+                                 if_succeed = rightClick(name_, ui);
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "TextInput":
+                            if((JObject)op["element"] != null && op["data"].ToString() != null && (JArray)op["element"]["autoids"] != null)
+                            {
+                                JArray autoids4 = (JArray)op["element"]["autoids"];
+                                string current_text = op["data"].ToString();
+                                if_succeed=textInput(current_text,autoids4,ui);
                             }
                             if (!if_succeed) fail_list.Add(op);
                             break;
@@ -101,7 +126,6 @@ namespace WinEvents
 
         ///复现click
         public bool click(JArray autoids, UIElement ui) {
-            Console.WriteLine(autoids);
             AutomationElement x = findElementByAutoIds(autoids, ui);
             Console.WriteLine(x);
             if (x != null) {
@@ -142,7 +166,7 @@ namespace WinEvents
             return false;
         }
 
-        ///查找目标元素，定期刷新
+        ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
             Task tryFindElement= Task.Run( () => { tryFindElementByAutoIds(autoids,ui); });
             int count_try=1;
@@ -156,7 +180,7 @@ namespace WinEvents
             return null;
         }
 
-        ///查找目标元素
+        ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids, UIElement ui) {
             AutomationElement x = AutomationElement.RootElement;
             for (int i = autoids.Count()-1; i >= 0; i--) {
@@ -193,6 +217,27 @@ namespace WinEvents
             return x;
         }
 
+        ///通过name查找桌面元素
+        public AutomationElement tryFindDesktopElement(string name_)
+        {
+            try
+            {
+                var root = AutomationElement.RootElement;
+                var condition1 = new PropertyCondition(AutomationElement.NameProperty, "Program Manager");
+                var condition2 = new PropertyCondition(AutomationElement.NameProperty,"桌面");
+                var condition3 = new PropertyCondition(AutomationElement.NameProperty,name_);
+                var program_manager =root.FindFirst(TreeScope.Children,condition1);
+                var desktop=program_manager.FindFirst(TreeScope.Children,condition2);
+                var ele = desktop.FindFirst(TreeScope.Children,condition3);
+                return ele;
+            }
+            catch (Exception e)
+            {
+                return null;
+            }
+            return null;
+        }
+
         ///查找目标窗口
         AutomationElement tryFindWindowByAutoIds(JObject autoids, UIElement ui)
         {
@@ -226,6 +271,7 @@ namespace WinEvents
             else
                 return null;
         }
+
 
 
         ///复现 windowFocusChange
@@ -315,6 +361,55 @@ namespace WinEvents
             return false;
         }
 
+
+        ///复现RightClick
+        bool rightClick(JArray autoids, UIElement ui)
+        {
+            AutomationElement x = findElementByAutoIds(autoids, ui);
+            if (x != null) {
+                do_rightclick(x);
+                return true;
+            }
+            return false;
+        }
+
+         bool rightClick(string name_, UIElement ui)
+         {
+
+            AutomationElement x = tryFindDesktopElement(name_);
+            if (x != null) {
+                do_rightclick(x);
+                return true;
+            }
+            return false;
+         }
+
+
+        ///复现rightclick一次
+        public void do_rightclick(AutomationElement element)
+        {
+            int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
+            int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
+            return;
+        }
+
+        ///复现TextInput 
+        public bool textInput(string current_text, JArray autoids, UIElement ui)
+        {
+            AutomationElement x = findElementByAutoIds(autoids, ui);
+            if (x != null) {
+                do_click(x);
+                //删除原有全部文字
+                SendKeys.SendWait("^a{DEL}"); //ctrl+a+del
+                //添加新的全部文字
+                SendKeys.SendWait(current_text);
+                return true;
+            }
+            return false;
+        }
 
     }
 }
