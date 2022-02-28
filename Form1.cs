@@ -155,7 +155,7 @@ namespace WinEvents
                             op_list.remove_last();
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
-                            Thread t = new Thread(new ThreadStart(() => double_click(event_object, e)));
+                            Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
                             t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                         } catch { }
@@ -170,7 +170,7 @@ namespace WinEvents
                             this.element.Text = "seefile";// ui.getTxtInfo();
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
-                            Thread t = new Thread(new ThreadStart(() => left_click(event_object, e)));
+                            Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
                             t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                         } catch { }
@@ -183,7 +183,7 @@ namespace WinEvents
                         JObject event_object = new JObject();
                         event_list.Add(event_object);
                         
-                        Thread t = new Thread(new ThreadStart(() => right_click(event_object, e)));
+                        Thread t = new Thread(new ThreadStart(() => right_click(event_object, e, get_timestamp_ms())));
                         t.SetApartmentState(ApartmentState.STA);
                         t.Start();
                     } catch { }
@@ -215,7 +215,7 @@ namespace WinEvents
             // 记录
             JObject event_object = new JObject();
             event_list.Add(event_object);
-            Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e)));
+            Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e, get_timestamp_ms())));
             t1.SetApartmentState(ApartmentState.STA);
             t1.Start();
             //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
@@ -233,11 +233,10 @@ namespace WinEvents
         /// <summary>
         /// LeftClick事件多线程处理
         /// </summary>
-        private void left_click(object _event_object, object _e) {
+        private void left_click(object _event_object, object _e, long timestamp) {
             MouseEventArgs e = (MouseEventArgs)_e;
             JObject event_object = (JObject)_event_object;
-            event_object.Add("timestamp_ms", get_timestamp_ms());
-            Console.WriteLine("timestamp_ms" + event_object["timestamp_ms"]);
+            event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
             event_object.Add("clicks", 1);
@@ -253,10 +252,10 @@ namespace WinEvents
         /// <summary>
         /// RightClick事件多线程处理
         /// </summary>
-        private void right_click(object _event_object, object _e) {
+        private void right_click(object _event_object, object _e, long timestamp) {
             MouseEventArgs e = (MouseEventArgs)_e;
             JObject event_object = (JObject)_event_object;
-            event_object.Add("timestamp_ms", get_timestamp_ms());
+            event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
             event_object.Add("clicks", 1);
@@ -273,10 +272,10 @@ namespace WinEvents
         /// <summary>
         /// 双击事件多线程处理
         /// </summary>
-        private void double_click(object _event_object, object _e) {
+        private void double_click(object _event_object, object _e, long timestamp) {
             MouseEventArgs e = (MouseEventArgs)_e;
             JObject event_object = (JObject)_event_object;
-            event_object.Add("timestamp_ms", get_timestamp_ms());
+            event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
             event_object.Add("clicks", 2);
@@ -294,10 +293,10 @@ namespace WinEvents
         /// <summary>
         /// keyboard事件多线程处理
         /// </summary>
-        private void key_input(object _event_object, object _e) {
+        private void key_input(object _event_object, object _e, long timestamp) {
             KeyEventArgs e = (KeyEventArgs)_e;
             JObject event_object = (JObject)_event_object;
-            event_object.Add("timestamp_ms", get_timestamp_ms());
+            event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", down_keys); // 集合已修改，无法进行遍历
@@ -327,21 +326,38 @@ namespace WinEvents
         }
         */
 
+        private void OnWindowOpened(object sender, AutomationEventArgs e) {
+            Thread t = new Thread(new ThreadStart(() => window_open(sender, e, get_timestamp_ms())));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }
 
         static AutomationElement _lastWindow;
         private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
-            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
+            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e, get_timestamp_ms())));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
 
 
+        private void window_open(object sender, AutomationEventArgs automationEventArgs, long timestamp) {
+            try {
+                var window = sender as AutomationElement;
+                //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
+                if (window != null) {
+                    JObject element_info = new JObject();
+                    JArray autoids = ui.getAutoIds(window);
+                    op_list.window_opened(autoids, timestamp);
+                }
+            } catch (ElementNotAvailableException) {
+            }
+        }
+
         /// <summary>
         /// window focus change事件多线程处理
         /// </summary>
-        private void window_focus_change(object sender, AutomationFocusChangedEventArgs e) {
+        private void window_focus_change(object sender, AutomationFocusChangedEventArgs e, long timestamp) {
             AutomationElement elementFocused = sender as AutomationElement;
-            long timestamp_ms = get_timestamp_ms();
             if (elementFocused == null) return;
             try {
                 AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
@@ -352,7 +368,7 @@ namespace WinEvents
                     element_info.Add("autoid", topLevelWindow.Current.AutomationId);
                     element_info.Add("name", topLevelWindow.Current.Name);
                     element_info.Add("classname", topLevelWindow.Current.ClassName);
-                    op_list.window_focus_changed(element_info, timestamp_ms);
+                    op_list.window_focus_changed(element_info, timestamp);
                     ui.focused_window = topLevelWindow;
                 } else {
                     //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
@@ -361,25 +377,9 @@ namespace WinEvents
             }
         }
 
-        private void OnWindowOpened(object sender, AutomationEventArgs e) {
-            Thread t = new Thread(new ThreadStart(() => window_open(sender, e)));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-        }
+        
 
-        private void window_open(object sender, AutomationEventArgs automationEventArgs) {
-            long timestamp_ms = get_timestamp_ms();
-            try {
-                var window = sender as AutomationElement;
-                //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
-                if (window != null) {
-                    JObject element_info = new JObject();
-                    JArray autoids = ui.getAutoIds(window);
-                    op_list.window_opened(autoids, timestamp_ms);
-                }
-            } catch (ElementNotAvailableException) {
-            }
-        }
+        
 
 
 

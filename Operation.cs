@@ -12,7 +12,7 @@ using System.Drawing;
 using System.Windows.Forms;
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, Edit, TextInput, RightClick }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, TextInput, RightClick, Enter }
     class OperationList {
         public JArray op_list = null;
         
@@ -108,6 +108,7 @@ namespace WinEvents {
         /// <param name="current_event"></param>
         /// <returns></returns>
         public bool new_event_keyboard(JObject current_event,JObject last_event) {
+            Console.WriteLine(current_event["keydata"].ToString());
             if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 复制
                 JObject op_object = new JObject();
@@ -142,18 +143,18 @@ namespace WinEvents {
                 }
                 op_object.Add("data", data);
                 this.insert(op_object);
-            } else if (current_event["keydata"].ToString() == "Return" &&
-                       current_event["focused_element"] != null &&
-                       current_event["focused_element"]["type"] != null &&
-                       current_event["focused_element"]["type"].ToString() == "Button") {
-                // 焦点在Button上的Return键 = Click
+            } else if (current_event["keydata"].ToString() == "Return" ) { 
+                    //&& current_event["focused_element"] != null
+                    //&& current_event["focused_element"]["type"] != null
+                    //&& current_event["focused_element"]["type"].ToString() == "Button") {
+                // 焦点在Button上的Enter键 = Click // todo:回车键
                 JObject op_object = new JObject();
-                op_object.Add("type", Operation.Click.ToString());
+                op_object.Add("type", Operation.Enter.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
                 op_object.Add("element", current_event["focused_element"]);
                 op_object.Add("window", current_event["window"]);
                 this.insert(op_object);
-            } else {
+            } else if (current_event["text_edited"].ToString() != "") { // 暂时无视enter换行键
                 JObject text_edited = (JObject)current_event["text_edited"];
                 if (text_edited.Property("original_text") != null) {
                     JObject op_object = new JObject();
@@ -254,6 +255,10 @@ namespace WinEvents {
                 current_op = (JObject)op_list.Last();
                 timestamp_ms = (long)current_op["timestamp_ms"];
             }
+            JObject last_op_1 = null;
+            if (current_op != null) {
+                last_op_1 = (JObject)current_op.Previous;
+            }
 
             JObject op_object = new JObject();
             op_object.Add("type", Operation.WindowOpen.ToString());
@@ -279,10 +284,10 @@ namespace WinEvents {
                 }
              }
               //记录path：单机+回车方式
-             else if (current_op != null &&
-                current_op["type"].ToString() == Operation.Click.ToString()) {
-                if (current_op["data"] != null) {
-                    path = current_op["data"].ToString(); //文件夹文件路径 & 桌面文件的路径
+             else if (current_op != null && current_op["type"].ToString() == Operation.Enter.ToString()
+                   && last_op_1 != null && last_op_1["type"].ToString() == Operation.Click.ToString()) {
+                if (last_op_1["data"] != null) {
+                    path = last_op_1["data"].ToString(); //文件夹文件路径 & 桌面文件的路径
                 }
              }
              else {
