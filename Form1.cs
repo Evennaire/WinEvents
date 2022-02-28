@@ -31,7 +31,7 @@ namespace WinEvents
         OperationList op_list = null;
         List<FileSystemWatcher> fileSystemWatchers = new List<FileSystemWatcher>();
 
-// HashSet<string> down_keys = new HashSet<string>();
+        // HashSet<string> down_keys = new HashSet<string>();
         JArray down_keys = new JArray();
 
         ShowEvent show = null;
@@ -97,7 +97,7 @@ namespace WinEvents
 
                     if (!callback) init_callback();
                     
-                    MessageBox.Show("开始记录！");
+                    //MessageBox.Show("开始记录！");
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -125,7 +125,7 @@ namespace WinEvents
                 op_list.op_list.WriteTo(op_json);
                 op_json.Flush();
                 op_sw.Close();
-                MessageBox.Show("停止记录!");
+                //MessageBox.Show("停止记录!");
 
             } else {
                 MessageBox.Show("卸载钩子失败!");
@@ -218,8 +218,8 @@ namespace WinEvents
             Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e)));
             t1.SetApartmentState(ApartmentState.STA);
             t1.Start();
-            Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
-            t2.Start();
+            //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
+            //t2.Start();
 
         }
         /// <summary>
@@ -229,7 +229,6 @@ namespace WinEvents
             state.AppendText("键盘输入, " + e.KeyChar.ToString());
             state.AppendText(Environment.NewLine);
         }
-
 
         /// <summary>
         /// LeftClick事件多线程处理
@@ -291,6 +290,7 @@ namespace WinEvents
             op_list.new_event(event_object);
         }
 
+
         /// <summary>
         /// keyboard事件多线程处理
         /// </summary>
@@ -306,6 +306,35 @@ namespace WinEvents
             event_object.Add("text_edited", ui.getEditedText());
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
         }
+
+        /*
+        /// <summary>
+        /// 键盘事件-textinput
+        /// </summary>
+        /// <param name="_e"></param>
+        private void edit_input(object _e)
+        {
+            KeyEventArgs e = (KeyEventArgs)_e;
+            JObject element_obj = null;
+            element_obj = ui.getEditedText();            
+            if (element_obj != null)
+            {
+                //Console.WriteLine("Ready for Edit!");
+                element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
+                element_obj.Add("timestamp_ms", get_timestamp_ms());
+                op_list.new_event_edit(element_obj);
+            }
+        }
+        */
+
+
+        static AutomationElement _lastWindow;
+        private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
+            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }
+
 
         /// <summary>
         /// window focus change事件多线程处理
@@ -332,20 +361,31 @@ namespace WinEvents
             }
         }
 
+        private void OnWindowOpened(object sender, AutomationEventArgs e) {
+            Thread t = new Thread(new ThreadStart(() => window_open(sender, e)));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }
 
-        private void edit_input(object _e)
-        {
-            KeyEventArgs e = (KeyEventArgs)_e;
-            JObject element_obj = null;
-            element_obj = ui.getEditedText();            
-            if (element_obj != null)
-            {
-                //Console.WriteLine("Ready for Edit!");
-                element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
-                element_obj.Add("timestamp_ms", get_timestamp_ms());
-                op_list.new_event_edit(element_obj);
+        private void window_open(object sender, AutomationEventArgs automationEventArgs) {
+            long timestamp_ms = get_timestamp_ms();
+            try {
+                var window = sender as AutomationElement;
+                //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
+                if (window != null) {
+                    JObject element_info = new JObject();
+                    JArray autoids = ui.getAutoIds(window);
+                    op_list.window_opened(autoids, timestamp_ms);
+                }
+            } catch (ElementNotAvailableException) {
             }
         }
+
+
+
+        
+
+
 
 
         /// <summary>
@@ -373,19 +413,7 @@ namespace WinEvents
         }
 
 
-        private void OnWindowOpened(object sender, AutomationEventArgs automationEventArgs) {
-            long timestamp_ms = get_timestamp_ms();
-            try {
-                var window = sender as AutomationElement;
-                //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
-                if (window != null) {
-                    JObject element_info = new JObject();
-                    JArray autoids = ui.getAutoIds(window);
-                    op_list.window_opened(autoids, timestamp_ms);
-                }
-            } catch (ElementNotAvailableException) {
-            }
-        }
+        
 
         /*
         private void OnWindowClosed(object sender, AutomationEventArgs automationEventArgs)
@@ -413,12 +441,7 @@ namespace WinEvents
         }
         */
 
-        static AutomationElement _lastWindow;
-        private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
-            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-        }
+        
 
 
 
@@ -535,7 +558,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/textinput.json";//JSON文件路径，更改为待测试oplist
+            string jsonfile = "";// "./log/textinput.json";//JSON文件路径，更改为待测试oplist
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);

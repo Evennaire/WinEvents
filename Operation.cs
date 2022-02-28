@@ -101,47 +101,6 @@ namespace WinEvents {
         }
 
 
-        public bool new_event_edit(JObject element_obj) {
-            //System.Diagnostics.Debug.WriteLine(element_obj["text"]);
-            if (element_obj.Property("original_text") != null)
-            {
-                JObject op_object = new JObject();
-                op_object.Add("type", Operation.TextInput.ToString());
-                op_object.Add("timestamp_ms", element_obj["timestamp_ms"]);
-                JObject element = new JObject();
-
-                string data = get_last_text();                
-
-                element.Add("data", data);
-                element.Add("text", element_obj["text"]);
-                //element.Add("time", element_obj["time"]);
-
-                if (element_obj.Property("window") != null)
-                {
-                    //Console.WriteLine("Has window!");
-                    if (element_obj["window"]["name"] != null
-                        && (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
-                        || element_obj["window"]["name"].ToString().Contains(".xls - Excel")))
-                    {
-                        //Console.WriteLine("Excel!");
-                        //op_object.Add("autoids", element_obj["window"]["element"]);
-                        element.Add("autoids", element_obj["window"]["element"]);
-                    }
-                    else
-                        element.Add("autoids", element_obj["autoids"]);
-                }
-                else
-                    element.Add("autoids", element_obj["autoids"]);
-                op_object.Add("data", element_obj["text"]);
-                op_object.Add("element", element);
-                op_object.Add("window", element_obj["window"]);
-                this.insert(op_object);
-                //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
-                check_merge();
-            }
-            
-            return true;
-        }
 
         /// <summary>
         /// 键盘事件单独处理？
@@ -156,6 +115,7 @@ namespace WinEvents {
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
                 op_object.Add("data", get_clickboard());
                 this.insert(op_object);
+
             } else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 粘贴
                 JObject op_object = new JObject();
@@ -182,18 +142,49 @@ namespace WinEvents {
                 }
                 op_object.Add("data", data);
                 this.insert(op_object);
-            } else if (current_event["keydata"].ToString() == "Return") {
-                // 确认
-                // 判断是否焦点在Button上
-                if (current_event!= null && current_event["focused_element"]!= null && 
-                    current_event["focused_element"]["type"]!= null &&
-                    current_event["focused_element"]["type"].ToString() == "Button") {
+            } else if (current_event["keydata"].ToString() == "Return" &&
+                       current_event["focused_element"] != null &&
+                       current_event["focused_element"]["type"] != null &&
+                       current_event["focused_element"]["type"].ToString() == "Button") {
+                // 焦点在Button上的Return键 = Click
+                JObject op_object = new JObject();
+                op_object.Add("type", Operation.Click.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("element", current_event["focused_element"]);
+                op_object.Add("window", current_event["window"]);
+                this.insert(op_object);
+            } else {
+                JObject text_edited = (JObject)current_event["text_edited"];
+                if (text_edited.Property("original_text") != null) {
                     JObject op_object = new JObject();
-                    op_object.Add("type", Operation.Click.ToString());
+                    op_object.Add("type", Operation.TextInput.ToString());
                     op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
-                    op_object.Add("element", current_event["focused_element"]);
+                    JObject element = new JObject();
+
+                    string data = get_last_text();
+
+                    element.Add("data", data);
+                    element.Add("text", text_edited["text"]);
+                    //element.Add("time", element_obj["time"]);
+
+                    if (current_event.Property("window") != null) {
+                        //Console.WriteLine("Has window!");
+                        if (current_event["window"]["name"] != null
+                            && (current_event["window"]["name"].ToString().Contains(".xlsx - Excel")
+                            || current_event["window"]["name"].ToString().Contains(".xls - Excel"))) {
+                            //Console.WriteLine("Excel!");
+                            //op_object.Add("autoids", element_obj["window"]["element"]);
+                            element.Add("autoids", current_event["window"]["element"]);
+                        } else
+                            element.Add("autoids", text_edited["autoids"]);
+                    } else
+                        element.Add("autoids", text_edited["autoids"]);
+                    op_object.Add("data", text_edited["text"]);
+                    op_object.Add("element", element);
                     op_object.Add("window", current_event["window"]);
                     this.insert(op_object);
+                    //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
+                    check_merge();
                 }
             }
             return true;
@@ -667,6 +658,8 @@ namespace WinEvents {
             op_object.Add("data", e.FullPath);
             this.insert(op_object);
         }
+
+
         string get_clickboard() {
             // GetDataObject获取当前剪贴板上的数据
             IDataObject data = Clipboard.GetDataObject();
