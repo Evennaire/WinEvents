@@ -67,6 +67,9 @@ namespace WinEvents
                             }
                             if (!if_succeed) fail_list.Add(op);
                             break;
+                        case "Save":
+                            save();
+                            break;
                         case "WindowFocusChange":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
                             {
@@ -417,6 +420,12 @@ namespace WinEvents
         ///复现Return
         public bool enter() {
             SendKeys.SendWait("{ENTER}");
+            return true;
+        }
+
+        /// 复现
+        public bool save() {
+            SendKeys.SendWait("^s");
             return true;
         }
 
