@@ -247,6 +247,7 @@ namespace WinEvents
             event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
+            event_object.Add("top_window,",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -266,6 +267,7 @@ namespace WinEvents
             event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
+            event_object.Add("top_window,",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -287,6 +289,7 @@ namespace WinEvents
             event_object.Add("focused_element", ui.getFocusedElementInfo());    
             //event_object.Add("path", ui.getPathFromCursor());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
+            event_object.Add("top_window,",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -302,6 +305,7 @@ namespace WinEvents
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", down_keys); // 集合已修改，无法进行遍历
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
+            event_object.Add("top_window,",ui.get_top_window());
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("text_edited", ui.getEditedText());
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
@@ -535,7 +539,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "./log/textinput.json";//JSON文件路径，更改为待测试oplist
+            string jsonfile = "";//JSON文件路径，更改为待测试oplist
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);

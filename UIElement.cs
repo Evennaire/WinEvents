@@ -1166,8 +1166,8 @@ namespace WinEvents
             AutomationElement element = null;
             try {
                 element = AutomationElement.FromPoint(point);
-            } catch (ElementNotAvailableException) {
-                Console.WriteLine("************************from point not avail");
+            } catch (Exception e) {
+                Console.WriteLine("from point not avail");
             }
             
             
@@ -1279,7 +1279,25 @@ namespace WinEvents
             return window_info;
         }
 
-
+        /// <summary>
+        /// 获取最顶层的窗口信息
+        /// </summary>
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow(); 
+        public JObject get_top_window()
+        {
+            IntPtr handle = GetForegroundWindow();
+            JArray autoids = new JArray();
+            if(handle != null && handle != IntPtr.Zero)
+            {
+                AutomationElement top_window = AutomationElement.FromHandle(handle);
+                autoids = getAutoIds(top_window);
+            }
+            JObject top_window_info = new JObject();
+            top_window_info.Add("autoids",autoids);
+            return top_window_info;
+            
+        }
 
         /// <summary>
         /// 获取当前可见txt的控件信息

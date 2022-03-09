@@ -235,11 +235,8 @@ namespace WinEvents {
                 }
                 // 删除一次左键点击
                 if (current_op["type"].ToString() == Operation.Click.ToString() ) {
-                    //current_op["data"]["type"].ToString() == "mouse" &&
-                    //current_op["data"]["button"].ToString() == "Left"
                     op_list.Remove(current_op);
                 }
-                //Console.WriteLine("compare " + timestamp_ms + " " + (long)current_op["timestamp_ms"]);
                 if (current_op["timestamp_ms"] != null)
                     timestamp_ms = (long)current_op["timestamp_ms"];
             }
@@ -492,7 +489,6 @@ namespace WinEvents {
                     current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "1") {
                     /// 检查此次操作元素非空
                     if (current_op["data"]["element"].HasValues) {
-                        //Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!"+current_op["data"]["element"]["text"]);
                         if (current_op["data"]["element"]["text"].ToString().Contains("关闭") || current_op["data"]["element"]["text"].ToString().Contains("Close")) {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowClose.ToString());
