@@ -973,12 +973,10 @@ namespace WinEvents
         public JObject getFocusedElementInfo() {
             //AutomationElement element = getFocusedElement();
             AutomationElement element = null;
-            Console.WriteLine("get focused element info");
             try {
                 element = AutomationElement.FocusedElement;
             } catch (ArgumentException) { }
             catch (ElementNotAvailableException) { }
-            Console.WriteLine("check 1");
             JObject element_obj = new JObject();
             if (element == null) return element_obj;
             element_obj.Add("text", getText(element));
@@ -1167,6 +1165,8 @@ namespace WinEvents
             AutomationElement element = null;
             try {
                 element = AutomationElement.FromPoint(point);
+            } catch (COMException) {
+                Console.WriteLine("************************comexception");
             } catch (ElementNotAvailableException) {
                 Console.WriteLine("************************from point not avail");
             } catch (TimeoutException) { }
@@ -1437,12 +1437,9 @@ namespace WinEvents
         /// <returns></returns>
         public AutomationElementCollection getAllWindow() {
             /// 找到所有窗口
-            Console.WriteLine("getting root ele..");
             var desktop = AutomationElement.RootElement;
-            Console.WriteLine("get root ele");
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window);
             var elementCollection = desktop.FindAll(TreeScope.Children, condition);
-            Console.WriteLine("find all found");
             return elementCollection;
         }
 

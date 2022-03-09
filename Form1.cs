@@ -52,6 +52,22 @@ namespace WinEvents
             //TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
+            
+            Thread t = new Thread(new ThreadStart(() => hook_ui_thread()));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            
+
+
+
+        }
+        private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
+            if (btnUnInstall.Enabled == true) {
+                hook.Stop();
+            }
+        }
+
+        private void hook_ui_thread() {
             // 初始化钩子对象
             if (hook == null) {
                 hook = new GlobalHook();
@@ -66,14 +82,10 @@ namespace WinEvents
             }
             //Console.ReadLine();
             //Automation.RemoveAllEventHandlers();
+        }
 
 
-        }
-        private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
-            if (btnUnInstall.Enabled == true) {
-                hook.Stop();
-            }
-        }
+
         /// <summary>
         /// 安装钩子，开始记录
         /// </summary>
@@ -157,10 +169,12 @@ namespace WinEvents
                             op_list.remove_last();
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
+                            double_click(event_object, e, get_timestamp_ms());
+                            /*
                             Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
                             t.SetApartmentState(ApartmentState.STA);
                             t.Start();
-                            
+                            */
                         } catch { }
                     } else {
                         /// 单击事件
@@ -173,6 +187,9 @@ namespace WinEvents
                             //this.element.Text = "seefile";// ui.getTxtInfo();
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
+
+                            left_click(event_object, e, get_timestamp_ms());
+                            /*
                             running = true;
                             Console.WriteLine("running. = t");
                             Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
@@ -180,6 +197,7 @@ namespace WinEvents
                             t.Start();
                             SpinWait.SpinUntil(() => running == false);
                             Console.WriteLine("running. = f, continue");
+                            */
                         } catch { }
                     }
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
@@ -189,10 +207,14 @@ namespace WinEvents
                         //this.element.Text = "right";
                         JObject event_object = new JObject();
                         event_list.Add(event_object);
-                        
+
+                        right_click(event_object, e, get_timestamp_ms());
+
+                        /*
                         Thread t = new Thread(new ThreadStart(() => right_click(event_object, e, get_timestamp_ms())));
                         t.SetApartmentState(ApartmentState.STA);
                         t.Start();
+                        */
                     } catch { }
                 }
             }
@@ -222,9 +244,12 @@ namespace WinEvents
             // 记录
             JObject event_object = new JObject();
             event_list.Add(event_object);
+            key_input(event_object, e, get_timestamp_ms());
+            /*
             Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e, get_timestamp_ms())));
             t1.SetApartmentState(ApartmentState.STA);
             t1.Start();
+            */
             //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
             //t2.Start();
 
@@ -241,7 +266,6 @@ namespace WinEvents
         /// LeftClick事件多线程处理
         /// </summary>
         private void left_click(object _event_object, object _e, long timestamp) {
-            Console.WriteLine("start" + running.ToString());
             MouseEventArgs e = (MouseEventArgs)_e;
             JObject event_object = (JObject)_event_object;
             event_object.Add("timestamp_ms", timestamp);
@@ -250,19 +274,11 @@ namespace WinEvents
             event_object.Add("clicks", 1);
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
-            Console.WriteLine("check 1");
             event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
-            Console.WriteLine("check 2");
-            //event_object.Add("focused_element", ui.getFocusedElementInfo());
-            Console.WriteLine("check 3");
+            event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
-            Console.WriteLine("check 4");
-            //event_object.Add("context", ui.getContext());
-            Console.WriteLine("check 5");
+            event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
-            
-            running = false;
-            Console.WriteLine("finished" + running.ToString());
         }
 
         /// <summary>

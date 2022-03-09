@@ -310,7 +310,7 @@ namespace WinEvents {
             // 如果上一事件是focuschanged也删掉上一次
             if (current_op != null &&
                 current_op["type"].ToString() == Operation.WindowFocusChange.ToString() &&
-                current_op["data"].ToString() == op_object["data"].ToString()) { 
+                current_op["data"].ToString() == op_object["data"].ToString()) {
                 op_list.Remove(current_op);
                 current_op = (JObject)op_list.Last();
             }
