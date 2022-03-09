@@ -247,9 +247,9 @@ namespace WinEvents
             event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
-            event_object.Add("top_window,",ui.get_top_window());
+            event_object.Add("top_window",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object);
+            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
         }
 
         /// <summary>
@@ -267,9 +267,9 @@ namespace WinEvents
             event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
-            event_object.Add("top_window,",ui.get_top_window());
+            event_object.Add("top_window",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object);
+            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
         }
         
 
@@ -289,9 +289,9 @@ namespace WinEvents
             event_object.Add("focused_element", ui.getFocusedElementInfo());    
             //event_object.Add("path", ui.getPathFromCursor());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
-            event_object.Add("top_window,",ui.get_top_window());
+            event_object.Add("top_window",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object);
+            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
         }
 
         /// <summary>
@@ -305,7 +305,7 @@ namespace WinEvents
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", down_keys); // 集合已修改，无法进行遍历
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
-            event_object.Add("top_window,",ui.get_top_window());
+            event_object.Add("top_window",ui.get_top_window());
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("text_edited", ui.getEditedText());
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
@@ -314,7 +314,7 @@ namespace WinEvents
         /// <summary>
         /// window focus change事件多线程处理
         /// </summary>
-        private void window_focus_change(object sender, AutomationFocusChangedEventArgs e) {
+        /*private void window_focus_change(object sender, AutomationFocusChangedEventArgs e) {
             AutomationElement elementFocused = sender as AutomationElement;
             long timestamp_ms = get_timestamp_ms();
             if (elementFocused == null) return;
@@ -334,7 +334,7 @@ namespace WinEvents
                 }
             } catch (ElementNotAvailableException) {
             }
-        }
+        }*/
 
 
         private void edit_input(object _e)
@@ -417,12 +417,12 @@ namespace WinEvents
         }
         */
 
-        static AutomationElement _lastWindow;
+        /*static AutomationElement _lastWindow;
         private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
             Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-        }
+        }*/
 
 
 
@@ -466,7 +466,7 @@ namespace WinEvents
                         eventHandler: OnWindowClosed);
             */
             
-            Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
+            //Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
             add_file_watcher();
             callback = true;
         }
@@ -476,7 +476,7 @@ namespace WinEvents
             Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
                     element: AutomationElement.RootElement,
                     eventHandler: OnWindowOpened);
-            Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
+            //Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
             callback = false;
         }
 
