@@ -41,7 +41,7 @@ namespace WinEvents {
         /// <param name="new_op"></param>
         /// <returns></returns>
         public bool insert(JObject new_op) {
-            Console.WriteLine(new_op.ToString());
+            //Console.WriteLine(new_op.ToString());
             if (op_list.Count == 0) {
                 op_list.Add(new_op);
                 return true;

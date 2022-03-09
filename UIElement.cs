@@ -973,11 +973,12 @@ namespace WinEvents
         public JObject getFocusedElementInfo() {
             //AutomationElement element = getFocusedElement();
             AutomationElement element = null;
+            Console.WriteLine("get focused element info");
             try {
                 element = AutomationElement.FocusedElement;
             } catch (ArgumentException) { }
             catch (ElementNotAvailableException) { }
-            
+            Console.WriteLine("check 1");
             JObject element_obj = new JObject();
             if (element == null) return element_obj;
             element_obj.Add("text", getText(element));
@@ -1168,7 +1169,7 @@ namespace WinEvents
                 element = AutomationElement.FromPoint(point);
             } catch (ElementNotAvailableException) {
                 Console.WriteLine("************************from point not avail");
-            }
+            } catch (TimeoutException) { }
             
             
             return element;
@@ -1205,7 +1206,9 @@ namespace WinEvents
             //AutomationElement element = getElementFromCursor();
             AutomationElement focused_element = getElementFromCursor(x, y);
             var window = GetParentWindow(focused_element);
-            if (window != null) focused_window = window;
+            if (window != null) {
+                focused_window = window;
+            }
             return getWindowInfo(window);
         }
 
@@ -1351,7 +1354,9 @@ namespace WinEvents
 
         public JObject getContext()
         {
+            
             JObject o = new JObject();
+            /*
             JArray windows_list = new JArray();
             JObject windows_object = null;
             // 所有窗口内容
@@ -1383,9 +1388,15 @@ namespace WinEvents
             }
 
             o.Add("windows_list", windows_list);
-
+            */
+            AutomationElementCollection collection = getAllWindow();
+            JArray windows_list = new JArray();
+            foreach (AutomationElement window in collection) {
+                windows_list.Add(window.Current.Name);
+            }
+            o.Add("windows_list", windows_list);
             //当前窗口数量
-            o.Add("windows_cnt", -1);
+            o.Add("windows_cnt", collection.Count);
             return o;
         }
 
@@ -1419,6 +1430,21 @@ namespace WinEvents
             return windows;
         }
 
+
+        /// <summary>
+        /// 获取桌面上所有窗口（包括不可见窗口）
+        /// </summary>
+        /// <returns></returns>
+        public AutomationElementCollection getAllWindow() {
+            /// 找到所有窗口
+            Console.WriteLine("getting root ele..");
+            var desktop = AutomationElement.RootElement;
+            Console.WriteLine("get root ele");
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window);
+            var elementCollection = desktop.FindAll(TreeScope.Children, condition);
+            Console.WriteLine("find all found");
+            return elementCollection;
+        }
 
 
         /// xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 下面的不用看
