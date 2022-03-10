@@ -953,14 +953,15 @@ namespace WinEvents
         public AutomationElement getFocusedElement()
         {
             AutomationElement element = null;
-            //Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             //Console.WriteLine("getFocusedElement: {0}, {1}", element.Current.Name, element.Current.AutomationId);
 
             
             try {
                 element = AutomationElement.FocusedElement;
                 //引发的异常:“System.Runtime.InteropServices.COMException”(位于 UIAutomationClient.dll 中)
-            } catch (Exception) { }
+            } catch (COMException) {
+                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
+            }
             
 
             return element;
@@ -975,6 +976,8 @@ namespace WinEvents
             AutomationElement element = null;
             try {
                 element = AutomationElement.FocusedElement;
+            } catch (COMException) {
+                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             } catch (ArgumentException) { }
             catch (ElementNotAvailableException) { }
             JObject element_obj = new JObject();
@@ -1167,6 +1170,7 @@ namespace WinEvents
                 element = AutomationElement.FromPoint(point);
             } catch (COMException) {
                 Console.WriteLine("************************comexception");
+                Task.Factory.StartNew(() => { element = AutomationElement.FromPoint(point); }).Wait();
             } catch (ElementNotAvailableException) {
                 Console.WriteLine("************************from point not avail");
             } catch (TimeoutException) { }

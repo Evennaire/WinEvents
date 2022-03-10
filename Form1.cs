@@ -48,16 +48,18 @@ namespace WinEvents
         }
 
 
+
+
         private void Form1_Load(object sender, EventArgs e) {
             //TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
-            
-            Thread t = new Thread(new ThreadStart(() => hook_ui_thread()));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-            
 
+            hook_ui_thread();
+            //Thread t = new Thread(new ThreadStart(() => hook_ui_thread()));
+            //t.SetApartmentState(ApartmentState.STA);
+            //t.Start();
+            
 
 
         }
