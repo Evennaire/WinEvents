@@ -279,8 +279,12 @@ namespace WinEvents
             event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
+
             event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object);
+            event_object.Add("top_window",ui.get_top_window());
+            //event_object.Add("context", ui.getContext());
+            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
+
         }
 
         /// <summary>
@@ -299,7 +303,9 @@ namespace WinEvents
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
             event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object);
+            event_object.Add("top_window",ui.get_top_window());
+            //event_object.Add("context", ui.getContext());
+            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
         }
         
 
@@ -320,7 +326,9 @@ namespace WinEvents
             //event_object.Add("path", ui.getPathFromCursor());
             event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
             event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object);
+            event_object.Add("top_window",ui.get_top_window());
+            //event_object.Add("context", ui.getContext());
+            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
         }
 
 
@@ -335,6 +343,7 @@ namespace WinEvents
             event_object.Add("keydata", e.KeyData.ToString());
             event_object.Add("keys", down_keys); // 集合已修改，无法进行遍历
             event_object.Add("window", ui.getWindowInfo(ui.focused_window));
+            event_object.Add("top_window",ui.get_top_window());
             event_object.Add("focused_element", ui.getFocusedElementInfo());
             event_object.Add("context", ui.getContext());
             event_object.Add("text_edited", ui.getEditedText());
@@ -391,7 +400,7 @@ namespace WinEvents
         /// <summary>
         /// window focus change事件多线程处理
         /// </summary>
-        private void window_focus_change(object sender, AutomationFocusChangedEventArgs e, long timestamp) {
+        /*private void window_focus_change(object sender, AutomationFocusChangedEventArgs e) {
             AutomationElement elementFocused = sender as AutomationElement;
             if (elementFocused == null) return;
             try {
@@ -410,7 +419,7 @@ namespace WinEvents
                 }
             } catch (ElementNotAvailableException) {
             }
-        }
+        }*/
 
         
 
@@ -476,7 +485,16 @@ namespace WinEvents
         }
         */
 
+<<<<<<< HEAD
         
+=======
+        /*static AutomationElement _lastWindow;
+        private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
+            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }*/
+>>>>>>> meiyu
 
 
 
@@ -520,7 +538,7 @@ namespace WinEvents
                         eventHandler: OnWindowClosed);
             */
             
-            Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
+            //Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
             add_file_watcher();
             callback = true;
         }
@@ -530,7 +548,7 @@ namespace WinEvents
             Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
                     element: AutomationElement.RootElement,
                     eventHandler: OnWindowOpened);
-            Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
+            //Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
             callback = false;
         }
 
@@ -593,7 +611,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "";// "./log/textinput.json";//JSON文件路径，更改为待测试oplist
+            string jsonfile = "";//JSON文件路径，更改为待测试oplis
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);

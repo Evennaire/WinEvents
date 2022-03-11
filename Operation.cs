@@ -58,12 +58,19 @@ namespace WinEvents {
         }
 
 
-        public bool new_event(JObject current_event) {
-            //Console.WriteLine(current_event);
+        public bool new_event(JObject current_event , JObject last_event) {
+        
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Event.ToString());
             op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
             op_object.Add("data", current_event);
+            // 判断topwindow是否变化
+            if(current_event != null && last_event != null)
+            {
+                if(current_event["top_window"]["autoids"] != null && last_event["top_window"]["autoids"] != null && current_event["top_window"]["autoids"]!= last_event["top_window"]["autoids"])
+                    ((JObject)op_object["data"]["top_window"])["changed"]="true";
+            }
+            //
             this.insert(op_object);
             check_merge();
             return true;
@@ -228,11 +235,8 @@ namespace WinEvents {
                 }
                 // 删除一次左键点击
                 if (current_op["type"].ToString() == Operation.Click.ToString() ) {
-                    //current_op["data"]["type"].ToString() == "mouse" &&
-                    //current_op["data"]["button"].ToString() == "Left"
                     op_list.Remove(current_op);
                 }
-                //Console.WriteLine("compare " + timestamp_ms + " " + (long)current_op["timestamp_ms"]);
                 if (current_op["timestamp_ms"] != null)
                     timestamp_ms = (long)current_op["timestamp_ms"];
             }
@@ -484,12 +488,27 @@ namespace WinEvents {
                     }
                 }
 
+                ///判断WindowFocusChanged
+                ///click导致的WindowFocusChanged
+                if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
+                    current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "1")
+                {
+                    if (current_op["data"]["top_window"]["changed"].ToString() == "true")
+                    {
+                         JObject op_object = new JObject();
+                         op_object.Add("type", Operation.WindowFocusChange.ToString());
+                         op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                         op_object.Add("data", current_op["data"]["top_window"]["autoids"]);
+                         this.insert(op_object);
+                         return true;
+                    }
+                }
+
                 /// 判断Click
                 if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
                     current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "1") {
                     /// 检查此次操作元素非空
                     if (current_op["data"]["element"].HasValues) {
-                        //Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!"+current_op["data"]["element"]["text"]);
                         if (current_op["data"]["element"]["text"].ToString().Contains("关闭") || current_op["data"]["element"]["text"].ToString().Contains("Close")) {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowClose.ToString());
