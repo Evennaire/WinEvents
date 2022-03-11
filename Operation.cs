@@ -79,7 +79,6 @@ namespace WinEvents {
                 JObject tem = (JObject)preceded_op;
                 string autoID = "";
                 
-                //获取当前element的autoID
                 if (element_obj.Property("window") != null)
                 {
                     //Console.WriteLine("Has window!");
@@ -99,12 +98,10 @@ namespace WinEvents {
                 if(tem["type"].ToString() == Operation.TextInput.ToString() 
                     && tem["element"]["autoids"].ToString() == autoID)
                 {
-                    //如果和前一个op的autoID相同同时也是textinput事件，则沿用前一个的data
                     data = (string)tem["element"]["data"];
                 }
                 else
                 {
-                    //向前找前一个和它autoID相同的textinput的记录下来的内容
                     bool tem_judge = true;
                     while(tem["type"].ToString() != Operation.TextInput.ToString() 
                         || tem["element"]["autoids"].ToString() != autoID)
@@ -120,22 +117,14 @@ namespace WinEvents {
                     if(tem_judge)
                         data = (string)tem["element"]["text"];
                     else
-                        data = "";
+                        data = element_obj["text"].ToString();
                 }
             }
             return data;
         }
 
         public bool new_event_edit(JObject element_obj) {
-            System.Diagnostics.Debug.WriteLine(element_obj["text"]);
-            
-            if((element_obj["keydata"].ToString() == "C" && element_obj["keys"].ToString().Contains("LControlKey"))
-                || (element_obj["keydata"].ToString() == "V" && element_obj["keys"].ToString().Contains("LControlKey"))
-                || (element_obj["keydata"].ToString() == "S" && element_obj["keys"].ToString().Contains("LControlKey")) )
-            {
-                //ctrl c, ctrl v, ctrl s不触发textInput
-                return true;
-            }
+            //System.Diagnostics.Debug.WriteLine(element_obj["text"]);
             if (element_obj.Property("original_text") != null)
             {
                 JObject op_object = new JObject();
@@ -169,10 +158,8 @@ namespace WinEvents {
                 op_object.Add("element", element);
                 op_object.Add("window", element_obj["window"]);
                 this.insert(op_object);
-                check_merge();
-
-
                 //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
+                check_merge();
             }
             
             return true;
@@ -206,8 +193,7 @@ namespace WinEvents {
                 //op_object.Add("position", position);
                 op_object.Add("element", element);
                 this.insert(op_object);
-            }
-            else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
+            } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 保存
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Save.ToString());
@@ -218,8 +204,7 @@ namespace WinEvents {
                 }
                 op_object.Add("data", data);
                 this.insert(op_object);
-            } 
-            else if (current_event["keydata"].ToString() == "Return") {
+            } else if (current_event["keydata"].ToString() == "Return") {
                 // 确认
                 // 判断是否焦点在Button上
                 if (current_event!= null && current_event["focused_element"]!= null && 

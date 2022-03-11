@@ -176,8 +176,8 @@ namespace WinEvents
                         } catch { }
                     }
 
-                    //Thread t_edit = new Thread(new ThreadStart(() => mouse_edit_input(e)));
-                    //t_edit.Start();
+                    Thread t_edit = new Thread(new ThreadStart(() => mouse_edit_input(e)));
+                    t_edit.Start();
 
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
@@ -207,8 +207,6 @@ namespace WinEvents
             down_keys.Add(e.KeyData.ToString());
             //JObject element_obj = null;
             //element_obj = ui.getEditedText();
-            //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
-            //t2.Start();
         }
         /// <summary>
         /// 键盘抬起
@@ -224,21 +222,8 @@ namespace WinEvents
             Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e)));
             t1.SetApartmentState(ApartmentState.STA);
             t1.Start();
-
-
-            if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
-               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 && e.KeyValue != 13
-               && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
-               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 && e.KeyValue != 34) { 
-                //让它这个不要因为ctrl c/v等触发textinput
-                /*
-                esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
-                 */
-               
-                Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
-                t2.Start();
-                
-            }
+            Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
+            t2.Start();
 
         }
         /// <summary>
@@ -351,7 +336,6 @@ namespace WinEvents
             }
         }
 
-        /*
         private void mouse_edit_input(object _e)
         {
             MouseEventArgs e = (MouseEventArgs)_e;
@@ -364,7 +348,7 @@ namespace WinEvents
                 element_obj.Add("timestamp_ms", get_timestamp_ms());
                 op_list.new_event_edit(element_obj);
             }
-        }*/
+        }
 
         private void edit_input(object _e)
         {
@@ -374,8 +358,6 @@ namespace WinEvents
             if (element_obj != null)
             {
                 //Console.WriteLine("Ready for Edit!");
-                element_obj.Add("keydata", e.KeyData.ToString());
-                element_obj.Add("keys", down_keys);
                 element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
                 element_obj.Add("timestamp_ms", get_timestamp_ms());
                 op_list.new_event_edit(element_obj);
@@ -570,7 +552,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "";//JSON文件路径，更改为待测试oplist
+            string jsonfile = "./log/textinput.json";//JSON文件路径，更改为待测试oplist
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);
