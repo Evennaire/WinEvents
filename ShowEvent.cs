@@ -112,6 +112,9 @@ namespace WinEvents
                             }
                             if (!if_succeed) fail_list.Add(op);
                             break;
+                        case "Enter":
+                            enter();
+                            break;
                         default:
                             break;
                     }
@@ -170,7 +173,7 @@ namespace WinEvents
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
             Task tryFindElement= Task.Run( () => { tryFindElementByAutoIds(autoids,ui); });
             int count_try=1;
-            while (!tryFindElement.Wait(1000) && count_try<=5) //时间参数待修改
+            while (!tryFindElement.Wait(500) && count_try<=5) //时间参数待修改
             {
                 count_try+=1;
                 tryFindElement = Task.Run( () => { tryFindElementByAutoIds(autoids,ui); });
@@ -409,6 +412,12 @@ namespace WinEvents
                 return true;
             }
             return false;
+        }
+
+        ///复现Return
+        public bool enter() {
+            SendKeys.SendWait("{ENTER}");
+            return true;
         }
 
     }

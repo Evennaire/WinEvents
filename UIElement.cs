@@ -735,8 +735,8 @@ namespace WinEvents
             AutomationElement node = element;
             if (node == null) return null;
             try {
-                var controltype = node.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty);
-                while (!Equals(controltype, ControlType.Window)) // COMException
+                var controltype = node.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty); // COMException
+                while (!Equals(controltype, ControlType.Window)) 
                 {
                     node = TreeWalker.ControlViewWalker.GetParent(node);
                     if (node == null)
@@ -1170,9 +1170,9 @@ namespace WinEvents
         /// <summary>
         /// 获取当前鼠标位置的元素
         /// </summary>
-        public AutomationElement getElementFromCursor()
+        public AutomationElement getElementFromCursor(int x, int y)
         {
-            System.Windows.Point point = new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y);
+            System.Windows.Point point = new System.Windows.Point(x, y);
             AutomationElement element = null;
             try {
                 element = AutomationElement.FromPoint(point);
@@ -1190,9 +1190,9 @@ namespace WinEvents
         /// 获取当前鼠标位置的元素的内容
         /// </summary>
         /// <returns></returns>
-        public JObject getElementInfoFromCursor()
+        public JObject getElementInfoFromCursor(int x, int y)
         {
-            AutomationElement element = getElementFromCursor();
+            AutomationElement element = getElementFromCursor(x, y);
             JObject element_obj = new JObject();
             if (element == null) return element_obj;
 
@@ -1210,10 +1210,10 @@ namespace WinEvents
         /// 获取当前鼠标点击的窗口信息 //todo
         /// </summary>
         /// <returns></returns>
-        public JObject getWindowInfoFromCursor()
+        public JObject getWindowInfoFromCursor(int x, int y)
         {
             //AutomationElement element = getElementFromCursor();
-            AutomationElement focused_element = getElementFromCursor();
+            AutomationElement focused_element = getElementFromCursor(x, y);
             var window = GetParentWindow(focused_element);
             if (window != null) focused_window = window;
             return getWindowInfo(window);
