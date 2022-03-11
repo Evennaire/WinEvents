@@ -953,14 +953,15 @@ namespace WinEvents
         public AutomationElement getFocusedElement()
         {
             AutomationElement element = null;
-            //Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             //Console.WriteLine("getFocusedElement: {0}, {1}", element.Current.Name, element.Current.AutomationId);
 
             
             try {
                 element = AutomationElement.FocusedElement;
                 //引发的异常:“System.Runtime.InteropServices.COMException”(位于 UIAutomationClient.dll 中)
-            } catch (Exception) { }
+            } catch (COMException) {
+                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
+            }
             
 
             return element;
@@ -975,9 +976,10 @@ namespace WinEvents
             AutomationElement element = null;
             try {
                 element = AutomationElement.FocusedElement;
+            } catch (COMException) {
+                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             } catch (ArgumentException) { }
             catch (ElementNotAvailableException) { }
-            
             JObject element_obj = new JObject();
             if (element == null) return element_obj;
             element_obj.Add("text", getText(element));
@@ -1166,9 +1168,12 @@ namespace WinEvents
             AutomationElement element = null;
             try {
                 element = AutomationElement.FromPoint(point);
+            } catch (COMException) {
+                Console.WriteLine("************************comexception");
+                Task.Factory.StartNew(() => { element = AutomationElement.FromPoint(point); }).Wait();
             } catch (ElementNotAvailableException) {
                 Console.WriteLine("************************from point not avail");
-            }
+            } catch (TimeoutException) { }
             
             
             return element;
@@ -1205,7 +1210,9 @@ namespace WinEvents
             //AutomationElement element = getElementFromCursor();
             AutomationElement focused_element = getElementFromCursor(x, y);
             var window = GetParentWindow(focused_element);
-            if (window != null) focused_window = window;
+            if (window != null) {
+                focused_window = window;
+            }
             return getWindowInfo(window);
         }
 
@@ -1351,7 +1358,9 @@ namespace WinEvents
 
         public JObject getContext()
         {
+            
             JObject o = new JObject();
+            /*
             JArray windows_list = new JArray();
             JObject windows_object = null;
             // 所有窗口内容
@@ -1383,9 +1392,15 @@ namespace WinEvents
             }
 
             o.Add("windows_list", windows_list);
-
+            */
+            AutomationElementCollection collection = getAllWindow();
+            JArray windows_list = new JArray();
+            foreach (AutomationElement window in collection) {
+                windows_list.Add(window.Current.Name);
+            }
+            o.Add("windows_list", windows_list);
             //当前窗口数量
-            o.Add("windows_cnt", -1);
+            o.Add("windows_cnt", collection.Count);
             return o;
         }
 
@@ -1419,6 +1434,18 @@ namespace WinEvents
             return windows;
         }
 
+
+        /// <summary>
+        /// 获取桌面上所有窗口（包括不可见窗口）
+        /// </summary>
+        /// <returns></returns>
+        public AutomationElementCollection getAllWindow() {
+            /// 找到所有窗口
+            var desktop = AutomationElement.RootElement;
+            var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window);
+            var elementCollection = desktop.FindAll(TreeScope.Children, condition);
+            return elementCollection;
+        }
 
 
         /// xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 下面的不用看

@@ -41,6 +41,7 @@ namespace WinEvents {
         /// <param name="new_op"></param>
         /// <returns></returns>
         public bool insert(JObject new_op) {
+            //Console.WriteLine(new_op.ToString());
             if (op_list.Count == 0) {
                 op_list.Add(new_op);
                 return true;
@@ -309,7 +310,7 @@ namespace WinEvents {
             // 如果上一事件是focuschanged也删掉上一次
             if (current_op != null &&
                 current_op["type"].ToString() == Operation.WindowFocusChange.ToString() &&
-                current_op["data"].ToString() == op_object["data"].ToString()) { 
+                current_op["data"].ToString() == op_object["data"].ToString()) {
                 op_list.Remove(current_op);
                 current_op = (JObject)op_list.Last();
             }
