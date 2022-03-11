@@ -1092,6 +1092,7 @@ namespace WinEvents
                         System.Diagnostics.Debug.WriteLine("elementCollection is null");
                         return null;
                     }
+                    //这里未能成功获取excel中单格的信息
                     foreach (AutomationElement e in elementCollection)
                     {
                     //    System.Diagnostics.Debug.Write("text: ");
