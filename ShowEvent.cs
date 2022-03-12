@@ -47,9 +47,9 @@ namespace WinEvents
             string copy_text = "";
             //复现失败的操作list
             JArray fail_list= new JArray();
-            foreach (JObject op in list){
+            foreach (JObject op in list) {
                 bool if_succeed=false;
-                if (op["type"] != null){
+                if (op["type"] != null) {
                     switch (op["type"].ToString()){
                         case "Copy":
                             copy_text = op["data"].ToString();
@@ -66,6 +66,9 @@ namespace WinEvents
                                
                             }
                             if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "Save":
+                            save();
                             break;
                         case "WindowFocusChange":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
@@ -417,6 +420,12 @@ namespace WinEvents
         ///复现Return
         public bool enter() {
             SendKeys.SendWait("{ENTER}");
+            return true;
+        }
+
+        /// 复现
+        public bool save() {
+            SendKeys.SendWait("^s");
             return true;
         }
 

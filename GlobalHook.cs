@@ -258,16 +258,20 @@ namespace WinEvents
                         clickCount = 2;
                     else clickCount = 1;
 
-                //Marshall the data from callback.
-                MouseHookStruct MyMouseHookStruct =
-                    (MouseHookStruct)Marshal.PtrToStructure(lParam, typeof(MouseHookStruct));
-                MouseEventArgs e = new MouseEventArgs(
-                    button,
-                    clickCount,
-                    MyMouseHookStruct.pt.x,
-                    MyMouseHookStruct.pt.y,
-                    0);
-                OnMouseActivity(this, e, MyMouseHookStruct.time);
+                if (button == MouseButtons.Left || button == MouseButtons.Right) {
+                    //Marshall the data from callback.
+                    MouseHookStruct MyMouseHookStruct =
+                        (MouseHookStruct)Marshal.PtrToStructure(lParam, typeof(MouseHookStruct));
+                    MouseEventArgs e = new MouseEventArgs(
+                        button,
+                        clickCount,
+                        MyMouseHookStruct.pt.x,
+                        MyMouseHookStruct.pt.y,
+                        0);
+
+                    OnMouseActivity(this, e, MyMouseHookStruct.time);
+                }
+                
             }
             return CallNextHookEx(_hMouseHook, nCode, wParam, lParam);
         }

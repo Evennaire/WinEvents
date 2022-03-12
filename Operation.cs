@@ -41,6 +41,7 @@ namespace WinEvents {
         /// <param name="new_op"></param>
         /// <returns></returns>
         public bool insert(JObject new_op) {
+            //Console.WriteLine(new_op.ToString());
             if (op_list.Count == 0) {
                 op_list.Add(new_op);
                 return true;
@@ -219,6 +220,7 @@ namespace WinEvents {
         }*/
 
         public bool window_focus_changed(JObject element_info, long timestamp_ms) {
+            return true;
             if (op_list.HasValues) { 
                 // 如果上一事件是WindowOpen就忽略
                 JObject current_op = (JObject)op_list.Last();
@@ -250,6 +252,7 @@ namespace WinEvents {
         }
 
         public bool window_opened(JArray autoids,long timestamp_ms) {
+            return true;
             JObject current_op = null;
             if (op_list.HasValues) {
                 current_op = (JObject)op_list.Last();
@@ -266,32 +269,32 @@ namespace WinEvents {
             string path = "";
             Console.WriteLine(current_op);
             //记录path：双击方式
-             if (current_op != null &&
-                current_op["type"].ToString() == Operation.Event.ToString() &&
-                current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["button"].ToString() == "Left" &&
-                current_op["data"]["clicks"].ToString() == "2"){
-                if (((JObject)current_op["data"]).ContainsKey("element") &&
-                    current_op["data"]["element"] != null &&
-                    ((JObject)current_op["data"]["element"]).ContainsKey("path")) { 
-                    path = current_op["data"]["element"]["path"].ToString(); //文件夹文件的路径
-                    if (path == "Desktop"){ //桌面文件的路径
-                        if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text")){
-                            path = path+"\\"+ current_op["data"]["focused_element"]["text"].ToString(); 
-                        }
-                        else path = "";
+            if (current_op != null &&
+            current_op["type"].ToString() == Operation.Event.ToString() &&
+            current_op["data"]["type"].ToString() == "mouse" &&
+            current_op["data"]["button"].ToString() == "Left" &&
+            current_op["data"]["clicks"].ToString() == "2"){
+            if (((JObject)current_op["data"]).ContainsKey("element") &&
+                current_op["data"]["element"] != null &&
+                ((JObject)current_op["data"]["element"]).ContainsKey("path")) { 
+                path = current_op["data"]["element"]["path"].ToString(); //文件夹文件的路径
+                if (path == "Desktop"){ //桌面文件的路径
+                    if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text")){
+                        path = path+"\\"+ current_op["data"]["focused_element"]["text"].ToString(); 
                     }
+                    else path = "";
                 }
-             }
-              //记录path：单机+回车方式
-             else if (current_op != null && current_op["type"].ToString() == Operation.Enter.ToString()
-                   && last_op_1 != null && last_op_1["type"].ToString() == Operation.Click.ToString()) {
-                if (last_op_1["data"] != null) {
-                    path = last_op_1["data"].ToString(); //文件夹文件路径 & 桌面文件的路径
-                }
-             }
-             else {
-                return false; // 不符合规则
+            }
+            }
+            //记录path：单机+回车方式
+            else if (current_op != null && current_op["type"].ToString() == Operation.Enter.ToString()
+                && last_op_1 != null && last_op_1["type"].ToString() == Operation.Click.ToString()) {
+            if (last_op_1["data"] != null) {
+                path = last_op_1["data"].ToString(); //文件夹文件路径 & 桌面文件的路径
+            }
+            }
+            else {
+            return false; // 不符合规则
             }
             op_object.Add("data", path);
             JObject element = new JObject();
@@ -309,7 +312,7 @@ namespace WinEvents {
             // 如果上一事件是focuschanged也删掉上一次
             if (current_op != null &&
                 current_op["type"].ToString() == Operation.WindowFocusChange.ToString() &&
-                current_op["data"].ToString() == op_object["data"].ToString()) { 
+                current_op["data"].ToString() == op_object["data"].ToString()) {
                 op_list.Remove(current_op);
                 current_op = (JObject)op_list.Last();
             }
