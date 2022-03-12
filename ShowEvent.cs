@@ -47,9 +47,9 @@ namespace WinEvents
             string copy_text = "";
             //复现失败的操作list
             JArray fail_list= new JArray();
-            foreach (JObject op in list){
+            foreach (JObject op in list) {
                 bool if_succeed=false;
-                if (op["type"] != null){
+                if (op["type"] != null) {
                     switch (op["type"].ToString()){
                         case "Copy":
                             copy_text = op["data"].ToString();

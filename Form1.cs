@@ -15,6 +15,7 @@ using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
 using System.Diagnostics;
 using System.Threading;
+using System.Runtime.InteropServices;
 
 namespace WinEvents
 {
@@ -191,6 +192,7 @@ namespace WinEvents
                             event_list.Add(event_object);
 
                             left_click(event_object, e, get_timestamp_ms());
+                            
                             /*
                             running = true;
                             Console.WriteLine("running. = t");
@@ -276,9 +278,32 @@ namespace WinEvents
             event_object.Add("clicks", 1);
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
-            event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
-            event_object.Add("focused_element", ui.getFocusedElementInfo());
-            event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
+
+            JObject element_fromcursor = new JObject();
+            event_object.Add("element", element_fromcursor);
+            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_focused = new JObject();
+            event_object.Add("focused_element", element_focused);
+            if (ui.getFocusedElementInfo(element_focused) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_window = new JObject();
+            event_object.Add("window", element_window);
+            if (ui.getWindowInfoFromCursor(e.X, e.Y, element_window) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getWindowInfoFromCursor(e.X, e.Y, element_window)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+
             event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -295,9 +320,31 @@ namespace WinEvents
             event_object.Add("clicks", 1);
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
-            event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
-            event_object.Add("focused_element", ui.getFocusedElementInfo());
-            event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
+
+            JObject element_fromcursor = new JObject();
+            event_object.Add("element", element_fromcursor);
+            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_focused = new JObject();
+            event_object.Add("focused_element", element_focused);
+            if (ui.getFocusedElementInfo(element_focused) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_window = new JObject();
+            event_object.Add("window", element_window);
+            if (ui.getWindowInfoFromCursor(e.X, e.Y, element_window) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getWindowInfoFromCursor(e.X, e.Y, element_window)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
             event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -315,10 +362,30 @@ namespace WinEvents
             event_object.Add("clicks", 2);
             event_object.Add("x", e.X);
             event_object.Add("y", e.Y);
-            event_object.Add("element", ui.getElementInfoFromCursor(e.X, e.Y));
-            event_object.Add("focused_element", ui.getFocusedElementInfo());    
-            //event_object.Add("path", ui.getPathFromCursor());
-            event_object.Add("window", ui.getWindowInfoFromCursor(e.X, e.Y));
+
+            JObject element_fromcursor = new JObject();
+            event_object.Add("element", element_fromcursor);
+            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_focused = new JObject();
+            event_object.Add("focused_element", element_focused);
+            if (ui.getFocusedElementInfo(element_focused) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_window = new JObject();
+            event_object.Add("window", element_window);
+            if (ui.getWindowInfoFromCursor(e.X, e.Y, element_window) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getWindowInfoFromCursor(e.X, e.Y, element_window)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
             event_object.Add("context", ui.getContext());
             op_list.new_event(event_object);
         }
@@ -333,9 +400,24 @@ namespace WinEvents
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
-            event_object.Add("keys", down_keys); // 集合已修改，无法进行遍历
-            event_object.Add("window", ui.getWindowInfo(ui.focused_window));
-            event_object.Add("focused_element", ui.getFocusedElementInfo());
+            event_object.Add("keys", down_keys);
+
+            JObject element_focused = new JObject();
+            event_object.Add("focused_element", element_focused);
+            if (ui.getFocusedElementInfo(element_focused) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_window = new JObject();
+            event_object.Add("window", element_window);
+            if (ui.getWindowInfo(ui.focused_window, element_window) == false) {
+                Thread t1 = new Thread(new ThreadStart(() => ui.getWindowInfo(ui.focused_window, element_window)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
             event_object.Add("context", ui.getContext());
             event_object.Add("text_edited", ui.getEditedText());
             op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置

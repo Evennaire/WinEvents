@@ -945,43 +945,13 @@ namespace WinEvents
             }
         }
 
-
-
-        /// <summary>
-        /// 获取当前焦点元素
-        /// </summary>
-        public AutomationElement getFocusedElement()
-        {
-            AutomationElement element = null;
-            //Console.WriteLine("getFocusedElement: {0}, {1}", element.Current.Name, element.Current.AutomationId);
-
-            
-            try {
-                element = AutomationElement.FocusedElement;
-                //引发的异常:“System.Runtime.InteropServices.COMException”(位于 UIAutomationClient.dll 中)
-            } catch (COMException) {
-                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
-            }
-            
-
-            return element;
-        }
-
-
         
         JObject current_focused_element_info = new JObject();
 
-        public JObject getFocusedElementInfo() {
-            //AutomationElement element = getFocusedElement();
-            AutomationElement element = null;
-            try {
-                element = AutomationElement.FocusedElement;
-            } catch (COMException) {
-                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
-            } catch (ArgumentException) { }
-            catch (ElementNotAvailableException) { }
-            JObject element_obj = new JObject();
-            if (element == null) return element_obj;
+        public bool getFocusedElementInfo(JObject element_obj) {
+            AutomationElement element = getFocusedElement();
+
+            if (element == null) return false;
             element_obj.Add("text", getText(element));
 
             string path = getPath(element);
@@ -995,7 +965,7 @@ namespace WinEvents
             //Console.WriteLine("");
             //current_focused_element_autoids = element_obj;
             current_focused_element_info = element_obj;
-            return element_obj;
+            return true;
         }
 
 
@@ -1101,64 +1071,6 @@ namespace WinEvents
         }
 
 
-
-        public string getExcel(AutomationElement element)
-        {
-            object patternObj;
-            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
-            {
-                var textPattern = (TextPattern)patternObj;
-                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-            }
-            else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-            {
-                var valuePattern = (ValuePattern)patternObj;
-                return valuePattern.Current.Value;
-            }
-            else
-            {
-                return element.Current.Name;
-            }
-        }
-        public string getWord(AutomationElement element)
-        {
-            object patternObj;
-            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
-            {
-                var textPattern = (TextPattern)patternObj;
-                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-            }
-            else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-            {
-                var valuePattern = (ValuePattern)patternObj;
-                return valuePattern.Current.Value;
-            }
-            else
-            {
-                return element.Current.Name;
-            }
-        }
-
-        public string getPpt(AutomationElement element)
-        {
-            object patternObj;
-            if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
-            {
-                var textPattern = (TextPattern)patternObj;
-                return textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-            }
-            else if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-            {
-                var valuePattern = (ValuePattern)patternObj;
-                return valuePattern.Current.Value;
-            }
-            else
-            {
-                return element.Current.Name;
-            }
-        }
-
-
         /// <summary>
         /// 获取当前鼠标位置的元素
         /// </summary>
@@ -1169,8 +1081,6 @@ namespace WinEvents
             try {
                 element = AutomationElement.FromPoint(point);
             } catch (COMException) {
-                Console.WriteLine("************************comexception");
-                Task.Factory.StartNew(() => { element = AutomationElement.FromPoint(point); }).Wait();
             } catch (ElementNotAvailableException) {
                 Console.WriteLine("************************from point not avail");
             } catch (TimeoutException) { }
@@ -1180,16 +1090,31 @@ namespace WinEvents
         }
 
 
+        /// <summary>
+        /// 获取当前焦点元素
+        /// </summary>
+        public AutomationElement getFocusedElement() {
+            AutomationElement element = null;
+            try {
+                element = AutomationElement.FocusedElement;
+            } catch (COMException) {
+                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
+            } catch (ArgumentException) { } catch (ElementNotAvailableException) { }
+
+
+            return element;
+        }
+
+
 
         /// <summary>
         /// 获取当前鼠标位置的元素的内容
         /// </summary>
         /// <returns></returns>
-        public JObject getElementInfoFromCursor(int x, int y)
+        public bool getElementInfoFromCursor(int x, int y, JObject element_obj)
         {
             AutomationElement element = getElementFromCursor(x, y);
-            JObject element_obj = new JObject();
-            if (element == null) return element_obj;
+            if (element == null) return false;
 
             element_obj.Add("text", getText(element));
             string path = getPath(element);
@@ -1197,7 +1122,7 @@ namespace WinEvents
             else  element_obj.Add("path", "");
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
-            return element_obj;
+            return true;
         }
 
 
@@ -1205,23 +1130,18 @@ namespace WinEvents
         /// 获取当前鼠标点击的窗口信息 //todo
         /// </summary>
         /// <returns></returns>
-        public JObject getWindowInfoFromCursor(int x, int y)
-        {
-            //AutomationElement element = getElementFromCursor();
+        public bool getWindowInfoFromCursor(int x, int y, JObject window_obj) {
             AutomationElement focused_element = getElementFromCursor(x, y);
             var window = GetParentWindow(focused_element);
-            if (window != null) {
+            if (window == null) return false;
                 focused_window = window;
-            }
-            return getWindowInfo(window);
+            return getWindowInfo(window, window_obj);
         }
 
 
 
-        public JObject getWindowInfo(AutomationElement window)
-        {
-            if (window == null) return new JObject();
-            JObject window_info = new JObject();
+        public bool getWindowInfo(AutomationElement window, JObject window_info) {
+            if (window == null) return false;
             JObject autoids = new JObject();
             //获取autoids
             string window_name = "";
@@ -1283,7 +1203,7 @@ namespace WinEvents
             }
 
             window_info.Add("autoids", autoids);
-            return window_info;
+            return true;
         }
 
 
