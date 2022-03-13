@@ -17,7 +17,17 @@
 	"timestamp_ms": %时间,
 	"data":可能是路径,
 	"element": 
-		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}
+		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 
@@ -32,7 +42,17 @@
 	"timestamp_ms": %时间,
 	"data":{}
 	"element": 
-		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}
+		{"autoids": [ %从被点击元素起，自下而上的元素信息 ]}，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 
 桌面元素
@@ -41,7 +61,17 @@
 	"timestamp_ms": %时间,
 	"data": %相对桌面的路径，即文件名（如果找不到，写为“”）
 	"element": 
-		{"autoids"：{}}
+		{"autoids"：{}}，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 
@@ -53,7 +83,17 @@
 {
 	"type":"Copy",
 	"timestamp_ms": %时间,
-	"data":%复制的内容
+	"data":%复制的内容，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 
@@ -64,7 +104,17 @@
 	"timestamp_ms": %时间,
 	"data":{},
 	"element": 
-		{"autoids": [ %从粘贴位置起，自下而上的元素信息 ]}
+		{"autoids": [ %从粘贴位置起，自下而上的元素信息 ]}，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 <!--data还没获取？-->
@@ -76,7 +126,17 @@
 	"timestamp_ms": %时间,
 	"data":{},
 	"element": 
-		{"autoids": [ %一个窗口的元素信息 ]}
+		{"autoids": [ %一个窗口的元素信息 ]}，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 
@@ -87,7 +147,17 @@
 	"timestamp_ms": %时间,
 	"data":{},
 	"element": 
-		{"autoids": [ %一个窗口的元素信息 ]}
+		{"autoids": [ %一个窗口的元素信息 ]}，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 
@@ -99,7 +169,17 @@
 	"timestamp_ms": %时间,
 	"data":{}，
 	"element": 
-		{"autoids": [ %一个窗口的元素信息 ]}
+		{"autoids": [ %一个窗口的元素信息 ]}，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 
 }
 ```
@@ -117,7 +197,17 @@
 			“data”：%修改前的全部文字内容
 			“text”：%修改后的全部文字内容
 			"autoids": [ %从被编辑的元素起，自下而上的元素信息 ]}
-	“window”：%被编辑的元素所在的窗口
+	“window”：%被编辑的元素所在的窗口，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 
@@ -126,7 +216,17 @@
 {
 	"type":"Rename",
 	"timestamp_ms": %时间,
-	"data": %fullpath
+	"data": %fullpath，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 
@@ -136,7 +236,17 @@
 {
 	"type":"Save",
 	"timestamp_ms": %时间,
-	"data": %当前窗口名称
+	"data": %当前窗口名称，
+	"top_window": 
+        {
+          "autoids": [ %从top window起，自下而上的元素信息],
+          "changed": "false/true" //与上次操作的top window是否发生变化
+        }，
+	"context": 
+        {
+        "windows_list": [ %目前所有的窗口名称],
+        "windows_cnt": %窗口总数量
+        }
 }
 ```
 

@@ -306,7 +306,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
+            op_list.new_event(event_list);
 
         }
 
@@ -350,7 +350,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
+             op_list.new_event(event_list);
         }
         
 
@@ -393,7 +393,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             //event_object.Add("context", ui.getContext());
-            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
+            op_list.new_event(event_list);
         }
 
 
@@ -426,7 +426,8 @@ namespace WinEvents
 
             event_object.Add("context", ui.getContext());
             event_object.Add("text_edited", ui.getEditedText());
-            op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
+            //op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
+            op_list.new_event_keyboard(event_list);
         }
 
         /*
