@@ -1344,6 +1344,7 @@ namespace WinEvents
             o.Add("windows_list", windows_list);
             //当前窗口数量
             o.Add("windows_cnt", collection.Count);
+            o.Add("changed", "false");
             return o;
         }
 
