@@ -450,11 +450,11 @@ namespace WinEvents
         }
         */
 
-        private void OnWindowOpened(object sender, AutomationEventArgs e) {
+        /*private void OnWindowOpened(object sender, AutomationEventArgs e) {
             Thread t = new Thread(new ThreadStart(() => window_open(sender, e, get_timestamp_ms())));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-        }
+        }*/
 
         /*
         static AutomationElement _lastWindow;
@@ -465,7 +465,7 @@ namespace WinEvents
         }
         */
 
-        private void window_open(object sender, AutomationEventArgs automationEventArgs, long timestamp) {
+        /*private void window_open(object sender, AutomationEventArgs automationEventArgs, long timestamp) {
             try {
                 var window = sender as AutomationElement;
                 //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
@@ -476,7 +476,7 @@ namespace WinEvents
                 }
             } catch (ElementNotAvailableException) {
             }
-        }
+        }*/
 
         /// <summary>
         /// window focus change事件多线程处理
@@ -602,11 +602,12 @@ namespace WinEvents
         /// 初始化Callback事件
         /// </summary>
         private void init_callback() {
-            Automation.AddAutomationEventHandler(
+            /*Automation.AddAutomationEventHandler(
                         eventId: WindowPattern.WindowOpenedEvent,
                         element: AutomationElement.RootElement,
                         scope: TreeScope.Children,
                         eventHandler: OnWindowOpened);
+            */
             /*
             Automation.AddAutomationEventHandler(
                         eventId: WindowPattern.WindowClosedEvent,
@@ -622,9 +623,9 @@ namespace WinEvents
 
         private void remove_callback() {
             remove_file_watcher();
-            Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
+            /*Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
                     element: AutomationElement.RootElement,
-                    eventHandler: OnWindowOpened);
+                    eventHandler: OnWindowOpened);*/
             //Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
             callback = false;
         }
