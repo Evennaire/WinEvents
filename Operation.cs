@@ -65,9 +65,10 @@ namespace WinEvents {
             op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
             op_object.Add("data", current_event);
             // 判断topwindow是否变化
-            if(current_event != null && last_event != null)
+            if(current_event != null && last_event != null && current_event["top_window"] != null && last_event["top_window"] != null)
             {
-                if(current_event["top_window"]["autoids"] != null && last_event["top_window"]["autoids"] != null && current_event["top_window"]["autoids"]!= last_event["top_window"]["autoids"])
+                if(current_event["top_window"]["autoids"] != null && last_event["top_window"]["autoids"] != null 
+                    && current_event["top_window"]["autoids"] != last_event["top_window"]["autoids"])
                     ((JObject)op_object["data"]["top_window"])["changed"]="true";
             }
             //

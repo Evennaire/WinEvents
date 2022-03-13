@@ -248,12 +248,11 @@ namespace WinEvents
             // 记录
             JObject event_object = new JObject();
             event_list.Add(event_object);
-            key_input(event_object, e, get_timestamp_ms());
-            /*
+
             Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e, get_timestamp_ms())));
             t1.SetApartmentState(ApartmentState.STA);
             t1.Start();
-            */
+            
             //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
             //t2.Start();
 
@@ -410,19 +409,24 @@ namespace WinEvents
 
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
+            ui.getFocusedElementInfo(element_focused);
+
+            /*
             if (ui.getFocusedElementInfo(element_focused) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
-            }
+            }*/
 
             JObject element_window = new JObject();
             event_object.Add("window", element_window);
+            ui.getWindowInfo(ui.focused_window, element_window);
+            /*
             if (ui.getWindowInfo(ui.focused_window, element_window) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getWindowInfo(ui.focused_window, element_window)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
-            }
+            }*/
 
             event_object.Add("context", ui.getContext());
             event_object.Add("text_edited", ui.getEditedText());
