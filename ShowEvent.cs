@@ -67,6 +67,13 @@ namespace WinEvents
                             }
                             if (!if_succeed) fail_list.Add(op);
                             break;
+                        case "DoubleClick":
+                            if (op.ContainsKey("element")) {
+                                JArray autoids = (JArray)op["element"]["autoids"];
+                                if_succeed = double_click(autoids, ui);
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
                         case "Save":
                             save();
                             break;
@@ -140,6 +147,18 @@ namespace WinEvents
             }
             return false;
         }
+
+        ///复现double click
+        public bool double_click(JArray autoids, UIElement ui) {
+            AutomationElement x = findElementByAutoIds(autoids, ui);
+            if (x != null) {
+                do_click(x);
+                do_click(x);
+                return true;
+            }
+            return false;
+        }
+
 
         ///复现click一次
         public void do_click(AutomationElement element)
@@ -428,6 +447,8 @@ namespace WinEvents
             SendKeys.SendWait("^s");
             return true;
         }
+
+
 
     }
 }
