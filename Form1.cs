@@ -243,7 +243,14 @@ namespace WinEvents
         void hook_KeyUp(object sender, KeyEventArgs e) {
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
-            down_keys.Remove(e.KeyData.ToString());
+            foreach (JToken key in down_keys) {
+                if (key.ToString() == e.KeyData.ToString()) {
+                    down_keys.Remove(key);
+                    break;
+                }
+
+            }
+            
             
             // 记录
             JObject event_object = new JObject();
