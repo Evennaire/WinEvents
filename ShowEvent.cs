@@ -39,12 +39,12 @@ namespace WinEvents
         [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
         public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
 
+        string copy_text = "";
 
         ///主函数
         ///返回复现失败的操作list
         public JArray showevent(OperationList op_list_, UIElement ui) {
             JArray list = op_list_.op_list;
-            string copy_text = "";
             //复现失败的操作list
             JArray fail_list= new JArray();
             foreach (JObject op in list) {
@@ -52,10 +52,11 @@ namespace WinEvents
                 if (op["type"] != null) {
                     switch (op["type"].ToString()){
                         case "Copy":
-                            copy_text = op["data"].ToString();
+                            if_succeed = copy(op, ui);
+                            if (!if_succeed) fail_list.Add(op);
                             break;
                         case "Paste":
-                            if_succeed = paste(op, copy_text, ui);
+                            if_succeed = paste(op, op["data"].ToString(), ui);
                             if (!if_succeed) fail_list.Add(op);
                             break;
                         case "Click":
@@ -64,6 +65,13 @@ namespace WinEvents
                                 JArray autoids = (JArray)op["element"]["autoids"];
                                 if_succeed = click(autoids, ui);
                                
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "DoubleClick":
+                            if (op.ContainsKey("element")) {
+                                JArray autoids = (JArray)op["element"]["autoids"];
+                                if_succeed = double_click(autoids, ui);
                             }
                             if (!if_succeed) fail_list.Add(op);
                             break;
@@ -141,6 +149,18 @@ namespace WinEvents
             return false;
         }
 
+        ///复现double click
+        public bool double_click(JArray autoids, UIElement ui) {
+            AutomationElement x = findElementByAutoIds(autoids, ui);
+            if (x != null) {
+                do_click(x);
+                do_click(x);
+                return true;
+            }
+            return false;
+        }
+
+
         ///复现click一次
         public void do_click(AutomationElement element)
         {
@@ -161,9 +181,20 @@ namespace WinEvents
             return;
         }
 
+        ///复现copy
+        public bool copy(JObject op, UIElement ui) {
+            AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
+            if (x != null) {
+                do_click(x);
+                SendKeys.SendWait("^C");
+                return true;
+            }
+            return false;
+        }
+
         ///复现paste
         public bool paste(JObject op, string content, UIElement ui) {
-            AutomationElement x = findElementByAutoIds((JArray)op["element"], ui);
+            AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
             if (x != null) {
                 do_click(x);
                 SendKeys.SendWait(content);
@@ -428,6 +459,8 @@ namespace WinEvents
             SendKeys.SendWait("^s");
             return true;
         }
+
+
 
     }
 }
