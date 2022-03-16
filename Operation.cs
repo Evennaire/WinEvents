@@ -151,7 +151,7 @@ namespace WinEvents {
                     op_object.Add("type", Operation.WindowOpen.ToString());
                     op_object.Add("timestamp_ms", last_event["timestamp_ms"]);
                     op_object.Add("data", current_event["context"]);     //打开后的窗口
-                    ((JObject)op_object["data"]["context"])["changed"]="add";
+                    ((JObject)op_object["data"])["changed"]="add";
                      op_object.Add("top_window", last_event["top_window"]);
                      op_object.Add("context", last_event["context"]);
                      this.insert(op_object);
@@ -162,14 +162,37 @@ namespace WinEvents {
                     op_object.Add("type", Operation.WindowClose.ToString());
                     op_object.Add("timestamp_ms", last_event["timestamp_ms"]);
                     op_object.Add("data", current_event["context"]);     //关闭后的窗口
-                    ((JObject)op_object["data"]["context"])["changed"]="subtract";
+                    ((JObject)op_object["data"])["changed"]="subtract";
                      op_object.Add("top_window", last_event["top_window"]);
                      op_object.Add("context", last_event["context"]);
                      this.insert(op_object);
                   }
                        
             }
-
+            ///判断窗口切换
+            for(int i=event_list.Count-2; i>=0; i--){
+                 JObject cur_event = (JObject)event_list[i];
+                //跳过所有tab
+                 if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "Tab"){
+                      continue;
+                 }
+                 if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "LMenu" && i > 0 
+                    && event_list[i-1]!= null && event_list[i-1]["top_window"] !=null && event_list[i-1]["top_window"]["autoids"] !=null
+                    && event_list[event_list.Count-2]["top_window"] !=null && event_list[event_list.Count-2]["top_window"]["autoids"] !=null
+                    && event_list[i-1]["top_window"]["autoids"] != event_list[event_list.Count - 2]["top_window"]["autoids"]){
+                    //找到了alt,比较两次topwindow不同
+                     JObject op_object = new JObject();
+                     op_object.Add("type", Operation.WindowFocusChange.ToString());
+                     op_object.Add("timestamp_ms", event_list[i-1]["timestamp_ms"]);
+                     op_object.Add("data", event_list[event_list.Count - 2]["top_window"]["autoids"]);     //切换后的窗口
+                      op_object.Add("top_window", event_list[i-1]["top_window"]);
+                     ((JObject)op_object["top_window"])["changed"]="true";
+                      op_object.Add("context", event_list[i-1]["context"]);
+                      this.insert(op_object);
+                    } 
+                 else
+                    break;
+            }
             if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("LControlKey")) {
                 // 复制
                 JObject op_object = new JObject();
