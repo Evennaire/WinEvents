@@ -73,8 +73,12 @@ namespace WinEvents {
             if(last_event != null)
             {
                 // 判断topwindow是否变化
-                 if(current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["autoids"] != null && last_event["top_window"]["autoids"] != null && current_event["top_window"]["autoids"]!= last_event["top_window"]["autoids"])
-                    ((JObject)op_object["data"]["top_window"])["changed"]="true";
+                 if(current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["autoids"] != null 
+                    && last_event["top_window"]["autoids"] != null && current_event["top_window"]["autoids"].ToString()!= last_event["top_window"]["autoids"].ToString())
+                    {
+                        ((JObject)op_object["data"]["top_window"])["changed"]="true";
+                    }
+                    
 
                 //判断窗口数量是否变化
                 if(current_event["context"]!=null && current_event["context"]["windows_cnt"]!=null && last_event["context"]!=null && last_event["context"]["windows_cnt"] != null) { 
