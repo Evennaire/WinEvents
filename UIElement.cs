@@ -15,6 +15,7 @@ using System.Windows.Automation.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Runtime.InteropServices;
+using System.Drawing;
 
 
 namespace WinEvents
@@ -1136,9 +1137,13 @@ namespace WinEvents
         /// <returns></returns>
         public bool getWindowInfoFromCursor(int x, int y, JObject window_obj) {
             AutomationElement focused_element = getElementFromCursor(x, y);
+            
             var window = GetParentWindow(focused_element);
-            if (window == null) return false;
-                focused_window = window;
+            if (window == null) {
+                Console.WriteLine("null parent window");
+                return false;
+            }
+            focused_window = window;
             return getWindowInfo(window, window_obj);
         }
 
@@ -1397,6 +1402,31 @@ namespace WinEvents
             var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window);
             var elementCollection = desktop.FindAll(TreeScope.Children, condition);
             return elementCollection;
+        }
+
+        public JArray get_clipboard() {
+            JArray clipboard_obj = new JArray();
+
+            // GetDataObject获取当前剪贴板上的数据
+            IDataObject data = Clipboard.GetDataObject();
+            string text = "";
+            // 将数据与指定的格式进行匹配，返回bool
+            if (data.GetDataPresent(DataFormats.Text)) {
+                // GetData检索数据并指定一个格式 
+                text = (string)data.GetData(DataFormats.Text);
+                clipboard_obj.Add(text);
+            } else if (data.GetDataPresent(typeof(Bitmap))) {
+                Bitmap map = (Bitmap)data.GetData(typeof(Bitmap));//将图片数据存到位图中
+                string path = "./tmp/pic.bmp";
+                map.Save(path);//保存图片
+                clipboard_obj.Add(path);
+            } else if (data.GetDataPresent(DataFormats.FileDrop)) {
+                string[] file_paths = (string[])data.GetData(DataFormats.FileDrop);
+                foreach (string file_path in file_paths) {
+                    clipboard_obj.Add(file_path);
+                }
+            }
+            return clipboard_obj;
         }
 
 

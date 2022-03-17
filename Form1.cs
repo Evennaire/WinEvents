@@ -233,9 +233,22 @@ namespace WinEvents
         void hook_KeyDown(object sender, KeyEventArgs e) {
             state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
-            down_keys.Add(e.KeyData.ToString());
-            //JObject element_obj = null;
-            //element_obj = ui.getEditedText();
+            bool contains = false;
+            foreach (JToken key in down_keys) {
+                if (key.ToString() == e.KeyData.ToString()) {
+                    contains = true;
+                    break;
+                }
+            }
+            if (!contains) {
+                down_keys.Add(e.KeyData.ToString());
+            }
+
+            // 记录
+            JObject event_object = new JObject();
+            event_list.Add(event_object);
+            key_input(event_object, e, get_timestamp_ms());
+
         }
         /// <summary>
         /// 键盘抬起
@@ -243,19 +256,12 @@ namespace WinEvents
         void hook_KeyUp(object sender, KeyEventArgs e) {
             state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
             state.AppendText(Environment.NewLine);
-            down_keys.Remove(e.KeyData.ToString());
-            
-            // 记录
-            JObject event_object = new JObject();
-            event_list.Add(event_object);
-            key_input(event_object, e, get_timestamp_ms());
-            /*
-            Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e, get_timestamp_ms())));
-            t1.SetApartmentState(ApartmentState.STA);
-            t1.Start();
-            */
-            //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
-            //t2.Start();
+            foreach (JToken key in down_keys) {
+                if (key.ToString() == e.KeyData.ToString()) {
+                    down_keys.Remove(key);
+                    break;
+                }
+            }
 
         }
         /// <summary>
@@ -305,7 +311,8 @@ namespace WinEvents
 
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
-            //event_object.Add("context", ui.getContext());
+
+            event_object.Add("clipboard", ui.get_clipboard());
             op_list.new_event(event_list);
 
         }
@@ -349,7 +356,7 @@ namespace WinEvents
 
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
-            //event_object.Add("context", ui.getContext());
+            event_object.Add("clipboard", ui.get_clipboard());
              op_list.new_event(event_list);
         }
         
@@ -392,7 +399,7 @@ namespace WinEvents
             }
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
-            //event_object.Add("context", ui.getContext());
+            event_object.Add("clipboard", ui.get_clipboard());
             op_list.new_event(event_list);
         }
 
@@ -410,23 +417,30 @@ namespace WinEvents
 
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
+            ui.getFocusedElementInfo(element_focused);
+
+            /*
             if (ui.getFocusedElementInfo(element_focused) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
-            }
+            }*/
 
-            JObject element_window = new JObject();
-            event_object.Add("window", element_window);
+            //JObject element_window = new JObject();
+            //event_object.Add("window", element_window);
+            //ui.getWindowInfo(ui.focused_window, element_window);
+            /*
             if (ui.getWindowInfo(ui.focused_window, element_window) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getWindowInfo(ui.focused_window, element_window)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
-            }
+            }*/
 
             event_object.Add("context", ui.getContext());
             event_object.Add("text_edited", ui.getEditedText());
-            //op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
+
+            event_object.Add("top_window", ui.get_top_window());
+            event_object.Add("clipboard", ui.get_clipboard());
             op_list.new_event_keyboard(event_list);
         }
 
@@ -674,8 +688,7 @@ namespace WinEvents
 
 
 
-        private void button1_Click(object sender, EventArgs e)
-        {
+        private void button1_Click(object sender, EventArgs e) {
             show = new ShowEvent();
 
             //以后会加上
