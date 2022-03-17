@@ -73,8 +73,12 @@ namespace WinEvents {
             if(last_event != null)
             {
                 // 判断topwindow是否变化
-                 if(current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["autoids"] != null && last_event["top_window"]["autoids"] != null && current_event["top_window"]["autoids"]!= last_event["top_window"]["autoids"])
-                    ((JObject)op_object["data"]["top_window"])["changed"]="true";
+                 if(current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["autoids"] != null 
+                    && last_event["top_window"]["autoids"] != null && current_event["top_window"]["autoids"].ToString()!= last_event["top_window"]["autoids"].ToString())
+                    {
+                        ((JObject)op_object["data"]["top_window"])["changed"]="true";
+                    }
+                    
 
                 //判断窗口数量是否变化
                 if(current_event["context"]!=null && current_event["context"]["windows_cnt"]!=null && last_event["context"]!=null && last_event["context"]["windows_cnt"] != null) { 
@@ -88,6 +92,8 @@ namespace WinEvents {
             }
             this.insert(op_object);
             check_merge();
+            //判断alt-tab
+            check_alt_tab(event_list);
             return true;
         }
 
@@ -122,7 +128,47 @@ namespace WinEvents {
                 }
                 return data;
         }
-
+        
+        ///新增event时判断alt-tab切换窗口
+        public bool check_alt_tab(JArray event_list)
+        {   
+            if(event_list.Count<2)
+               return false;
+            JObject current_event = (JObject)event_list.Last();
+            JObject last_event = (JObject)event_list.Last().Previous;
+            if(current_event == null || last_event == null) 
+                return false;
+            ///判断窗口切换
+            if((current_event["type"].ToString()!="keyboard" || current_event["keydata"].ToString() != "Tab") 
+                &&last_event["type"].ToString()=="keyboard" && last_event["keydata"].ToString() == "Tab")//判断当前不是tab,上一次是tab
+            {
+                 for(int i=event_list.Count-2; i>=0; i--){
+                     JObject cur_event = (JObject)event_list[i];
+                    //跳过所有tab
+                     if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "Tab"){ 
+                          continue;
+                     }
+                     if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "LMenu" && i > 0 
+                        && event_list[i-1]!= null && event_list[i-1]["top_window"] !=null && event_list[i-1]["top_window"]["autoids"] !=null
+                        &&  current_event["top_window"] !=null &&  current_event["top_window"]["autoids"] !=null
+                        && event_list[i-1]["top_window"]["autoids"] !=  current_event["top_window"]["autoids"]){
+                        //找到了alt,比较两次topwindow不同
+                         JObject op_object = new JObject();
+                         op_object.Add("type", Operation.WindowFocusChange.ToString());
+                         op_object.Add("timestamp_ms", event_list[i-1]["timestamp_ms"]);
+                         op_object.Add("data", current_event["top_window"]["autoids"]);     //切换后的窗口
+                         op_object.Add("top_window", event_list[i-1]["top_window"]["autoids"]);
+                          op_object.Add("context", event_list[i-1]["context"]);
+                          this.insert(op_object);
+                          return true;
+                           
+                        } 
+                     else
+                        break;
+                 }
+            }
+            return false;
+        }
 
 
         /// <summary>
@@ -170,30 +216,8 @@ namespace WinEvents {
                        
             }
 
-            ///判断窗口切换
-            for(int i=event_list.Count-2; i>=0; i--){
-                 JObject cur_event = (JObject)event_list[i];
-                //跳过所有tab
-                 if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "Tab"){
-                      continue;
-                 }
-                 if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "LMenu" && i > 0 
-                    && event_list[i-1]!= null && event_list[i-1]["top_window"] !=null && event_list[i-1]["top_window"]["autoids"] !=null
-                    && event_list[event_list.Count-2]["top_window"] !=null && event_list[event_list.Count-2]["top_window"]["autoids"] !=null
-                    && event_list[i-1]["top_window"]["autoids"] != event_list[event_list.Count - 2]["top_window"]["autoids"]){
-                    //找到了alt,比较两次topwindow不同
-                     JObject op_object = new JObject();
-                     op_object.Add("type", Operation.WindowFocusChange.ToString());
-                     op_object.Add("timestamp_ms", event_list[i-1]["timestamp_ms"]);
-                     op_object.Add("data", event_list[event_list.Count - 2]["top_window"]["autoids"]);     //切换后的窗口
-                      op_object.Add("top_window", event_list[i-1]["top_window"]);
-                     ((JObject)op_object["top_window"])["changed"]="true";
-                      op_object.Add("context", event_list[i-1]["context"]);
-                      this.insert(op_object);
-                    } 
-                 else
-                    break;
-            }
+            //判断alt-tab
+            check_alt_tab(event_list);
 
             if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("Control")) {
                 // 复制
