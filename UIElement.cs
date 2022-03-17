@@ -1342,13 +1342,22 @@ namespace WinEvents
             o.Add("windows_list", windows_list);
             */
             AutomationElementCollection collection = getAllWindow();
-            JArray windows_list = new JArray();
+            List<string> windows_list = new List<string>();
             foreach (AutomationElement window in collection) {
                 windows_list.Add(window.Current.Name);
             }
-            o.Add("windows_list", windows_list);
-            //当前窗口数量
-            o.Add("windows_cnt", collection.Count);
+            //去掉“任务切换”窗口
+            if(windows_list.Exists(t=>t=="任务切换"))
+            {
+                windows_list.Remove("任务切换");
+                o.Add("windows_cnt", collection.Count-1);   //当前窗口数量
+            }
+            else{
+                o.Add("windows_cnt", collection.Count); //当前窗口数量
+            }
+            JArray windows_array = new JArray(windows_list);
+            o.Add("windows_list", windows_array);
+            o.Add("changed", "false");
             return o;
         }
 

@@ -140,6 +140,7 @@ namespace WinEvents
 
         ///复现click
         public bool click(JArray autoids, UIElement ui) {
+            if (autoids == null) return false;
             AutomationElement x = findElementByAutoIds(autoids, ui);
             Console.WriteLine(x);
             if (x != null) {

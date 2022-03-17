@@ -311,8 +311,9 @@ namespace WinEvents
 
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
+
             event_object.Add("clipboard", ui.get_clipboard());
-            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
+            op_list.new_event(event_list);
 
         }
 
@@ -356,7 +357,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
-            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
+             op_list.new_event(event_list);
         }
         
 
@@ -399,7 +400,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
-            op_list.new_event(event_object,(JObject)event_list.Last().Previous);
+            op_list.new_event(event_list);
         }
 
 
@@ -437,9 +438,10 @@ namespace WinEvents
 
             event_object.Add("context", ui.getContext());
             event_object.Add("text_edited", ui.getEditedText());
+
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
-            op_list.new_event_keyboard(event_object, (JObject)event_list.Last().Previous.Previous); //增加参数：eventlist尾部数据，用于粘贴时获取excel选中位置
+            op_list.new_event_keyboard(event_list);
         }
 
         /*
@@ -462,11 +464,11 @@ namespace WinEvents
         }
         */
 
-        private void OnWindowOpened(object sender, AutomationEventArgs e) {
+        /*private void OnWindowOpened(object sender, AutomationEventArgs e) {
             Thread t = new Thread(new ThreadStart(() => window_open(sender, e, get_timestamp_ms())));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-        }
+        }*/
 
         /*
         static AutomationElement _lastWindow;
@@ -477,7 +479,7 @@ namespace WinEvents
         }
         */
 
-        private void window_open(object sender, AutomationEventArgs automationEventArgs, long timestamp) {
+        /*private void window_open(object sender, AutomationEventArgs automationEventArgs, long timestamp) {
             try {
                 var window = sender as AutomationElement;
                 //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
@@ -488,7 +490,7 @@ namespace WinEvents
                 }
             } catch (ElementNotAvailableException) {
             }
-        }
+        }*/
 
         /// <summary>
         /// window focus change事件多线程处理
@@ -614,11 +616,12 @@ namespace WinEvents
         /// 初始化Callback事件
         /// </summary>
         private void init_callback() {
-            Automation.AddAutomationEventHandler(
+            /*Automation.AddAutomationEventHandler(
                         eventId: WindowPattern.WindowOpenedEvent,
                         element: AutomationElement.RootElement,
                         scope: TreeScope.Children,
                         eventHandler: OnWindowOpened);
+            */
             /*
             Automation.AddAutomationEventHandler(
                         eventId: WindowPattern.WindowClosedEvent,
@@ -634,9 +637,9 @@ namespace WinEvents
 
         private void remove_callback() {
             remove_file_watcher();
-            Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
+            /*Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
                     element: AutomationElement.RootElement,
-                    eventHandler: OnWindowOpened);
+                    eventHandler: OnWindowOpened);*/
             //Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
             callback = false;
         }
