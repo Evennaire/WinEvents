@@ -18,7 +18,6 @@ namespace WinEvents
 {
     public partial class Form1 : Form {
         GlobalHook hook = null;
-        bool callback = false;
         UIElement ui = null;
         JsonWriter json = null;
         StreamWriter streamWriter = null;
@@ -109,10 +108,6 @@ namespace WinEvents
                     op_json.Formatting = Formatting.Indented;
                     op_list = new OperationList();
 
-                    if (!callback) init_callback();
-                    
-                    //MessageBox.Show("开始记录！");
-
                 } else {
                     MessageBox.Show("安装钩子失败!");
                 }
@@ -126,7 +121,6 @@ namespace WinEvents
         private void btnUnInstall_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
-                //remove_callback();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
 
@@ -139,7 +133,6 @@ namespace WinEvents
                 op_list.op_list.WriteTo(op_json);
                 op_json.Flush();
                 op_sw.Close();
-                //MessageBox.Show("停止记录!");
 
             } else {
                 MessageBox.Show("卸载钩子失败!");
@@ -433,88 +426,6 @@ namespace WinEvents
             op_list.new_event_keyboard(event_list);
         }
 
-        /*
-        /// <summary>
-        /// 键盘事件-textinput
-        /// </summary>
-        /// <param name="_e"></param>
-        private void edit_input(object _e)
-        {
-            KeyEventArgs e = (KeyEventArgs)_e;
-            JObject element_obj = null;
-            element_obj = ui.getEditedText();            
-            if (element_obj != null)
-            {
-                //Console.WriteLine("Ready for Edit!");
-                element_obj.Add("window", ui.getWindowInfo(ui.focused_window));
-                element_obj.Add("timestamp_ms", get_timestamp_ms());
-                op_list.new_event_edit(element_obj);
-            }
-        }
-        */
-
-        /*private void OnWindowOpened(object sender, AutomationEventArgs e) {
-            Thread t = new Thread(new ThreadStart(() => window_open(sender, e, get_timestamp_ms())));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-        }*/
-
-        /*
-        static AutomationElement _lastWindow;
-        private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
-            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e, get_timestamp_ms())));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-        }
-        */
-
-        /*private void window_open(object sender, AutomationEventArgs automationEventArgs, long timestamp) {
-            try {
-                var window = sender as AutomationElement;
-                //Console.WriteLine("++++++++++++++++++++++ window opened" + window.GetRuntimeId()[1]);
-                if (window != null) {
-                    JObject element_info = new JObject();
-                    JArray autoids = ui.getAutoIds(window);
-                    op_list.window_opened(autoids, timestamp);
-                }
-            } catch (ElementNotAvailableException) {
-            }
-        }*/
-
-        /// <summary>
-        /// window focus change事件多线程处理
-        /// </summary>
-        /*private void window_focus_change(object sender, AutomationFocusChangedEventArgs e) {
-            AutomationElement elementFocused = sender as AutomationElement;
-            if (elementFocused == null) return;
-            try {
-                AutomationElement topLevelWindow = UIElement.GetParentWindow(elementFocused);
-                if (topLevelWindow == null) return;
-                if (topLevelWindow != _lastWindow) {
-                    _lastWindow = topLevelWindow;
-                    JObject element_info = new JObject();
-                    element_info.Add("autoid", topLevelWindow.Current.AutomationId);
-                    element_info.Add("name", topLevelWindow.Current.Name);
-                    element_info.Add("classname", topLevelWindow.Current.ClassName);
-                    op_list.window_focus_changed(element_info, timestamp);
-                    ui.focused_window = topLevelWindow;
-                } else {
-                    //Console.WriteLine("Focused element: Type: '{0}', Name:'{1}'", elementFocused.Current.LocalizedControlType, elementFocused.Current.Name);
-                }
-            } catch (ElementNotAvailableException) {
-            }
-        }*/
-
-        
-
-        
-
-
-
-        
-
-
-
 
         /// <summary>
         /// 根据时间戳生成新的log文件路径
@@ -539,143 +450,6 @@ namespace WinEvents
             long times = Convert.ToInt64(ts.TotalMilliseconds);
             return times;
         }
-
-
-        
-
-        /*
-        private void OnWindowClosed(object sender, AutomationEventArgs automationEventArgs)
-        {
-            try {
-                var window = sender as AutomationElement;
-                var args = automationEventArgs as WindowClosedEventArgs;
-                var runtimeids = args.GetRuntimeId();
-                Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!closed " + args.GetRuntimeId()[0].ToString());
-                for (int i = 0; i < runtimeids.Length; i++) {
-                    Console.WriteLine(runtimeids[i]);
-                }
-                //Console.WriteLine("closed " + window.Cached.Name);
-                if (window != null)
-                {
-                    Console.WriteLine("closed " + window.Cached.Name);
-                    //op_list.window_closed(window.Cached.Name);
-                    
-                }
-
-            }
-            catch (ElementNotAvailableException)
-            {
-            }
-        }
-        */
-
-
-        /*static AutomationElement _lastWindow;
-        private void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e) {
-            Thread t = new Thread(new ThreadStart(() => window_focus_change(sender, e)));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-        }*/
-
-
-        //private void OnTextChanged(object sender, AutomationEventArgs automationEventArgs)
-        //{
-        //    AutomationElement text_edited = sender as AutomationElement;
-        //    if (text_edited == null) return;
-        //    Console.WriteLine("Edit!");
-        //    try
-        //    {
-        //        Console.WriteLine(text_edited.Current.Name);
-        //        if (automationEventArgs.EventId == InvokePattern.InvokedEvent)
-        //        {
-        //            // TODO Add handling code.
-        //        }
-        //        else
-        //        {
-        //            // TODO Handle any other events that have been subscribed to.
-        //        }
-
-        //    }
-        //    catch (ElementNotAvailableException)
-        //    {
-        //    }
-        //}
-
-        /// <summary>
-        /// 初始化Callback事件
-        /// </summary>
-        private void init_callback() {
-            /*Automation.AddAutomationEventHandler(
-                        eventId: WindowPattern.WindowOpenedEvent,
-                        element: AutomationElement.RootElement,
-                        scope: TreeScope.Children,
-                        eventHandler: OnWindowOpened);
-            */
-            /*
-            Automation.AddAutomationEventHandler(
-                        eventId: WindowPattern.WindowClosedEvent,
-                        element: AutomationElement.RootElement,
-                        scope: TreeScope.Subtree,
-                        eventHandler: OnWindowClosed);
-            */
-            
-            //Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
-            //add_file_watcher();
-            callback = true;
-        }
-
-        private void remove_callback() {
-            //remove_file_watcher();
-            /*Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
-                    element: AutomationElement.RootElement,
-                    eventHandler: OnWindowOpened);*/
-            //Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
-            callback = false;
-        }
-
-
-
-        [PermissionSet(SecurityAction.Demand, Name = "FullTrust")]
-        private void add_file_watcher() {
-            if (fileSystemWatchers.Count == 0) {
-                String[] drives = Environment.GetLogicalDrives();
-                foreach (string drive_name in drives) {
-                    FileSystemWatcher fsWatcher = new FileSystemWatcher();
-
-                    fsWatcher.Path = drive_name;
-                    fsWatcher.NotifyFilter = //NotifyFilters.LastAccess |    //上一次打开的日期。 
-                                             //NotifyFilters.LastWrite |     //上一次写入内容的日期
-                                             NotifyFilters.FileName |      //文件名
-                                             NotifyFilters.DirectoryName;  //目录名
-                                                                           //NotifyFilters.Size;           //大小
-                    //监听子目录
-                    fsWatcher.IncludeSubdirectories = true;
-                    //监听文件类型
-                    //fsWatcher.Filter = "*.txt";
-                    //添加事件处理
-                    fsWatcher.Renamed += new RenamedEventHandler(op_list.OnRenamed);
-                    fsWatcher.EnableRaisingEvents = true;
-
-                    fileSystemWatchers.Add(fsWatcher);
-                }
-            } else {
-                foreach (FileSystemWatcher fsWatcher in fileSystemWatchers) {
-                    fsWatcher.EnableRaisingEvents = true;
-                }
-            }
-           
-            return;
-        }
-
-        private void remove_file_watcher() {
-            foreach (FileSystemWatcher fsWatcher in fileSystemWatchers) {
-                fsWatcher.EnableRaisingEvents = false;
-            }
-        }
-
-
-
-
 
         private void button1_Click(object sender, EventArgs e) {
             show = new ShowEvent();
