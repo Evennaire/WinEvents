@@ -240,7 +240,8 @@ namespace WinEvents {
                     op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
                     JObject element = new JObject();
 
-                    string data = get_last_text();
+                    //string data = get_last_text();
+                    string data = get_last_text((JObject)current_event["text_edited"]);
 
                     element.Add("data", data);
                     element.Add("text", text_edited["text"]);

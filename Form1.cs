@@ -210,7 +210,7 @@ namespace WinEvents
             //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
             //t2.Start();
         }
-        /// <summary>
+                /// <summary>
         /// 键盘抬起
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e) {
@@ -219,11 +219,7 @@ namespace WinEvents
             down_keys.Remove(e.KeyData.ToString());
             
             // 记录
-            JObject event_object = new JObject();
-            event_list.Add(event_object);
-            Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e, get_timestamp_ms())));
-            t1.SetApartmentState(ApartmentState.STA);
-            t1.Start();
+
 
 
             if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
@@ -234,9 +230,13 @@ namespace WinEvents
                 /*
                 esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
                  */
-               
-                Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
-                t2.Start();
+                JObject event_object = new JObject();
+                event_list.Add(event_object);
+                Thread t1 = new Thread(new ThreadStart(() => key_input(event_object, e, get_timestamp_ms())));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+                //Thread t2 = new Thread(new ThreadStart(() => edit_input(e)));
+                //t2.Start();
                 
             }
 
