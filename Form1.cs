@@ -9,13 +9,10 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.IO;
 
-using System.Windows.Automation;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
-using System.Diagnostics;
 using System.Threading;
-using System.Runtime.InteropServices;
 
 namespace WinEvents
 {
@@ -166,19 +163,17 @@ namespace WinEvents
                         /// 双击事件
                         state.AppendText("BUTTON:" + e.Button + " Clicks: 2" + " X:" + e.X + " Y:" + e.Y);
                         state.AppendText(Environment.NewLine);
-                        try {
-                            //this.element.Text = "double click!";
-                            event_list.Remove(event_list.Last());
-                            op_list.remove_last();
-                            JObject event_object = new JObject();
-                            event_list.Add(event_object);
-                            double_click(event_object, e, get_timestamp_ms());
-                            /*
-                            Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
-                            t.SetApartmentState(ApartmentState.STA);
-                            t.Start();
-                            */
-                        } catch { }
+                        event_list.Remove(event_list.Last());
+                        op_list.remove_last();
+                        JObject event_object = new JObject();
+                        event_list.Add(event_object);
+                        double_click(event_object, e, get_timestamp_ms());
+                        /*
+                        Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
+                        t.SetApartmentState(ApartmentState.STA);
+                        t.Start();
+                        */
+                        
                     } else {
                         /// 单击事件
                         state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
@@ -186,23 +181,20 @@ namespace WinEvents
                         clickedTime = DateTime.Now;
                         mouseVerticalPosition = e.Y;
                         mouseHorizontalPosition = e.X;
-                        try {
-                            //this.element.Text = "seefile";// ui.getTxtInfo();
-                            JObject event_object = new JObject();
-                            event_list.Add(event_object);
+                        JObject event_object = new JObject();
+                        event_list.Add(event_object);
 
-                            left_click(event_object, e, get_timestamp_ms());
+                        left_click(event_object, e, get_timestamp_ms());
                             
-                            /*
-                            running = true;
-                            Console.WriteLine("running. = t");
-                            Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
-                            t.SetApartmentState(ApartmentState.STA);
-                            t.Start();
-                            SpinWait.SpinUntil(() => running == false);
-                            Console.WriteLine("running. = f, continue");
-                            */
-                        } catch { }
+                        /*
+                        running = true;
+                        Console.WriteLine("running. = t");
+                        Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
+                        t.SetApartmentState(ApartmentState.STA);
+                        t.Start();
+                        //SpinWait.SpinUntil(() => running == false);
+                        Console.WriteLine("running. = f, continue");
+                        */
                     }
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
@@ -275,9 +267,7 @@ namespace WinEvents
         /// <summary>
         /// LeftClick事件多线程处理
         /// </summary>
-        private void left_click(object _event_object, object _e, long timestamp) {
-            MouseEventArgs e = (MouseEventArgs)_e;
-            JObject event_object = (JObject)_event_object;
+        private void left_click(JObject event_object, MouseEventArgs e, long timestamp) {
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -287,12 +277,11 @@ namespace WinEvents
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+            if (ui.getElementInfoFromCursor(Cursor.Position.X, Cursor.Position.Y, element_fromcursor) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
-
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
             if (ui.getFocusedElementInfo(element_focused) == false) {
@@ -301,6 +290,7 @@ namespace WinEvents
                 t1.Start();
             }
 
+            /*
             JObject element_window = new JObject();
             event_object.Add("window", element_window);
             if (ui.getWindowInfoFromCursor(e.X, e.Y, element_window) == false) {
@@ -308,10 +298,10 @@ namespace WinEvents
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
+            */
 
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
-
             event_object.Add("clipboard", ui.get_clipboard());
             op_list.new_event(event_list);
 
@@ -320,9 +310,7 @@ namespace WinEvents
         /// <summary>
         /// RightClick事件多线程处理
         /// </summary>
-        private void right_click(object _event_object, object _e, long timestamp) {
-            MouseEventArgs e = (MouseEventArgs)_e;
-            JObject event_object = (JObject)_event_object;
+        private void right_click(JObject event_object, MouseEventArgs e, long timestamp) {
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -332,7 +320,7 @@ namespace WinEvents
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+            if (ui.getElementInfoFromCursor(Cursor.Position.X, Cursor.Position.Y, element_fromcursor) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
@@ -346,6 +334,7 @@ namespace WinEvents
                 t1.Start();
             }
 
+            /*
             JObject element_window = new JObject();
             event_object.Add("window", element_window);
             if (ui.getWindowInfoFromCursor(e.X, e.Y, element_window) == false) {
@@ -353,20 +342,19 @@ namespace WinEvents
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
+            */
 
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
-             op_list.new_event(event_list);
+            op_list.new_event(event_list);
         }
         
 
         /// <summary>
         /// 双击事件多线程处理
         /// </summary>
-        private void double_click(object _event_object, object _e, long timestamp) {
-            MouseEventArgs e = (MouseEventArgs)_e;
-            JObject event_object = (JObject)_event_object;
+        private void double_click(JObject event_object, MouseEventArgs e, long timestamp) {
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -376,7 +364,7 @@ namespace WinEvents
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+            if (ui.getElementInfoFromCursor(Cursor.Position.X, Cursor.Position.Y, element_fromcursor) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
@@ -390,6 +378,7 @@ namespace WinEvents
                 t1.Start();
             }
 
+            /*
             JObject element_window = new JObject();
             event_object.Add("window", element_window);
             if (ui.getWindowInfoFromCursor(e.X, e.Y, element_window) == false) {
@@ -397,6 +386,7 @@ namespace WinEvents
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
+            */
             event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
@@ -438,7 +428,6 @@ namespace WinEvents
 
             event_object.Add("context", ui.getContext());
             event_object.Add("text_edited", ui.getEditedText());
-
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             op_list.new_event_keyboard(event_list);
@@ -631,12 +620,12 @@ namespace WinEvents
             */
             
             //Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
-            add_file_watcher();
+            //add_file_watcher();
             callback = true;
         }
 
         private void remove_callback() {
-            remove_file_watcher();
+            //remove_file_watcher();
             /*Automation.RemoveAutomationEventHandler(eventId: WindowPattern.WindowOpenedEvent,
                     element: AutomationElement.RootElement,
                     eventHandler: OnWindowOpened);*/

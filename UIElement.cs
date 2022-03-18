@@ -1084,7 +1084,7 @@ namespace WinEvents
             } catch (COMException) {
                 return null;
             } catch (ElementNotAvailableException) {
-                Console.WriteLine("************************from point not avail");
+                return null;
             } catch (TimeoutException) { 
             } catch (Exception) {
             }
@@ -1116,17 +1116,21 @@ namespace WinEvents
         /// 获取当前鼠标位置的元素的内容
         /// </summary>
         /// <returns></returns>
-        public bool getElementInfoFromCursor(int x, int y, JObject element_obj)
-        {
+        public bool getElementInfoFromCursor(int x, int y, JObject element_obj) {
+            //AutomationElement element = getElementFromCursor(Cursor.Position.X, Cursor.Position.Y);
             AutomationElement element = getElementFromCursor(x, y);
             if (element == null) return false;
 
+            element_obj.RemoveAll();
             element_obj.Add("text", getText(element));
+            if (element_obj["text"].ToString() == "ERROR!") return false;
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
             else  element_obj.Add("path", "");
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
+            if (element_obj["autoids"].Count() > 0 &&  element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow") return false;
+            //Console.WriteLine("click! x = " + x.ToString() + ", y = " + y.ToString() + ", ele = " + element_obj["text"].ToString());
             return true;
         }
 

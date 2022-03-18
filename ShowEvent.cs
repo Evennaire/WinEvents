@@ -142,7 +142,6 @@ namespace WinEvents
         public bool click(JArray autoids, UIElement ui) {
             if (autoids == null) return false;
             AutomationElement x = findElementByAutoIds(autoids, ui);
-            Console.WriteLine(x);
             if (x != null) {
                 do_click(x);
                 return true;
@@ -170,6 +169,7 @@ namespace WinEvents
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            
             return;
         }
 
