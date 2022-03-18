@@ -189,6 +189,10 @@ namespace WinEvents
                         Console.WriteLine("running. = f, continue");
                         */
                     }
+
+                    //Thread t_edit = new Thread(new ThreadStart(() => mouse_edit_input(e)));
+                    //t_edit.Start();
+
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
@@ -229,13 +233,23 @@ namespace WinEvents
                 down_keys.Add(e.KeyData.ToString());
             }
 
-            // 记录
-            JObject event_object = new JObject();
-            event_list.Add(event_object);
-            key_input(event_object, e, get_timestamp_ms());
+            
+            if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
+               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 && e.KeyValue != 13
+               && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
+               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 && e.KeyValue != 34) { 
+                //让它这个不要因为ctrl c/v等触发textinput
+                /*
+                esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
+                 */
+                // 记录
+                JObject event_object = new JObject();
+                event_list.Add(event_object);
+                key_input(event_object, e, get_timestamp_ms());
+            }
 
         }
-        /// <summary>
+                /// <summary>
         /// 键盘抬起
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e) {

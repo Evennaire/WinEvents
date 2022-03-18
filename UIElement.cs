@@ -986,9 +986,13 @@ namespace WinEvents
             try {
                 AutomationElement element = getFocusedElement();                
                 if (element != null) {
+                    //System.Diagnostics.Debug.WriteLine("element is not null!!!!!!!!!");
                     text = isText(element);
+                    //System.Diagnostics.Debug.WriteLine("isText success!!!!!!!!!");
+                    //System.Diagnostics.Debug.WriteLine(text);
                     //text = "hello";
                 } else {
+                    //System.Diagnostics.Debug.WriteLine("element is null!!!!!!!!!");
                     text = null;
                 }
 
@@ -1054,17 +1058,23 @@ namespace WinEvents
                 }
                 else
                 {
+                    System.Diagnostics.Debug.WriteLine("isText else");
                     var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
-                    if (elementCollection == null) 
+                    System.Diagnostics.Debug.WriteLine("findAll success");
+                    if (elementCollection == null) { 
+                        System.Diagnostics.Debug.WriteLine("elementCollection is null");
                         return null;
+                    }
+                    //这里未能成功获取excel中单格的信息
                     foreach (AutomationElement e in elementCollection)
                     {
+                    //    System.Diagnostics.Debug.Write("text: ");
+                    //    System.Diagnostics.Debug.WriteLine(text);
                         text = text + isText(e);
 
                         //text = "a" + "b";
                         //System.Diagnostics.Debug.WriteLine(text);
-                    }
-                    
+                    }                    
                     return text;
                 }
             }
