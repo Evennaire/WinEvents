@@ -526,16 +526,21 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.Click.ToString());
                             op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                            bool isDesktop = false;
                             if (current_op["data"]["element"]["path"] != null) {
                                 string path = current_op["data"]["element"]["path"].ToString();
                                 if (path == "Desktop") { //桌面文件的路径
+                                    isDesktop=true;
+                                    op_object.Add("element", current_op["data"]["focused_element"]);
                                     if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text")) {
                                         path = current_op["data"]["focused_element"]["text"].ToString();
                                     } else path = "";
                                 }
                                 op_object.Add("data", path);
                             } else op_object.Add("data", new JObject());
-                            op_object.Add("element", current_op["data"]["element"]);
+                            if (!isDesktop){
+                                op_object.Add("element", current_op["data"]["element"]);
+                            }  
                             op_object.Add("top_window", current_op["data"]["top_window"]);
                             op_object.Add("context", current_op["data"]["context"]);
                             op_list.Remove(current_op);
@@ -548,9 +553,12 @@ namespace WinEvents {
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.DoubleClick.ToString());
                     op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                    bool isDesktop = false;
                     if (current_op["data"]["element"]["path"] != null) {
                         string path = current_op["data"]["element"]["path"].ToString();
                         if (path == "Desktop") { //桌面文件的路径
+                            isDesktop=true;
+                            op_object.Add("element", current_op["data"]["focused_element"]);
                             if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text")) {
                                 path = current_op["data"]["focused_element"]["text"].ToString();
                             } else path = "";
@@ -558,11 +566,11 @@ namespace WinEvents {
                         op_object.Add("data", path);
                     } else
                         op_object.Add("data", new JObject());
-                    if (current_op["data"]["element"]["autoids"] != null && current_op["data"]["element"]["autoids"].HasValues) {
-                        JObject element = new JObject();
-                        element.Add("autoids", current_op["data"]["element"]["autoids"]);
-                        op_object.Add("element", element);
-                    }
+                    if (!isDesktop){
+                          op_object.Add("element", current_op["data"]["element"]);
+                    }  
+                    op_object.Add("top_window", current_op["data"]["top_window"]);
+                    op_object.Add("context", current_op["data"]["context"]);
                     op_list.Remove(current_op);
                     this.insert(op_object);
                     return true;
@@ -607,19 +615,12 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.RightClick.ToString());
                 op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                op_object.Add("element", current_op["data"]["element"]);
                 op_object.Add("top_window", current_op["data"]["top_window"]);
                 op_object.Add("context", current_op["data"]["context"]);
-                if (current_op["data"]["element"]["autoids"].HasValues && current_op["data"]["element"]["path"].ToString()!="Desktop") {
-                //非桌面元素使用element的autoids
-                    JObject element = new JObject();
-                    element.Add("autoids", current_op["data"]["element"]["autoids"]);
-                    op_object.Add("element", element);
-                    op_object.Add("focused_element", current_op["data"]["focused_element"]);
-                    op_object.Add("clipboard", current_op["data"]["clipboard"]);
-                    op_object.Add("data", new JObject());
-                }
-                else if (current_op["data"]["element"]["path"] != null)
-                {//桌面元素使用路径，若找不到则为""
+                op_object.Add("clipboard", current_op["data"]["clipboard"]);
+                if (current_op["data"]["element"]["path"] != null)
+                {//桌面元素data记录路径，若找不到则为""
                     string path=current_op["data"]["element"]["path"].ToString();
                     if (path == "Desktop"){ 
                         if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text") && current_op["data"]["focused_element"]["text"].ToString()!=""){
@@ -628,8 +629,9 @@ namespace WinEvents {
                         else path="";
                     }
                     op_object.Add("data",path);
-                    op_object.Add("element", new JObject());
                 } 
+                else
+                    op_object.Add("data", new JObject());
                 op_list.Remove(current_op);
                 this.insert(op_object);
             }
