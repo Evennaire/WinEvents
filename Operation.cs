@@ -201,7 +201,7 @@ namespace WinEvents {
             }
             return false;
         }
-
+        
         public bool new_event_edit(JObject element_obj) {
             System.Diagnostics.Debug.WriteLine(element_obj["text"]);
             
