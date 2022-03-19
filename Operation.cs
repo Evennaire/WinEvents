@@ -78,8 +78,8 @@ namespace WinEvents {
 
             if (last_event != null) {
                 // 判断topwindow是否变化
-                 if(current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["autoids"] != null 
-                    && last_event["top_window"]["autoids"] != null && current_event["top_window"]["autoids"].ToString()!= last_event["top_window"]["autoids"].ToString())
+                 if(current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["handle"] != null 
+                    && last_event["top_window"]["handle"] != null && current_event["top_window"]["handle"].ToString()!= last_event["top_window"]["handle"].ToString())
                     {
                         ((JObject)op_object["data"]["top_window"])["changed"]="true";
                     }

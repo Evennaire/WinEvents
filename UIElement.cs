@@ -1245,6 +1245,7 @@ namespace WinEvents
             }
             JObject top_window_info = new JObject();
             top_window_info.Add("autoids",autoids);
+            top_window_info.Add("handle",handle.ToInt64());
             top_window_info.Add("changed","false");
             return top_window_info;
             
