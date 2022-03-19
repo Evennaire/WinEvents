@@ -782,6 +782,7 @@ namespace WinEvents
             return text;
         }
 
+
         /// <summary>
         /// 得到文件的路径
         /// </summary>
@@ -951,90 +952,35 @@ namespace WinEvents
 
         public bool getFocusedElementInfo(JObject element_obj) {
             AutomationElement element = getFocusedElement();
-
             if (element == null) return false;
+            
             element_obj.Add("text", getText(element));
-
-            string path = getPath(element);
-            if (path != null) element_obj.Add("path", path);
+            element_obj.Add("path", getPath(element));
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
-            //JArray autoIds = getAutoIds(element);
-
-            //Console.Write("GetFocusedElement: ");
-            //foreach (var a in autoIds) Console.Write("{0}, {1}; ", a["autoid"].ToString(), a["name"].ToString());
-            //Console.WriteLine("");
-            //current_focused_element_autoids = element_obj;
             current_focused_element_info = element_obj;
             return true;
         }
 
 
 
-        static string _text;
-        static AutomationElement _element;
         /// <summary>
         /// 获取文本编辑结果
         /// </summary>
         /// <returns></returns>
-        public JObject getEditedText()
-        {
-            System.Diagnostics.Debug.WriteLine("Notice: getEditedText is working");
-
-            //Console.WriteLine("getEditText");
-            string text = "";
-            try {
-                AutomationElement element = getFocusedElement();                
-                if (element != null) {
-                    //System.Diagnostics.Debug.WriteLine("element is not null!!!!!!!!!");
-                    text = isText(element);
-                    //System.Diagnostics.Debug.WriteLine("isText success!!!!!!!!!");
-                    //System.Diagnostics.Debug.WriteLine(text);
-                    //text = "hello";
-                } else {
-                    //System.Diagnostics.Debug.WriteLine("element is null!!!!!!!!!");
-                    text = null;
-                }
-
-                // 焦点元素发生变化，不是Edit
-                if (element != _element) {
-                    //Console.WriteLine("Element Changed!");
-                    // while editing in Excel, it will be regarded as "Element Changed!", perhaps it's because of "bian ji nei rong"
-                    _element = element;
-                    _text = text;
-                    // ??不应该为空，应该记录该元素的初始值
-                    //text = null;
-                    // 如果把text记为null，很可能之后无法记录element_obj
-                }
-                // 焦点元素不变，判断text是否变化
-                else {
-                    //Console.WriteLine("Element not Changed! {0}，{1}", text, _text);
-                    if (text != _text)
-                    {
-                        //Console.WriteLine("Editing!");
-                        _text = text;
-                        //Console.WriteLine("{0}__", text);
-                    }
-                }
-                if (text != null)
-                {
-                    //System.Diagnostics.Debug.Write("text is not null");
-                    //System.Diagnostics.Debug.WriteLine(text);
+        public JObject getEditedText() {
+            AutomationElement element = getFocusedElement();                
+            if (element != null) {
+                string text = isText(element);
+                if (text != null) {
                     JObject element_obj = new JObject();
                     element_obj.Add("text", text);
-                    //if (current_focused_element_info["text"] != null)
-                    //{
-                        //Console.WriteLine("original_text: {0}; text: {1}", current_focused_element_info["text"].ToString(),
-                        //    element_obj["text"].ToString());
-                        //if (element_obj["text"].ToString() != current_focused_element_info["text"].ToString())                            
-                            element_obj.Add("original_text", current_focused_element_info["text"]);                        
-                    //}
+                    element_obj.Add("original_text", current_focused_element_info["text"]);
                     element_obj.Add("autoids", getAutoIds(element));
                     return element_obj;
-                }                
-                return null;
-            }
-            catch { return null; }
+                }
+            }                
+            return null;
 
         }
 
@@ -1043,43 +989,42 @@ namespace WinEvents
         /// </summary>
         /// <param name="element"></param>
         /// <returns></returns>
-        public string isText(AutomationElement element)
-        {
-            string text = null;
-            try
-            {
-                object patternObj;
-                if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj))
-                {
-                    var textPattern = (TextPattern)patternObj;
-                    text += textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                    //Console.WriteLine("text: {0}", text);
-                    return text;
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("isText else");
-                    var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
-                    System.Diagnostics.Debug.WriteLine("findAll success");
-                    if (elementCollection == null) { 
-                        System.Diagnostics.Debug.WriteLine("elementCollection is null");
-                        return null;
+        public string isText(AutomationElement element) {
+            string text = getTextOnly(element);
+            if (text == null) {
+                text = "";
+                var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
+                if (elementCollection != null) {
+                    foreach (AutomationElement e in elementCollection) {
+                        text += getTextOnly(e);
                     }
-                    //这里未能成功获取excel中单格的信息
-                    foreach (AutomationElement e in elementCollection)
-                    {
-                    //    System.Diagnostics.Debug.Write("text: ");
-                    //    System.Diagnostics.Debug.WriteLine(text);
-                        text = text + isText(e);
-
-                        //text = "a" + "b";
-                        //System.Diagnostics.Debug.WriteLine(text);
-                    }                    
-                    return text;
                 }
             }
-            catch { return null; }
+            return text;
         }
+
+        /// <summary>
+        /// 得到元素的Text
+        /// </summary>
+        /// <param name="element"></param>
+        /// <returns></returns>
+        public string getTextOnly(AutomationElement element) {
+            string text = null;
+            try {
+                if (element != null) {
+                    object patternObj;
+                    if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                        var textPattern = (TextPattern)patternObj;
+                        text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                    }
+                }
+            }
+            catch (COMException) { } 
+            catch (ElementNotAvailableException) { }
+            return text;
+        }
+
+
 
 
         /// <summary>
@@ -1113,8 +1058,10 @@ namespace WinEvents
             try {
                 element = AutomationElement.FocusedElement;
             } catch (COMException) {
+                //return null;
                 Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
-            } catch (ArgumentException) { } catch (ElementNotAvailableException) { }
+            } catch (ArgumentException) { } 
+            catch (ElementNotAvailableException) { }
 
 
             return element;
