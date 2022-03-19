@@ -207,8 +207,6 @@ namespace WinEvents
                     } catch { }
                 }
             }
-
-
         }
 
 
@@ -247,7 +245,6 @@ namespace WinEvents
                     break;
                 }
             }
-
         }
         /// <summary>
         /// 键盘输入
@@ -270,7 +267,7 @@ namespace WinEvents
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(Cursor.Position.X, Cursor.Position.Y, element_fromcursor) == false) {
+            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();

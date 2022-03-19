@@ -164,12 +164,23 @@ namespace WinEvents
         ///复现click一次
         public void do_click(AutomationElement element)
         {
+            Console.WriteLine(element.Current.BoundingRectangle.Left.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Right.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Top.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Bottom.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.X.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Y.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Width.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Height.ToString());
             int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
             int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
+            Console.WriteLine(dx);
+            Console.WriteLine(dy);
+            //GetClipCursor();
+            SetCursorPos(dx, dy);
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-            
             return;
         }
 

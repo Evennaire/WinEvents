@@ -1121,6 +1121,18 @@ namespace WinEvents
             AutomationElement element = getElementFromCursor(x, y);
             if (element == null) return false;
 
+            Console.WriteLine(element.Current.BoundingRectangle.Left.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Right.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Top.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Bottom.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.X.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Y.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Width.ToString());
+            Console.WriteLine(element.Current.BoundingRectangle.Height.ToString());
+
+            Console.WriteLine(x);
+            Console.WriteLine(y);
+
             element_obj.RemoveAll();
             element_obj.Add("text", getText(element));
             if (element_obj["text"].ToString() == "ERROR!") return false;
@@ -1354,7 +1366,7 @@ namespace WinEvents
             } else if (data.GetDataPresent(typeof(Bitmap))) {
                 Bitmap map = (Bitmap)data.GetData(typeof(Bitmap));//将图片数据存到位图中
                 string path = "./tmp/pic.bmp";
-                map.Save(path);//保存图片
+                //map.Save(path);//保存图片
                 clipboard_obj.Add(path);
             } else if (data.GetDataPresent(DataFormats.FileDrop)) {
                 string[] file_paths = (string[])data.GetData(DataFormats.FileDrop);
