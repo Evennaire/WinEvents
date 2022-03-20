@@ -793,11 +793,16 @@ namespace WinEvents
             string path = "ERROR!";
             try {
                 var window = GetParentWindow(element);
+                TreeWalker walker = TreeWalker.ControlViewWalker;
+                AutomationElement elementParent = walker.GetParent(element);
                 //桌面文件
-                if (window == null) { 
+                if(elementParent != null && (elementParent.Current.Name=="桌面" || elementParent.Current.Name=="Desktop"|| elementParent.Current.Name=="desktop"))
+                {
+                    Debug.WriteLine("*************");
+                    Debug.WriteLine(element.Current.Name);
                     return "Desktop";
                 }
-                if (window.Current.ClassName != "CabinetWClass") {
+                if (window==null || window.Current.ClassName != "CabinetWClass") {
                     return null;
                 }
                 //文件夹中的文件
@@ -1204,6 +1209,7 @@ namespace WinEvents
             }
             JObject top_window_info = new JObject();
             top_window_info.Add("autoids",autoids);
+            top_window_info.Add("handle",handle.ToInt64());
             top_window_info.Add("changed","false");
             return top_window_info;
             
