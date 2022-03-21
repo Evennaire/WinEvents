@@ -60,8 +60,7 @@ namespace WinEvents
                             if (!if_succeed) fail_list.Add(op);
                             break;
                         case "Click":
-                            if (op.ContainsKey("element"))
-                            {
+                            if (op.ContainsKey("element")) {
                                 JArray autoids = (JArray)op["element"]["autoids"];
                                 if_succeed = click(autoids, ui);
                                
@@ -172,6 +171,7 @@ namespace WinEvents
             Console.WriteLine(element.Current.BoundingRectangle.Y.ToString());
             Console.WriteLine(element.Current.BoundingRectangle.Width.ToString());
             Console.WriteLine(element.Current.BoundingRectangle.Height.ToString());
+
             int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
             int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
             Console.WriteLine(dx);

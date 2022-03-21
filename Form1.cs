@@ -17,6 +17,10 @@ using System.Threading;
 namespace WinEvents
 {
     public partial class Form1 : Form {
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        internal static extern bool SetProcessDPIAware();
+
         GlobalHook hook = null;
         UIElement ui = null;
         JsonWriter json = null;
@@ -48,6 +52,8 @@ namespace WinEvents
 
 
         private void Form1_Load(object sender, EventArgs e) {
+            SetProcessDPIAware();
+
             //TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
@@ -324,7 +330,7 @@ namespace WinEvents
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(Cursor.Position.X, Cursor.Position.Y, element_fromcursor) == false) {
+            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
@@ -368,7 +374,7 @@ namespace WinEvents
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(Cursor.Position.X, Cursor.Position.Y, element_fromcursor) == false) {
+            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();

@@ -1037,7 +1037,9 @@ namespace WinEvents
         /// </summary>
         public AutomationElement getElementFromCursor(int x, int y)
         {
-            System.Windows.Point point = new System.Windows.Point(x, y);
+            CursorPoint cp = new CursorPoint(x, y);
+            GetPhysicalCursorPos(ref cp);
+            System.Windows.Point point = new System.Windows.Point(cp.X, cp.Y);
             AutomationElement element = null;
             try {
                 element = AutomationElement.FromPoint(point);
@@ -1095,6 +1097,7 @@ namespace WinEvents
             Console.WriteLine(x);
             Console.WriteLine(y);
 
+
             element_obj.RemoveAll();
             element_obj.Add("text", getText(element));
             if (element_obj["text"].ToString() == "ERROR!") return false;
@@ -1103,8 +1106,11 @@ namespace WinEvents
             else  element_obj.Add("path", "");
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
-            if (element_obj["autoids"].Count() > 0 &&  element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow") return false;
+            if (element_obj["autoids"].Count() > 0 &&  element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow") return false;
             //Console.WriteLine("click! x = " + x.ToString() + ", y = " + y.ToString() + ", ele = " + element_obj["text"].ToString());
+
+            Console.WriteLine(element_obj["autoids"].ToString());
+            
             return true;
         }
 
@@ -1380,6 +1386,21 @@ namespace WinEvents
 
 
         /// xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx user32.dll api xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        /// 
+
+        public struct CursorPoint {
+            public int X;
+            public int Y;
+
+            public CursorPoint(int x, int y) {
+                X = x; Y = y; 
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        internal static extern bool GetPhysicalCursorPos(ref CursorPoint lpPoint);
+
+
 
         private delegate bool WNDENUMPROC(IntPtr hWnd, int lParam);
         //用来遍历所有窗口 
