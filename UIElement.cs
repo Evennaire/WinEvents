@@ -1081,22 +1081,8 @@ namespace WinEvents
         /// </summary>
         /// <returns></returns>
         public bool getElementInfoFromCursor(int x, int y, JObject element_obj) {
-            //AutomationElement element = getElementFromCursor(Cursor.Position.X, Cursor.Position.Y);
             AutomationElement element = getElementFromCursor(x, y);
             if (element == null) return false;
-
-            Console.WriteLine(element.Current.BoundingRectangle.Left.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Right.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Top.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Bottom.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.X.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Y.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Width.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Height.ToString());
-
-            Console.WriteLine(x);
-            Console.WriteLine(y);
-
 
             element_obj.RemoveAll();
             element_obj.Add("text", getText(element));

@@ -163,20 +163,8 @@ namespace WinEvents
         ///复现click一次
         public void do_click(AutomationElement element)
         {
-            Console.WriteLine(element.Current.BoundingRectangle.Left.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Right.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Top.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Bottom.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.X.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Y.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Width.ToString());
-            Console.WriteLine(element.Current.BoundingRectangle.Height.ToString());
-
             int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
             int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
-            Console.WriteLine(dx);
-            Console.WriteLine(dy);
-            //GetClipCursor();
             SetCursorPos(dx, dy);
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
@@ -217,15 +205,16 @@ namespace WinEvents
 
         ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
-            Task tryFindElement= Task.Run( () => { tryFindElementByAutoIds(autoids,ui); });
+            AutomationElement element = null;
+            Task tryFindElement = Task.Run( () => { element = tryFindElementByAutoIds(autoids,ui); });
             int count_try=1;
             while (!tryFindElement.Wait(500) && count_try<=5) //时间参数待修改
             {
                 count_try+=1;
-                tryFindElement = Task.Run( () => { tryFindElementByAutoIds(autoids,ui); });
+                tryFindElement = Task.Run( () => { element = tryFindElementByAutoIds(autoids,ui); });
             }
-            if(count_try<=5)
-                return tryFindElementByAutoIds(autoids,ui);
+            if(element != null)
+                return element;
             return null;
         }
 
@@ -236,10 +225,12 @@ namespace WinEvents
                 JObject element = (JObject)autoids[i];
                 //按name、autoid、classname的优先级进行定位
                 if (element["name"].ToString() != "") {
+                    Console.WriteLine(element["name"].ToString());
                     var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
                     AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
                     if (y != null) {
                         x = y;
+                        Console.WriteLine("name found");
                         continue;
                     }
                 }
