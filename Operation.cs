@@ -203,7 +203,6 @@ namespace WinEvents {
         }
         
         public bool new_event_edit(JObject element_obj) {
-            System.Diagnostics.Debug.WriteLine(element_obj["text"]);
             
             if((element_obj["keydata"].ToString() == "C" && element_obj["keys"].ToString().Contains("LControlKey"))
                 || (element_obj["keydata"].ToString() == "V" && element_obj["keys"].ToString().Contains("LControlKey"))
@@ -347,7 +346,7 @@ namespace WinEvents {
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 this.insert(op_object);
-            } else if (current_event["text_edited"].ToString() != "") { // 暂时无视enter换行键
+            } else if (current_event["text_edited"] != null) { // 暂时无视enter换行键
                 JObject text_edited = (JObject)current_event["text_edited"];
                 if (text_edited.Property("original_text") != null) {
                     JObject op_object = new JObject();
@@ -360,6 +359,7 @@ namespace WinEvents {
 
                     element.Add("data", data);
                     element.Add("text", text_edited["text"]);
+                    //element.Add("text", current_event["text_edited"]["text"]);
                     //element.Add("time", element_obj["time"]);
 
                     if (current_event.Property("window") != null) {
@@ -593,8 +593,9 @@ namespace WinEvents {
                     last_autoids = (JObject)last_op_1["element"]["autoids"][0];
                     while (current_autoids != null && last_autoids != null) {
                         if ((current_autoids["autoid"].ToString() == last_autoids["autoid"].ToString())
-                            && (current_autoids["name"].ToString() == last_autoids["name"].ToString())
+                            && (current_autoids["name"].ToString().Trim(new char[] { '*' }) == last_autoids["name"].ToString().Trim(new char[] { '*' }))
                             && (current_autoids["classname"].ToString() == last_autoids["classname"].ToString())) {
+                            //文件名不能包含*
                             //Console.WriteLine("compare: {0}, {1}", current_autoids["autoid"].ToString(), last_autoids["autoid"].ToString());
                             current_autoids = (JObject)current_autoids.Next;
                             last_autoids = (JObject)last_autoids.Next;

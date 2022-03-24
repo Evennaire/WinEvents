@@ -1019,13 +1019,19 @@ namespace WinEvents
                 if (element != null) {
                     object patternObj;
                     if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
+                        System.Diagnostics.Debug.WriteLine(text);
+                        System.Diagnostics.Debug.WriteLine("text");                        
                         var textPattern = (TextPattern)patternObj;
                         text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                     }
                 }
             }
-            catch (COMException) { } 
-            catch (ElementNotAvailableException) { }
+            catch (COMException) {
+                System.Diagnostics.Debug.WriteLine("COMException");
+            } 
+            catch (ElementNotAvailableException) {
+                System.Diagnostics.Debug.WriteLine("ElementNotAvailableException");
+            }
             return text;
         }
 
