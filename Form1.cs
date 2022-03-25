@@ -236,7 +236,6 @@ namespace WinEvents
             if (!contains) {
                 down_keys.Add(e.KeyData.ToString());
             }
-
             
             if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
                && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 && e.KeyValue != 13
@@ -251,7 +250,7 @@ namespace WinEvents
                 event_list.Add(event_object);
                 key_input(event_object, e, get_timestamp_ms());
             }
-
+        
         }
                 /// <summary>
         /// 键盘抬起
@@ -265,6 +264,20 @@ namespace WinEvents
                     break;
                 }
             }
+            /*
+            if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
+               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 && e.KeyValue != 13
+               && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
+               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 && e.KeyValue != 34) { 
+                //让它这个不要因为ctrl c/v等触发textinput
+                
+                esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
+                 
+                // 记录
+                JObject event_object = new JObject();
+                event_list.Add(event_object);
+                key_input(event_object, e, get_timestamp_ms());
+            }*/
         }
         /// <summary>
         /// 键盘输入
@@ -418,7 +431,7 @@ namespace WinEvents
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
             ui.getFocusedElementInfo(element_focused);
-
+            //weinengzhengchanggognzuo
             /*
             if (ui.getFocusedElementInfo(element_focused) == false) {
                 Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
