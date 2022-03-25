@@ -37,10 +37,12 @@
             // 
             // btnInstallHook
             // 
-            this.btnInstallHook.Location = new System.Drawing.Point(94, 42);
-            this.btnInstallHook.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.btnInstallHook.AutoSize = true;
+            this.btnInstallHook.Font = new System.Drawing.Font("宋体", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.btnInstallHook.Location = new System.Drawing.Point(113, 77);
+            this.btnInstallHook.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
             this.btnInstallHook.Name = "btnInstallHook";
-            this.btnInstallHook.Size = new System.Drawing.Size(250, 46);
+            this.btnInstallHook.Size = new System.Drawing.Size(278, 63);
             this.btnInstallHook.TabIndex = 0;
             this.btnInstallHook.Text = "开始记录";
             this.btnInstallHook.UseVisualStyleBackColor = true;
@@ -49,32 +51,35 @@
             // element
             // 
             this.element.BackColor = System.Drawing.Color.White;
-            this.element.Location = new System.Drawing.Point(94, 392);
-            this.element.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.element.Location = new System.Drawing.Point(113, 494);
+            this.element.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
             this.element.Multiline = true;
             this.element.Name = "element";
             this.element.ReadOnly = true;
             this.element.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.element.Size = new System.Drawing.Size(538, 252);
+            this.element.Size = new System.Drawing.Size(632, 266);
             this.element.TabIndex = 1;
             // 
             // state
             // 
-            this.state.Location = new System.Drawing.Point(94, 130);
-            this.state.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.state.Location = new System.Drawing.Point(113, 182);
+            this.state.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
             this.state.Multiline = true;
             this.state.Name = "state";
             this.state.ReadOnly = true;
             this.state.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.state.Size = new System.Drawing.Size(538, 212);
+            this.state.Size = new System.Drawing.Size(632, 265);
             this.state.TabIndex = 2;
+            this.state.TextChanged += new System.EventHandler(this.state_TextChanged);
             // 
             // btnUnInstall
             // 
-            this.btnUnInstall.Location = new System.Drawing.Point(386, 42);
-            this.btnUnInstall.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.btnUnInstall.AutoSize = true;
+            this.btnUnInstall.Font = new System.Drawing.Font("宋体", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.btnUnInstall.Location = new System.Drawing.Point(462, 77);
+            this.btnUnInstall.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
             this.btnUnInstall.Name = "btnUnInstall";
-            this.btnUnInstall.Size = new System.Drawing.Size(250, 46);
+            this.btnUnInstall.Size = new System.Drawing.Size(283, 63);
             this.btnUnInstall.TabIndex = 3;
             this.btnUnInstall.Text = "停止记录";
             this.btnUnInstall.UseVisualStyleBackColor = true;
@@ -82,9 +87,12 @@
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(244, 682);
+            this.button1.AutoSize = true;
+            this.button1.Font = new System.Drawing.Font("宋体", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.button1.Location = new System.Drawing.Point(292, 803);
+            this.button1.Margin = new System.Windows.Forms.Padding(6, 5, 6, 5);
             this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(212, 39);
+            this.button1.Size = new System.Drawing.Size(278, 63);
             this.button1.TabIndex = 4;
             this.button1.Text = "显示操作";
             this.button1.UseVisualStyleBackColor = true;
@@ -92,15 +100,17 @@
             // 
             // Form1
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 24F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(11F, 19F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(730, 751);
+            this.AutoScroll = true;
+            this.ClientSize = new System.Drawing.Size(864, 954);
             this.Controls.Add(this.button1);
             this.Controls.Add(this.btnUnInstall);
             this.Controls.Add(this.state);
             this.Controls.Add(this.element);
             this.Controls.Add(this.btnInstallHook);
-            this.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.Font = new System.Drawing.Font("宋体", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
             this.Name = "Form1";
             this.Text = "Form1";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.Form1_FormClosing);

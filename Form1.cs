@@ -522,6 +522,9 @@ namespace WinEvents
            
         }
 
+        private void state_TextChanged(object sender, EventArgs e)
+        {
 
+        }
     }
 }
