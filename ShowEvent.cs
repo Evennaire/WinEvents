@@ -217,15 +217,15 @@ namespace WinEvents
 
         ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
-            Task tryFindElement = Task.Run(() => { tryFindElementByAutoIds(autoids, ui); });
+            AutomationElement res = null;
+            Task tryFindElement = Task.Run(() => { res=tryFindElementByAutoIds(autoids, ui); });
             int count_try = 1;
-            while (!tryFindElement.Wait(500) && count_try <= 5) //时间参数待修改
+            while ( (!tryFindElement.Wait(500)|| res==null)&& count_try <= 5) //时间参数待修改
             {
                 count_try += 1;
-                tryFindElement = Task.Run(() => { tryFindElementByAutoIds(autoids, ui); });
             }
             if (count_try <= 5)
-                return tryFindElementByAutoIds(autoids, ui);
+                return res;
             return null;
         }
 
