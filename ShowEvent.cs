@@ -152,8 +152,7 @@ namespace WinEvents
         public bool double_click(JArray autoids, UIElement ui) {
             AutomationElement x = findElementByAutoIds(autoids, ui);
             if (x != null) {
-                do_click(x);
-                do_click(x);
+                do_double_click(x);
                 return true;
             }
             return false;
@@ -172,8 +171,21 @@ namespace WinEvents
             return;
         }
 
+        ///复现double click
+        public void do_double_click(AutomationElement element) {
+            int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
+            int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
+            SetCursorPos(dx, dy);
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
+
         ///复现click一次
-         public void do_click(int dx, int dy)
+        public void do_click(int dx, int dy)
         {
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
@@ -205,32 +217,29 @@ namespace WinEvents
 
         ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
-            AutomationElement element = null;
-            Task tryFindElement = Task.Run( () => { element = tryFindElementByAutoIds(autoids,ui); });
-            int count_try=1;
-            while (!tryFindElement.Wait(500) && count_try<=5) //时间参数待修改
+            Task tryFindElement = Task.Run(() => { tryFindElementByAutoIds(autoids, ui); });
+            int count_try = 1;
+            while (!tryFindElement.Wait(500) && count_try <= 5) //时间参数待修改
             {
-                count_try+=1;
-                tryFindElement = Task.Run( () => { element = tryFindElementByAutoIds(autoids,ui); });
+                count_try += 1;
+                tryFindElement = Task.Run(() => { tryFindElementByAutoIds(autoids, ui); });
             }
-            if(element != null)
-                return element;
+            if (count_try <= 5)
+                return tryFindElementByAutoIds(autoids, ui);
             return null;
         }
 
         ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids, UIElement ui) {
             AutomationElement x = AutomationElement.RootElement;
-            for (int i = autoids.Count()-1; i >= 0; i--) {
+            for (int i = autoids.Count() - 1; i >= 0; i--) {
                 JObject element = (JObject)autoids[i];
                 //按name、autoid、classname的优先级进行定位
                 if (element["name"].ToString() != "") {
-                    Console.WriteLine(element["name"].ToString());
                     var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
                     AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
                     if (y != null) {
                         x = y;
-                        Console.WriteLine("name found");
                         continue;
                     }
                 }
@@ -257,11 +266,11 @@ namespace WinEvents
             return x;
         }
 
+
         ///通过name查找桌面元素
         public AutomationElement tryFindDesktopElement(string name_)
         {
-            try
-            {
+            try {
                 var root = AutomationElement.RootElement;
                 var condition1 = new PropertyCondition(AutomationElement.NameProperty, "Program Manager");
                 var condition2 = new PropertyCondition(AutomationElement.NameProperty,"桌面");
@@ -271,10 +280,7 @@ namespace WinEvents
                 var ele = desktop.FindFirst(TreeScope.Children,condition3);
                 return ele;
             }
-            catch (Exception e)
-            {
-                return null;
-            }
+            catch (Exception) { }
             return null;
         }
 

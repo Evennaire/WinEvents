@@ -12,10 +12,10 @@ using System.Windows.Automation;
 using System.Windows.Forms;
 using System.Windows.Automation.Text;
 
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Runtime.InteropServices;
 using System.Drawing;
+
 
 namespace WinEvents
 {
@@ -919,37 +919,33 @@ namespace WinEvents
         {
             //TryGetCurrentProperty; while? if-break
             JArray autoids = new JArray();
-            try
-            {
+            try {
                 string autoid = element.Current.AutomationId;
                 string name = element.Current.Name;
                 string classname = element.Current.ClassName;
+                int controltype = element.Current.ControlType.Id;
 
-                while (autoid != "" || name != "") {
+                while (autoid != "" || name != "" || classname != "") {
                     //if (autoid == null && name == null) break;
                     JObject temp = new JObject();
                     temp.Add("autoid", autoid);
                     temp.Add("name", name);
                     temp.Add("classname", classname);
+                    temp.Add("controltype", controltype);
                     //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
                     autoids.Add(temp);
                     element = TreeWalker.ControlViewWalker.GetParent(element);
-                    if (element != null)
-                    {
+                    if (element != null) {
                         autoid = element.Current.AutomationId;
                         name = element.Current.Name;
-                    }
-                    else
-                    {
-                        break;
+                        classname = element.Current.ClassName;
+                        controltype = element.Current.ControlType.Id;
+                    } else {
+                            break;
                     }
                 }
-                return autoids;
-            }
-            catch
-            {
-                return autoids;
-            }
+            } catch { }
+            return autoids;
         }
 
         
@@ -1092,11 +1088,21 @@ namespace WinEvents
             else  element_obj.Add("path", "");
             element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
-            if (element_obj["autoids"].Count() > 0 &&  element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow") return false;
+            if (element_obj["autoids"].Count() > 0 && (element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
+                                                       element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) return false;
             //Console.WriteLine("click! x = " + x.ToString() + ", y = " + y.ToString() + ", ele = " + element_obj["text"].ToString());
 
             Console.WriteLine(element_obj["autoids"].ToString());
-            
+
+            IntPtr desktopPtr = GetDC(IntPtr.Zero);
+            Graphics g = Graphics.FromHdc(desktopPtr);
+
+            Pen b = new Pen(Color.Red, 1);
+            g.DrawRectangle(b, new Rectangle((int)element.Current.BoundingRectangle.Left, (int)element.Current.BoundingRectangle.Top, (int)element.Current.BoundingRectangle.Width, (int)element.Current.BoundingRectangle.Height));
+
+            g.Dispose();
+            ReleaseDC(IntPtr.Zero, desktopPtr);
+
             return true;
         }
 
@@ -1596,7 +1602,10 @@ namespace WinEvents
 
 
 
-
+        [DllImport("User32.dll")]
+        public static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("User32.dll")]
+        public static extern void ReleaseDC(IntPtr hwnd, IntPtr dc);
 
 
 
