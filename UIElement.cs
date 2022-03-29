@@ -798,8 +798,6 @@ namespace WinEvents
                 //桌面文件
                 if(elementParent != null && (elementParent.Current.Name=="桌面" || elementParent.Current.Name=="Desktop"|| elementParent.Current.Name=="desktop"))
                 {
-                    Debug.WriteLine("*************");
-                    Debug.WriteLine(element.Current.Name);
                     return "Desktop";
                 }
                 if (window==null || window.Current.ClassName != "CabinetWClass") {
