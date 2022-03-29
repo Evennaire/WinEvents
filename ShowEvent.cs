@@ -236,25 +236,28 @@ namespace WinEvents
                 JObject element = (JObject)autoids[i];
                 //按name、autoid、classname的优先级进行定位
                 if (element["name"].ToString() != "") {
-                    var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
-                    AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
+                    //var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
+                    //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
+                    var y = FindTreeViewDescendants(x, 1, "name", element["name"].ToString());
                     if (y != null) {
                         x = y;
                         continue;
                     }
                 }
                 if (element["autoid"].ToString() != "") {
-                    var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, element["autoid"].ToString());
-                    AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
+                    //var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, element["autoid"].ToString());
+                    //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
+                    var y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());
                     if (y != null) {
                         x = y;
                         continue;
                     }
                 }
                 if (element["classname"].ToString() != "") {
-                    var condition = new PropertyCondition(AutomationElement.ClassNameProperty, element["classname"].ToString());
-                    AutomationElement y = x.FindFirst(TreeScope.Element, condition);
-                    if (y == null) y = x.FindFirst(TreeScope.Descendants, condition);
+                    //var condition = new PropertyCondition(AutomationElement.ClassNameProperty, element["classname"].ToString());
+                    //AutomationElement y = x.FindFirst(TreeScope.Element, condition);
+                    //if (y == null) y = x.FindFirst(TreeScope.Descendants, condition);
+                    var y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());
                     if (y != null) {
                         x = y;
                         continue;
@@ -467,6 +470,77 @@ namespace WinEvents
         public bool save() {
             SendKeys.SendWait("^s");
             return true;
+        }
+
+
+
+        /// <summary>
+        /// 通过treeview查找，查找范围包括Element本身和Descedants
+        /// </summary>
+        /// <param name="rootElement"></param>
+        /// <param name="treeviewIndex"></param>
+        /// <param name="condition_id"></param>
+        /// <param name="target_string"></param>
+        /// <returns></returns>
+        private AutomationElement FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string condition, string target_string) {
+            if (rootElement == null)
+                return null;
+            //Console.WriteLine(treeviewIndex + " " + rootElement.CurrentName);
+            switch (condition) {
+                case "name":
+                    if (target_string == rootElement.Current.Name) {
+                        return rootElement;
+                    }
+                    break;
+                case "classname":
+                    if (target_string == rootElement.Current.ClassName) {
+                        return rootElement;
+                    }
+                    break;
+                case "autoid":
+                    if (target_string == rootElement.Current.AutomationId) {
+                        return rootElement;
+                    }
+                    break;
+                default:
+                    break;
+            }
+
+            if (treeviewIndex > 5) { // 规定最大查找深度
+                return null;
+            }
+
+            AutomationElement elementNode = TreeWalker.ControlViewWalker. GetFirstChild(rootElement);
+
+            while (elementNode != null) {
+                //Console.WriteLine(treeviewIndex + " " + elementNode.CurrentName);
+                switch (condition) {
+                    case "name":
+                        if (target_string == elementNode.Current.Name) {
+                            return elementNode;
+                        }
+                        break;
+                    case "classname":
+                        if (target_string == elementNode.Current.ClassName) {
+                            return elementNode;
+                        }
+                        break;
+                    case "autoid":
+                        if (target_string == elementNode.Current.AutomationId) {
+                            return elementNode;
+                        }
+                        break;
+                    default:
+                        break;
+                }
+                var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, condition, target_string);
+                if (res != null) {
+                    return res;
+                }
+                elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
+
+            }
+            return null;
         }
 
 
