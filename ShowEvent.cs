@@ -219,9 +219,10 @@ namespace WinEvents
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
             AutomationElement res = null;
             Task tryFindElement = Task.Run(() => { res=tryFindElementByAutoIds(autoids, ui); });
-            int count_try = 1;
-            while ( (!tryFindElement.Wait(500)|| res==null)&& count_try <= 5) //时间参数待修改
+            int count_try = 0;
+            while (res == null && count_try < 5)
             {
+                tryFindElement.Wait();
                 count_try += 1;
             }
             if (count_try <= 5)
@@ -238,33 +239,49 @@ namespace WinEvents
                 if (element["name"].ToString() != "") {
                     //var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
                     //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
-                    var y = FindTreeViewDescendants(x, 1, "name", element["name"].ToString());
-                    if (y != null) {
-                        x = y;
-                        continue;
-                    }
+                    AutomationElement y = null;
+                    Task findName = Task.Run(() =>{
+                             y = FindTreeViewDescendants(x, 1, "name", element["name"].ToString());                           
+                        });
+                    TimeSpan ts = TimeSpan.FromMilliseconds(2000);
+                    if (findName.Wait(ts)==true &&  y != null) {
+                         x = y;
+                         continue;
+                    }                    
                 }
                 if (element["autoid"].ToString() != "") {
+                    Debug.WriteLine(element["autoid"].ToString(),"findautoid");
                     //var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, element["autoid"].ToString());
                     //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
-                    var y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());
-                    if (y != null) {
-                        x = y;
-                        continue;
-                    }
+                    AutomationElement y = null;
+                    Task findName = Task.Run(() =>{
+                            y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());                           
+                        });
+                    TimeSpan ts = TimeSpan.FromMilliseconds(2000);
+                    if (findName.Wait(ts)==true &&  y != null) {
+                         x = y;
+                         continue;
+                    }                    
                 }
                 if (element["classname"].ToString() != "") {
+                    Debug.WriteLine(element["classname"].ToString(),"findclassname");
                     //var condition = new PropertyCondition(AutomationElement.ClassNameProperty, element["classname"].ToString());
                     //AutomationElement y = x.FindFirst(TreeScope.Element, condition);
                     //if (y == null) y = x.FindFirst(TreeScope.Descendants, condition);
-                    var y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());
-                    if (y != null) {
-                        x = y;
-                        continue;
-                    }
+                    AutomationElement y = null;
+                    Task findName = Task.Run(() =>{
+                            y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());                           
+                        });
+                    TimeSpan ts = TimeSpan.FromMilliseconds(2000);
+                    if (findName.Wait(ts)==true &&  y != null) {
+                         x = y;
+                         continue;
+                    }              
                 }
-                x = null;
-                break;
+                //如果前几级元素没找到，继续找下一级
+                //如果最后一级元素没有找到，就视作查找失败
+                if(i==0)
+                    x=null;
             }
             return x;
         }
