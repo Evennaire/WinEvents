@@ -278,8 +278,10 @@ namespace WinEvents
                          continue;
                     }              
                 }
-                x = null;
-                break;
+                //如果前几级元素没找到，继续找下一级
+                //如果最后一级元素没有找到，就视作查找失败
+                if(i==0)
+                    x=null;
             }
             return x;
         }
