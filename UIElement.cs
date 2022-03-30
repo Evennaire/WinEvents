@@ -957,7 +957,7 @@ namespace WinEvents
             
             element_obj.Add("text", getText(element));
             element_obj.Add("path", getPath(element));
-            element_obj.Add("type", getType(element));
+            //element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             current_focused_element_info = element_obj;
             return true;
@@ -1092,7 +1092,7 @@ namespace WinEvents
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
             else  element_obj.Add("path", "");
-            element_obj.Add("type", getType(element));
+            //element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             if (element_obj["autoids"].Count() > 0 && (element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
                                                        element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) return false;

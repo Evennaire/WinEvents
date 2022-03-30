@@ -61,6 +61,8 @@ namespace WinEvents {
         }
 
 
+
+
         public bool new_event(JArray event_list) {
             if (event_list == null) return false;
 
@@ -201,62 +203,11 @@ namespace WinEvents {
             }
             return false;
         }
-        
-        public bool new_event_edit(JObject element_obj) {
-            
-            if((element_obj["keydata"].ToString() == "C" && element_obj["keys"].ToString().Contains("LControlKey"))
-                || (element_obj["keydata"].ToString() == "V" && element_obj["keys"].ToString().Contains("LControlKey"))
-                || (element_obj["keydata"].ToString() == "S" && element_obj["keys"].ToString().Contains("LControlKey")) )
-            {
-                //ctrl c, ctrl v, ctrl s不触发textInput
-                return true;
-            }
-            if (element_obj.Property("original_text") != null)
-            {
-                JObject op_object = new JObject();
-                op_object.Add("type", Operation.TextInput.ToString());
-                op_object.Add("timestamp_ms", element_obj["timestamp_ms"]);
-                JObject element = new JObject();
-
-                string data = get_last_text(element_obj);                
-
-                element.Add("data", data);
-                element.Add("text", element_obj["text"]);
-                //element.Add("time", element_obj["time"]);
-
-                if (element_obj.Property("window") != null)
-                {
-                    //Console.WriteLine("Has window!");
-                    if (element_obj["window"]["name"] != null
-                        && (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
-                        || element_obj["window"]["name"].ToString().Contains(".xls - Excel")))
-                    {
-                        //Console.WriteLine("Excel!");
-                        //op_object.Add("autoids", element_obj["window"]["element"]);
-                        element.Add("autoids", element_obj["window"]["element"]);
-                    }
-                    else
-                        element.Add("autoids", element_obj["autoids"]);
-                }
-                else
-                    element.Add("autoids", element_obj["autoids"]);
-                op_object.Add("data", element_obj["text"]);
-                op_object.Add("element", element);
-                op_object.Add("window", element_obj["window"]);
-                this.insert(op_object);
-                check_merge();
-
-
-                //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
-            }
-            
-            return true;
-        }
 
         /// <summary>
         /// 键盘事件单独处理？
         /// </summary>
-        /// <param name="current_event"></param>
+        /// <param name="event_list"></param>
         /// <returns></returns>
         public bool new_event_keyboard(JArray event_list) {
             if(event_list == null) return false;
@@ -326,7 +277,6 @@ namespace WinEvents {
                 op_object.Add("context", current_event["context"]);
                 this.insert(op_object);
             } else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("Control")) {
-
                 // 保存
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Save.ToString());
@@ -577,8 +527,8 @@ namespace WinEvents {
                 }
             }
 
-            /// 判断Edit
-            /// 检查此次操作和上次操作均为Edit
+            /// 判断TextInput
+            /// 检查此次操作和上次操作均为TextInput
             if (current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
                 // Excel中的特殊情况？
                 //if (current_op["autoids"][0]["name"].ToString() == "编辑项目" 
@@ -637,73 +587,6 @@ namespace WinEvents {
                 this.insert(op_object);
             }
             return true;
-        }
-
-
-        //重命名时的处理
-        public void OnRenamed(Object source, FileSystemEventArgs e) {
-            // 过滤无关文件（如日志文件）
-            // 获取rename文件所在文件夹路径
-            
-            string[] tmp = e.FullPath.Split('\\');
-            tmp[tmp.Length - 1] = "";
-            string file_dir = string.Join("\\", tmp);
-            //Console.WriteLine(file_dir);
-
-            //获取当前操作所在文件夹路径（向前找3个operation）
-            string current_dir = null;
-            JObject current_op = null;
-            if (op_list.Count > 0) current_op = (JObject)op_list.Last();
-            JObject last_op_1 = null;
-            if (op_list.Count > 1) last_op_1 = (JObject)current_op.Previous;
-            JObject last_op_2 = null;
-            if (op_list.Count > 2) last_op_2 = (JObject)last_op_1.Previous;
-            if (current_op != null && current_op.ContainsKey("window") && current_op["window"].HasValues && (string)current_op["window"]["path"] != "null") {
-                current_dir = (string)current_op["window"]["path"];
-            } else if (last_op_1 != null && last_op_1.ContainsKey("window") && last_op_1["window"].HasValues && (string)last_op_1["window"]["path"] != "null") {
-                current_dir = (string)last_op_1["window"]["path"];
-            } else if (last_op_2 != null && last_op_2.ContainsKey("window") && last_op_2["window"].HasValues && (string)last_op_2["window"]["path"] != "null") {
-                current_dir = (string)last_op_2["window"]["path"];
-            }
-            current_dir += '\\';
-            //Console.WriteLine(current_dir);
-            
-            // 如果不一致就过滤
-            if (current_dir == null || current_dir != file_dir) return;
-
-            
-            /*
-
-            /// 上次单击空白或者回车
-            if ((current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["element"].ToString().Contains("") ) 
-                || (current_op["type"].ToString() == Operation.Return.ToString()))
-            {
-                /// 上次操作是否为重命名
-                if (last_op_1["type"].ToString() == Operation.Rename.ToString())
-                {
-                    /// 且删除前两次操作
-                    op_list.Remove(current_op);
-                    op_list.Remove(last_op_1);
-                    this.insert(op_object);
-                }
-                /// 上次操作是否为两次单击
-                else if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                (current_op["data"]["clicks"].ToString().Contains("2")))
-                {
-                    ;
-                }
-            }
-            */
-
-            // 添加op_object
-            JObject op_object = new JObject();
-            op_object.Add("type", Operation.Rename.ToString());
-            op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
-            op_object.Add("data", e.FullPath);
-            op_object.Add("top_window", current_op["data"]["top_window"]);
-            op_object.Add("context", current_op["data"]["context"]);
-            this.insert(op_object);
         }
 
     }
