@@ -30,9 +30,7 @@ namespace WinEvents
         JsonWriter op_json = null;
         StreamWriter op_sw = null;
         OperationList op_list = null;
-        List<FileSystemWatcher> fileSystemWatchers = new List<FileSystemWatcher>();
 
-        // HashSet<string> down_keys = new HashSet<string>();
         JArray down_keys = new JArray();
 
         ShowEvent show = null;
@@ -42,13 +40,9 @@ namespace WinEvents
         DateTime clickedTime;
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
 
-        bool running = false;
-
         public Form1() {
             InitializeComponent();
         }
-
-
 
 
         private void Form1_Load(object sender, EventArgs e) {
@@ -59,11 +53,6 @@ namespace WinEvents
             btnUnInstall.Enabled = false;
 
             hook_ui_thread();
-            //Thread t = new Thread(new ThreadStart(() => hook_ui_thread()));
-            //t.SetApartmentState(ApartmentState.STA);
-            //t.Start();
-            
-
 
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
@@ -85,8 +74,6 @@ namespace WinEvents
             if (ui == null) {
                 ui = new UIElement();
             }
-            //Console.ReadLine();
-            //Automation.RemoveAllEventHandlers();
         }
 
 
@@ -150,13 +137,6 @@ namespace WinEvents
         /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp) {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
-                /*
-                CacheRequest cacheRequest = new CacheRequest();
-                cacheRequest.Add(AutomationElement.NameProperty);
-                cacheRequest.Add(AutomationElement.IsEnabledProperty);
-                cacheRequest.Add(SelectionItemPattern.Pattern);
-                cacheRequest.Add(SelectionItemPattern.SelectionContainerProperty);
-                */
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
                     if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
                         /// 双击事件
@@ -172,7 +152,7 @@ namespace WinEvents
                         t.SetApartmentState(ApartmentState.STA);
                         t.Start();
                         */
-                        
+
                     } else {
                         /// 单击事件
                         state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
@@ -184,20 +164,13 @@ namespace WinEvents
                         event_list.Add(event_object);
 
                         left_click(event_object, e, get_timestamp_ms());
-                            
+
                         /*
-                        running = true;
-                        Console.WriteLine("running. = t");
                         Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
                         t.SetApartmentState(ApartmentState.STA);
                         t.Start();
-                        //SpinWait.SpinUntil(() => running == false);
-                        Console.WriteLine("running. = f, continue");
                         */
                     }
-
-                    //Thread t_edit = new Thread(new ThreadStart(() => mouse_edit_input(e)));
-                    //t_edit.Start();
 
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
@@ -250,9 +223,9 @@ namespace WinEvents
                 event_list.Add(event_object);
                 key_input(event_object, e, get_timestamp_ms());
             }
-        
         }
-                /// <summary>
+
+        /// <summary>
         /// 键盘抬起
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e) {
@@ -264,20 +237,6 @@ namespace WinEvents
                     break;
                 }
             }
-            /*
-            if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
-               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 && e.KeyValue != 13
-               && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
-               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 && e.KeyValue != 34) { 
-                //让它这个不要因为ctrl c/v等触发textinput
-                
-                esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
-                 
-                // 记录
-                JObject event_object = new JObject();
-                event_list.Add(event_object);
-                key_input(event_object, e, get_timestamp_ms());
-            }*/
         }
         /// <summary>
         /// 键盘输入
@@ -288,7 +247,7 @@ namespace WinEvents
         }
 
         /// <summary>
-        /// LeftClick事件多线程处理
+        /// LeftClick事件处理
         /// </summary>
         private void left_click(JObject event_object, MouseEventArgs e, long timestamp) {
             event_object.Add("timestamp_ms", timestamp);
@@ -331,7 +290,7 @@ namespace WinEvents
         }
 
         /// <summary>
-        /// RightClick事件多线程处理
+        /// RightClick事件处理
         /// </summary>
         private void right_click(JObject event_object, MouseEventArgs e, long timestamp) {
             event_object.Add("timestamp_ms", timestamp);
@@ -375,7 +334,7 @@ namespace WinEvents
         
 
         /// <summary>
-        /// 双击事件多线程处理
+        /// 双击事件处理
         /// </summary>
         private void double_click(JObject event_object, MouseEventArgs e, long timestamp) {
             event_object.Add("timestamp_ms", timestamp);
@@ -418,7 +377,7 @@ namespace WinEvents
 
 
         /// <summary>
-        /// keyboard事件多线程处理
+        /// keyboard事件处理
         /// </summary>
         private void key_input(object _event_object, object _e, long timestamp) {
             KeyEventArgs e = (KeyEventArgs)_e;
@@ -495,7 +454,7 @@ namespace WinEvents
             OperationList test_list = new OperationList();
             ///添加测试用的oplist
             JArray o = null;
-            string jsonfile = "";//JSON文件路径，更改为待测试oplis
+            string jsonfile = "";
 
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);
@@ -520,11 +479,6 @@ namespace WinEvents
            JArray fail_list= show.showevent(test_list,ui);
            MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
            
-        }
-
-        private void state_TextChanged(object sender, EventArgs e)
-        {
-
         }
     }
 }

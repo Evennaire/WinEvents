@@ -70,7 +70,6 @@
             this.state.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.state.Size = new System.Drawing.Size(632, 265);
             this.state.TabIndex = 2;
-            this.state.TextChanged += new System.EventHandler(this.state_TextChanged);
             // 
             // btnUnInstall
             // 
