@@ -17,10 +17,8 @@ using System.Runtime.InteropServices;
 using System.Drawing;
 
 
-namespace WinEvents
-{
-
-
+namespace WinEvents {
+    public delegate void Entrust(JObject o);
 
     class Txt
     {
@@ -835,80 +833,6 @@ namespace WinEvents
             }
         }
 
-        /// <summary>
-        /// 得到元素的类型
-        /// </summary>
-        /// <param name="element"></param>
-        /// <returns></returns>
-        public static string getType(AutomationElement element)
-        {
-            string type = " ";
-
-            try
-            {
-                //if (element != null)
-                {
-                    var parent = TreeWalker.ControlViewWalker.GetParent(element);
-                    if (parent != null)
-                    {
-                        // 未定义类型Custom，则记录上一级的类型
-                        if (Equals(element.Current.ControlType, ControlType.Custom))
-                        {
-                            element = parent;
-                        }
-                    }
-                    // 按钮Button
-                    if (Equals(element.Current.ControlType, ControlType.Button))
-                    {
-                        type = "Button";
-                    }
-                    // 滑动条ScrollBar，滑动控件Thumb
-                    else if (Equals(element.Current.ControlType, ControlType.ScrollBar)
-                        || Equals(element.Current.ControlType, ControlType.Thumb))
-                    {
-                        type = "ScrollBar";
-                    }
-                    //// 滑动控件Thumb
-                    //else if (Equals(element.Current.ControlType, ControlType.Thumb))
-                    //{
-                    //    type = "Thumb";
-                    //}
-                    // 滑块Slider
-                    else if (Equals(element.Current.ControlType, ControlType.Slider))
-                    {
-                        type = "Slider";
-                    }
-                    // 菜单项MenuItem
-                    else if (Equals(element.Current.ControlType, ControlType.MenuItem))
-                    {
-                        type = "MenuItem";
-                    }
-                    // 选项卡项目TabItem
-                    else if (Equals(element.Current.ControlType, ControlType.TabItem))
-                    {
-                        type = "TabItem";
-                    }
-                    // 编辑Edit
-                    else if (Equals(element.Current.ControlType, ControlType.Edit))
-                    {
-                        type = "Edit";
-                    }
-                    // 列表项ListItem
-                    else if (Equals(element.Current.ControlType, ControlType.ListItem))
-                    {
-                        type = "ListItem";
-                    }
-                }
-                //Console.WriteLine(type);
-                return type;
-            }
-            catch
-            {
-                return type;
-            }
-        }
-
-
 
         /// <summary>
         /// 得到元素的AutomationId和Name
@@ -951,7 +875,7 @@ namespace WinEvents
         
         JObject current_focused_element_info = new JObject();
 
-        public bool getFocusedElementInfo(JObject element_obj) {
+        public bool getFocusedElementInfo(JObject element_obj, object callback=null) {
             AutomationElement element = getFocusedElement();
             if (element == null) return false;
             
@@ -960,6 +884,11 @@ namespace WinEvents
             //element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             current_focused_element_info = element_obj;
+
+            if (callback != null) {
+                Entrust callback_ = callback as Entrust;//强转为委托
+                callback_(element_obj);
+            }
             return true;
         }
 
@@ -1082,7 +1011,7 @@ namespace WinEvents
         /// 获取当前鼠标位置的元素的内容
         /// </summary>
         /// <returns></returns>
-        public bool getElementInfoFromCursor(int x, int y, JObject element_obj) {
+        public bool getElementInfoFromCursor(int x, int y, JObject element_obj, object callback = null) {
             AutomationElement element = getElementFromCursor(x, y);
             if (element == null) return false;
 
@@ -1091,14 +1020,14 @@ namespace WinEvents
             if (element_obj["text"].ToString() == "ERROR!") return false;
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
-            else  element_obj.Add("path", "");
+            else element_obj.Add("path", "");
             //element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             if (element_obj["autoids"].Count() > 0 && (element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
                                                        element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) return false;
             //Console.WriteLine("click! x = " + x.ToString() + ", y = " + y.ToString() + ", ele = " + element_obj["text"].ToString());
 
-            Console.WriteLine(element_obj["autoids"].ToString());
+            //Console.WriteLine(element_obj["autoids"].ToString());
 
             IntPtr desktopPtr = GetDC(IntPtr.Zero);
             Graphics g = Graphics.FromHdc(desktopPtr);
@@ -1109,8 +1038,14 @@ namespace WinEvents
             g.Dispose();
             ReleaseDC(IntPtr.Zero, desktopPtr);
 
+            if (callback != null) {
+                Entrust callback_ = callback as Entrust;//强转为委托
+                callback_(element_obj);
+            }
+
             return true;
         }
+
 
 
         /// <summary>

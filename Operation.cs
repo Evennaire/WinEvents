@@ -11,13 +11,40 @@ using Newtonsoft.Json.Linq;
 using System.Drawing;
 using System.Windows.Forms;
 
+using System.Threading;
+
 namespace WinEvents {
+    public delegate void NewEventEventHandler(JArray event_list);
+    public delegate void NewKeyboardEventEventHandler(JArray event_list);
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, TextInput, Enter }
     class OperationList {
         public JArray op_list = null;
-        
-        public OperationList() {
+        public readonly JArray event_list = null;
+        public Thread thread = null;
+
+        public OperationList(ref JArray _event_list) {
             op_list = new JArray();
+            event_list = _event_list;
+            thread = new Thread(run);
+            thread.Start();
+
+        }
+
+        public void run() {
+            int tail = 0;
+            while (true) {
+                // check eventlist
+                if (event_list.Count > tail && ((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0) {
+                    if (event_list[tail]["type"].ToString() == "mouse")
+                        new_event(event_list, tail);
+                    else if (event_list[tail]["type"].ToString() == "keyboard") {
+                        new_event_keyboard(event_list, tail);
+                    }
+                    tail += 1;
+                }
+                Thread.Sleep(100);
+                // new event
+            }
         }
 
         public bool remove_last() {
@@ -41,7 +68,6 @@ namespace WinEvents {
         /// <param name="new_op"></param>
         /// <returns></returns>
         public bool insert(JObject new_op) {
-            //Console.WriteLine(new_op.ToString());
             if (op_list.Count == 0) {
                 op_list.Add(new_op);
                 return true;
@@ -63,15 +89,15 @@ namespace WinEvents {
 
 
 
-        public bool new_event(JArray event_list) {
-            if (event_list == null) return false;
+        public void new_event(JArray event_list, int tail) {
+            if (event_list == null) return;
 
-            JObject current_event = (JObject)event_list.Last();
-            if (current_event == null) return false;
+            JObject current_event = (JObject)event_list[tail];
+            if (current_event == null) return;
 
             JObject last_event = null;
-            if (event_list.Count > 1)
-                last_event = (JObject)event_list.Last().Previous;
+            if (tail > 1)
+                last_event = (JObject)event_list[tail - 1];
 
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Event.ToString());
@@ -101,8 +127,8 @@ namespace WinEvents {
             this.insert(op_object);
             check_merge();
             //判断alt-tab
-            check_alt_tab(event_list);
-            return true;
+            check_alt_tab(event_list, tail);
+            return;
         }
 
         //获取上一条textInput中element的text内容
@@ -164,27 +190,27 @@ namespace WinEvents {
         }
         
         ///新增event时判断alt-tab切换窗口
-        public bool check_alt_tab(JArray event_list)
+        public bool check_alt_tab(JArray event_list, int tail)
         {   
-            if(event_list.Count<2)
+            if(event_list.Count < 2 || tail < 1)
                return false;
-            JObject current_event = (JObject)event_list.Last();
-            JObject last_event = (JObject)event_list.Last().Previous;
+            JObject current_event = (JObject)event_list[tail];
+            JObject last_event = (JObject)event_list[tail - 1];
             if(current_event == null || last_event == null) 
                 return false;
             ///判断窗口切换
-            if((current_event["type"].ToString()!="keyboard" || current_event["keydata"].ToString() != "Tab") 
-                &&last_event["type"].ToString()=="keyboard" && last_event["keydata"].ToString() == "Tab")//判断当前不是tab,上一次是tab
+            if((current_event["type"].ToString() != "keyboard" || current_event["keydata"].ToString() != "Tab") 
+                && last_event["type"].ToString() == "keyboard" && last_event["keydata"].ToString() == "Tab")//判断当前不是tab,上一次是tab
             {
-                 for(int i=event_list.Count-2; i>=0; i--){
+                 for(int i = tail - 1; i >= 0; i --){
                      JObject cur_event = (JObject)event_list[i];
                     //跳过所有tab
-                     if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "Tab"){ 
+                     if(cur_event["type"].ToString() == "keyboard" && cur_event["keydata"].ToString() == "Tab"){ 
                           continue;
                      }
-                     if(cur_event["type"].ToString()=="keyboard" && cur_event["keydata"].ToString() == "LMenu" && i > 0 
+                     if(cur_event["type"].ToString() == "keyboard" && cur_event["keydata"].ToString() == "LMenu" && i > 0 
                         && event_list[i-1]!= null && event_list[i-1]["top_window"] !=null && event_list[i-1]["top_window"]["autoids"] !=null
-                        &&  current_event["top_window"] !=null &&  current_event["top_window"]["autoids"] !=null
+                        && current_event["top_window"] !=null &&  current_event["top_window"]["autoids"] !=null
                         && event_list[i-1]["top_window"]["autoids"] !=  current_event["top_window"]["autoids"]){
                         //找到了alt,比较两次topwindow不同
                          JObject op_object = new JObject();
@@ -209,21 +235,19 @@ namespace WinEvents {
         /// </summary>
         /// <param name="event_list"></param>
         /// <returns></returns>
-        public bool new_event_keyboard(JArray event_list) {
-            if(event_list == null) return false;
-            JObject current_event = (JObject)event_list.Last();
-            if(current_event == null) return false;
-            JObject last_event = new JObject();
-            if(event_list.Count>1)
-                last_event = (JObject)event_list.Last().Previous;
-            JObject last_last_event = new JObject();
-            if(event_list.Count>2)
-                last_last_event= (JObject)event_list.Last().Previous.Previous;
+        public void new_event_keyboard(JArray event_list, int tail) {
+            
+            if (event_list == null) return;
+            JObject current_event = (JObject)event_list[tail];
+            if (current_event == null) return;
+            JObject last_event = null;
+            if (tail > 0)
+                last_event = (JObject)event_list[tail - 1];
 
             ///判断windowopen和windowclose
-            if (last_event!=null && current_event["context"]!= null && current_event["context"]["windows_cnt"]!=null && last_event["context"]!= null && last_event["context"]["windows_cnt"] != null){
-                 int last_cnt=int.Parse( last_event["context"]["windows_cnt"].ToString());
-                 int cur_cnt=int.Parse( current_event["context"]["windows_cnt"].ToString());
+            if (last_event != null && current_event["context"]!= null && current_event["context"]["windows_cnt"] != null && last_event["context"] != null && last_event["context"]["windows_cnt"] != null){
+                 int last_cnt = int.Parse( last_event["context"]["windows_cnt"].ToString());
+                 int cur_cnt = int.Parse( current_event["context"]["windows_cnt"].ToString());
                  if(last_cnt < cur_cnt)
                  {///windowopen
                     JObject op_object = new JObject();
@@ -249,7 +273,7 @@ namespace WinEvents {
             }
 
             //判断alt-tab
-            check_alt_tab(event_list);
+            check_alt_tab(event_list, tail);
 
             if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("Control")) {
                 // 复制
@@ -334,7 +358,7 @@ namespace WinEvents {
                     check_merge();
                 }
             }
-            return true;
+            return;
         }
 
         /// <summary>
@@ -498,7 +522,7 @@ namespace WinEvents {
                             return true;
                         }
                     }
-                } else if (current_op["data"]["clicks"].ToString() == "2") {
+                } else if (current_op["data"]["clicks"].ToString() == "2") { 
                     /// Double Click
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.DoubleClick.ToString());
@@ -522,6 +546,7 @@ namespace WinEvents {
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
                     op_list.Remove(current_op);
+                    this.remove_last();
                     this.insert(op_object);
                     return true;
                 }

@@ -39,12 +39,10 @@ namespace WinEvents
         [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
         public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
 
-        string copy_text = "";
 
         ///主函数
         ///返回复现失败的操作list
-        public JArray showevent(OperationList op_list_, UIElement ui) {
-            JArray list = op_list_.op_list;
+        public JArray showevent(JArray list, UIElement ui) {
             //复现失败的操作list
             JArray fail_list= new JArray();
             foreach (JObject op in list) {
@@ -150,6 +148,7 @@ namespace WinEvents
 
         ///复现double click
         public bool double_click(JArray autoids, UIElement ui) {
+            if (autoids == null) return false;
             AutomationElement x = findElementByAutoIds(autoids, ui);
             if (x != null) {
                 do_double_click(x);
@@ -179,6 +178,7 @@ namespace WinEvents
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            //Thread.Sleep(50);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
             return;
@@ -220,9 +220,10 @@ namespace WinEvents
             AutomationElement res = null;
             Task tryFindElement = Task.Run(() => { res=tryFindElementByAutoIds(autoids, ui); });
             int count_try = 1;
-            while ( (!tryFindElement.Wait(500)|| res==null)&& count_try <= 5) //时间参数待修改
+            while ( (!tryFindElement.Wait(1000)|| res==null)&& count_try <= 5) //时间参数待修改
             {
                 count_try += 1;
+                tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids, ui); });
             }
             if (count_try <= 5)
                 return res;
@@ -238,6 +239,7 @@ namespace WinEvents
                 if (element["name"].ToString() != "") {
                     //var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
                     //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
+                    Console.WriteLine(element["name"].ToString());
                     var y = FindTreeViewDescendants(x, 1, "name", element["name"].ToString());
                     if (y != null) {
                         x = y;
@@ -247,6 +249,7 @@ namespace WinEvents
                 if (element["autoid"].ToString() != "") {
                     //var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, element["autoid"].ToString());
                     //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
+                    Console.WriteLine(element["autoid"].ToString());
                     var y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());
                     if (y != null) {
                         x = y;
@@ -257,6 +260,7 @@ namespace WinEvents
                     //var condition = new PropertyCondition(AutomationElement.ClassNameProperty, element["classname"].ToString());
                     //AutomationElement y = x.FindFirst(TreeScope.Element, condition);
                     //if (y == null) y = x.FindFirst(TreeScope.Descendants, condition);
+                    Console.WriteLine(element["classname"].ToString());
                     var y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());
                     if (y != null) {
                         x = y;
@@ -513,7 +517,7 @@ namespace WinEvents
             AutomationElement elementNode = TreeWalker.ControlViewWalker. GetFirstChild(rootElement);
 
             while (elementNode != null) {
-                //Console.WriteLine(treeviewIndex + " " + elementNode.CurrentName);
+                Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
                 switch (condition) {
                     case "name":
                         if (target_string == elementNode.Current.Name) {
