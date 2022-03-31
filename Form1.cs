@@ -40,9 +40,6 @@ namespace WinEvents
         DateTime clickedTime;
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
 
-        public event NewEventEventHandler newEventEventHandler;
-        public event NewKeyboardEventEventHandler newKeyboardEventEventHandler;
-        Entrust callback;
 
         public Form1() {
             InitializeComponent();
@@ -105,9 +102,6 @@ namespace WinEvents
                     op_json = new JsonTextWriter(op_sw);
                     op_json.Formatting = Formatting.Indented;
                     op_list = new OperationList(ref event_list);
-                    //newEventEventHandler += new NewEventEventHandler(op_list.new_event);
-                    //newKeyboardEventEventHandler += new NewKeyboardEventEventHandler(op_list.new_event_keyboard);
-                    callback = new Entrust(CallBack); //把方法赋值给委托
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -219,7 +213,7 @@ namespace WinEvents
             }
             
             if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
-               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 && e.KeyValue != 13
+               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20
                && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
                && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 && e.KeyValue != 34) { 
                 //让它这个不要因为ctrl c/v等触发textinput
@@ -270,7 +264,7 @@ namespace WinEvents
             event_object.Add("element", element_fromcursor);
             if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, callback)));
+                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -278,7 +272,7 @@ namespace WinEvents
             event_object.Add("focused_element", element_focused);
             if (ui.getFocusedElementInfo(element_focused) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, callback)));
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -318,7 +312,7 @@ namespace WinEvents
             event_object.Add("element", element_fromcursor);
             if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, callback)));
+                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -327,7 +321,7 @@ namespace WinEvents
             event_object.Add("focused_element", element_focused);
             if (ui.getFocusedElementInfo(element_focused) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, callback)));
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -367,7 +361,7 @@ namespace WinEvents
             event_object.Add("element", element_fromcursor);
             if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, callback)));
+                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -376,7 +370,7 @@ namespace WinEvents
             event_object.Add("focused_element", element_focused);
             if (ui.getFocusedElementInfo(element_focused) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, callback)));
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -439,14 +433,6 @@ namespace WinEvents
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             //newKeyboardEventEventHandler.BeginInvoke(event_list, null, null);
             //op_list.new_event_keyboard(event_list);
-        }
-
-
-
-        private static void CallBack(JObject o) {
-            o.Parent.Parent["uncomplete"] = (int)o.Parent.Parent["uncomplete"] - 1;
-            //Console.WriteLine("call back!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-            //Console.WriteLine(o.Parent.Parent.ToString());
         }
 
 

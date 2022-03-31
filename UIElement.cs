@@ -875,7 +875,7 @@ namespace WinEvents {
         
         JObject current_focused_element_info = new JObject();
 
-        public bool getFocusedElementInfo(JObject element_obj, object callback=null) {
+        public bool getFocusedElementInfo(JObject element_obj, bool thread=false) {
             AutomationElement element = getFocusedElement();
             if (element == null) return false;
             
@@ -885,9 +885,8 @@ namespace WinEvents {
             element_obj.Add("autoids", getAutoIds(element));
             current_focused_element_info = element_obj;
 
-            if (callback != null) {
-                Entrust callback_ = callback as Entrust;//强转为委托
-                callback_(element_obj);
+            if (thread) {
+                element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
             return true;
         }
@@ -1011,7 +1010,7 @@ namespace WinEvents {
         /// 获取当前鼠标位置的元素的内容
         /// </summary>
         /// <returns></returns>
-        public bool getElementInfoFromCursor(int x, int y, JObject element_obj, object callback = null) {
+        public bool getElementInfoFromCursor(int x, int y, JObject element_obj, bool thread=false) {
             AutomationElement element = getElementFromCursor(x, y);
             if (element == null) return false;
 
@@ -1038,9 +1037,8 @@ namespace WinEvents {
             g.Dispose();
             ReleaseDC(IntPtr.Zero, desktopPtr);
 
-            if (callback != null) {
-                Entrust callback_ = callback as Entrust;//强转为委托
-                callback_(element_obj);
+            if (thread) {
+                element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
 
             return true;
