@@ -48,9 +48,6 @@ namespace WinEvents
             InitializeComponent();
         }
 
-
-
-
         private void Form1_Load(object sender, EventArgs e) {
             SetProcessDPIAware();
 
@@ -145,6 +142,32 @@ namespace WinEvents
             }
         }
 
+        void fillLastBitOfTextInput()
+        {
+            JObject lastEvent = (JObject)event_list.Last;
+            if(lastEvent != null) { 
+                //System.Diagnostics.Debug.WriteLine(lastEvent["type"]);
+                if(lastEvent["type"].ToString() == "keyboard")
+                {
+                    //System.Diagnostics.Debug.WriteLine(event_object);
+                    JObject element_focused = new JObject();
+                    bool temp = ui.getFocusedElementInfo(element_focused);
+                    //System.Diagnostics.Debug.WriteLine(element_focused);
+                    //System.Diagnostics.Debug.WriteLine(temp);
+                    //应该或许不用remove上一个操作
+                    //event_list.Remove(event_list.Last());
+                    lastEvent["timestamp_ms"] = get_timestamp_ms();
+                    lastEvent["text_edited"]["text"] = element_focused["text"];
+                    lastEvent["text_edited"]["original_text"] = element_focused["text"];
+                    lastEvent["focused_element"]["text"] = element_focused["text"];
+                    event_list.Add(lastEvent);
+
+                    //TODO 插入一个新的textInput
+                    op_list.new_event_keyboard(event_list);
+                }
+            }
+        }
+
         /// <summary>
         /// 鼠标事件
         /// </summary>
@@ -157,6 +180,7 @@ namespace WinEvents
                 cacheRequest.Add(SelectionItemPattern.Pattern);
                 cacheRequest.Add(SelectionItemPattern.SelectionContainerProperty);
                 */
+                fillLastBitOfTextInput();
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
                     if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
                         /// 双击事件
@@ -238,7 +262,7 @@ namespace WinEvents
             }
             
             if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
-               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 && e.KeyValue != 13
+               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 
                && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
                && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 && e.KeyValue != 34) { 
                 //让它这个不要因为ctrl c/v等触发textinput
@@ -247,6 +271,7 @@ namespace WinEvents
                  */
                 // 记录
                 JObject event_object = new JObject();
+                //System.Diagnostics.Debug.WriteLine(event_list.Last);
                 event_list.Add(event_object);
                 key_input(event_object, e, get_timestamp_ms());
             }
@@ -373,7 +398,6 @@ namespace WinEvents
             op_list.new_event(event_list);
         }
         
-
         /// <summary>
         /// 双击事件多线程处理
         /// </summary>
@@ -423,6 +447,9 @@ namespace WinEvents
         private void key_input(object _event_object, object _e, long timestamp) {
             KeyEventArgs e = (KeyEventArgs)_e;
             JObject event_object = (JObject)_event_object;
+
+
+
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "keyboard");
             event_object.Add("keydata", e.KeyData.ToString());
