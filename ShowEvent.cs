@@ -39,12 +39,10 @@ namespace WinEvents
         [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
         public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
 
-        string copy_text = "";
 
         ///主函数
         ///返回复现失败的操作list
-        public JArray showevent(OperationList op_list_, UIElement ui) {
-            JArray list = op_list_.op_list;
+        public JArray showevent(JArray list, UIElement ui) {
             //复现失败的操作list
             JArray fail_list= new JArray();
             foreach (JObject op in list) {
@@ -150,6 +148,7 @@ namespace WinEvents
 
         ///复现double click
         public bool double_click(JArray autoids, UIElement ui) {
+            if (autoids == null) return false;
             AutomationElement x = findElementByAutoIds(autoids, ui);
             if (x != null) {
                 do_double_click(x);
@@ -179,6 +178,7 @@ namespace WinEvents
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            //Thread.Sleep(50);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
             return;
@@ -220,10 +220,10 @@ namespace WinEvents
             AutomationElement res = null;
             Task tryFindElement = Task.Run(() => { res=tryFindElementByAutoIds(autoids, ui); });
             int count_try = 0;
-            while (res == null && count_try < 5)
-            {
+            while (res == null && count_try < 5) {
                 tryFindElement.Wait();
                 count_try += 1;
+                tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids, ui); });
             }
             if (count_try <= 5)
                 return res;
@@ -237,8 +237,6 @@ namespace WinEvents
                 JObject element = (JObject)autoids[i];
                 //按name、autoid、classname的优先级进行定位
                 if (element["name"].ToString() != "") {
-                    //var condition = new PropertyCondition(AutomationElement.NameProperty, element["name"].ToString());
-                    //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
                              y = FindTreeViewDescendants(x, 1, "name", element["name"].ToString());                           
@@ -251,8 +249,6 @@ namespace WinEvents
                 }
                 if (element["autoid"].ToString() != "") {
                     Debug.WriteLine(element["autoid"].ToString(),"findautoid");
-                    //var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, element["autoid"].ToString());
-                    //AutomationElement y = x.FindFirst(TreeScope.Descendants, condition);
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
                             y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());                           
@@ -265,9 +261,6 @@ namespace WinEvents
                 }
                 if (element["classname"].ToString() != "") {
                     Debug.WriteLine(element["classname"].ToString(),"findclassname");
-                    //var condition = new PropertyCondition(AutomationElement.ClassNameProperty, element["classname"].ToString());
-                    //AutomationElement y = x.FindFirst(TreeScope.Element, condition);
-                    //if (y == null) y = x.FindFirst(TreeScope.Descendants, condition);
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
                             y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());                           
@@ -276,7 +269,7 @@ namespace WinEvents
                     if (findName.Wait(ts)==true &&  y != null) {
                          x = y;
                          continue;
-                    }              
+                    }
                 }
                 //如果前几级元素没找到，继续找下一级
                 //如果最后一级元素没有找到，就视作查找失败
@@ -527,10 +520,10 @@ namespace WinEvents
                 return null;
             }
 
-            AutomationElement elementNode = TreeWalker.ControlViewWalker. GetFirstChild(rootElement);
+            AutomationElement elementNode = TreeWalker.ControlViewWalker.GetFirstChild(rootElement);
 
             while (elementNode != null) {
-                //Console.WriteLine(treeviewIndex + " " + elementNode.CurrentName);
+                //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
                 switch (condition) {
                     case "name":
                         if (target_string == elementNode.Current.Name) {
