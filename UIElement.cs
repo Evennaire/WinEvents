@@ -1012,9 +1012,7 @@ namespace WinEvents
             try {
                 if (element != null) {
                     object patternObj;
-                    if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {
-                        System.Diagnostics.Debug.WriteLine(text);
-                        System.Diagnostics.Debug.WriteLine("text");                        
+                    if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {                    
                         var textPattern = (TextPattern)patternObj;
                         text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                     }
