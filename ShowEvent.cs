@@ -48,6 +48,12 @@ namespace WinEvents
             foreach (JObject op in list) {
                 bool if_succeed=false;
                 if (op["type"] != null) {
+                     //调出操作前的的topwindow
+                    if(op.ContainsKey("top_window") && (JObject)op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null){
+                        JArray autoids_top = (JArray)op["top_window"]["autoids"];
+                        bool topwindow_flag = windowFocusChange(autoids_top, ui); 
+                    }
+                    //根据操作类型进行复现
                     switch (op["type"].ToString()){
                         case "Copy":
                             if_succeed = copy(op, ui);
@@ -300,6 +306,7 @@ namespace WinEvents
         ///查找目标窗口
         AutomationElement tryFindWindowByAutoIds(JObject autoids, UIElement ui)
         {
+             //三个属性分别找一遍，直到找到，否则返回空
             if (autoids["name"].ToString() != "")
             {
                 foreach (AutomationElement window in ui.getVisibleWindowElements())
@@ -307,28 +314,24 @@ namespace WinEvents
                     if (window.Current.Name == autoids["name"].ToString())
                         return window;
                 }
-                return null;
             }
-            else if (autoids["autoid"].ToString() != "")
+            if (autoids["autoid"].ToString() != "")
             {
                 foreach (AutomationElement window in ui.getVisibleWindowElements())
                 {
                     if (window.Current.AutomationId == autoids["autoid"].ToString())
                         return window;
                 }
-                return null;
             }
-            else if (autoids["classname"].ToString() != "")
+            if (autoids["classname"].ToString() != "")
             {
                 foreach (AutomationElement window in ui.getVisibleWindowElements())
                 {
                     if (window.Current.ClassName == autoids["classname"].ToString())
                         return window;
                 }
-                return null;
             }
-            else
-                return null;
+            return null;
         }
 
 
