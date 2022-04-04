@@ -254,7 +254,6 @@ namespace WinEvents
                     }                    
                 }
                 if (element["autoid"].ToString() != "") {
-                    Debug.WriteLine(element["autoid"].ToString(),"findautoid");
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
                             y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());                           
@@ -266,7 +265,6 @@ namespace WinEvents
                     }                    
                 }
                 if (element["classname"].ToString() != "") {
-                    Debug.WriteLine(element["classname"].ToString(),"findclassname");
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
                             y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());                           
@@ -462,13 +460,26 @@ namespace WinEvents
         public bool textInput(string current_text, JArray autoids, UIElement ui)
         {
             AutomationElement x = findElementByAutoIds(autoids, ui);
-            if (x != null) {
-                do_click(x);
-                //删除原有全部文字
-                SendKeys.SendWait("^a{DEL}"); //ctrl+a+del
-                //添加新的全部文字
-                SendKeys.SendWait(current_text);
-                return true;
+            Object valuePattern = null;
+            if(x!= null)
+            {
+                //优先用valuepattern修改
+                if (x.TryGetCurrentPattern(ValuePattern.Pattern, out valuePattern)){
+                    x.SetFocus();
+                    ((ValuePattern)valuePattern).SetValue(current_text);
+                    Debug.WriteLine(((ValuePattern)valuePattern).Current.Value); //输出是好的
+                    //todo:bug-无法在界面上显示修改
+                    return true;
+                }
+                //否则全部删掉重新敲键盘
+                else{
+                    do_click(x);
+                    //删除原有全部文字
+                    SendKeys.SendWait("^a{DEL}"); //ctrl+a+del
+                    //添加新的全部文字
+                    SendKeys.SendWait(current_text);
+                    return true;
+                }
             }
             return false;
         }
