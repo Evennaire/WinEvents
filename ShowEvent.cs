@@ -82,9 +82,9 @@ namespace WinEvents
                             save();
                             break;
                         case "WindowFocusChange":
-                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                            if ((JArray)op["data"] != null)
                             {
-                                JArray autoids_ = (JArray)op["element"]["autoids"];
+                                JArray autoids_ = (JArray)op["data"];
                                 if_succeed = windowFocusChange(autoids_, ui);
                             }
                             if (!if_succeed) fail_list.Add(op);
