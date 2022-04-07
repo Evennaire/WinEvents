@@ -373,7 +373,6 @@ namespace WinEvents {
         /// </summary>
         /// <returns></returns>
         private bool check_merge() {
-            Console.WriteLine(op_list.Count);
             JObject current_op = (JObject)op_list.Last();
             if (current_op == null) return true;
             JObject last_op_1 = null;
@@ -604,6 +603,7 @@ namespace WinEvents {
                 */
                 if (flag) {
                     //Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["element"]["text"].ToString(),current_op["element"]["text"].ToString());
+                    current_op["element"] = last_op_1["element"];
                     op_list.Remove(last_op_1);
                 }
                 return true;

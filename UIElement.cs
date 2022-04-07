@@ -1542,7 +1542,9 @@ namespace WinEvents {
         [DllImport("User32.dll")]
         public static extern void ReleaseDC(IntPtr hwnd, IntPtr dc);
 
-
+        [System.Runtime.InteropServices.DllImport("User32.dll")]
+        static extern int SendMessage(int hWnd, int uMsg, int wParam, string lParam);
+        const int WM_SETTEXT = 0x000C;
 
 
 
