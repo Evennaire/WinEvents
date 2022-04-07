@@ -213,17 +213,16 @@ namespace WinEvents {
                         && current_event["top_window"] !=null &&  current_event["top_window"]["autoids"] !=null
                         && event_list[i-1]["top_window"]["autoids"] !=  current_event["top_window"]["autoids"]){
                         //找到了alt,比较两次topwindow不同
-                         JObject op_object = new JObject();
-                         op_object.Add("type", Operation.WindowFocusChange.ToString());
-                         op_object.Add("timestamp_ms", event_list[i-1]["timestamp_ms"]);
-                         op_object.Add("data", current_event["top_window"]["autoids"]);     //切换后的窗口
-                         op_object.Add("top_window", event_list[i-1]["top_window"]["autoids"]);
-                         op_object.Add("context", event_list[i-1]["context"]);
-                         op_object.Add("focused_element", event_list[i-1]["focused_element"]);
-                         this.insert(op_object);
-                         return true;
-                           
-                        } 
+                        JObject op_object = new JObject();
+                        op_object.Add("type", Operation.WindowFocusChange.ToString());
+                        op_object.Add("timestamp_ms", event_list[i-1]["timestamp_ms"]);
+                        op_object.Add("data", current_event["top_window"]["autoids"]);     //切换后的窗口
+                        op_object.Add("top_window", event_list[i-1]["top_window"]);
+                        op_object.Add("context", event_list[i-1]["context"]);
+                        op_object.Add("focused_element", event_list[i - 1]["focused_element"]);
+                        this.insert(op_object);
+                        return true;                       
+                     } 
                      else
                         break;
                  }
