@@ -59,7 +59,9 @@ namespace WinEvents
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
             }
-            op_list.thread.Abort();
+            if (op_list != null) {
+                op_list.thread.Abort();
+            }
         }
 
         private void hook_ui_thread() {

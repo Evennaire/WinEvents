@@ -460,51 +460,24 @@ namespace WinEvents
         public bool textInput(string current_text, JArray autoids, UIElement ui)
         {
             AutomationElement x = findElementByAutoIds(autoids, ui);
-            object valuePattern = null;
-            object textPattern = null;
-            Console.WriteLine("textinput" + current_text);
-            if(x!= null)
-            {
-                //优先用valuepattern修改
+            if (x != null) {
+                object textPattern = null;
                 if (x.TryGetCurrentPattern(TextPattern.Pattern, out textPattern)) {
                     x.SetFocus();
-                    //object invokePattern;
-                    //if (x.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
-                    //    ((InvokePattern)invokePattern).Invoke();
-                    //}
-                    //((ValuePattern)valuePattern)
-                    //SendMessage(x.Current.NativeWindowHandle, WM_SETTEXT, 0, "Something!");
                     ((TextPattern)textPattern).DocumentRange.Select();
                     SendKeys.SendWait("{BACKSPACE}");
-                    SendKeys.SendWait(current_text);
-                    //Console.WriteLine(((TextPattern)textPattern).DocumentRange.GetText(-1)); //输出是好的
-                    //todo:bug-无法在界面上显示修改
-                    return true;
-                } 
-                /*
-                if (x.TryGetCurrentPattern(ValuePattern.Pattern, out valuePattern)) {
-                    x.SetFocus();
-                    //object invokePattern;
-                    //if (x.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
-                    //    ((InvokePattern)invokePattern).Invoke();
-                    //}
-                    //((ValuePattern)valuePattern)
-                    //SendMessage(x.Current.NativeWindowHandle, WM_SETTEXT, 0, "Something!");
-                    ((ValuePattern)valuePattern).SetValue(current_text);
-                    Console.WriteLine(((ValuePattern)valuePattern).Current.Value); //输出是好的
-                    //todo:bug-无法在界面上显示修改
-                    return true;
-                }
-                */
-                //否则全部删掉重新敲键盘
-                else {
+                } else {
                     do_click(x);
-                    //删除原有全部文字
-                    //SendKeys.SendWait("^a{DEL}"); //ctrl+a+del
-                    //添加新的全部文字
-                    SendKeys.SendWait(current_text);
-                    return true;
                 }
+                
+                // todo: 剪切板中其它数据格式
+                string backup = Clipboard.GetText();
+
+                Clipboard.SetText(current_text);
+                SendKeys.SendWait("^v");
+
+                Clipboard.SetText(backup);
+                return true;
             }
             return false;
         }
@@ -535,7 +508,8 @@ namespace WinEvents
             if (rootElement == null)
                 return null;
             //Console.WriteLine(treeviewIndex + " " + rootElement.CurrentName);
-            switch (condition) {
+            try {
+                switch (condition) {
                 case "name":
                     if (target_string == rootElement.Current.Name) {
                         return rootElement;
@@ -553,7 +527,8 @@ namespace WinEvents
                     break;
                 default:
                     break;
-            }
+                }
+            } catch { }
 
             if (treeviewIndex > 5) { // 规定最大查找深度
                 return null;
@@ -563,25 +538,28 @@ namespace WinEvents
 
             while (elementNode != null) {
                 //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
-                switch (condition) {
-                    case "name":
-                        if (target_string == elementNode.Current.Name) {
-                            return elementNode;
-                        }
-                        break;
-                    case "classname":
-                        if (target_string == elementNode.Current.ClassName) {
-                            return elementNode;
-                        }
-                        break;
-                    case "autoid":
-                        if (target_string == elementNode.Current.AutomationId) {
-                            return elementNode;
-                        }
-                        break;
-                    default:
-                        break;
-                }
+                try {
+                    switch (condition) {
+                        case "name":
+                            if (target_string == elementNode.Current.Name) {
+                                return elementNode;
+                            }
+                            break;
+                        case "classname":
+                            if (target_string == elementNode.Current.ClassName) {
+                                return elementNode;
+                            }
+                            break;
+                        case "autoid":
+                            if (target_string == elementNode.Current.AutomationId) {
+                                return elementNode;
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+                } catch { }
+                
                 var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, condition, target_string);
                 if (res != null) {
                     return res;
@@ -591,10 +569,5 @@ namespace WinEvents
             }
             return null;
         }
-
-        [System.Runtime.InteropServices.DllImport("User32.dll")]
-        static extern int SendMessage(int hWnd, int uMsg, int wParam, string lParam);
-        const int WM_SETTEXT = 0x000C;
-
     }
 }

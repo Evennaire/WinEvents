@@ -1281,7 +1281,7 @@ namespace WinEvents {
             string text = "";
             // 将数据与指定的格式进行匹配，返回bool
             if (data.GetDataPresent(DataFormats.Text)) {
-                // GetData检索数据并指定一个格式 
+                // GetData检索数据并指定一个格式  
                 text = (string)data.GetData(DataFormats.Text);
                 clipboard_obj.Add(text);
             } else if (data.GetDataPresent(typeof(Bitmap))) {
