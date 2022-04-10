@@ -48,6 +48,12 @@ namespace WinEvents
             foreach (JObject op in list) {
                 bool if_succeed=false;
                 if (op["type"] != null) {
+                     //调出操作前的的topwindow
+                    if(op.ContainsKey("top_window") && (JObject)op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null){
+                        JArray autoids_top = (JArray)op["top_window"]["autoids"];
+                        bool topwindow_flag = windowFocusChange(autoids_top, ui); 
+                    }
+                    //根据操作类型进行复现
                     switch (op["type"].ToString()){
                         case "Copy":
                             if_succeed = copy(op, ui);
@@ -76,9 +82,9 @@ namespace WinEvents
                             save();
                             break;
                         case "WindowFocusChange":
-                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                            if ((JArray)op["data"] != null)
                             {
-                                JArray autoids_ = (JArray)op["element"]["autoids"];
+                                JArray autoids_ = (JArray)op["data"];
                                 if_succeed = windowFocusChange(autoids_, ui);
                             }
                             if (!if_succeed) fail_list.Add(op);
@@ -248,7 +254,6 @@ namespace WinEvents
                     }                    
                 }
                 if (element["autoid"].ToString() != "") {
-                    Debug.WriteLine(element["autoid"].ToString(),"findautoid");
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
                             y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());                           
@@ -260,7 +265,6 @@ namespace WinEvents
                     }                    
                 }
                 if (element["classname"].ToString() != "") {
-                    Debug.WriteLine(element["classname"].ToString(),"findclassname");
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
                             y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());                           
@@ -300,6 +304,7 @@ namespace WinEvents
         ///查找目标窗口
         AutomationElement tryFindWindowByAutoIds(JObject autoids, UIElement ui)
         {
+             //三个属性分别找一遍，直到找到，否则返回空
             if (autoids["name"].ToString() != "")
             {
                 foreach (AutomationElement window in ui.getVisibleWindowElements())
@@ -307,28 +312,24 @@ namespace WinEvents
                     if (window.Current.Name == autoids["name"].ToString())
                         return window;
                 }
-                return null;
             }
-            else if (autoids["autoid"].ToString() != "")
+            if (autoids["autoid"].ToString() != "")
             {
                 foreach (AutomationElement window in ui.getVisibleWindowElements())
                 {
                     if (window.Current.AutomationId == autoids["autoid"].ToString())
                         return window;
                 }
-                return null;
             }
-            else if (autoids["classname"].ToString() != "")
+            if (autoids["classname"].ToString() != "")
             {
                 foreach (AutomationElement window in ui.getVisibleWindowElements())
                 {
                     if (window.Current.ClassName == autoids["classname"].ToString())
                         return window;
                 }
-                return null;
             }
-            else
-                return null;
+            return null;
         }
 
 
@@ -455,16 +456,27 @@ namespace WinEvents
             return;
         }
 
-        ///复现TextInput 
+        ///复现TextInput
         public bool textInput(string current_text, JArray autoids, UIElement ui)
         {
             AutomationElement x = findElementByAutoIds(autoids, ui);
             if (x != null) {
-                do_click(x);
-                //删除原有全部文字
-                SendKeys.SendWait("^a{DEL}"); //ctrl+a+del
-                //添加新的全部文字
-                SendKeys.SendWait(current_text);
+                object textPattern = null;
+                if (x.TryGetCurrentPattern(TextPattern.Pattern, out textPattern)) {
+                    x.SetFocus();
+                    ((TextPattern)textPattern).DocumentRange.Select();
+                    SendKeys.SendWait("{BACKSPACE}");
+                } else {
+                    do_click(x);
+                }
+                
+                // todo: 剪切板中其它数据格式
+                string backup = Clipboard.GetText();
+
+                Clipboard.SetText(current_text);
+                SendKeys.SendWait("^v");
+
+                Clipboard.SetText(backup);
                 return true;
             }
             return false;
@@ -496,7 +508,8 @@ namespace WinEvents
             if (rootElement == null)
                 return null;
             //Console.WriteLine(treeviewIndex + " " + rootElement.CurrentName);
-            switch (condition) {
+            try {
+                switch (condition) {
                 case "name":
                     if (target_string == rootElement.Current.Name) {
                         return rootElement;
@@ -514,7 +527,8 @@ namespace WinEvents
                     break;
                 default:
                     break;
-            }
+                }
+            } catch { }
 
             if (treeviewIndex > 5) { // 规定最大查找深度
                 return null;
@@ -524,25 +538,28 @@ namespace WinEvents
 
             while (elementNode != null) {
                 //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
-                switch (condition) {
-                    case "name":
-                        if (target_string == elementNode.Current.Name) {
-                            return elementNode;
-                        }
-                        break;
-                    case "classname":
-                        if (target_string == elementNode.Current.ClassName) {
-                            return elementNode;
-                        }
-                        break;
-                    case "autoid":
-                        if (target_string == elementNode.Current.AutomationId) {
-                            return elementNode;
-                        }
-                        break;
-                    default:
-                        break;
-                }
+                try {
+                    switch (condition) {
+                        case "name":
+                            if (target_string == elementNode.Current.Name) {
+                                return elementNode;
+                            }
+                            break;
+                        case "classname":
+                            if (target_string == elementNode.Current.ClassName) {
+                                return elementNode;
+                            }
+                            break;
+                        case "autoid":
+                            if (target_string == elementNode.Current.AutomationId) {
+                                return elementNode;
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+                } catch { }
+                
                 var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, condition, target_string);
                 if (res != null) {
                     return res;
@@ -552,8 +569,5 @@ namespace WinEvents
             }
             return null;
         }
-
-
-
     }
 }

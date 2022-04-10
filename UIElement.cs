@@ -1281,7 +1281,7 @@ namespace WinEvents {
             string text = "";
             // 将数据与指定的格式进行匹配，返回bool
             if (data.GetDataPresent(DataFormats.Text)) {
-                // GetData检索数据并指定一个格式 
+                // GetData检索数据并指定一个格式  
                 text = (string)data.GetData(DataFormats.Text);
                 clipboard_obj.Add(text);
             } else if (data.GetDataPresent(typeof(Bitmap))) {
@@ -1542,7 +1542,9 @@ namespace WinEvents {
         [DllImport("User32.dll")]
         public static extern void ReleaseDC(IntPtr hwnd, IntPtr dc);
 
-
+        [System.Runtime.InteropServices.DllImport("User32.dll")]
+        static extern int SendMessage(int hWnd, int uMsg, int wParam, string lParam);
+        const int WM_SETTEXT = 0x000C;
 
 
 
