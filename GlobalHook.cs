@@ -258,7 +258,7 @@ namespace WinEvents
                         clickCount = 2;
                     else clickCount = 1;
 
-                if (button == MouseButtons.Left || button == MouseButtons.Right) {
+                if (button == MouseButtons.Left || button == MouseButtons.Right || button == MouseButtons.Middle) {
                     //Marshall the data from callback.
                     MouseHookStruct MyMouseHookStruct =
                         (MouseHookStruct)Marshal.PtrToStructure(lParam, typeof(MouseHookStruct));

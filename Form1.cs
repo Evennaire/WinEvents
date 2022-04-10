@@ -218,6 +218,19 @@ namespace WinEvents
                         */
                     } catch { }
                 }
+                else if(e.Button == MouseButtons.Middle)
+                {
+                    //TODO 鼠标中键事件的记录
+                    state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
+                    state.AppendText(Environment.NewLine);
+                    try
+                    {
+                        JObject event_object = new JObject();
+                        event_list.Add(event_object);
+
+                        middle_click(event_object, e, get_timestamp_ms());
+                    }catch { }
+                }
             }
         }
 
@@ -239,16 +252,22 @@ namespace WinEvents
                 down_keys.Add(e.KeyData.ToString());
             }
             
+            JObject event_object = new JObject();
+            //System.Diagnostics.Debug.WriteLine(event_list.Last);
+            event_list.Add(event_object);
+            key_input(event_object, e, get_timestamp_ms());               
+
             if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
                && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 
                && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
-               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 && e.KeyValue != 34) { 
+               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 
+               && e.KeyValue != 34 && false) { 
                 //让它这个不要因为ctrl c/v等触发textinput
                 /*
                 esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
                  */
                 // 记录
-                JObject event_object = new JObject();
+                //JObject event_object = new JObject();
                 //System.Diagnostics.Debug.WriteLine(event_list.Last);
                 event_list.Add(event_object);
                 key_input(event_object, e, get_timestamp_ms());
@@ -371,6 +390,46 @@ namespace WinEvents
             //op_list.new_event(event_list);
             //newEventEventHandler.BeginInvoke(event_list, null, null);
         }
+
+        /// <summary>
+        /// MiddleClick事件处理
+        /// </summary>
+        private void middle_click(JObject event_object, MouseEventArgs e, long timestamp)
+        {
+            System.Diagnostics.Debug.WriteLine("执行middle click");
+
+            event_object.Add("timestamp_ms", timestamp);
+            event_object.Add("type", "mouse");
+            event_object.Add("button", e.Button.ToString());
+            event_object.Add("clicks", 1);
+            event_object.Add("x", e.X);
+            event_object.Add("y", e.Y);
+            event_object.Add("uncomplete", 1);
+
+            //TODO 需要额外记录些什么信息吗
+
+            JObject element_fromcursor = new JObject();
+            event_object.Add("element", element_fromcursor);
+            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+                event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
+                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+
+            JObject element_focused = new JObject();
+            event_object.Add("focused_element", element_focused);
+            if (ui.getFocusedElementInfo(element_focused) == false) {
+                event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+            event_object.Add("context", ui.getContext());
+            event_object.Add("top_window",ui.get_top_window());
+            event_object.Add("clipboard", ui.get_clipboard());
+            event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+        }
         
         /// <summary>
         /// 双击事件处理
@@ -426,8 +485,6 @@ namespace WinEvents
         private void key_input(object _event_object, object _e, long timestamp) {
             KeyEventArgs e = (KeyEventArgs)_e;
             JObject event_object = (JObject)_event_object;
-
-
 
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "keyboard");
