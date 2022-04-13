@@ -231,6 +231,7 @@ namespace WinEvents
 
         private const int WM_MOUSEWHEEL = 0x20a;
 
+
         private int MouseHookProc(int nCode, Int32 wParam, IntPtr lParam)
         {
             if ((nCode >= 0) && (OnMouseActivity != null))
@@ -262,12 +263,13 @@ namespace WinEvents
                     //Marshall the data from callback.
                     MouseHookStruct MyMouseHookStruct =
                         (MouseHookStruct)Marshal.PtrToStructure(lParam, typeof(MouseHookStruct));
+                    int mouseDelta = (short)((MyMouseHookStruct.mouseData >> 16) & 0xffff);
                     MouseEventArgs e = new MouseEventArgs(
                         button,
                         clickCount,
                         MyMouseHookStruct.pt.x,
                         MyMouseHookStruct.pt.y,
-                        0);
+                        mouseDelta);
 
                     OnMouseActivity(this, e, MyMouseHookStruct.time);
                 }

@@ -29,6 +29,7 @@ namespace WinEvents
         const int MOUSEEVENTTF_RIGHTDOWN = 0x0008;
         const int MOUSEEVENTTF_RIGHTUP = 0x0010;
         const int MOUSEEVENTTF_ABSOLUTE = 0x8000;
+        const int MOUSEEVENTF_WHEEL = 0x800;
 
         [DllImport("User32.dll", EntryPoint = "FindWindow")]
         private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
@@ -46,13 +47,16 @@ namespace WinEvents
             //复现失败的操作list
             JArray fail_list= new JArray();
             foreach (JObject op in list) {
-                bool if_succeed=false;
+                bool if_succeed = false;
                 if (op["type"] != null) {
-                     //调出操作前的的topwindow
-                    if(op.ContainsKey("top_window") && (JObject)op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null){
-                        JArray autoids_top = (JArray)op["top_window"]["autoids"];
-                        bool topwindow_flag = windowFocusChange(autoids_top, ui); 
-                    }
+                    try {
+                        //调出操作前的的topwindow
+                        if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
+                            JArray autoids_top = (JArray)op["top_window"]["autoids"];
+                            bool topwindow_flag = windowFocusChange(autoids_top, ui);
+                        }
+                    } catch { } 
+                    
                     //根据操作类型进行复现
                     switch (op["type"].ToString()){
                         case "Copy":
@@ -129,10 +133,19 @@ namespace WinEvents
                         case "Enter":
                             enter();
                             break;
+                        case "MiddleClick":
+                            if (op.ContainsKey("element")) {
+                                JArray autoids = (JArray)op["element"]["autoids"];
+                                int delta = (int)op["delta"];
+                                if_succeed = middle_click(autoids, ui, delta);
+
+                            }
+                            if (!if_succeed) fail_list.Add(op);
+                            break;
                         default:
                             break;
                     }
-                    Thread.Sleep(1000);  //todo
+                    Thread.Sleep(500);  //todo
                 }
                 else{
                     fail_list.Add(op);
@@ -162,17 +175,39 @@ namespace WinEvents
             }
             return false;
         }
+        
+        public bool middle_click(JArray autoids, UIElement ui, int delta) {
+            if (autoids == null) return false;
+            AutomationElement x = findElementByAutoIds(autoids, ui);
+            x = findElementContainsScrollBar(x);
+            if (x != null) {
+                do_middle_click(x, delta);
+                return true;
+            }
+            return false;
+        }
 
 
         ///复现click一次
-        public void do_click(AutomationElement element)
-        {
-            int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
-            int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
-            SetCursorPos(dx, dy);
-            SetCursorPos(dx, dy);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+        public void do_click(AutomationElement element) {
+            bool invoke = false;
+            try {
+                object invokePattern;
+                if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
+                    ((InvokePattern)invokePattern).Invoke();
+                    invoke = true;
+                }
+            } catch {
+            }
+
+            if (!invoke) {
+                int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
+                int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
+                SetCursorPos(dx, dy);
+                SetCursorPos(dx, dy);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            }
             return;
         }
 
@@ -190,14 +225,18 @@ namespace WinEvents
             return;
         }
 
-        ///复现click一次
-        public void do_click(int dx, int dy)
-        {
+        ///复现middle click
+        public void do_middle_click(AutomationElement element, int delta) {
+            int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
+            int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
             SetCursorPos(dx, dy);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            SetCursorPos(dx, dy);
+
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTF_WHEEL, 0, 0, delta, 0);
             return;
         }
+
+        
 
         ///复现copy
         public bool copy(JObject op, UIElement ui) {
@@ -330,6 +369,28 @@ namespace WinEvents
                 }
             }
             return null;
+        }
+
+        AutomationElement findElementContainsScrollBar(AutomationElement element) {
+            if (element == null) return null;
+            AutomationElement parent = TreeWalker.ControlViewWalker.GetParent(element);
+            try {
+                while (parent != null) {
+                    // 判断element是否有滚动条
+
+                    AutomationElement child = TreeWalker.ControlViewWalker.GetFirstChild(parent);
+                    while (child != null) {
+                        if (Equals(child.GetCurrentPropertyValue(AutomationElement.ControlTypeProperty), ControlType.ScrollBar)) {
+                            return element;
+                        }
+                        child = TreeWalker.ControlViewWalker.GetNextSibling(child);
+                    }
+                    // 取父级
+                    parent = TreeWalker.ControlViewWalker.GetParent(parent);
+                }
+
+            } catch { }
+            return element;
         }
 
 

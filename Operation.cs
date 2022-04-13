@@ -661,6 +661,7 @@ namespace WinEvents {
                 op_object.Add("top_window", current_op["data"]["top_window"]);
                 op_object.Add("context", current_op["data"]["context"]);
                 op_object.Add("clipboard", current_op["data"]["clipboard"]);
+                op_object.Add("delta", current_op["data"]["delta"]);
                 if (current_op["data"]["element"]["path"] != null)
                 {//桌面元素data记录路径，若找不到则为""
                     string path=current_op["data"]["element"]["path"].ToString();

@@ -1024,14 +1024,15 @@ namespace WinEvents {
 
             //Console.WriteLine(element_obj["autoids"].ToString());
 
-            IntPtr desktopPtr = GetDC(IntPtr.Zero);
-            Graphics g = Graphics.FromHdc(desktopPtr);
+            try {
+                IntPtr desktopPtr = GetDC(IntPtr.Zero);
+                Graphics g = Graphics.FromHdc(desktopPtr);
+                Pen b = new Pen(Color.Red, 1);
+                g.DrawRectangle(b, new Rectangle((int)element.Current.BoundingRectangle.Left, (int)element.Current.BoundingRectangle.Top, (int)element.Current.BoundingRectangle.Width, (int)element.Current.BoundingRectangle.Height));
 
-            Pen b = new Pen(Color.Red, 1);
-            g.DrawRectangle(b, new Rectangle((int)element.Current.BoundingRectangle.Left, (int)element.Current.BoundingRectangle.Top, (int)element.Current.BoundingRectangle.Width, (int)element.Current.BoundingRectangle.Height));
-
-            g.Dispose();
-            ReleaseDC(IntPtr.Zero, desktopPtr);
+                g.Dispose();
+                ReleaseDC(IntPtr.Zero, desktopPtr);
+            } catch { }
 
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;

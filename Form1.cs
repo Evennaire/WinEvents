@@ -219,9 +219,7 @@ namespace WinEvents
                         t.Start();
                         */
                     } catch { }
-                }
-                else if(e.Button == MouseButtons.Middle)
-                {
+                } else if (e.Button == MouseButtons.Middle) {
                     //TODO 鼠标中键事件的记录
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
@@ -398,7 +396,7 @@ namespace WinEvents
         /// </summary>
         private void middle_click(JObject event_object, MouseEventArgs e, long timestamp)
         {
-            System.Diagnostics.Debug.WriteLine("执行middle click");
+            //System.Diagnostics.Debug.WriteLine("执行middle click");
 
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
@@ -409,25 +407,28 @@ namespace WinEvents
             event_object.Add("uncomplete", 1);
 
             //TODO 需要额外记录些什么信息吗
+            event_object.Add("delta", e.Delta);
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+            if (true) { //(ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
                 Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
 
+            
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
-            if (ui.getFocusedElementInfo(element_focused) == false) {
+            if (true) { //ui.getFocusedElementInfo(element_focused) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
                 Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
-            event_object.Add("context", ui.getContext());
+            
+            //event_object.Add("context", ui.getContext());
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
