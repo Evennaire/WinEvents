@@ -875,7 +875,14 @@ namespace WinEvents {
 
         public bool getFocusedElementInfo(JObject element_obj, bool thread=false) {
             AutomationElement element = getFocusedElement();
-            if (element == null) return false;
+            if (element == null) {
+
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return false;
+
+            }
             
             element_obj.Add("text", getText(element));
             element_obj.Add("path", getPath(element));
@@ -1008,21 +1015,33 @@ namespace WinEvents {
         /// <returns></returns>
         public bool getElementInfoFromCursor(int x, int y, JObject element_obj, bool thread=false) {
             AutomationElement element = getElementFromCursor(x, y);
-            if (element == null) return false;
+            if (element == null) {
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return false;
+            }
 
             element_obj.RemoveAll();
             element_obj.Add("text", getText(element));
-            if (element_obj["text"].ToString() == "ERROR!") return false;
+            if (element_obj["text"].ToString() == "ERROR!") {
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return false;
+            }
             string path = getPath(element);
             if (path != null) element_obj.Add("path", path);
             else element_obj.Add("path", "");
             //element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
             if (element_obj["autoids"].Count() > 0 && (element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
-                                                       element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) return false;
-            //Console.WriteLine("click! x = " + x.ToString() + ", y = " + y.ToString() + ", ele = " + element_obj["text"].ToString());
-
-            //Console.WriteLine(element_obj["autoids"].ToString());
+                                                       element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) {
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return false;
+            }
 
             try {
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);

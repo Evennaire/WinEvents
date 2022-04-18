@@ -533,6 +533,7 @@ namespace WinEvents
                 
                 // todo: 剪切板中其它数据格式
                 string backup = Clipboard.GetText();
+                if (backup == null) { backup = ""; }
 
                 Clipboard.SetText(current_text);
                 SendKeys.SendWait("^v");

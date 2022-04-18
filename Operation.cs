@@ -21,18 +21,24 @@ namespace WinEvents {
         public JArray op_list = null;
         public readonly JArray event_list = null;
         public Thread thread = null;
+        public int event_num = -1;
+        JsonWriter op_json = null;
+        StreamWriter op_sw = null;
 
-        public OperationList(ref JArray _event_list) {
+        public OperationList(ref JArray _event_list, JsonWriter _op_json, StreamWriter _op_sw) {
             op_list = new JArray();
             event_list = _event_list;
             thread = new Thread(run);
             thread.Start();
 
+            op_json = _op_json;
+            op_sw = _op_sw;
+
         }
 
         public void run() {
             int tail = 0;
-            while (true) {
+            while (event_num == -1 || tail < event_num) {
                 // check eventlist
                 if (event_list.Count > tail && ((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0) {
                     if (event_list[tail]["type"].ToString() == "mouse")
@@ -42,9 +48,13 @@ namespace WinEvents {
                     }
                     tail += 1;
                 }
-                Thread.Sleep(100);
+                Thread.Sleep(50);
                 // new event
             }
+            Clear();
+            op_list.WriteTo(op_json);
+            op_json.Flush();
+            op_sw.Close();
         }
 
         public bool remove_last() {
