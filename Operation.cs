@@ -510,6 +510,23 @@ namespace WinEvents {
                     }
                 }
             }
+            ///合并alt-tab
+            if (last_op_1!= null && last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Tab" 
+                && last_op_1.ContainsKey("operation") && last_op_1["operation"].ToString() == Operation.WindowFocusChange.ToString() ) {
+                //当前操作是tab且focuschange，如果前面有连续的tab，删掉前面操作的focuschange
+                for(int i = op_list.Count() - 3; i >= 0; i --){
+                    JObject this_event = (JObject)op_list[i];
+                    //向前找连续的tab
+                    if(this_event!=null && this_event["type"].ToString() == Operation.FunctionKey.ToString() && this_event["keydata"].ToString() == "Tab"){
+                        if(this_event.ContainsKey("operation") && this_event["operation"].ToString() == Operation.WindowFocusChange.ToString()) { 
+                            this_event.Remove("operation");   
+                        }
+                    }
+                    else{
+                        break;
+                    }
+                }
+            }
 
             /// 判断Click
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" && current_op["data"]["button"].ToString() == "Left") {
@@ -681,21 +698,6 @@ namespace WinEvents {
                 op_list.Remove(current_op);
                 this.insert(op_object);
             }
-
-             ///合并alt-tab(暂时无法实现功能)
-             if (last_op_1!=null && last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Tab" && last_op_1.ContainsKey("operation") && last_op_1["operation"].ToString()==Operation.WindowFocusChange.ToString()) {
-                 //当前操作是tab且focuschange，如果前面有连续的tab，删掉前面操作的focuschange标记
-                  for(int i = op_list.Count() - 2; i >= 0; i --){
-                      JObject this_event = (JObject)event_list[i];
-                      if(this_event!=null && this_event["type"].ToString() == Operation.FunctionKey.ToString() && this_event["keydata"].ToString() == "Tab"){
-                        if(this_event.ContainsKey("operation") && this_event["operation"].ToString()==Operation.WindowFocusChange.ToString())
-                            this_event["operation"].Remove();
-                      }
-                      else{
-                        break;
-                      }
-                  }
-             }
 
             return true;
         }
