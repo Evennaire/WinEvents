@@ -40,6 +40,11 @@ namespace WinEvents
         [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
         public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
 
+        [DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
+
+        [DllImport("user32.dll", SetLastError=true)]
+        static extern IntPtr GetThreadDesktop(uint dwThreadId);
 
         ///主函数
         ///返回复现失败的操作list
@@ -51,7 +56,13 @@ namespace WinEvents
                 if (op["type"] != null) {
                     try {
                         //调出操作前的的topwindow
-                        if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
+                        if (op["element"]["path"].ToString() == "Desktop"){    
+                            //topwindow是桌面，特殊处理
+                            IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
+                            SwitchToThisWindow(handle,true);
+                        }
+                        else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) { 
+                            //一般情况：topwindow不是桌面时
                             JArray autoids_top = (JArray)op["top_window"]["autoids"];
                             bool topwindow_flag = windowFocusChange(autoids_top, ui);
                         }
