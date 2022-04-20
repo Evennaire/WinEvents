@@ -102,7 +102,7 @@ namespace WinEvents
                     op_sw = File.CreateText(gen_log_path("op"));
                     op_json = new JsonTextWriter(op_sw);
                     op_json.Formatting = Formatting.Indented;
-                    op_list = new OperationList(ref event_list);
+                    op_list = new OperationList(ref event_list, op_json, op_sw);
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -125,10 +125,15 @@ namespace WinEvents
                 event_list.WriteTo(json);
                 json.Flush();
                 streamWriter.Close();
+
+                op_list.event_num = event_list.Count;
+
+                /*
                 op_list.Clear();
                 op_list.op_list.WriteTo(op_json);
                 op_json.Flush();
                 op_sw.Close();
+                */
 
             } else {
                 MessageBox.Show("卸载钩子失败!");
