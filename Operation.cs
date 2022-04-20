@@ -281,7 +281,7 @@ namespace WinEvents {
                 op_object.Add("type", Operation.FunctionKey.ToString());
                 op_object.Add("keydata", current_event["keydata"]);
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
-                op_object.Add("element", current_event["focused_element"]);
+                op_object.Add("focused_element", current_event["focused_element"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 this.insert(op_object);
