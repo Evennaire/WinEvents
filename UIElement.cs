@@ -1154,6 +1154,12 @@ namespace WinEvents {
         public JObject get_top_window()
         {
             IntPtr handle = GetForegroundWindow();
+            while (true) {
+                IntPtr parent = GetParent(handle);
+                if (parent != IntPtr.Zero) {
+                    handle = parent;
+                } else break;
+            }
             JArray autoids = new JArray();
             if(handle != null && handle != IntPtr.Zero)
             {
@@ -1566,7 +1572,8 @@ namespace WinEvents {
         static extern int SendMessage(int hWnd, int uMsg, int wParam, string lParam);
         const int WM_SETTEXT = 0x000C;
 
-
+        [DllImport("user32.dll", EntryPoint = "GetParent")]
+        public static extern IntPtr GetParent(IntPtr hWnd);
 
     }
 }
