@@ -41,6 +41,9 @@ namespace WinEvents
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
 
 
+        Bluetooth bt = null;
+
+
         public Form1() {
             InitializeComponent();
         }
@@ -53,6 +56,7 @@ namespace WinEvents
             btnUnInstall.Enabled = false;
 
             hook_ui_thread();
+            
 
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
@@ -76,6 +80,11 @@ namespace WinEvents
             // 初始化UI工具
             if (ui == null) {
                 ui = new UIElement();
+            }
+
+            if (bt == null) {
+                bt = new Bluetooth();
+                bt.get_devices();
             }
         }
 
