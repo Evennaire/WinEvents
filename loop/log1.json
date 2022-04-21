@@ -1,0 +1,3167 @@
+[
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190020604,
+    "data": "D:\\download\\test\\1.xlsx",
+    "element": {
+      "text": "1.xlsx",
+      "path": "D:\\download\\test\\1.xlsx",
+      "type": "Edit",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "0",
+          "name": "1.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.Window.8.app.0.141b42a_r8_ad1",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 525408,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "Form1",
+        "test",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "DoubleClick",
+    "timestamp_ms": 1648190021263,
+    "data": "D:\\download\\test\\1.xlsx",
+    "element": {
+      "text": "1.xlsx",
+      "path": "D:\\download\\test\\1.xlsx",
+      "type": "Edit",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "0",
+          "name": "1.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 264452,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190023537,
+    "data": "D:\\download\\test\\Shell 文件夹视图",
+    "element": {
+      "text": "",
+      "path": "D:\\download\\test\\Shell 文件夹视图",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 394606,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "add"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "DoubleClick",
+    "timestamp_ms": 1648190024796,
+    "data": "D:\\download\\test\\汇总.xlsx",
+    "element": {
+      "text": "汇总.xlsx",
+      "path": "D:\\download\\test\\汇总.xlsx",
+      "type": "Edit",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "4",
+          "name": "汇总.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 264452,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "test",
+        "1.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190029613,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "MSO_BORDEREFFECT_WINDOW_CLASS",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "add"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190030968,
+    "data": "",
+    "element": {
+      "text": "‪1.xlsx‬  -  Excel",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "‪1.xlsx‬  -  Excel",
+          "classname": "NetUIOfficeCaption",
+          "controltype": 50037
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190032200,
+    "data": "",
+    "element": {
+      "text": "小明",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 394606,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Copy",
+    "timestamp_ms": 1648190033760,
+    "element": {
+      "text": "小明",
+      "path": null,
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 394606,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190035439,
+    "data": "",
+    "element": {
+      "text": "共享",
+      "path": "",
+      "type": "Button",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "共享",
+          "classname": "NetUIStickyButton",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "功能区选项卡",
+          "classname": "NetUIPanViewer",
+          "controltype": 50018
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 394606,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190036706,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Paste",
+    "timestamp_ms": 1648190037211,
+    "element": {
+      "text": "",
+      "path": null,
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "data": "小明\t美术学院\t123\r\n",
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Save",
+    "timestamp_ms": 1648190037491,
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190039423,
+    "data": "",
+    "element": {
+      "text": "‪1.xlsx‬  -  Excel",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "‪1.xlsx‬  -  Excel",
+          "classname": "NetUIOfficeCaption",
+          "controltype": 50037
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190040083,
+    "data": {},
+    "element": {
+      "text": "关闭",
+      "path": "",
+      "type": "Button",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "关闭",
+          "classname": "NetUIAppFrameHelper",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 394606,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190040646,
+    "data": "D:\\download\\test\\Shell 文件夹视图",
+    "element": {
+      "text": "",
+      "path": "D:\\download\\test\\Shell 文件夹视图",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "subtract"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "DoubleClick",
+    "timestamp_ms": 1648190043044,
+    "data": "D:\\download\\test\\2.xlsx",
+    "element": {
+      "text": "2.xlsx",
+      "path": "D:\\download\\test\\2.xlsx",
+      "type": "Edit",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "1",
+          "name": "2.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 264452,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "test",
+        "汇总.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190046608,
+    "data": "",
+    "element": {
+      "text": "小红",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 985712,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "add"
+    }
+  },
+  {
+    "type": "Copy",
+    "timestamp_ms": 1648190047412,
+    "element": {
+      "text": "小红",
+      "path": null,
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 985712,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190048414,
+    "data": "",
+    "element": {
+      "text": "‪汇总.xlsx‬  -  Excel",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "‪汇总.xlsx‬  -  Excel",
+          "classname": "NetUIOfficeCaption",
+          "controltype": 50037
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 985712,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190049254,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Paste",
+    "timestamp_ms": 1648190049612,
+    "element": {
+      "text": "",
+      "path": null,
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "data": "小红\t美术学院\t456\r\n",
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Save",
+    "timestamp_ms": 1648190049801,
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190050673,
+    "data": {},
+    "element": {
+      "text": "关闭",
+      "path": "",
+      "type": "Button",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "关闭",
+          "classname": "NetUIAppFrameHelper",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190051496,
+    "data": "D:\\download\\test\\Shell 文件夹视图",
+    "element": {
+      "text": "",
+      "path": "D:\\download\\test\\Shell 文件夹视图",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "subtract"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190052171,
+    "data": "D:\\download\\test\\7.xlsx",
+    "element": {
+      "text": "7.xlsx",
+      "path": "D:\\download\\test\\7.xlsx",
+      "type": "Edit",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "3",
+          "name": "7.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 264452,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "test",
+        "汇总.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "DoubleClick",
+    "timestamp_ms": 1648190052938,
+    "data": "D:\\download\\test\\3.xlsx",
+    "element": {
+      "text": "3.xlsx",
+      "path": "D:\\download\\test\\3.xlsx",
+      "type": "Edit",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "2",
+          "name": "3.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 264452,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "test",
+        "汇总.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190056403,
+    "data": "",
+    "element": {
+      "text": "小蓝",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2624102,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "add"
+    }
+  },
+  {
+    "type": "Copy",
+    "timestamp_ms": 1648190056993,
+    "element": {
+      "text": "小蓝",
+      "path": null,
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2624102,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190058126,
+    "data": {},
+    "element": {
+      "text": "关闭",
+      "path": "",
+      "type": "Button",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "关闭",
+          "classname": "NetUIAppFrameHelper",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2624102,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 21,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190059184,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A5",
+          "name": "\"A\" 5",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "subtract"
+    }
+  },
+  {
+    "type": "Paste",
+    "timestamp_ms": 1648190059650,
+    "element": {
+      "text": "",
+      "path": null,
+      "type": " ",
+      "autoids": [
+        {
+          "autoid": "A5",
+          "name": "\"A\" 5",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "data": "小蓝\t建筑学院\t789\r\n",
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Save",
+    "timestamp_ms": 1648190059858,
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1648190063234,
+    "data": "",
+    "element": {
+      "text": "停止记录",
+      "path": "",
+      "type": "Button",
+      "autoids": [
+        {
+          "autoid": "btnUnInstall",
+          "name": "停止记录",
+          "classname": "WindowsForms10.BUTTON.app.0.141b42a_r8_ad1",
+          "controltype": 50000
+        },
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.Window.8.app.0.141b42a_r8_ad1",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 134146,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "log_1648189749000_op.json - Visual Studio Code",
+        "便笺",
+        "便笺",
+        "Title",
+        "便笺",
+        "邮件",
+        "收件箱 - Tsinghua ‎- 邮件",
+        "电影和电视",
+        "电影和电视",
+        "设置",
+        "设置",
+        "Microsoft Text Input Application",
+        "便笺",
+        "AsHotplugCtrl",
+        "微信",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  }
+]

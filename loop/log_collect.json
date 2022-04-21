@@ -1,0 +1,6215 @@
+[
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843526373,
+    "data": "",
+    "element": {
+      "text": "test - 1 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test - 1 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.Window.8.app.0.141b42a_r8_ad1",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 22285044,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 18,
+      "windows_list": [
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "test",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "element",
+          "name": "",
+          "classname": "WindowsForms10.EDIT.app.0.141b42a_r8_ad1",
+          "controltype": 50030
+        },
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.Window.8.app.0.141b42a_r8_ad1",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843529276,
+    "data": "D:\\research\\test\\3.xlsx",
+    "element": {
+      "text": "3.xlsx",
+      "path": "D:\\research\\test\\3.xlsx",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "2",
+          "name": "3.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2295332,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 18,
+      "windows_list": [
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "2.xlsx",
+      "path": "D:\\research\\test\\项目视图",
+      "autoids": [
+        {
+          "autoid": "1",
+          "name": "2.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "DoubleClick",
+    "timestamp_ms": 1649843530208,
+    "data": "D:\\research\\test\\汇总.xlsx",
+    "element": {
+      "text": "汇总.xlsx",
+      "path": "D:\\research\\test\\汇总.xlsx",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "3",
+          "name": "汇总.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2295332,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 18,
+      "windows_list": [
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "汇总.xlsx",
+      "path": "D:\\research\\test\\项目视图",
+      "autoids": [
+        {
+          "autoid": "3",
+          "name": "汇总.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843532831,
+    "data": "",
+    "element": {
+      "text": "test - 1 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test - 1 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "add"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "DoubleClick",
+    "timestamp_ms": 1649843533597,
+    "data": "D:\\research\\test\\1.xlsx",
+    "element": {
+      "text": "1.xlsx",
+      "path": "D:\\research\\test\\1.xlsx",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "0",
+          "name": "1.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2295332,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "test",
+        "汇总.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "1.xlsx",
+      "path": "D:\\research\\test\\项目视图",
+      "autoids": [
+        {
+          "autoid": "0",
+          "name": "1.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843536649,
+    "data": "",
+    "element": {
+      "text": "小明",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 4853564,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "add"
+    },
+    "focused_element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "D5",
+          "name": "\"D\" 5",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843537516,
+    "element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 4853564,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Copy",
+    "timestamp_ms": 1649843537695,
+    "element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 4853564,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843538638,
+    "data": "",
+    "element": {
+      "text": "汇总.xlsx - Excel - 2 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel - 2 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 4853564,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843539358,
+    "data": "",
+    "element": {
+      "text": "小明",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843539811,
+    "element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Paste",
+    "timestamp_ms": 1649843539945,
+    "element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "data": "小明\t美术学院\t123\r\n",
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843540214,
+    "element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Save",
+    "timestamp_ms": 1649843540305,
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843542163,
+    "data": "",
+    "element": {
+      "text": "汇总.xlsx - Excel - 2 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel - 2 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "1.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843543416,
+    "data": {},
+    "element": {
+      "text": "关闭",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "关闭",
+          "classname": "NetUIAppFrameHelper",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 4853564,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "1.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "1.xlsx",
+          "name": "1",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "1.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843544525,
+    "data": "D:\\research\\test\\2.xlsx",
+    "element": {
+      "text": "2.xlsx",
+      "path": "D:\\research\\test\\2.xlsx",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "1",
+          "name": "2.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2295332,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "test",
+        "汇总.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "subtract"
+    },
+    "focused_element": {
+      "text": "1.xlsx",
+      "path": "D:\\research\\test\\项目视图",
+      "autoids": [
+        {
+          "autoid": "0",
+          "name": "1.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843544661,
+    "data": "D:\\research\\test\\2.xlsx",
+    "element": {
+      "text": "2.xlsx",
+      "path": "D:\\research\\test\\2.xlsx",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "1",
+          "name": "2.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2295332,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "test",
+        "汇总.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "2.xlsx",
+      "path": "D:\\research\\test\\项目视图",
+      "autoids": [
+        {
+          "autoid": "1",
+          "name": "2.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843548358,
+    "data": "",
+    "element": {
+      "text": "小红",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2297726,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "add"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843549553,
+    "element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2297726,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Copy",
+    "timestamp_ms": 1649843549665,
+    "element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2297726,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843550210,
+    "data": "",
+    "element": {
+      "text": "汇总.xlsx - Excel - 2 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel - 2 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2297726,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843550908,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843551285,
+    "element": {
+      "text": "小明",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843552096,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "分析镜头",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 4067224,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "格式化",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "格式化",
+          "classname": "NetUITabHeader",
+          "controltype": 50019
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIPanViewer",
+          "controltype": 50018
+        },
+        {
+          "autoid": "",
+          "name": "分析镜头",
+          "classname": "NetUInetpane",
+          "controltype": 50025
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "分析镜头",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "分析镜头",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843552432,
+    "element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Paste",
+    "timestamp_ms": 1649843552523,
+    "element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "data": "小红\t美术学院\t456\r\n",
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843552726,
+    "element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Save",
+    "timestamp_ms": 1649843552815,
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843553900,
+    "data": "",
+    "element": {
+      "text": "2.xlsx - Excel - 2 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel - 2 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "2.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843554614,
+    "data": {},
+    "element": {
+      "text": "关闭",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "关闭",
+          "classname": "NetUIAppFrameHelper",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2297726,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "2.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "2.xlsx",
+          "name": "2",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "2.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843556570,
+    "data": "",
+    "element": {
+      "text": "test - 1 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test - 1 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "subtract"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "DoubleClick",
+    "timestamp_ms": 1649843557546,
+    "data": "D:\\research\\test\\3.xlsx",
+    "element": {
+      "text": "3.xlsx",
+      "path": "D:\\research\\test\\3.xlsx",
+      "autoids": [
+        {
+          "autoid": "System.ItemNameDisplay",
+          "name": "名称",
+          "classname": "UIProperty",
+          "controltype": 50004
+        },
+        {
+          "autoid": "2",
+          "name": "3.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2295332,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "test",
+        "汇总.xlsx - Excel",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "3.xlsx",
+      "path": "D:\\research\\test\\项目视图",
+      "autoids": [
+        {
+          "autoid": "2",
+          "name": "3.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowOpen"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843560642,
+    "data": "",
+    "element": {
+      "text": "小蓝",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 17434804,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "add"
+    },
+    "focused_element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "B3",
+          "name": "\"B\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843561252,
+    "element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 17434804,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Copy",
+    "timestamp_ms": 1649843561342,
+    "element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 17434804,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843562172,
+    "data": "",
+    "element": {
+      "text": "汇总.xlsx - Excel - 2 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel - 2 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 17434804,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "汇总.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843562961,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小红",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A3",
+          "name": "\"A\" 3",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843563256,
+    "element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Paste",
+    "timestamp_ms": 1649843563413,
+    "element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "data": "小蓝\t建筑学院\t789\r\n",
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843563502,
+    "element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843564378,
+    "data": "",
+    "element": {
+      "text": "",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "B5",
+          "name": "\"B\" 5",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "上下文菜单",
+          "classname": "Net UI Tool Window",
+          "controltype": 50009
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 3739572,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "粘贴",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "粘贴",
+          "classname": "NetUIGalleryButton",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "粘贴",
+          "classname": "NetUIGalleryCategoryContainer",
+          "controltype": 50026
+        },
+        {
+          "autoid": "",
+          "name": "粘贴恢复",
+          "classname": "NetUIGalleryButtonGroup",
+          "controltype": 50028
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUITWMenuItemGroup",
+          "controltype": 50026
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIPanViewer",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "上下文菜单",
+          "classname": "NetUIToolWindow",
+          "controltype": 50009
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "FunctionKey",
+    "keydata": "LControlKey",
+    "timestamp_ms": 1649843564696,
+    "element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    }
+  },
+  {
+    "type": "Save",
+    "timestamp_ms": 1649843564808,
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843566560,
+    "data": {},
+    "element": {
+      "text": "关闭",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "关闭",
+          "classname": "NetUIAppFrameHelper",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 9571508,
+      "changed": "false"
+    },
+    "context": {
+      "windows_cnt": 20,
+      "windows_list": [
+        "汇总.xlsx - Excel",
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A4",
+          "name": "\"A\" 4",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "汇总.xlsx",
+          "name": "汇总",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "汇总.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843569051,
+    "data": {},
+    "element": {
+      "text": "关闭",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "关闭",
+          "classname": "NetUIAppFrameHelper",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "NetUInetpane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NetUIHWNDElement",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "NUIPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoWorkPane",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "Ribbon",
+          "classname": "MsoCommandBar",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "EXCEL2",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 17434804,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 19,
+      "windows_list": [
+        "3.xlsx - Excel",
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "subtract"
+    },
+    "focused_element": {
+      "text": "小蓝",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "A2",
+          "name": "\"A\" 2",
+          "classname": "",
+          "controltype": 50029
+        },
+        {
+          "autoid": "Grid",
+          "name": "网格",
+          "classname": "",
+          "controltype": 50028
+        },
+        {
+          "autoid": "Sheet1",
+          "name": "工作表 Sheet1",
+          "classname": "",
+          "controltype": 50033
+        },
+        {
+          "autoid": "3.xlsx",
+          "name": "3",
+          "classname": "ExcelGrid",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "XLDESK",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "3.xlsx - Excel",
+          "classname": "XLMAIN",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843570235,
+    "data": "",
+    "element": {
+      "text": "Form1 - 1 个运行窗口",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "Form1 - 1 个运行窗口",
+          "classname": "",
+          "controltype": 50000
+        },
+        {
+          "autoid": "",
+          "name": "运行中的应用程序",
+          "classname": "MSTaskListWClass",
+          "controltype": 50021
+        },
+        {
+          "autoid": "40965",
+          "name": "",
+          "classname": "ReBarWindow32",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "Shell_TrayWnd",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 2295332,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 18,
+      "windows_list": [
+        "test",
+        "Form1",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "subtract"
+    },
+    "focused_element": {
+      "text": "3.xlsx",
+      "path": "D:\\research\\test\\项目视图",
+      "autoids": [
+        {
+          "autoid": "2",
+          "name": "3.xlsx",
+          "classname": "UIItem",
+          "controltype": 50007
+        },
+        {
+          "autoid": "",
+          "name": "项目视图",
+          "classname": "UIItemsView",
+          "controltype": 50008
+        },
+        {
+          "autoid": "listview",
+          "name": "Shell 文件夹视图",
+          "classname": "DUIListView",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "DUIViewWndClassName",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "ShellTabWindowClass",
+          "controltype": 50033
+        },
+        {
+          "autoid": "",
+          "name": "test",
+          "classname": "CabinetWClass",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "operation": "WindowFocusChange"
+  },
+  {
+    "type": "Click",
+    "timestamp_ms": 1649843575179,
+    "data": "",
+    "element": {
+      "text": "停止记录",
+      "path": "",
+      "autoids": [
+        {
+          "autoid": "btnUnInstall",
+          "name": "停止记录",
+          "classname": "WindowsForms10.BUTTON.app.0.141b42a_r8_ad1",
+          "controltype": 50000
+        },
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.Window.8.app.0.141b42a_r8_ad1",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    },
+    "top_window": {
+      "autoids": [
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.Window.8.app.0.141b42a_r8_ad1",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ],
+      "handle": 22285044,
+      "changed": "true"
+    },
+    "context": {
+      "windows_cnt": 18,
+      "windows_list": [
+        "Form1",
+        "test",
+        "WinEvents (正在运行) - Microsoft Visual Studio",
+        "进度记录22-04 - OneNote",
+        "Windows PowerShell",
+        "Sticky Notes",
+        "AsHotplugCtrl",
+        "Sticky Notes",
+        "Movies & TV",
+        "Movies & TV",
+        "设置",
+        "设置",
+        "Mail",
+        "Inbox - Tsinghua ‎- Mail",
+        "Microsoft Text Input Application",
+        "Trinkle23897/learn2018-autodown: 清华大学新版网络学堂课程自动下载脚本 / A python script to clone all files from learn.tsinghua.edu.cn - Google Chrome",
+        "log_1649841431000_event.json - Visual Studio Code",
+        "Program Manager"
+      ],
+      "changed": "false"
+    },
+    "focused_element": {
+      "text": "",
+      "path": null,
+      "autoids": [
+        {
+          "autoid": "element",
+          "name": "",
+          "classname": "WindowsForms10.EDIT.app.0.141b42a_r8_ad1",
+          "controltype": 50030
+        },
+        {
+          "autoid": "Form1",
+          "name": "Form1",
+          "classname": "WindowsForms10.Window.8.app.0.141b42a_r8_ad1",
+          "controltype": 50032
+        },
+        {
+          "autoid": "",
+          "name": "",
+          "classname": "#32769",
+          "controltype": 50033
+        }
+      ]
+    }
+  }
+]
