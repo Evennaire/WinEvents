@@ -467,7 +467,7 @@ namespace WinEvents {
 
             ///判断WindowOpen（对倒数第二个操作处理）
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["context"] != null && last_op_1 != null) {
-                if (current_op["data"]["context"]["changed"].ToString() == "add") {
+                if (current_op["data"]["context"]["changed"].ToString() == "add" && last_op_1["type"].ToString() == Operation.DoubleClick.ToString()) {
                     if (last_op_1.ContainsKey("operation")) {
                         last_op_1["operation"] = Operation.WindowOpen.ToString();
                     } else {
@@ -500,6 +500,7 @@ namespace WinEvents {
                     
                 }
             }
+
             ///判断focuschange（键盘事件记录的）
             if (current_op["type"].ToString() != Operation.Event.ToString()){
                 if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
@@ -510,6 +511,7 @@ namespace WinEvents {
                     }
                 }
             }
+
             ///合并alt-tab
             if (last_op_1!= null && last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Tab" 
                 && last_op_1.ContainsKey("operation") && last_op_1["operation"].ToString() == Operation.WindowFocusChange.ToString() ) {
