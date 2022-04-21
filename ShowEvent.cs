@@ -153,6 +153,9 @@ namespace WinEvents
                             }
                             if (!if_succeed) fail_list.Add(op);
                             break;
+                        case "FunctionKey":
+                            functionKey(op["keydata"].ToString());
+                            break;
                         default:
                             break;
                     }
@@ -247,8 +250,6 @@ namespace WinEvents
             return;
         }
 
-        
-
         ///复现copy
         public bool copy(JObject op, UIElement ui) {
             AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
@@ -333,7 +334,6 @@ namespace WinEvents
             return x;
         }
 
-
         ///通过name查找桌面元素
         public AutomationElement tryFindDesktopElement(string name_)
         {
@@ -404,8 +404,6 @@ namespace WinEvents
             return element;
         }
 
-
-
         ///复现 windowFocusChange
         bool windowFocusChange(JArray autoids_, UIElement ui)
         {
@@ -447,8 +445,6 @@ namespace WinEvents
                 return false;
             return true;
         }
-
-
 
         ///复现 windowClose
         bool windowClose(JArray autoids_, UIElement ui)
@@ -493,7 +489,6 @@ namespace WinEvents
             return false;
         }
 
-
         ///复现RightClick
         bool rightClick(JArray autoids, UIElement ui)
         {
@@ -515,7 +510,6 @@ namespace WinEvents
             }
             return false;
          }
-
 
         ///复现rightclick一次
         public void do_rightclick(AutomationElement element)
@@ -546,10 +540,12 @@ namespace WinEvents
                 string backup = Clipboard.GetText();
                 if (backup == null) { backup = ""; }
 
-                Clipboard.SetText(current_text);
+                //if(current_text != null)
+                    Clipboard.SetText(current_text);
                 SendKeys.SendWait("^v");
 
-                Clipboard.SetText(backup);
+                //if(backup != null)
+                    Clipboard.SetText(backup);
                 return true;
             }
             return false;
@@ -567,7 +563,99 @@ namespace WinEvents
             return true;
         }
 
-
+        public bool functionKey(string keydata)
+        {
+            switch (keydata)
+            {
+                case "Tab":
+                    SendKeys.SendWait("	{TAB}");
+                    break;
+                case "Capital":
+                    SendKeys.SendWait("{CAPSLOCK}");
+                    break;
+                case "LShiftKey":
+                    SendKeys.SendWait("+");
+                    break;
+                case "LControlKey":
+                    SendKeys.SendWait("^");
+                    break;
+                case "LWin":
+                    SendKeys.SendWait("");
+                    break;
+                case "LMenu":
+                    SendKeys.SendWait("%");
+                    break;
+                case "RMenu":
+                    SendKeys.SendWait("%");
+                    break;
+                case "RControlKey":
+                    SendKeys.SendWait("^");
+                    break;
+                case "RWin":
+                    SendKeys.SendWait("");
+                    break;
+                case "Left":
+                    SendKeys.SendWait("{LEFT}");
+                    break;
+                case "Up":
+                    SendKeys.SendWait("{UP}");
+                    break;
+                case "Down":
+                    SendKeys.SendWait("{DOWN}");
+                    break;
+                case "Right":
+                    SendKeys.SendWait("{RIGHT}");
+                    break;
+                case "RShiftKey":
+                    SendKeys.SendWait("+");
+                    break;
+                case "Back":
+                    SendKeys.SendWait("{BACKSPACE}");
+                    break;
+                case "Delete":
+                    SendKeys.SendWait("{DEL}");
+                    break;
+                case "F1":
+                    SendKeys.SendWait("{F1}");
+                    break;
+                case "F2":
+                    SendKeys.SendWait("{F2}");
+                    break;
+                case "F3":
+                    SendKeys.SendWait("{F3}");
+                    break;
+                case "F4":
+                    SendKeys.SendWait("{F4}");
+                    break;
+                case "F5":
+                    SendKeys.SendWait("{F5}");
+                    break;
+                case "F6":
+                    SendKeys.SendWait("{F6}");
+                    break;
+                case "F7":
+                    SendKeys.SendWait("{F7}");
+                    break;
+                case "F8":
+                    SendKeys.SendWait("{F8}");
+                    break;
+                case "F9":
+                    SendKeys.SendWait("{F9}");
+                    break;
+                case "F10":
+                    SendKeys.SendWait("{F10}");
+                    break;
+                case "F11":
+                    SendKeys.SendWait("{F11}");
+                    break;
+                case "F12":
+                    SendKeys.SendWait("{F12}");
+                    break;
+                default:
+                    break;
+            }
+            return true;
+        }
 
         /// <summary>
         /// 通过treeview查找，查找范围包括Element本身和Descedants
