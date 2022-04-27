@@ -66,6 +66,12 @@ namespace WinEvents
             if (op_list != null) {
                 op_list.thread.Abort();
             }
+            if (bt != null) {
+                bt.stop();
+            }
+            this.Dispose();//清理正在使用的资源     `在这里插入代码片`
+            System.Environment.Exit(0);//退出全部线程  
+            System.Diagnostics.Process.GetCurrentProcess().Kill();
         }
 
         private void hook_ui_thread() {
@@ -84,7 +90,7 @@ namespace WinEvents
 
             if (bt == null) {
                 bt = new Bluetooth();
-                bt.get_devices();
+                bt.run();
             }
         }
 
