@@ -46,6 +46,9 @@ namespace WinEvents
 
         public Form1() {
             InitializeComponent();
+            //NotifyIcon nicon = new NotifyIcon();
+            //nicon.Icon = new Icon("icon.ico");
+            //nicon.Visible = true;
         }
 
         private void Form1_Load(object sender, EventArgs e) {
@@ -55,12 +58,24 @@ namespace WinEvents
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
 
-            hook_ui_thread();
-            
+            initialize();
 
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
-            if (btnUnInstall.Enabled == true) {
+            if (e.CloseReason == CloseReason.UserClosing) {
+                e.Cancel = true;
+                this.Hide();
+            } else {
+                stop_all();
+                this.Dispose();//清理正在使用的资源     `在这里插入代码片`
+                Environment.Exit(0);//退出全部线程  
+                System.Diagnostics.Process.GetCurrentProcess().Kill();
+            }
+
+        }
+
+        public void stop_all() {
+            if (btnUnInstall.Enabled == true && hook != null) {
                 hook.Stop();
             }
             if (op_list != null) {
@@ -69,12 +84,10 @@ namespace WinEvents
             if (bt != null) {
                 bt.stop();
             }
-            this.Dispose();//清理正在使用的资源     `在这里插入代码片`
-            System.Environment.Exit(0);//退出全部线程  
-            System.Diagnostics.Process.GetCurrentProcess().Kill();
         }
 
-        private void hook_ui_thread() {
+        private void initialize() {
+            Console.WriteLine("inistailized hook");
             // 初始化钩子对象
             if (hook == null) {
                 hook = new GlobalHook();
