@@ -31,10 +31,10 @@ namespace WinEvents {
         }
 
         public void stop() {
-            bluetoothServerThread.Abort();
-            connected = false;
             status_info = "蓝牙未开启";
             form.call_refresh();
+            disconnectBluetooth();
+            bluetoothServerThread.Abort();
         }
 
         public void setup_server() {
@@ -45,7 +45,12 @@ namespace WinEvents {
             Guid mUUID = Guid.Parse("473f001b-7628-4910-80b4-11241be3cda0");
             bluetoothListener = new BluetoothListener(mUUID);
             bluetoothListener.Start();
-            conn = bluetoothListener.AcceptBluetoothClient();
+            try {
+                conn = bluetoothListener.AcceptBluetoothClient();
+            } catch (System.Net.Sockets.SocketException e) {
+                return;
+            }
+            
             if (conn.Connected) {
                 connected = true;
                 status_info = "蓝牙已连接";
@@ -56,6 +61,7 @@ namespace WinEvents {
                 status_info = "蓝牙连接失败";
                 form.call_refresh();
                 Console.WriteLine("Connection failed!");
+                disconnectBluetooth();
                 setup_server();
             }
             var endpoint = conn.RemoteEndPoint;
@@ -74,6 +80,8 @@ namespace WinEvents {
                     on_receive(receivedString);
                 } catch (IOException e) {
                     connected = false;
+                    status_info = "蓝牙连接中断，请重启";
+                    form.call_refresh();
                     disconnectBluetooth();
                 }
             }
@@ -100,11 +108,14 @@ namespace WinEvents {
 
         private void disconnectBluetooth() {
             connected = false;
-            conn.Close();
-            conn = null;
-            bluetoothListener.Stop();
-            bluetoothListener = null;
-            run();
+            if (conn != null) {
+                conn.Close();
+                conn = null;
+            }
+            if (bluetoothListener != null) {
+                bluetoothListener.Stop();
+                bluetoothListener = null;
+            }
         }
 
 
