@@ -28,104 +28,281 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.btnInstallHook = new System.Windows.Forms.Button();
-            this.element = new System.Windows.Forms.TextBox();
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             this.state = new System.Windows.Forms.TextBox();
+            this.replay = new System.Windows.Forms.Button();
             this.btnUnInstall = new System.Windows.Forms.Button();
-            this.button1 = new System.Windows.Forms.Button();
+            this.btnInstallHook = new System.Windows.Forms.Button();
+            this.splitContainer1 = new System.Windows.Forms.SplitContainer();
+            this.splitContainer2 = new System.Windows.Forms.SplitContainer();
+            this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
+            this.groupBox2 = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
+            this.bluetooth_start = new System.Windows.Forms.Button();
+            this.bluetooth_stop = new System.Windows.Forms.Button();
+            this.bluetooth_label = new System.Windows.Forms.Label();
+            ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
+            this.splitContainer1.Panel1.SuspendLayout();
+            this.splitContainer1.Panel2.SuspendLayout();
+            this.splitContainer1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.splitContainer2)).BeginInit();
+            this.splitContainer2.Panel1.SuspendLayout();
+            this.splitContainer2.Panel2.SuspendLayout();
+            this.splitContainer2.SuspendLayout();
+            this.groupBox1.SuspendLayout();
+            this.tableLayoutPanel1.SuspendLayout();
+            this.groupBox2.SuspendLayout();
+            this.tableLayoutPanel2.SuspendLayout();
             this.SuspendLayout();
-            // 
-            // btnInstallHook
-            // 
-            this.btnInstallHook.AutoSize = true;
-            this.btnInstallHook.Font = new System.Drawing.Font("宋体", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnInstallHook.Location = new System.Drawing.Point(113, 77);
-            this.btnInstallHook.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
-            this.btnInstallHook.Name = "btnInstallHook";
-            this.btnInstallHook.Size = new System.Drawing.Size(278, 63);
-            this.btnInstallHook.TabIndex = 0;
-            this.btnInstallHook.Text = "开始记录";
-            this.btnInstallHook.UseVisualStyleBackColor = true;
-            this.btnInstallHook.Click += new System.EventHandler(this.btnInstallHook_Click);
-            // 
-            // element
-            // 
-            this.element.BackColor = System.Drawing.Color.White;
-            this.element.Location = new System.Drawing.Point(113, 494);
-            this.element.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
-            this.element.Multiline = true;
-            this.element.Name = "element";
-            this.element.ReadOnly = true;
-            this.element.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.element.Size = new System.Drawing.Size(632, 266);
-            this.element.TabIndex = 1;
             // 
             // state
             // 
-            this.state.Location = new System.Drawing.Point(113, 182);
-            this.state.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
+            this.state.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.state.Cursor = System.Windows.Forms.Cursors.Default;
+            this.state.Location = new System.Drawing.Point(18, 17);
+            this.state.Margin = new System.Windows.Forms.Padding(15, 17, 15, 17);
             this.state.Multiline = true;
             this.state.Name = "state";
             this.state.ReadOnly = true;
             this.state.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.state.Size = new System.Drawing.Size(632, 265);
+            this.state.Size = new System.Drawing.Size(827, 300);
             this.state.TabIndex = 2;
+            // 
+            // replay
+            // 
+            this.replay.AutoEllipsis = true;
+            this.replay.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.replay.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.replay.Location = new System.Drawing.Point(373, 17);
+            this.replay.Margin = new System.Windows.Forms.Padding(15, 17, 15, 17);
+            this.replay.MinimumSize = new System.Drawing.Size(150, 50);
+            this.replay.Name = "replay";
+            this.replay.Size = new System.Drawing.Size(150, 80);
+            this.replay.TabIndex = 4;
+            this.replay.Text = "显示操作";
+            this.replay.UseVisualStyleBackColor = true;
+            this.replay.Click += new System.EventHandler(this.button1_Click);
             // 
             // btnUnInstall
             // 
-            this.btnUnInstall.AutoSize = true;
-            this.btnUnInstall.Font = new System.Drawing.Font("宋体", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnUnInstall.Location = new System.Drawing.Point(462, 77);
-            this.btnUnInstall.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
+            this.btnUnInstall.AutoEllipsis = true;
+            this.btnUnInstall.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnUnInstall.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.btnUnInstall.Location = new System.Drawing.Point(194, 17);
+            this.btnUnInstall.Margin = new System.Windows.Forms.Padding(15, 17, 15, 17);
+            this.btnUnInstall.MinimumSize = new System.Drawing.Size(150, 50);
             this.btnUnInstall.Name = "btnUnInstall";
-            this.btnUnInstall.Size = new System.Drawing.Size(283, 63);
+            this.btnUnInstall.Size = new System.Drawing.Size(150, 80);
             this.btnUnInstall.TabIndex = 3;
             this.btnUnInstall.Text = "停止记录";
             this.btnUnInstall.UseVisualStyleBackColor = true;
             this.btnUnInstall.Click += new System.EventHandler(this.btnUnInstall_Click);
             // 
-            // button1
+            // btnInstallHook
             // 
-            this.button1.AutoSize = true;
-            this.button1.Font = new System.Drawing.Font("宋体", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.button1.Location = new System.Drawing.Point(292, 803);
-            this.button1.Margin = new System.Windows.Forms.Padding(6, 5, 6, 5);
-            this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(278, 63);
-            this.button1.TabIndex = 4;
-            this.button1.Text = "显示操作";
-            this.button1.UseVisualStyleBackColor = true;
-            this.button1.Click += new System.EventHandler(this.button1_Click);
+            this.btnInstallHook.AutoEllipsis = true;
+            this.btnInstallHook.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnInstallHook.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.btnInstallHook.Location = new System.Drawing.Point(15, 17);
+            this.btnInstallHook.Margin = new System.Windows.Forms.Padding(15, 17, 15, 17);
+            this.btnInstallHook.MinimumSize = new System.Drawing.Size(150, 50);
+            this.btnInstallHook.Name = "btnInstallHook";
+            this.btnInstallHook.Size = new System.Drawing.Size(150, 80);
+            this.btnInstallHook.TabIndex = 0;
+            this.btnInstallHook.Text = "开始记录";
+            this.btnInstallHook.UseVisualStyleBackColor = true;
+            this.btnInstallHook.Click += new System.EventHandler(this.btnInstallHook_Click);
+            // 
+            // splitContainer1
+            // 
+            this.splitContainer1.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.splitContainer1.Location = new System.Drawing.Point(0, 0);
+            this.splitContainer1.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.splitContainer1.Name = "splitContainer1";
+            this.splitContainer1.Orientation = System.Windows.Forms.Orientation.Horizontal;
+            // 
+            // splitContainer1.Panel1
+            // 
+            this.splitContainer1.Panel1.Controls.Add(this.splitContainer2);
+            // 
+            // splitContainer1.Panel2
+            // 
+            this.splitContainer1.Panel2.Controls.Add(this.state);
+            this.splitContainer1.Size = new System.Drawing.Size(866, 492);
+            this.splitContainer1.SplitterDistance = 153;
+            this.splitContainer1.SplitterWidth = 5;
+            this.splitContainer1.TabIndex = 5;
+            // 
+            // splitContainer2
+            // 
+            this.splitContainer2.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.splitContainer2.Location = new System.Drawing.Point(0, 0);
+            this.splitContainer2.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.splitContainer2.Name = "splitContainer2";
+            // 
+            // splitContainer2.Panel1
+            // 
+            this.splitContainer2.Panel1.Controls.Add(this.groupBox1);
+            // 
+            // splitContainer2.Panel2
+            // 
+            this.splitContainer2.Panel2.Controls.Add(this.groupBox2);
+            this.splitContainer2.Size = new System.Drawing.Size(866, 153);
+            this.splitContainer2.SplitterDistance = 543;
+            this.splitContainer2.SplitterWidth = 5;
+            this.splitContainer2.TabIndex = 6;
+            // 
+            // groupBox1
+            // 
+            this.groupBox1.Controls.Add(this.tableLayoutPanel1);
+            this.groupBox1.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBox1.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.groupBox1.Location = new System.Drawing.Point(0, 0);
+            this.groupBox1.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.groupBox1.Name = "groupBox1";
+            this.groupBox1.Padding = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.groupBox1.Size = new System.Drawing.Size(543, 153);
+            this.groupBox1.TabIndex = 1;
+            this.groupBox1.TabStop = false;
+            this.groupBox1.Text = "录制";
+            // 
+            // tableLayoutPanel1
+            // 
+            this.tableLayoutPanel1.ColumnCount = 3;
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tableLayoutPanel1.Controls.Add(this.btnUnInstall, 1, 0);
+            this.tableLayoutPanel1.Controls.Add(this.btnInstallHook, 0, 0);
+            this.tableLayoutPanel1.Controls.Add(this.replay, 2, 0);
+            this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel1.Location = new System.Drawing.Point(3, 35);
+            this.tableLayoutPanel1.Name = "tableLayoutPanel1";
+            this.tableLayoutPanel1.RowCount = 1;
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel1.Size = new System.Drawing.Size(537, 114);
+            this.tableLayoutPanel1.TabIndex = 5;
+            // 
+            // groupBox2
+            // 
+            this.groupBox2.Controls.Add(this.tableLayoutPanel2);
+            this.groupBox2.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBox2.Location = new System.Drawing.Point(0, 0);
+            this.groupBox2.Name = "groupBox2";
+            this.groupBox2.Size = new System.Drawing.Size(318, 153);
+            this.groupBox2.TabIndex = 0;
+            this.groupBox2.TabStop = false;
+            this.groupBox2.Text = "连接";
+            // 
+            // tableLayoutPanel2
+            // 
+            this.tableLayoutPanel2.ColumnCount = 2;
+            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel2.Controls.Add(this.bluetooth_start, 1, 0);
+            this.tableLayoutPanel2.Controls.Add(this.bluetooth_stop, 1, 1);
+            this.tableLayoutPanel2.Controls.Add(this.bluetooth_label, 0, 0);
+            this.tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel2.Location = new System.Drawing.Point(3, 34);
+            this.tableLayoutPanel2.Name = "tableLayoutPanel2";
+            this.tableLayoutPanel2.RowCount = 2;
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel2.Size = new System.Drawing.Size(312, 116);
+            this.tableLayoutPanel2.TabIndex = 0;
+            // 
+            // bluetooth_start
+            // 
+            this.bluetooth_start.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.bluetooth_start.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)), true);
+            this.bluetooth_start.Location = new System.Drawing.Point(159, 3);
+            this.bluetooth_start.Name = "bluetooth_start";
+            this.bluetooth_start.Size = new System.Drawing.Size(150, 52);
+            this.bluetooth_start.TabIndex = 0;
+            this.bluetooth_start.Text = "开启蓝牙";
+            this.bluetooth_start.UseVisualStyleBackColor = true;
+            this.bluetooth_start.Click += new System.EventHandler(this.bluetooth_start_Click);
+            // 
+            // bluetooth_stop
+            // 
+            this.bluetooth_stop.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.bluetooth_stop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)), true);
+            this.bluetooth_stop.Location = new System.Drawing.Point(159, 61);
+            this.bluetooth_stop.Name = "bluetooth_stop";
+            this.bluetooth_stop.Size = new System.Drawing.Size(150, 52);
+            this.bluetooth_stop.TabIndex = 1;
+            this.bluetooth_stop.Text = "关闭蓝牙";
+            this.bluetooth_stop.UseVisualStyleBackColor = true;
+            this.bluetooth_stop.Click += new System.EventHandler(this.bluetooth_stop_Click);
+            // 
+            // bluetooth_label
+            // 
+            this.bluetooth_label.AutoSize = true;
+            this.bluetooth_label.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.bluetooth_label.Font = new System.Drawing.Font("微软雅黑", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.bluetooth_label.Location = new System.Drawing.Point(3, 0);
+            this.bluetooth_label.Name = "bluetooth_label";
+            this.bluetooth_label.Size = new System.Drawing.Size(150, 58);
+            this.bluetooth_label.TabIndex = 2;
+            this.bluetooth_label.Text = "null";
+            this.bluetooth_label.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // Form1
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(11F, 19F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(15F, 31F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
-            this.ClientSize = new System.Drawing.Size(864, 954);
-            this.Controls.Add(this.button1);
-            this.Controls.Add(this.btnUnInstall);
-            this.Controls.Add(this.state);
-            this.Controls.Add(this.element);
-            this.Controls.Add(this.btnInstallHook);
-            this.Font = new System.Drawing.Font("宋体", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.Margin = new System.Windows.Forms.Padding(11, 10, 11, 10);
+            this.BackColor = System.Drawing.SystemColors.Control;
+            this.ClientSize = new System.Drawing.Size(866, 492);
+            this.Controls.Add(this.splitContainer1);
+            this.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.ForeColor = System.Drawing.SystemColors.ControlText;
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            this.Margin = new System.Windows.Forms.Padding(13);
             this.Name = "Form1";
-            this.Text = "Form1";
+            this.Text = "PCHelper";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.Form1_FormClosing);
             this.Load += new System.EventHandler(this.Form1_Load);
+            this.Paint += new System.Windows.Forms.PaintEventHandler(this.Form1_Paint);
+            this.splitContainer1.Panel1.ResumeLayout(false);
+            this.splitContainer1.Panel2.ResumeLayout(false);
+            this.splitContainer1.Panel2.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).EndInit();
+            this.splitContainer1.ResumeLayout(false);
+            this.splitContainer2.Panel1.ResumeLayout(false);
+            this.splitContainer2.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.splitContainer2)).EndInit();
+            this.splitContainer2.ResumeLayout(false);
+            this.groupBox1.ResumeLayout(false);
+            this.tableLayoutPanel1.ResumeLayout(false);
+            this.groupBox2.ResumeLayout(false);
+            this.tableLayoutPanel2.ResumeLayout(false);
+            this.tableLayoutPanel2.PerformLayout();
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
 
         #endregion
-
-        private System.Windows.Forms.Button btnInstallHook;
-        private System.Windows.Forms.TextBox element;
         private System.Windows.Forms.TextBox state;
+        private System.Windows.Forms.Button replay;
         private System.Windows.Forms.Button btnUnInstall;
-        private System.Windows.Forms.Button button1;
+        private System.Windows.Forms.Button btnInstallHook;
+        private System.Windows.Forms.SplitContainer splitContainer1;
+        private System.Windows.Forms.SplitContainer splitContainer2;
+        public System.Windows.Forms.GroupBox groupBox1;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
+        private System.Windows.Forms.GroupBox groupBox2;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel2;
+        private System.Windows.Forms.Button bluetooth_start;
+        private System.Windows.Forms.Button bluetooth_stop;
+        private System.Windows.Forms.Label bluetooth_label;
     }
 }
 

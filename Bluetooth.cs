@@ -16,8 +16,14 @@ namespace WinEvents {
         Stream mStream = null;
         BluetoothDeviceInfo target_device = null;
         BluetoothListener bluetoothListener = null;
-        bool connected = false;
+        public bool connected = false;
         Thread bluetoothServerThread;
+        public string status_info = "蓝牙未开启";
+        readonly Form1 form = null;
+
+        public Bluetooth(Form1 _form) {
+            form = _form;
+        }
 
         public void run() {
             bluetoothServerThread = new Thread(new ThreadStart(setup_server));
@@ -26,20 +32,31 @@ namespace WinEvents {
 
         public void stop() {
             bluetoothServerThread.Abort();
+            connected = false;
+            status_info = "蓝牙未开启";
+            form.call_refresh();
         }
 
         public void setup_server() {
             // PC as Server
             // set a specific uuid
+            status_info = "蓝牙已开启，等待连接";
+            form.call_refresh();
             Guid mUUID = Guid.Parse("473f001b-7628-4910-80b4-11241be3cda0");
             bluetoothListener = new BluetoothListener(mUUID);
             bluetoothListener.Start();
             conn = bluetoothListener.AcceptBluetoothClient();
             if (conn.Connected) {
                 connected = true;
+                status_info = "蓝牙已连接";
+                form.call_refresh();
                 Console.WriteLine("Connected!");
             } else {
+                connected = false;
+                status_info = "蓝牙连接失败";
+                form.call_refresh();
                 Console.WriteLine("Connection failed!");
+                setup_server();
             }
             var endpoint = conn.RemoteEndPoint;
             var addr = endpoint.Address;
@@ -62,24 +79,41 @@ namespace WinEvents {
             }
         }
 
+        /// <summary>
+        /// 接收消息
+        /// </summary>
+        /// <param name="receivedString"></param>
         private void on_receive(string receivedString) {
             Console.WriteLine("received: "+ receivedString);
-            byte[] send = Encoding.ASCII.GetBytes("echo: " + receivedString);
+            on_send("echo: " + receivedString);
+        }
+
+        /// <summary>
+        /// 发送消息
+        /// </summary>
+        /// <param name="msg"></param>
+        public void on_send(string msg) {
+            byte[] send = Encoding.ASCII.GetBytes(msg);
             mStream.Write(send, 0, send.Length);
         }
 
+
         private void disconnectBluetooth() {
             connected = false;
-
             conn.Close();
             conn = null;
-
             bluetoothListener.Stop();
             bluetoothListener = null;
-
-            //bluetoothServerThread.Abort();
             run();
         }
+
+
+
+
+
+
+
+
 
 
         /// <summary>

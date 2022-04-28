@@ -57,10 +57,25 @@ namespace WinEvents
             //TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
+            bluetooth_start.Enabled = true;
+            bluetooth_stop.Enabled = false;
 
             initialize();
 
         }
+
+        private void Form1_Paint(object sender, PaintEventArgs e) {
+            bluetooth_label.Text = bt.status_info.ToString();
+        }
+
+        public void call_refresh() {
+            if (bluetooth_label.InvokeRequired) { //判断当前线程是否和控件所属线程为同一线程
+                bluetooth_label.Invoke(new Action(call_refresh));  //不为同一线程，则使用委托执行该方法本身
+            } else {
+                bluetooth_label.Text = bt.status_info.ToString();
+            }
+        }
+
         private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
             if (e.CloseReason == CloseReason.UserClosing) {
                 e.Cancel = true;
@@ -102,8 +117,7 @@ namespace WinEvents
             }
 
             if (bt == null) {
-                bt = new Bluetooth();
-                bt.run();
+                bt = new Bluetooth(this);
             }
         }
 
@@ -240,7 +254,6 @@ namespace WinEvents
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
                     try {
-                        //this.element.Text = "right";
                         JObject event_object = new JObject();
                         event_list.Add(event_object);
 
@@ -256,13 +269,12 @@ namespace WinEvents
                     //TODO 鼠标中键事件的记录
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
-                    try
-                    {
+                    try {
                         JObject event_object = new JObject();
                         event_list.Add(event_object);
 
                         middle_click(event_object, e, get_timestamp_ms());
-                    }catch { }
+                    } catch { }
                 }
             }
         }
@@ -617,6 +629,23 @@ namespace WinEvents
 
            JArray fail_list= show.showevent(o,ui);
            MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
+           
+        }
+
+        private void bluetooth_start_Click(object sender, EventArgs e) {
+            if (bluetooth_start.Enabled == true) {
+                bluetooth_start.Enabled = false;
+                bluetooth_stop.Enabled = true;
+                bt.run();
+            }
+        }
+
+        private void bluetooth_stop_Click(object sender, EventArgs e) {
+            if (bluetooth_stop.Enabled == true) {
+                bluetooth_stop.Enabled = false;
+                bluetooth_start.Enabled = true;
+                bt.stop();
+            }
            
         }
     }
