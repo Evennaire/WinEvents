@@ -40,6 +40,11 @@ namespace WinEvents
         [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
         public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
 
+        [DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
+
+        [DllImport("user32.dll", SetLastError=true)]
+        static extern IntPtr GetThreadDesktop(uint dwThreadId);
 
         ///主函数
         ///返回复现失败的操作list
@@ -49,9 +54,16 @@ namespace WinEvents
             foreach (JObject op in list) {
                 bool if_succeed = false;
                 if (op["type"] != null) {
+                    Console.WriteLine("replay " + op["type"]);
                     try {
                         //调出操作前的的topwindow
-                        if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
+                        if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop"){    
+                            //topwindow是桌面，特殊处理
+                            IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
+                            SwitchToThisWindow(handle,true);
+                        }
+                        else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) { 
+                            //一般情况：topwindow不是桌面时
                             JArray autoids_top = (JArray)op["top_window"]["autoids"];
                             bool topwindow_flag = windowFocusChange(autoids_top, ui);
                         }
@@ -141,6 +153,9 @@ namespace WinEvents
 
                             }
                             if (!if_succeed) fail_list.Add(op);
+                            break;
+                        case "FunctionKey":
+                            functionKey(op["keydata"].ToString());
                             break;
                         default:
                             break;
@@ -236,8 +251,6 @@ namespace WinEvents
             return;
         }
 
-        
-
         ///复现copy
         public bool copy(JObject op, UIElement ui) {
             AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
@@ -278,13 +291,19 @@ namespace WinEvents
         ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids, UIElement ui) {
             AutomationElement x = AutomationElement.RootElement;
+            int max_len = 5;
+            bool is_root = true;
             for (int i = autoids.Count() - 1; i >= 0; i--) {
+                if (i < autoids.Count() - 1) {
+                    max_len = 1;
+                    is_root = false;
+                }
                 JObject element = (JObject)autoids[i];
                 //按name、autoid、classname的优先级进行定位
                 if (element["name"].ToString() != "") {
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
-                             y = FindTreeViewDescendants(x, 1, "name", element["name"].ToString());                           
+                             y = FindTreeViewDescendants(x, 1, "name", element["name"].ToString(), max_len, is_root);                           
                         });
                     TimeSpan ts = TimeSpan.FromMilliseconds(2000);
                     if (findName.Wait(ts)==true &&  y != null) {
@@ -295,7 +314,7 @@ namespace WinEvents
                 if (element["autoid"].ToString() != "") {
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
-                            y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString());                           
+                            y = FindTreeViewDescendants(x, 1, "autoid", element["autoid"].ToString(), max_len, is_root);                           
                         });
                     TimeSpan ts = TimeSpan.FromMilliseconds(2000);
                     if (findName.Wait(ts)==true &&  y != null) {
@@ -306,7 +325,7 @@ namespace WinEvents
                 if (element["classname"].ToString() != "") {
                     AutomationElement y = null;
                     Task findName = Task.Run(() =>{
-                            y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString());                           
+                            y = FindTreeViewDescendants(x, 1, "classname", element["classname"].ToString(), max_len, is_root);                           
                         });
                     TimeSpan ts = TimeSpan.FromMilliseconds(2000);
                     if (findName.Wait(ts)==true &&  y != null) {
@@ -316,12 +335,12 @@ namespace WinEvents
                 }
                 //如果前几级元素没找到，继续找下一级
                 //如果最后一级元素没有找到，就视作查找失败
-                if(i==0)
+                //v,if(i==0)
                     x=null;
+                break;
             }
             return x;
         }
-
 
         ///通过name查找桌面元素
         public AutomationElement tryFindDesktopElement(string name_)
@@ -393,8 +412,6 @@ namespace WinEvents
             return element;
         }
 
-
-
         ///复现 windowFocusChange
         bool windowFocusChange(JArray autoids_, UIElement ui)
         {
@@ -436,8 +453,6 @@ namespace WinEvents
                 return false;
             return true;
         }
-
-
 
         ///复现 windowClose
         bool windowClose(JArray autoids_, UIElement ui)
@@ -482,7 +497,6 @@ namespace WinEvents
             return false;
         }
 
-
         ///复现RightClick
         bool rightClick(JArray autoids, UIElement ui)
         {
@@ -505,7 +519,6 @@ namespace WinEvents
             return false;
          }
 
-
         ///复现rightclick一次
         public void do_rightclick(AutomationElement element)
         {
@@ -524,7 +537,8 @@ namespace WinEvents
             if (x != null) {
                 object textPattern = null;
                 if (x.TryGetCurrentPattern(TextPattern.Pattern, out textPattern)) {
-                    x.SetFocus();
+                    //x.SetFocus();
+                    do_click(x);
                     ((TextPattern)textPattern).DocumentRange.Select();
                     SendKeys.SendWait("{BACKSPACE}");
                 } else {
@@ -535,10 +549,12 @@ namespace WinEvents
                 string backup = Clipboard.GetText();
                 if (backup == null) { backup = ""; }
 
-                Clipboard.SetText(current_text);
+                //if(current_text != null)
+                    Clipboard.SetText(current_text);
                 SendKeys.SendWait("^v");
 
-                Clipboard.SetText(backup);
+                //if(backup != null)
+                    Clipboard.SetText(backup);
                 return true;
             }
             return false;
@@ -556,7 +572,99 @@ namespace WinEvents
             return true;
         }
 
-
+        public bool functionKey(string keydata)
+        {
+            switch (keydata)
+            {
+                case "Tab":
+                    SendKeys.SendWait("	{TAB}");
+                    break;
+                case "Capital":
+                    SendKeys.SendWait("{CAPSLOCK}");
+                    break;
+                case "LShiftKey":
+                    SendKeys.SendWait("+");
+                    break;
+                case "LControlKey":
+                    SendKeys.SendWait("^");
+                    break;
+                case "LWin":
+                    SendKeys.SendWait("");
+                    break;
+                case "LMenu":
+                    SendKeys.SendWait("%");
+                    break;
+                case "RMenu":
+                    SendKeys.SendWait("%");
+                    break;
+                case "RControlKey":
+                    SendKeys.SendWait("^");
+                    break;
+                case "RWin":
+                    SendKeys.SendWait("");
+                    break;
+                case "Left":
+                    SendKeys.SendWait("{LEFT}");
+                    break;
+                case "Up":
+                    SendKeys.SendWait("{UP}");
+                    break;
+                case "Down":
+                    SendKeys.SendWait("{DOWN}");
+                    break;
+                case "Right":
+                    SendKeys.SendWait("{RIGHT}");
+                    break;
+                case "RShiftKey":
+                    SendKeys.SendWait("+");
+                    break;
+                case "Back":
+                    SendKeys.SendWait("{BACKSPACE}");
+                    break;
+                case "Delete":
+                    SendKeys.SendWait("{DEL}");
+                    break;
+                case "F1":
+                    SendKeys.SendWait("{F1}");
+                    break;
+                case "F2":
+                    SendKeys.SendWait("{F2}");
+                    break;
+                case "F3":
+                    SendKeys.SendWait("{F3}");
+                    break;
+                case "F4":
+                    SendKeys.SendWait("{F4}");
+                    break;
+                case "F5":
+                    SendKeys.SendWait("{F5}");
+                    break;
+                case "F6":
+                    SendKeys.SendWait("{F6}");
+                    break;
+                case "F7":
+                    SendKeys.SendWait("{F7}");
+                    break;
+                case "F8":
+                    SendKeys.SendWait("{F8}");
+                    break;
+                case "F9":
+                    SendKeys.SendWait("{F9}");
+                    break;
+                case "F10":
+                    SendKeys.SendWait("{F10}");
+                    break;
+                case "F11":
+                    SendKeys.SendWait("{F11}");
+                    break;
+                case "F12":
+                    SendKeys.SendWait("{F12}");
+                    break;
+                default:
+                    break;
+            }
+            return true;
+        }
 
         /// <summary>
         /// 通过treeview查找，查找范围包括Element本身和Descedants
@@ -566,41 +674,44 @@ namespace WinEvents
         /// <param name="condition_id"></param>
         /// <param name="target_string"></param>
         /// <returns></returns>
-        private AutomationElement FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string condition, string target_string) {
+        private AutomationElement FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string condition, string target_string, int max_depth, bool is_root=false) {
             if (rootElement == null)
                 return null;
-            //Console.WriteLine(treeviewIndex + " " + rootElement.CurrentName);
-            try {
-                switch (condition) {
-                case "name":
-                    if (target_string == rootElement.Current.Name) {
-                        return rootElement;
+            //Console.WriteLine(treeviewIndex + " " + rootElement.Current.Name);
+            if (is_root) {
+                try {
+                    switch (condition) {
+                        case "name":
+                            if (target_string == rootElement.Current.Name) {
+                                return rootElement;
+                            }
+                            break;
+                        case "classname":
+                            if (target_string == rootElement.Current.ClassName) {
+                                return rootElement;
+                            }
+                            break;
+                        case "autoid":
+                            if (target_string == rootElement.Current.AutomationId) {
+                                return rootElement;
+                            }
+                            break;
+                        default:
+                            break;
                     }
-                    break;
-                case "classname":
-                    if (target_string == rootElement.Current.ClassName) {
-                        return rootElement;
-                    }
-                    break;
-                case "autoid":
-                    if (target_string == rootElement.Current.AutomationId) {
-                        return rootElement;
-                    }
-                    break;
-                default:
-                    break;
-                }
-            } catch { }
+                } catch { }
+            }
+            
 
-            if (treeviewIndex > 5) { // 规定最大查找深度
+            if (treeviewIndex > max_depth) { // 规定最大查找深度
                 return null;
             }
 
             AutomationElement elementNode = TreeWalker.ControlViewWalker.GetFirstChild(rootElement);
 
             while (elementNode != null) {
-                //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
                 try {
+                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
                     switch (condition) {
                         case "name":
                             if (target_string == elementNode.Current.Name) {
@@ -622,7 +733,7 @@ namespace WinEvents
                     }
                 } catch { }
                 
-                var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, condition, target_string);
+                var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, condition, target_string, max_depth);
                 if (res != null) {
                     return res;
                 }

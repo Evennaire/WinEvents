@@ -44,10 +44,10 @@
             this.bluetooth_label = new System.Windows.Forms.Label();
             this.tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
+            this.系统ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.连接ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.开启蓝牙ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.关闭蓝牙ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.系统ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
             this.splitContainer1.Panel1.SuspendLayout();
             this.splitContainer1.Panel2.SuspendLayout();
@@ -77,7 +77,7 @@
             this.state.Name = "state";
             this.state.ReadOnly = true;
             this.state.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.state.Size = new System.Drawing.Size(738, 298);
+            this.state.Size = new System.Drawing.Size(738, 297);
             this.state.TabIndex = 2;
             // 
             // replay
@@ -289,6 +289,12 @@
             this.menuStrip1.TabIndex = 6;
             this.menuStrip1.Text = "menuStrip1";
             // 
+            // 系统ToolStripMenuItem
+            // 
+            this.系统ToolStripMenuItem.Name = "系统ToolStripMenuItem";
+            this.系统ToolStripMenuItem.Size = new System.Drawing.Size(44, 21);
+            this.系统ToolStripMenuItem.Text = "文件";
+            // 
             // 连接ToolStripMenuItem
             // 
             this.连接ToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
@@ -301,20 +307,14 @@
             // 开启蓝牙ToolStripMenuItem
             // 
             this.开启蓝牙ToolStripMenuItem.Name = "开启蓝牙ToolStripMenuItem";
-            this.开启蓝牙ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.开启蓝牙ToolStripMenuItem.Size = new System.Drawing.Size(124, 22);
             this.开启蓝牙ToolStripMenuItem.Text = "开启蓝牙";
             // 
             // 关闭蓝牙ToolStripMenuItem
             // 
             this.关闭蓝牙ToolStripMenuItem.Name = "关闭蓝牙ToolStripMenuItem";
-            this.关闭蓝牙ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.关闭蓝牙ToolStripMenuItem.Size = new System.Drawing.Size(124, 22);
             this.关闭蓝牙ToolStripMenuItem.Text = "关闭蓝牙";
-            // 
-            // 系统ToolStripMenuItem
-            // 
-            this.系统ToolStripMenuItem.Name = "系统ToolStripMenuItem";
-            this.系统ToolStripMenuItem.Size = new System.Drawing.Size(44, 21);
-            this.系统ToolStripMenuItem.Text = "文件";
             // 
             // Form1
             // 

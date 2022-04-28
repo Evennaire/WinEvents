@@ -133,8 +133,6 @@ namespace WinEvents {
 
             this.insert(op_object);
             check_merge();
-            //判断alt-tab
-            check_alt_tab(event_list, tail);
             return;
         }
 
@@ -197,7 +195,7 @@ namespace WinEvents {
         }
         
         ///新增event时判断alt-tab切换窗口
-        public bool check_alt_tab(JArray event_list, int tail)
+        /*public bool check_alt_tab(JArray event_list, int tail)
         {   
             if(event_list.Count < 2 || tail < 1)
                return false;
@@ -235,7 +233,7 @@ namespace WinEvents {
                  }
             }
             return false;
-        }
+        }*/
 
         /// <summary>
         /// 键盘事件单独处理？
@@ -281,17 +279,20 @@ namespace WinEvents {
                     this.insert(op_object);
                 }
             }
+            // 判断topwindow是否变化
+            if (last_event != null && current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["handle"] != null 
+            && last_event["top_window"]["handle"] != null && current_event["top_window"]["handle"].ToString()!= last_event["top_window"]["handle"].ToString())
+            {
+                ((JObject)current_event["top_window"])["changed"]="true";
+            }
 
-            //判断alt-tab
-            check_alt_tab(event_list, tail);
-            
             if (current_event["keydata"].ToString() == "Tab" || current_event["keydata"].ToString() == "Capital" || current_event["keydata"].ToString() == "LShiftKey" || current_event["keydata"].ToString() == "LControlKey" || current_event["keydata"].ToString() == "LWin" || current_event["keydata"].ToString() == "LMenu" || current_event["keydata"].ToString() == "RMenu" || current_event["keydata"].ToString() == "RControlKey" || current_event["keydata"].ToString() == "RWin" || current_event["keydata"].ToString() == "Left" || current_event["keydata"].ToString() == "Up" || current_event["keydata"].ToString() == "Down" || current_event["keydata"].ToString() == "Right" || current_event["keydata"].ToString() == "RShiftKey" || current_event["keydata"].ToString() == "Back" || current_event["keydata"].ToString() == "Delete" || current_event["keydata"].ToString() == "F1" || current_event["keydata"].ToString() == "F2" || current_event["keydata"].ToString() == "F3" || current_event["keydata"].ToString() == "F4" || current_event["keydata"].ToString() == "F5" || current_event["keydata"].ToString() == "F6" || current_event["keydata"].ToString() == "F7" || current_event["keydata"].ToString() == "F8" || current_event["keydata"].ToString() == "F9" || current_event["keydata"].ToString() == "F10" || current_event["keydata"].ToString() == "F11" || current_event["keydata"].ToString() == "F12")
             {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.FunctionKey.ToString());
                 op_object.Add("keydata", current_event["keydata"]);
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
-                op_object.Add("element", current_event["focused_element"]);
+                op_object.Add("focused_element", current_event["focused_element"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 this.insert(op_object);
@@ -466,7 +467,7 @@ namespace WinEvents {
 
             ///判断WindowOpen（对倒数第二个操作处理）
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["context"] != null && last_op_1 != null) {
-                if (current_op["data"]["context"]["changed"].ToString() == "add") {
+                if (current_op["data"]["context"]["changed"].ToString() == "add" && last_op_1["type"].ToString() == Operation.DoubleClick.ToString()) {
                     if (last_op_1.ContainsKey("operation")) {
                         last_op_1["operation"] = Operation.WindowOpen.ToString();
                     } else {
@@ -489,6 +490,7 @@ namespace WinEvents {
                     this.insert(op_object);
                     */
                 }
+                ///判断focuschange（鼠标事件记录的）
                 if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false") {
                     if (last_op_1.ContainsKey("operation")) {
                         last_op_1["operation"] = Operation.WindowFocusChange.ToString();
@@ -499,24 +501,34 @@ namespace WinEvents {
                 }
             }
 
-            /*
-            /// 判断WindowFocusChanged
-            /// click导致的WindowFocusChanged
-            if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
-                current_op["data"]["button"].ToString() == "Left" && current_op["data"]["clicks"].ToString() == "1") {
-                if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false") {
-                    JObject op_object = new JObject();
-                    op_object.Add("type", Operation.WindowFocusChange.ToString());
-                    op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
-                    op_object.Add("data", current_op["data"]["top_window"]["autoids"]);
-                    op_object.Add("top_window", current_op["data"]["top_window"]);
-                    op_object.Add("context", current_op["data"]["context"]);
-                    op_list.Remove(current_op);
-                    this.insert(op_object);
-                    return true;
+            ///判断focuschange（键盘事件记录的）
+            if (current_op["type"].ToString() != Operation.Event.ToString()){
+                if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
+                    if (last_op_1.ContainsKey("operation")) {
+                        last_op_1["operation"] = Operation.WindowFocusChange.ToString();
+                    } else {
+                        last_op_1.Add("operation", Operation.WindowFocusChange.ToString());
+                    }
                 }
             }
-            */
+
+            ///合并alt-tab
+            if (last_op_1!= null && last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Tab" 
+                && last_op_1.ContainsKey("operation") && last_op_1["operation"].ToString() == Operation.WindowFocusChange.ToString() ) {
+                //当前操作是tab且focuschange，如果前面有连续的tab，删掉前面操作的focuschange
+                for(int i = op_list.Count() - 3; i >= 0; i --){
+                    JObject this_event = (JObject)op_list[i];
+                    //向前找连续的tab
+                    if(this_event!=null && this_event["type"].ToString() == Operation.FunctionKey.ToString() && this_event["keydata"].ToString() == "Tab"){
+                        if(this_event.ContainsKey("operation") && this_event["operation"].ToString() == Operation.WindowFocusChange.ToString()) { 
+                            this_event.Remove("operation");   
+                        }
+                    }
+                    else{
+                        break;
+                    }
+                }
+            }
 
             /// 判断Click
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" && current_op["data"]["button"].ToString() == "Left") {
@@ -688,6 +700,7 @@ namespace WinEvents {
                 op_list.Remove(current_op);
                 this.insert(op_object);
             }
+
             return true;
         }
 
