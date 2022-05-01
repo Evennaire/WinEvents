@@ -265,6 +265,16 @@ namespace WinEvents {
                     op_object.Add("top_window", last_event["top_window"]);
                     op_object.Add("context", last_event["context"]);
                     op_object.Add("focused_element", last_event["focused_element"]);
+                    //操作的参数
+                    JObject param = new JObject();
+                    for (int i=0; i< ((JArray)current_event["context"]["windows_list"]).Count; i++){
+                        if(! ((JArray)last_event["context"]["windows_list"]).Contains(current_event["context"]["windows_list"][i])){
+                            param.Add("window", current_event["context"]["windows_list"][i]);
+                            break;
+                        }
+                    }
+                    op_object.Add("param", param);
+                    //
                     this.insert(op_object);
                  }    
                 else if(last_cnt > cur_cnt) {///windowclose
@@ -295,6 +305,14 @@ namespace WinEvents {
                 op_object.Add("focused_element", current_event["focused_element"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
+                 //操作的参数
+                JObject param = new JObject();
+                if(current_event["focused_element"]!= null && current_event["focused_element"]["autoids"]!=null && ((JArray)current_event["focused_element"]["autoids"]).Count > 0)
+                    param.Add("focused_element", current_event["focused_element"]["autoids"][0]);
+                else
+                     param.Add("focused_element", new JObject());
+                op_object.Add("param", param);
+                //
                 this.insert(op_object);
             }
             else if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("Control")) {
@@ -306,6 +324,15 @@ namespace WinEvents {
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 op_object.Add("focused_element", current_event["focused_element"]);
+                //操作的参数
+                JObject param = new JObject();
+                 if(current_event["focused_element"]!=null && current_event["focused_element"]["autoids"]!=null && ((JArray)current_event["focused_element"]["autoids"]).Count > 0)
+                    param.Add("element", current_event["focused_element"]["autoids"][0]);
+                else
+                     param.Add("element", new JObject());
+                param.Add("text", current_event["focused_element"]["text"]);
+                op_object.Add("param", param);
+                //
                 this.insert(op_object);
             } 
             else if (current_event["keydata"].ToString() == "V" && current_event["keys"].ToString().Contains("Control")) {
@@ -324,6 +351,15 @@ namespace WinEvents {
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 op_object.Add("focused_element", current_event["focused_element"]);
+                 //操作的参数
+                JObject param = new JObject();
+                 if(current_event["focused_element"]!=null && current_event["focused_element"]["autoids"]!=null && ((JArray)current_event["focused_element"]["autoids"]).Count > 0)
+                    param.Add("element", current_event["focused_element"]["autoids"][0]);
+                else
+                     param.Add("element", new JObject());
+                param.Add("text", paste_data);
+                op_object.Add("param", param);
+                //
                 this.insert(op_object);
             } 
             else if (current_event["keydata"].ToString() == "S" && current_event["keys"].ToString().Contains("Control")) {
@@ -334,6 +370,14 @@ namespace WinEvents {
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 op_object.Add("focused_element", current_event["focused_element"]);
+                 //操作的参数
+                JObject param = new JObject();
+                if(current_event["top_window"]!=null && current_event["top_window"]["autoids"]!=null && ((JArray)current_event["top_window"]["autoids"]).Count > 0)
+                    param.Add("window", current_event["top_window"]["autoids"][0]);
+                else
+                     param.Add("window", new JObject());
+                op_object.Add("param", param);
+                //
                 this.insert(op_object);
             } 
             else if (current_event["keydata"].ToString() == "Return") { 
@@ -384,6 +428,15 @@ namespace WinEvents {
                     op_object.Add("top_window", current_event["top_window"]);
                     op_object.Add("context", current_event["context"]);
                     op_object.Add("focused_element", current_event["focused_element"]);
+                     //操作的参数
+                    JObject param = new JObject();
+                     if(element!=null && element["autoids"]!=null && ((JArray)element["autoids"]).Count > 0)
+                        param.Add("element", element["autoids"][0]);
+                    else
+                         param.Add("element", new JObject());
+                    param.Add("text", text_edited["text"]);
+                    op_object.Add("param", param);
+                    //
                     this.insert(op_object);
                     //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
                 }
@@ -429,6 +482,14 @@ namespace WinEvents {
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                    //操作的参数
+                    JObject param = new JObject();
+                     if(last_op_1["focused_element"]!=null && last_op_1["focused_element"]["autoids"]!=null && ((JArray)last_op_1["focused_element"]["autoids"]).Count > 0)
+                        param.Add("element", last_op_1["focused_element"]["autoids"][0]);
+                    else
+                         param.Add("element", new JObject());
+                    param.Add("text", last_op_1["focused_element"]["text"]);
+                    op_object.Add("param", param);
                     /// 且删除前两次操作
                     op_list.Remove(current_op);
                     op_list.Remove(last_op_1);
@@ -457,6 +518,14 @@ namespace WinEvents {
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                     //操作的参数
+                    JObject param = new JObject();
+                     if(last_op_1["focused_element"]!=null && last_op_1["focused_element"]["autoids"]!=null && ((JArray)last_op_1["focused_element"]["autoids"]).Count > 0)
+                        param.Add("element", last_op_1["focused_element"]["autoids"][0]);
+                    else
+                         param.Add("element", new JObject());
+                    param.Add("text", paste_data);
+                    op_object.Add("param", param);
                     /// 且删除前两次操作
                     op_list.Remove(current_op);
                     op_list.Remove(last_op_1);
@@ -574,6 +643,14 @@ namespace WinEvents {
                             op_object.Add("context", current_op["data"]["context"]);
                             op_object.Add("focused_element", current_op["data"]["focused_element"]);
                             op_list.Remove(current_op);
+                            //操作的参数
+                            JObject param = new JObject();
+                             if(current_op["data"]["element"]!=null && current_op["data"]["element"]["autoids"]!=null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
+                                param.Add("element", current_op["data"]["element"]["autoids"][0]);
+                            else
+                                param.Add("element", new JObject());
+                            op_object.Add("param", param);
+                            //
                             this.insert(op_object);
                             return true;
                         }
@@ -602,6 +679,14 @@ namespace WinEvents {
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                    //操作的参数
+                    JObject param = new JObject();
+                    if(current_op["data"]["element"]!=null && current_op["data"]["element"]["autoids"]!=null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
+                        param.Add("element", current_op["data"]["element"]["autoids"][0]);
+                    else
+                        param.Add("element", new JObject());
+                    op_object.Add("param", param);
+                    //
                     op_list.Remove(current_op);
                     this.remove_last();
                     this.insert(op_object);
@@ -669,6 +754,14 @@ namespace WinEvents {
                 } 
                 else
                     op_object.Add("data", new JObject());
+                //操作的参数
+                JObject param = new JObject();
+                if(current_op["data"]["element"]!=null && current_op["data"]["element"]["autoids"]!=null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
+                    param.Add("element", current_op["data"]["element"]["autoids"][0]);
+                else
+                    param.Add("element", new JObject());
+                op_object.Add("param", param);
+                //
                 op_list.Remove(current_op);
                 this.insert(op_object);
             }
