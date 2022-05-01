@@ -2,4 +2,5 @@ obj/Debug/
 .vs/
 bin/Debug/log/*.json
 git
-.gitignore
+loop/*.json
+loop/tempCodeRunnerFile.py
