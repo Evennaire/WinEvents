@@ -34,7 +34,10 @@ namespace WinEvents {
             status_info = "蓝牙未开启";
             form.call_refresh();
             disconnectBluetooth();
-            bluetoothServerThread.Abort();
+            if (bluetoothServerThread != null) {
+                bluetoothServerThread.Abort();
+                bluetoothServerThread = null;
+            }
         }
 
         public void setup_server() {

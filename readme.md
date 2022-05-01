@@ -52,31 +52,40 @@
   	"context": {
   		"windows_list": [ list of window ],
   		"windows_cnt": [int]
-  	}
+  	},
+      "param": {
+          "element":,
+          "data":,
+          "window":
+      }
   }
   ```
 
-| idx  | Operation         | Semantics                                       | Rules (OR)                                                   | 备注                     |
-| ---- | ----------------- | ----------------------------------------------- | ------------------------------------------------------------ | ------------------------ |
-| 0    | Event             | Default，无法分类的Event单独包装成一个Operation | 键盘/鼠标输入事件                                            |                          |
-| 1    | Select            | 单击                                            | 1. 所有无法被分类的单击事件<br />2. [todo]焦点元素的enter    |                          |
-| 2    | TextInput         | 输入文字                                        | 1. 除了功能键以外的键盘事件，相邻的合并                      |                          |
-| 3    | Copy              | 复制                                            | 1. 右键单击+左键单击“复制”<br />2. ctrl+c                    |                          |
-| 4    | Paste             | 粘贴                                            | 1. 右键单击+左键单击“复制”<br />2. ctrl+v                    |                          |
-| 5    | Save              | 保存                                            | 1. ctrl+s<br />2. [todo?]文件-保存                           |                          |
-| 6    | WindowFocusChange | 切换窗口                                        | 1. top_window发生变化<br />2. alt+tab*n                      | top_window记录最顶级窗口 |
-| 7    | WindowOpen        | 打开窗口                                        | 1. window数量增加，且为双击操作<br />                        |                          |
-| 8    | WindowClose       | 关闭窗口                                        | 1. 点击含有关闭或close的按钮<br />2. [todo]window数量减少    |                          |
-| 9    | MiddleClick       | 页面滚动                                        | 1. 鼠标中键事件                                              |                          |
-| 10   | DoubleClick       | 双击                                            | 1. 鼠标双击事件                                              |                          |
-| 11   | RightClick        | 右键单击，呼出菜单                              | 1. 鼠标右键单击事件                                          |                          |
-| 12   | Enter             | 回车键                                          |                                                              |                          |
-| 13   | FunctionKey       | 功能键                                          |                                                              |                          |
-|      |                   |                                                 |                                                              |                          |
-|      |                   |                                                 |                                                              |                          |
-|      | Drag              | 拖拽（移动）                                    |                                                              |                          |
-|      | MultiSelect       | 多选                                            |                                                              |                          |
-|      | TextSelect        | 选中文字                                        |                                                              |                          |
-|      | Find              | 查找                                            |                                                              |                          |
-|      | PathSelect        | 选择路径                                        |                                                              |                          |
-|      | Rename            | 重命名（应该要拆分）                            | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） |                          |
+| idx  | Operation         | Semantics                                       | Rules (OR)                                                   | 参数param       | 备注                     |
+| ---- | ----------------- | ----------------------------------------------- | ------------------------------------------------------------ | --------------- | ------------------------ |
+| 0    | Event             | Default，无法分类的Event单独包装成一个Operation | 键盘/鼠标输入事件                                            |                 |                          |
+| 1    | Select            | 单击                                            | 1. 所有无法被分类的单击事件<br />2. [todo]焦点元素的enter    | element         |                          |
+| 2    | TextInput         | 输入文字                                        | 1. 除了功能键以外的键盘事件，相邻的合并                      | element、text   |                          |
+| 3    | Copy              | 复制                                            | 1. 右键单击+左键单击“复制”<br />2. ctrl+c                    | element、text   |                          |
+| 4    | Paste             | 粘贴                                            | 1. 右键单击+左键单击“复制”<br />2. ctrl+v                    | element、text   |                          |
+| 5    | Save              | 保存                                            | 1. ctrl+s<br />2. [todo?]文件-保存                           | window          |                          |
+| 6    | WindowFocusChange | 切换窗口                                        | 1. top_window发生变化<br />2. alt+tab*n                      | x               | top_window记录最顶级窗口 |
+| 7    | WindowOpen        | 打开窗口                                        | 1. window数量增加，且为双击操作<br />                        | window          |                          |
+| 8    | WindowClose       | 关闭窗口                                        | 1. 点击含有关闭或close的按钮<br />2. [todo]window数量减少    | x               |                          |
+| 9    | MiddleClick       | 页面滚动                                        | 1. 鼠标中键事件                                              | x               |                          |
+| 10   | DoubleClick       | 双击                                            | 1. 鼠标双击事件                                              | element         |                          |
+| 11   | RightClick        | 右键单击，呼出菜单                              | 1. 鼠标右键单击事件                                          | element         |                          |
+| 12   | Enter             | 回车键                                          |                                                              |                 |                          |
+| 13   | FunctionKey       | 功能键                                          |                                                              | focused_element | keydata                  |
+| 14   | MultiSelect       |                                                 |                                                              |                 |                          |
+| 15   | Drag              |                                                 |                                                              |                 |                          |
+|      |                   |                                                 |                                                              |                 |                          |
+|      |                   |                                                 |                                                              |                 |                          |
+|      |                   |                                                 |                                                              |                 |                          |
+|      |                   |                                                 |                                                              |                 |                          |
+|      | Drag              | 拖拽（移动）                                    |                                                              |                 |                          |
+|      | MultiSelect       | 多选                                            |                                                              |                 |                          |
+|      | TextSelect        | 选中文字                                        |                                                              |                 |                          |
+|      | Find              | 查找                                            |                                                              |                 |                          |
+|      | PathSelect        | 选择路径                                        |                                                              |                 |                          |
+|      | Rename            | 重命名（应该要拆分）                            | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） |                 |                          |

@@ -45,7 +45,7 @@ ops = []
 op_datas = []
 tokens = []
 
-log = json.load(open('log_format2.json', encoding="utf-8"))
+log = json.load(open('log.json', encoding="utf-8"))
 for i, operation in enumerate(log):
     op = operation["type"]
     if "operation" in operation.keys():
@@ -62,7 +62,9 @@ for i, operation in enumerate(log):
         G.addEdge(last_op_token, op_token)
     last_op_token = op_token
     '''
+
     
+    print(i, op)
     
     data = None
     if "data" in operation.keys() and operation["data"] != "":
@@ -73,7 +75,7 @@ for i, operation in enumerate(log):
         print("\tdata:\t", data)
 
     ops.append(op)
-    print(i, op)
+    
     op_datas.append((op, data))
 
 

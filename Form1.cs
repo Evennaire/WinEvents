@@ -42,6 +42,7 @@ namespace WinEvents
 
 
         Bluetooth bt = null;
+        Form2 task_form = null;
 
 
         public Form1() {
@@ -102,7 +103,6 @@ namespace WinEvents
         }
 
         private void initialize() {
-            Console.WriteLine("inistailized hook");
             // 初始化钩子对象
             if (hook == null) {
                 hook = new GlobalHook();
@@ -650,6 +650,8 @@ namespace WinEvents
         }
 
         private void button_loop_Click(object sender, EventArgs e) {
+            task_form = new Form2();
+            task_form.run();
 
         }
     }
