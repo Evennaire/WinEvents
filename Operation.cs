@@ -497,7 +497,13 @@ namespace WinEvents {
                     return true;
                 }
             }
-
+            if (current_op["type"].ToString() == Operation.Copy.ToString() || current_op["type"].ToString() == Operation.Save.ToString() ||
+                current_op["type"].ToString() == Operation.Paste.ToString())
+                if (last_op_1 != null && last_op_1["type"].ToString() == Operation.FunctionKey.ToString() &&
+                    (last_op_1["keydata"].ToString() == "LControlKey" || last_op_1["keydata"].ToString() == "LControlKey"))
+                {
+                    op_list.Remove(last_op_1);
+                }
             /// 判断Paste
             /// 检查此次操作是否为单击"粘贴",
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"]!=null &&current_op["data"]["type"].ToString() == "mouse" && current_op["data"]["element"]!=null
