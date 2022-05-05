@@ -363,6 +363,103 @@ namespace WinEvents {
         }
 
 
+        ///比较两个操作是否可以被认为“对齐”相等
+        ///<param> 操作1类型、操作2类型，操作1参数，操作2参数 </param>
+        private bool op_compare(string loop1_type, string loop2_type, JObject data1, JObject data2) {
+            //操作类型一定要相等
+            if(loop1_type != loop2_type)
+                return false;
+            //根据操作类型，分别判断
+            switch (loop1_type) { 
+                case"Click":
+                    return op_compare_param("element",data1,data2);
+                    break;
+                case"TextInput":
+                    return op_compare_param("element",data1,data2);
+                    break;
+                case"Copy":
+                    return op_compare_param("element",data1,data2);
+                    break;
+                case"Paste":
+                    return op_compare_param("element",data1,data2);
+                    break;
+                case"Save":
+                    return op_compare_param("window",data1,data2);
+                    break;
+                case"WindowOpen":
+                    return op_compare_param("window",data1,data2);
+                    break;
+                case"WindowClose":
+                    return true;
+                    break;
+                case"MiddleClick":
+                    return true;
+                    break;
+                 case"DoubleClick":
+                    return op_compare_param("element",data1,data2);
+                    break;
+                 case"RightClick":
+                    return op_compare_param("element",data1,data2);
+                    break;
+                 case"Enter":
+                    return true;
+                    break;
+                 case"FunctionKey":
+                    return op_compare_param("focused_element",data1,data2);
+                    break;
+                 default:
+                    break;
+            }
+            return false;
+        }
+
+        ///op_compare中调用，比较操作的参数是否可以被认为“对齐"，已经进行初步分类
+        private bool op_compare_param(string type, JObject data1, JObject data2) {
+            switch (type){ 
+                case"element":
+                    //比较第一层autoid的controltype,若controltyp不等则返回false
+                    if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["controltype"]!= null
+                        && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["controltype"]!= null){
+                        if(data1["element"]["autoids"][0]["controltype"] != data2["element"]["autoids"][0]["controltype"]!= null)
+                            return false;
+                        else
+                            return true;
+                    }
+                    else{
+                        return true;
+                    }
+                    break;
+                case "window":
+                    //比较controltype,若controltyp不等则返回false
+                    if(data1["window"]!=null && data1["window"]["controltype"]!=null && data2["window"]!=null && data2["window"]["controltype"] != null){
+                        if(data1["window"]["controltype"] != data2["window"]["controltype"])
+                            return false;
+                        else
+                            return true;
+                    }
+                    else{
+                        return true;
+                    }
+                    break;
+                case "focused_element":
+                    if(data1["focused_element"]!=null && data1["focused_element"]["autoids"]!=null && ((JArray)data1["focused_element"]["autoids"]).Count > 0 && data1["focused_element"]["autoids"][0]["controltype"]!= null
+                        && data2["focused_element"]!=null && data2["focused_element"]["autoids"]!=null && ((JArray)data2["focused_element"]["autoids"]).Count > 0 && data2["focused_element"]["autoids"][0]["controltype"]!= null){
+                        if(data1["focused_element"]["autoids"][0]["controltype"] != data2["focused_element"]["autoids"][0]["controltype"]!= null)
+                            return false;
+                        else
+                            return true;
+                    }
+                    else{
+                        return true;
+                    }
+                    break;
+                 default:
+                    break;
+            }
+            return false;
+
+        }
+
         private List<JObject> gen_iter(JObject data1, JObject data2) {
 
 
