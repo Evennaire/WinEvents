@@ -9,15 +9,17 @@ using System.Windows.Forms;
 namespace WinEvents {
     internal class LoopTask {
         List<string> optype_list = null;
-        List<string> opdata_list = null;
+        List<JObject> opdata_list = null;
         int start;
         int loop_end;
         int end;
-        public void extract_loop(JArray op_list) {
+        int right_len;
+        List<Tuple<int, int>> all_pairs;
+        public bool extract_loop(JArray op_list) {
             /// 1.生成op+data列表，统计各op出现次数
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
-            opdata_list = new List<string>();
+            opdata_list = new List<JObject>();
             for (int i = 0; i < op_list.Count; i++) {
                 JObject op_obj = (JObject)op_list[i];
                 /// 提取op类型
@@ -33,12 +35,22 @@ namespace WinEvents {
                 }
 
                 /// 提取op data
-                string data = "";
+                JObject data;
+                /*
                 if (op_obj.ContainsKey("data") && op_obj["data"].ToString() != "") {
                     data = op_obj["data"].ToString();
                 } else if (op_obj.ContainsKey("element") && ((JObject)op_obj["element"]).ContainsKey("text")) {
                     data = ((JObject)op_obj["element"])["text"].ToString();
                 }
+                */
+                
+                if (op_obj.ContainsKey("param")) {
+                    data = (JObject)op_obj["param"];
+                } else {
+                    data = new JObject();
+                }
+                
+                
                 /// 记录
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
@@ -73,6 +85,125 @@ namespace WinEvents {
             int loop2_top = loop_tops[1];
             Console.WriteLine(loop1_top + ":" + loop2_top);
 
+
+            /// 4.动态规划选出loop
+            //Dictionary<int, Dictionary<int, int>> dp = new Dictionary<int, Dictionary<int, int>>();
+            Dictionary<int, Dictionary<int, List<Tuple<int,int>>>> dp_left = new Dictionary<int, Dictionary<int, List<Tuple<int, int>>>>();
+            for (int i = loop2_top; i > loop1_top; i--) {
+                dp_left[i] = new Dictionary<int, List<Tuple<int, int>>>();
+                for (int j = loop1_top; j >= 0; j--) {
+                    dp_left[i][j] = new List<Tuple<int, int>>();
+                }
+            }
+            int max_same_cnt = -1;
+            int max_i = 0;
+            int max_j = 0;
+            for (int i = loop2_top - 1; i > loop1_top; i--) {
+                for (int j = loop1_top - 1; j >= 0; j--) {
+                    // 比较i和j
+                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    bool same = op_compare(i, j);
+                    //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+
+                    if (same) {
+                        //Console.WriteLine("same!!!");
+                        dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
+                        //dp_left[i + 1][j + 1].CopyTo(dp_left[i][j].ToArray());
+                        dp_left[i][j].Add(new Tuple<int, int>(j, i));
+                    } else {
+                        dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
+                    }
+
+                    
+                    foreach (Tuple<int, int> tuple in dp_left[i][j]) {
+                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                    }
+                    //Console.WriteLine(dp_left[i][j].ToString());
+
+                    if (dp_left[i][j].Count > max_same_cnt) {
+                        max_same_cnt = dp_left[i][j].Count;
+                        max_i = i;
+                        max_j = j;
+                    }
+                }
+            }
+
+
+            
+            foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
+                Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+            }
+
+            List<Tuple<int, int>> left_pairs;
+            Console.WriteLine(max_i.ToString() + ", " + max_j);
+            if (dp_left.ContainsKey(max_i) && dp_left[max_i].ContainsKey(max_j)) {
+                left_pairs = dp_left[max_i][max_j];
+                foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
+                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                }
+            } else {
+                left_pairs = new List<Tuple<int, int>>(); // 空的
+            }
+
+            // right
+            Dictionary<int, Dictionary<int, List<Tuple<int, int>>>> dp_right = new Dictionary<int, Dictionary<int, List<Tuple<int, int>>>>();
+            for (int i = loop2_top; i < optype_list.Count; i++) {
+                dp_right[i] = new Dictionary<int, List<Tuple<int, int>>>();
+                for (int j = loop1_top; j < loop2_top; j++) {
+                    dp_right[i][j] = new List<Tuple<int, int>>();
+                }
+            }
+            int max_same_cnt_right = -1;
+            int max_i_right = 0;
+            int max_j_right = 0;
+            for (int i = loop2_top + 1; i < max_j; i++) { // 左边遍历到哪里optype_list.Count
+                for (int j = loop1_top + 1; j < loop2_top; j++) {
+                    // 比较i和j
+                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    bool same = op_compare(i, j);
+                    //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+
+                    if (same) {
+                        //Console.WriteLine("same!!!");
+                        dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i - 1][j - 1]);
+                        dp_right[i][j].Add(new Tuple<int, int>(j, i));
+                    } else {
+                        dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i][j - 1]);
+                    }
+
+
+                    foreach (Tuple<int, int> tuple in dp_right[i][j]) {
+                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                    }
+                    //Console.WriteLine(dp_right[i][j].ToString());
+
+                    if (dp_right[i][j].Count > max_same_cnt_right) {
+                        max_same_cnt_right = dp_right[i][j].Count;
+                        max_i_right = i;
+                        max_j_right = j;
+                    }
+                }
+            }
+
+            List<Tuple<int, int>> right_pairs;
+            Console.WriteLine(max_i_right.ToString() + ", " + max_j_right);
+            if (dp_right.ContainsKey(max_i_right) && dp_right[max_i_right].ContainsKey(max_j_right)) {
+                right_pairs = dp_right[max_i_right][max_j_right];
+                foreach (Tuple<int, int> tuple in dp_right[max_i_right][max_j_right]) {
+                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                }
+            } else {
+                right_pairs = new List<Tuple<int, int>>(); // 空的
+            }
+
+
+            left_pairs.Reverse();
+            all_pairs = new List<Tuple<int, int>>(left_pairs);
+            all_pairs.Add(new Tuple<int, int>(loop1_top, loop2_top));
+            all_pairs.AddRange(right_pairs);
+
+
+            /*
             /// 4.建立滑动窗口，选出loop
             int interval = loop2_top - loop1_top;
             int max_same_cnt = 0;
@@ -107,18 +238,28 @@ namespace WinEvents {
             ///max_left_len
             this.start = loop1_top - max_left_len;
             this.loop_end = loop2_top - max_left_len;
-            //right_len = loop_end - loop1_top;
-            this.end = loop2_top + right_len;
+            this.right_len = this.loop_end - loop1_top;
+            this.end = loop2_top + this.right_len;
 
-            Console.WriteLine(start.ToString() + " " + loop_end.ToString() + " " + end.ToString());
+            Console.WriteLine(this.start.ToString() + " " + this.loop_end.ToString() + " " + this.end.ToString());
+            */
+
+
+
+            if (this.end > optype_list.Count || this.end < 0) {
+                return false;
+            }
+
+            return true;
 
             
-                
         }
 
-        
 
-
+        private bool op_compare(int i, int j) {
+            if (optype_list[i] != optype_list[j]) return false;
+            return true;
+        }
 
         private int same_cnt(int start, int loop_end, int end) {
             /// compare obj: optype_list, opdata_list
@@ -127,7 +268,7 @@ namespace WinEvents {
             int cnt = 0;
             for (int i = start; i < loop_end; i++) {
                 string target_type = optype_list[i];
-                string target_data = opdata_list[i];
+                JObject target_data = opdata_list[i];
                 bool has = false;
                 for (int j = loop_end; j < end; j++) {
                     if (optype_list[j] == target_type && opdata_list[j] == target_data) {
@@ -142,6 +283,7 @@ namespace WinEvents {
 
         public void show_loop(TextBox textbox) {
             /// 比较两个循环的不同
+            /*
             int loop_len = loop_end - start;
             textbox.Clear();
             for (int i = 0; i < loop_len; i++) {
@@ -175,7 +317,56 @@ namespace WinEvents {
                 }
                 textbox.AppendText(Environment.NewLine);
             }
+            */
 
+            textbox.Clear();
+            for (int i = 0; i < all_pairs.Count; i++) {
+                textbox.AppendText("第" + i + "个操作: ");
+                int loop1 = all_pairs[i].Item1;
+                int loop2 = all_pairs[i].Item2;
+                string loop1_type = optype_list[loop1];
+                JObject loop1_data = opdata_list[loop1];
+                string loop2_type = optype_list[loop2];
+                JObject loop2_data = opdata_list[loop2];
+
+
+                if (loop1_type != loop2_type) {
+                    textbox.AppendText("type1 = " + loop1_type);
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText("type2 = " + loop2_type);
+                    textbox.AppendText(Environment.NewLine);
+                } else {
+                    textbox.AppendText(loop1_type);
+                    textbox.AppendText(Environment.NewLine);
+                }
+
+                if (!data_compare(loop1_data, loop2_data)) {
+                    textbox.AppendText("data1 = " + loop1_data);
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText("data2 = " + loop2_data);
+                    textbox.AppendText(Environment.NewLine);
+
+                    gen_iter(loop1_data, loop2_data);
+                } else {
+                    textbox.AppendText("same data = " + loop1_data);
+                    textbox.AppendText(Environment.NewLine);
+                }
+                textbox.AppendText(Environment.NewLine);
+            }
+
+        }
+
+        private bool data_compare(JObject data1, JObject data2) {
+
+
+            return false;
+        }
+
+
+        private List<JObject> gen_iter(JObject data1, JObject data2) {
+
+
+            return null;
         }
 
     }
