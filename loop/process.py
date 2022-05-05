@@ -45,7 +45,7 @@ ops = []
 op_datas = []
 tokens = []
 
-log = json.load(open('log.json', encoding="utf-8"))
+log = json.load(open('log_汇总.json', encoding="utf-8"))
 for i, operation in enumerate(log):
     op = operation["type"]
     if "operation" in operation.keys():
