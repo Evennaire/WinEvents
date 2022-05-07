@@ -73,7 +73,7 @@ namespace WinEvents {
                 socket.OnMessage = message => {
                     Console.WriteLine(message);
                     if (message == "get file") {
-                        send_file("D:/research/test.pdf");
+                        send_file("D:/research/比率的差异显著性检验.docx");
                     } else {
                         allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
                     }
@@ -102,6 +102,15 @@ namespace WinEvents {
 
 
         void send_file(String file_path) {
+            // send file name
+            String[] file_paths = file_path.Split('/');
+            String file_name = file_paths[file_paths.Count() - 1];
+            String send_data = "filename:" + file_name;
+            foreach (var socket in allSockets.ToList()) {
+                socket.Send(send_data);
+            }
+            
+
             var input = File.Open(file_path, FileMode.Open);
             byte[] s = new byte[input.Length];
             input.Read(s, 0, s.Length);
