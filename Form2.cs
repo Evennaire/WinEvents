@@ -36,8 +36,13 @@ namespace WinEvents {
                 }
             }
             LoopTask loopTask = new LoopTask();
-            loopTask.extract_loop(op_list_from_file);
-            loopTask.show_loop(textbox_task);
+            bool res = loopTask.extract_loop(op_list_from_file);
+            if (res) {
+                loopTask.show_loop(textbox_task);
+            } else {
+                // 抽取循环失败
+                textbox_task.AppendText("Loop failed!");
+            }
             this.ShowDialog();
         }
 
