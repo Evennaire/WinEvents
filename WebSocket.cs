@@ -8,10 +8,39 @@ using System.Threading.Tasks;
 using Fleck;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading;
+using System.IO;
 
 namespace WinEvents {
     internal class WebSocket {
         List<IWebSocketConnection> allSockets = new List<IWebSocketConnection>();
+        Thread serverThread = null;
+        public string status_info = "服务未开启";
+        readonly Form1 form = null;
+        WebSocketServer server = null;
+
+        public WebSocket(Form1 _form) {
+            form = _form;
+        }
+
+        public void run() {
+            serverThread = new Thread(new ThreadStart(setup_server));
+            serverThread.Start();
+        }
+
+        public void stop() {
+            status_info = "服务未开启";
+            form.call_refresh();
+            if (server != null) {
+                server.ListenerSocket.Close();
+                server = null;
+            }
+            if (serverThread != null) {
+                serverThread.Abort();
+                serverThread = null;
+            }
+        }
+
         void setup_server() {
             string address = "localhost";
             string name = Dns.GetHostName();
@@ -25,22 +54,107 @@ namespace WinEvents {
 
             FleckLog.Level = LogLevel.Debug;
 
-            var server = new WebSocketServer("ws://" + address + ":50000");
+            server = new WebSocketServer("ws://" + address + ":50000");
+            status_info = "服务已启动，正在等待连接";
+            form.call_refresh();
             server.Start(socket => {
                 socket.OnOpen = () => {
                     Console.WriteLine("Open!");
                     allSockets.Add(socket);
+                    status_info = "已连接";
+                    form.call_refresh();
                 };
                 socket.OnClose = () => {
                     Console.WriteLine("Close!");
                     allSockets.Remove(socket);
+                    status_info = "对方连接已断开";
+                    form.call_refresh();
                 };
                 socket.OnMessage = message => {
                     Console.WriteLine(message);
-                    allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+                    if (message == "get file") {
+                        send_file("D:/research/比率的差异显著性检验.docx");
+                    } else {
+                        allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+                    }
+                    
+                };
+                // todo: 接受文件
+                socket.OnBinary = file => {
+                    string path = ("./test.txt");
+                    //创建一个文件流
+                    FileStream fs = new FileStream(path, FileMode.Create);
+                    //将byte数组写入文件中
+                    fs.Write(file, 0, file.Length);
+                    //所有流类型都要关闭流，否则会出现内存泄露问题
+                    fs.Close();
+                };
+                socket.OnError = error => {
+                    Console.WriteLine("Error!");
+                    allSockets.Remove(socket);
+                    status_info = "连接出错";
+                    form.call_refresh();
                 };
             });
 
         }
+
+
+
+        void send_file(String file_path) {
+            // send file name
+            String[] file_paths = file_path.Split('/');
+            String file_name = file_paths[file_paths.Count() - 1];
+            String send_data = "filename:" + file_name;
+            foreach (var socket in allSockets.ToList()) {
+                socket.Send(send_data);
+            }
+            
+
+            var input = File.Open(file_path, FileMode.Open);
+            byte[] s = new byte[input.Length];
+            input.Read(s, 0, s.Length);
+            foreach (var socket in allSockets.ToList()) {
+                socket.Send(s);
+            }
+            input.Close();
+        }
+
+        /*
+        /// <summary>
+        /// 大文件断点传送
+        /// </summary>
+        private void SendBigFile(IWebSocketConnection socket, String filePath) {
+            try {
+                //读取选择的文件
+                using (FileStream fsRead = new FileStream(filePath, FileMode.OpenOrCreate, FileAccess.Read)) {
+                    //1. 第一步：发送一个包，表示文件的长度，让客户端知道后续要接收几个包来重新组织成一个文件
+                    long length = fsRead.Length;
+                    byte[] byteLength = Encoding.UTF8.GetBytes(length.ToString());
+                    //获得发送的信息时候，在数组前面加上一个字节 1
+                    List<byte> list = new List<byte>();
+                    list.Add(1);
+                    list.AddRange(byteLength);
+                    socket.Send(list.ToArray()); //
+                                                     //2. 第二步：每次发送一个1MB的包，如果文件较大，则会拆分为多个包
+                    byte[] buffer = new byte[1024 * 1024];
+                    long send = 0; //发送的字节数                  
+                    while (true)  //大文件断点多次传输
+                    {
+                        int r = fsRead.Read(buffer, 0, buffer.Length);
+                        if (r == 0) {
+                            break;
+                        }
+                        socket.Send(buffer, 0, r, SocketFlags.None);
+                        send += r;
+                        Console.WriteLine(string.Format("{0}: 已发送：{1}/{2}", socketSend.RemoteEndPoint, send, length));
+                    }
+                    Console.WriteLine("发送完成");
+                }
+            } catch {
+
+            }
+        }
+        */
     }
 }
