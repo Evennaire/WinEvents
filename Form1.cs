@@ -13,6 +13,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
 using System.Threading;
+using System.Runtime.InteropServices;
 
 namespace WinEvents
 {
@@ -27,9 +28,10 @@ namespace WinEvents
         StreamWriter streamWriter = null;
         JArray event_list = null;
 
-        JsonWriter op_json = null;
-        StreamWriter op_sw = null;
         OperationList op_list = null;
+        string log_dir = "./log/";
+        int buffer_len = 100; //每buffer_len个item清空一次
+        int safe_len = 3; // 过safe_len个item后前面的不再改动  
 
         JArray down_keys = new JArray();
 
@@ -39,6 +41,9 @@ namespace WinEvents
         double mouseHorizontalPosition;
         DateTime clickedTime;
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
+
+        //是否记录鼠标中键
+        bool record_middle = false;
 
 
         Bluetooth bt = null;
@@ -50,6 +55,9 @@ namespace WinEvents
             //NotifyIcon nicon = new NotifyIcon();
             //nicon.Icon = new Icon("icon.ico");
             //nicon.Visible = true;
+            //this.Text = String.Empty;
+            //this.ControlBox = false;
+            
         }
 
         private void Form1_Load(object sender, EventArgs e) {
@@ -119,6 +127,10 @@ namespace WinEvents
             if (bt == null) {
                 bt = new Bluetooth(this);
             }
+            /// 记录文件
+            if (!Directory.Exists(log_dir)) {
+                Directory.CreateDirectory(log_dir);
+            }
         }
 
 
@@ -135,16 +147,16 @@ namespace WinEvents
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     /// 设置记录文件
-                    streamWriter = File.CreateText(gen_log_path());
+                    String timestamp = get_timestamp_ms().ToString();
+                    String event_file = log_dir + "log_" + timestamp + "_event.json";
+                    String op_file = log_dir + "log_" + timestamp + "_op.json";
+
+                    streamWriter = File.CreateText(event_file);
                     json = new JsonTextWriter(streamWriter);
                     json.Formatting = Formatting.Indented;
-                    //json.WriteStartArray();
                     event_list = new JArray();
                     /// 设置操作记录文件
-                    op_sw = File.CreateText(gen_log_path("op"));
-                    op_json = new JsonTextWriter(op_sw);
-                    op_json.Formatting = Formatting.Indented;
-                    op_list = new OperationList(ref event_list, op_json, op_sw);
+                    op_list = new OperationList(ref event_list, op_file);
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -179,33 +191,6 @@ namespace WinEvents
 
             } else {
                 MessageBox.Show("卸载钩子失败!");
-            }
-        }
-
-        void fillLastBitOfTextInput()
-        {
-            JObject lastEvent = (JObject)event_list.Last;
-            if(lastEvent != null) { 
-                //System.Diagnostics.Debug.WriteLine(lastEvent["type"]);
-                if(lastEvent["type"].ToString() == "keyboard")
-                {
-                    //System.Diagnostics.Debug.WriteLine(event_object);
-                    JObject element_focused = new JObject();
-                    ui.getFocusedElementInfo(element_focused);
-                    //System.Diagnostics.Debug.WriteLine(element_focused);
-                    //System.Diagnostics.Debug.WriteLine(temp);
-                    //应该或许不用remove上一个操作
-                    //event_list.Remove(event_list.Last());
-                    lastEvent["timestamp_ms"] = get_timestamp_ms();
-                    lastEvent["text_edited"]["text"] = element_focused["text"];
-                    lastEvent["text_edited"]["original_text"] = element_focused["text"];
-                    lastEvent["focused_element"]["text"] = element_focused["text"];
-                    lastEvent["uncomplete"] = 0;
-                    event_list.Add(lastEvent);
-
-                    //TODO 插入一个新的textInput
-                    //op_list.new_event_keyboard(event_list);
-                }
             }
         }
 
@@ -265,7 +250,7 @@ namespace WinEvents
                         t.Start();
                         */
                     } catch { }
-                } else if (e.Button == MouseButtons.Middle) {
+                } else if (record_middle && e.Button == MouseButtons.Middle) {
                     //TODO 鼠标中键事件的记录
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
@@ -383,8 +368,6 @@ namespace WinEvents
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //newEventEventHandler.BeginInvoke(event_list, null, null);
-            //op_list.new_event(event_list);
 
         }
 
@@ -432,8 +415,6 @@ namespace WinEvents
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //op_list.new_event(event_list);
-            //newEventEventHandler.BeginInvoke(event_list, null, null);
         }
 
         /// <summary>
@@ -522,8 +503,6 @@ namespace WinEvents
             event_object.Add("top_window",ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //op_list.new_event(event_list);
-            //newEventEventHandler.BeginInvoke(event_list, null, null);
         }
 
 
@@ -566,28 +545,8 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //newKeyboardEventEventHandler.BeginInvoke(event_list, null, null);
-            //op_list.new_event_keyboard(event_list);
         }
 
-
-        /// <summary>
-        /// 根据时间戳生成新的log文件路径
-        /// </summary>
-        /// <returns></returns>
-        private string gen_log_path(string type = "event") {
-            string dir = "./log/";
-            if (!Directory.Exists(dir)) {
-                Directory.CreateDirectory(dir);
-            }
-            var dt = DateTime.Now;
-            DateTime dtStart = TimeZone.CurrentTimeZone.ToLocalTime(new DateTime(1970, 1, 1));
-            DateTime dtNow = DateTime.Parse(DateTime.Now.ToString());
-            TimeSpan toNow = dtNow.Subtract(dtStart);
-            string timeStamp = toNow.Ticks.ToString();
-            timeStamp = timeStamp.Substring(0, timeStamp.Length - 4);
-            return dir + "log_" + timeStamp + "_" + type + ".json";
-        }
 
         public static long get_timestamp_ms() {
             var ts = DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, 0);
@@ -605,7 +564,6 @@ namespace WinEvents
                 return;
             }*/
 
-            
             JArray o = null;
             string jsonfile = "";
 
@@ -646,7 +604,6 @@ namespace WinEvents
                 bluetooth_start.Enabled = true;
                 bt.stop();
             }
-           
         }
 
         private void button_loop_Click(object sender, EventArgs e) {
@@ -654,5 +611,12 @@ namespace WinEvents
             task_form.run();
 
         }
+
+        private void 记录鼠标中键ToolStripMenuItem_Click(object sender, EventArgs e) {
+            this.记录鼠标中键ToolStripMenuItem.Checked = !this.记录鼠标中键ToolStripMenuItem.Checked;
+            record_middle = !record_middle;
+            ((ToolStripMenuItem)sender).DropDown.AutoClose = false;
+        }
+
     }
 }

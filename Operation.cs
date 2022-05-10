@@ -18,26 +18,29 @@ namespace WinEvents {
     public delegate void NewKeyboardEventEventHandler(JArray event_list);
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey }
     class OperationList {
-        public JArray op_list = null;
+        public List<JObject> op_list = null;
         public readonly JArray event_list = null;
         public Thread thread = null;
         public int event_num = -1;
         JsonWriter op_json = null;
         StreamWriter op_sw = null;
+        int buffer_len = 100; //每buffer_len个item清空一次
+        int safe_len = 3; // 过safe_len个item后前面的不再改动  
 
-        public OperationList(ref JArray _event_list, JsonWriter _op_json, StreamWriter _op_sw) {
-            op_list = new JArray();
+        public OperationList(ref JArray _event_list, String _op_file_path) {
+            op_sw = File.CreateText(_op_file_path);
+            op_json = new JsonTextWriter(op_sw);
+            op_json.Formatting = Formatting.Indented;
+            op_list = new List<JObject>();
+
             event_list = _event_list;
             thread = new Thread(run);
             thread.Start();
-
-            op_json = _op_json;
-            op_sw = _op_sw;
-
         }
 
         public void run() {
             int tail = 0;
+            op_json.WriteStartArray();
             while (event_num == -1 || tail < event_num) {
                 // check eventlist
                 if (event_list.Count > tail && ((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0) {
@@ -47,13 +50,36 @@ namespace WinEvents {
                         new_event_keyboard(event_list, tail);
                     }
                     tail += 1;
+                
+
+                    Console.WriteLine(op_list.Count);
+
+                    if (op_list.Count > buffer_len + safe_len) {
+                        for (int i = 0; i < buffer_len; i++) {
+                            op_list[i].WriteTo(op_json);
+                            op_json.Flush();
+                        }
+                        List<JObject> rest = new List<JObject>();
+
+                        for (int i = buffer_len; i < op_list.Count; i++) {
+                            rest.Add(op_list[i]);
+                        }
+                        op_list.Clear();
+                        op_list = rest;
+                    }
                 }
+
                 Thread.Sleep(50);
-                // new event
+                
             }
-            Clear();
-            op_list.WriteTo(op_json);
-            op_json.Flush();
+            //Clear();
+            //op_list.WriteTo(op_json);
+            //op_json.Flush();
+            for (int i = 0; i < op_list.Count; i++) {
+                op_list[i].WriteTo(op_json);
+                op_json.Flush();
+            }
+            op_json.WriteEndArray();
             op_sw.Close();
         }
 
@@ -63,8 +89,8 @@ namespace WinEvents {
         }
 
         public void Clear() {
-            JArray new_list = new JArray();
-            foreach (JToken obj in op_list) {
+            List<JObject> new_list = new List<JObject>();
+            foreach (JObject obj in op_list) {
                 if (obj["type"].ToString() != Operation.Event.ToString()) {
                     new_list.Add(obj);
                 }
@@ -91,7 +117,8 @@ namespace WinEvents {
             if (i < 0) {
                 return false;
             }
-            op_list[i].AddAfterSelf(new_op);
+            //op_list[i].AddAfterSelf(new_op);
+            op_list.Insert(i+1, new_op);
 
             return true;
         }
@@ -173,11 +200,13 @@ namespace WinEvents {
                 else
                 {
                     //向前找前一个和它autoID相同的textinput的记录下来的内容
+                    int ptr = op_list.Count - 1;
                     bool tem_judge = true;
                     while(tem["type"].ToString() != Operation.TextInput.ToString() 
                         || tem["element"]["autoids"].ToString() != autoID)
                     {
-                        preceded_op = preceded_op.Previous;
+                        ptr -= 1;
+                        preceded_op = op_list[ptr];
                         tem = (JObject)preceded_op;
                         if(tem == null)
                         {

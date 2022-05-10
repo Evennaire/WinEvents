@@ -36,6 +36,8 @@
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.splitContainer2 = new System.Windows.Forms.SplitContainer();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
+            this.button_loop = new System.Windows.Forms.Button();
             this.groupBox2 = new System.Windows.Forms.GroupBox();
             this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
             this.bluetooth_start = new System.Windows.Forms.Button();
@@ -47,8 +49,9 @@
             this.连接ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.开启蓝牙ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.关闭蓝牙ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
-            this.button_loop = new System.Windows.Forms.Button();
+            this.设置ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.记录鼠标中键ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.加载记录文件ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
             this.splitContainer1.Panel1.SuspendLayout();
             this.splitContainer1.Panel2.SuspendLayout();
@@ -58,11 +61,11 @@
             this.splitContainer2.Panel2.SuspendLayout();
             this.splitContainer2.SuspendLayout();
             this.groupBox1.SuspendLayout();
+            this.tableLayoutPanel4.SuspendLayout();
             this.groupBox2.SuspendLayout();
             this.tableLayoutPanel2.SuspendLayout();
             this.tableLayoutPanel3.SuspendLayout();
             this.menuStrip1.SuspendLayout();
-            this.tableLayoutPanel4.SuspendLayout();
             this.SuspendLayout();
             // 
             // state
@@ -78,7 +81,7 @@
             this.state.Name = "state";
             this.state.ReadOnly = true;
             this.state.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.state.Size = new System.Drawing.Size(742, 297);
+            this.state.Size = new System.Drawing.Size(742, 294);
             this.state.TabIndex = 2;
             // 
             // replay
@@ -177,6 +180,40 @@
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "录制";
             // 
+            // tableLayoutPanel4
+            // 
+            this.tableLayoutPanel4.ColumnCount = 2;
+            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.Controls.Add(this.button_loop, 1, 0);
+            this.tableLayoutPanel4.Controls.Add(this.btnUnInstall, 0, 1);
+            this.tableLayoutPanel4.Controls.Add(this.btnInstallHook, 0, 0);
+            this.tableLayoutPanel4.Controls.Add(this.replay, 1, 1);
+            this.tableLayoutPanel4.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel4.Location = new System.Drawing.Point(3, 29);
+            this.tableLayoutPanel4.Name = "tableLayoutPanel4";
+            this.tableLayoutPanel4.RowCount = 2;
+            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.Size = new System.Drawing.Size(545, 145);
+            this.tableLayoutPanel4.TabIndex = 0;
+            // 
+            // button_loop
+            // 
+            this.button_loop.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.button_loop.AutoEllipsis = true;
+            this.button_loop.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_loop.Location = new System.Drawing.Point(275, 3);
+            this.button_loop.MinimumSize = new System.Drawing.Size(150, 50);
+            this.button_loop.Name = "button_loop";
+            this.button_loop.Size = new System.Drawing.Size(267, 66);
+            this.button_loop.TabIndex = 5;
+            this.button_loop.Text = "生成循环";
+            this.button_loop.UseVisualStyleBackColor = true;
+            this.button_loop.Click += new System.EventHandler(this.button_loop_Click);
+            // 
             // groupBox2
             // 
             this.groupBox2.Controls.Add(this.tableLayoutPanel2);
@@ -264,7 +301,8 @@
             // 
             this.menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.系统ToolStripMenuItem,
-            this.连接ToolStripMenuItem});
+            this.连接ToolStripMenuItem,
+            this.设置ToolStripMenuItem});
             this.menuStrip1.Location = new System.Drawing.Point(0, 0);
             this.menuStrip1.Name = "menuStrip1";
             this.menuStrip1.Size = new System.Drawing.Size(790, 25);
@@ -273,6 +311,8 @@
             // 
             // 系统ToolStripMenuItem
             // 
+            this.系统ToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.加载记录文件ToolStripMenuItem});
             this.系统ToolStripMenuItem.Name = "系统ToolStripMenuItem";
             this.系统ToolStripMenuItem.Size = new System.Drawing.Size(44, 21);
             this.系统ToolStripMenuItem.Text = "文件";
@@ -298,39 +338,26 @@
             this.关闭蓝牙ToolStripMenuItem.Size = new System.Drawing.Size(124, 22);
             this.关闭蓝牙ToolStripMenuItem.Text = "关闭蓝牙";
             // 
-            // tableLayoutPanel4
+            // 设置ToolStripMenuItem
             // 
-            this.tableLayoutPanel4.ColumnCount = 2;
-            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel4.Controls.Add(this.button_loop, 1, 0);
-            this.tableLayoutPanel4.Controls.Add(this.btnUnInstall, 0, 1);
-            this.tableLayoutPanel4.Controls.Add(this.btnInstallHook, 0, 0);
-            this.tableLayoutPanel4.Controls.Add(this.replay, 1, 1);
-            this.tableLayoutPanel4.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel4.Location = new System.Drawing.Point(3, 29);
-            this.tableLayoutPanel4.Name = "tableLayoutPanel4";
-            this.tableLayoutPanel4.RowCount = 2;
-            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel4.Size = new System.Drawing.Size(545, 145);
-            this.tableLayoutPanel4.TabIndex = 0;
+            this.设置ToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.记录鼠标中键ToolStripMenuItem});
+            this.设置ToolStripMenuItem.Name = "设置ToolStripMenuItem";
+            this.设置ToolStripMenuItem.Size = new System.Drawing.Size(44, 21);
+            this.设置ToolStripMenuItem.Text = "设置";
             // 
-            // button_loop
+            // 记录鼠标中键ToolStripMenuItem
             // 
-            this.button_loop.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
-            | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
-            this.button_loop.AutoEllipsis = true;
-            this.button_loop.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_loop.Location = new System.Drawing.Point(275, 3);
-            this.button_loop.MinimumSize = new System.Drawing.Size(150, 50);
-            this.button_loop.Name = "button_loop";
-            this.button_loop.Size = new System.Drawing.Size(267, 66);
-            this.button_loop.TabIndex = 5;
-            this.button_loop.Text = "生成循环";
-            this.button_loop.UseVisualStyleBackColor = true;
-            this.button_loop.Click += new System.EventHandler(this.button_loop_Click);
+            this.记录鼠标中键ToolStripMenuItem.Name = "记录鼠标中键ToolStripMenuItem";
+            this.记录鼠标中键ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.记录鼠标中键ToolStripMenuItem.Text = "记录鼠标中键";
+            this.记录鼠标中键ToolStripMenuItem.Click += new System.EventHandler(this.记录鼠标中键ToolStripMenuItem_Click);
+            // 
+            // 加载记录文件ToolStripMenuItem
+            // 
+            this.加载记录文件ToolStripMenuItem.Name = "加载记录文件ToolStripMenuItem";
+            this.加载记录文件ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.加载记录文件ToolStripMenuItem.Text = "加载记录文件";
             // 
             // Form1
             // 
@@ -360,6 +387,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer2)).EndInit();
             this.splitContainer2.ResumeLayout(false);
             this.groupBox1.ResumeLayout(false);
+            this.tableLayoutPanel4.ResumeLayout(false);
             this.groupBox2.ResumeLayout(false);
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel2.PerformLayout();
@@ -367,7 +395,6 @@
             this.tableLayoutPanel3.PerformLayout();
             this.menuStrip1.ResumeLayout(false);
             this.menuStrip1.PerformLayout();
-            this.tableLayoutPanel4.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -393,6 +420,9 @@
         private System.Windows.Forms.ToolStripMenuItem 关闭蓝牙ToolStripMenuItem;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel4;
         private System.Windows.Forms.Button button_loop;
+        private System.Windows.Forms.ToolStripMenuItem 设置ToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 记录鼠标中键ToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 加载记录文件ToolStripMenuItem;
     }
 }
 
