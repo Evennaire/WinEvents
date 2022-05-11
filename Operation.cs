@@ -14,20 +14,20 @@ using System.Windows.Forms;
 using System.Threading;
 
 namespace WinEvents {
-    public delegate void NewEventEventHandler(JArray event_list);
-    public delegate void NewKeyboardEventEventHandler(JArray event_list);
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey }
     class OperationList {
         public List<JObject> op_list = null;
-        public readonly JArray event_list = null;
+        public readonly List<JObject> event_list = null;
         public Thread thread = null;
         public int event_num = -1;
         JsonWriter op_json = null;
         StreamWriter op_sw = null;
         int buffer_len = 100; //每buffer_len个item清空一次
-        int safe_len = 3; // 过safe_len个item后前面的不再改动  
+        int safe_len = 50; // 过safe_len个item后前面的不再改动
+        Form1 form = null;
 
-        public OperationList(ref JArray _event_list, String _op_file_path) {
+        public OperationList(Form1 _form, ref List<JObject> _event_list, String _op_file_path) {
+            form = _form;
             op_sw = File.CreateText(_op_file_path);
             op_json = new JsonTextWriter(op_sw);
             op_json.Formatting = Formatting.Indented;
@@ -52,7 +52,7 @@ namespace WinEvents {
                     tail += 1;
                 
 
-                    Console.WriteLine(op_list.Count);
+                    //Console.WriteLine(op_list.Count);
 
                     if (op_list.Count > buffer_len + safe_len) {
                         for (int i = 0; i < buffer_len; i++) {
@@ -60,7 +60,6 @@ namespace WinEvents {
                             op_json.Flush();
                         }
                         List<JObject> rest = new List<JObject>();
-
                         for (int i = buffer_len; i < op_list.Count; i++) {
                             rest.Add(op_list[i]);
                         }
@@ -123,7 +122,7 @@ namespace WinEvents {
             return true;
         }
 
-        public void new_event(JArray event_list, int tail) {
+        public void new_event(List<JObject> event_list, int tail) {
             if (event_list == null) return;
 
             JObject current_event = (JObject)event_list[tail];
@@ -269,7 +268,7 @@ namespace WinEvents {
         /// </summary>
         /// <param name="event_list"></param>
         /// <returns></returns>
-        public void new_event_keyboard(JArray event_list, int tail) {
+        public void new_event_keyboard(List<JObject> event_list, int tail) {
             
             if (event_list == null) return;
             JObject current_event = (JObject)event_list[tail];

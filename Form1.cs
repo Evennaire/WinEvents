@@ -26,12 +26,13 @@ namespace WinEvents
         UIElement ui = null;
         JsonWriter json = null;
         StreamWriter streamWriter = null;
-        JArray event_list = null;
+        List<JObject> event_list = null;
 
         OperationList op_list = null;
         string log_dir = "./log/";
         int buffer_len = 100; //每buffer_len个item清空一次
-        int safe_len = 3; // 过safe_len个item后前面的不再改动  
+        int safe_len = 50; // 过safe_len个item后前面的不再改动
+        public bool is_flush = false;
 
         JArray down_keys = new JArray();
 
@@ -154,9 +155,10 @@ namespace WinEvents
                     streamWriter = File.CreateText(event_file);
                     json = new JsonTextWriter(streamWriter);
                     json.Formatting = Formatting.Indented;
-                    event_list = new JArray();
+                    json.WriteStartArray();
+                    event_list = new List<JObject>();
                     /// 设置操作记录文件
-                    op_list = new OperationList(ref event_list, op_file);
+                    op_list = new OperationList(this, ref event_list, op_file);
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -175,23 +177,46 @@ namespace WinEvents
                 btnInstallHook.Enabled = true;
 
                 // 保存文件
-                //json.WriteEndArray();
-                event_list.WriteTo(json);
-                json.Flush();
+                for (int i = 0; i < event_list.Count; i++) {
+                    event_list[i].WriteTo(json);
+                    json.Flush();
+                }
+                json.WriteEndArray();
+                //event_list.WriteTo(json);
+                //json.Flush();
                 streamWriter.Close();
 
                 op_list.event_num = event_list.Count;
 
-                /*
-                op_list.Clear();
-                op_list.op_list.WriteTo(op_json);
-                op_json.Flush();
-                op_sw.Close();
-                */
-
             } else {
                 MessageBox.Show("卸载钩子失败!");
             }
+        }
+
+
+        void event_list_add(JObject event_obj) {
+            event_list.Add(event_obj);
+
+            /*
+            if (event_list.Count > buffer_len + safe_len) {
+                is_flush = true; // 加锁
+
+                for (int i = 0; i < buffer_len; i++) {
+                    event_list[i].WriteTo(json);
+                    json.Flush();
+                }
+                List<JObject> rest = new List<JObject>();
+
+                for (int i = buffer_len; i < event_list.Count; i++) {
+                    rest.Add(event_list[i]);
+                }
+                event_list.Clear();
+                event_list = rest;
+
+                is_flush = false; // 解锁
+            }
+            */
+
         }
 
         /// <summary>
@@ -208,7 +233,7 @@ namespace WinEvents
                         //event_list.Remove(event_list.Last());
                         //op_list.remove_last();
                         JObject event_object = new JObject();
-                        event_list.Add(event_object);
+                        event_list_add(event_object);
                         double_click(event_object, e, get_timestamp_ms());
                         /*
                         Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
@@ -224,7 +249,7 @@ namespace WinEvents
                         mouseVerticalPosition = e.Y;
                         mouseHorizontalPosition = e.X;
                         JObject event_object = new JObject();
-                        event_list.Add(event_object);
+                        event_list_add(event_object);
 
                         left_click(event_object, e, get_timestamp_ms());
 
@@ -240,7 +265,7 @@ namespace WinEvents
                     state.AppendText(Environment.NewLine);
                     try {
                         JObject event_object = new JObject();
-                        event_list.Add(event_object);
+                        event_list_add(event_object);
 
                         right_click(event_object, e, get_timestamp_ms());
 
@@ -256,7 +281,7 @@ namespace WinEvents
                     state.AppendText(Environment.NewLine);
                     try {
                         JObject event_object = new JObject();
-                        event_list.Add(event_object);
+                        event_list_add(event_object);
 
                         middle_click(event_object, e, get_timestamp_ms());
                     } catch { }
@@ -283,23 +308,21 @@ namespace WinEvents
             }
             
             JObject event_object = new JObject();
-            //System.Diagnostics.Debug.WriteLine(event_list.Last);
-            event_list.Add(event_object);
-            key_input(event_object, e, get_timestamp_ms());               
+            event_list_add(event_object);
+            key_input(event_object, e, get_timestamp_ms());
 
             if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
                && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 
                && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
                && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 
-               && e.KeyValue != 34 && false) { 
+               && e.KeyValue != 34 && false) {
                 //让它这个不要因为ctrl c/v等触发textinput
                 /*
                 esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
                  */
                 // 记录
                 //JObject event_object = new JObject();
-                //System.Diagnostics.Debug.WriteLine(event_list.Last);
-                event_list.Add(event_object);
+                event_list_add(event_object);
                 key_input(event_object, e, get_timestamp_ms());
             }
         }
