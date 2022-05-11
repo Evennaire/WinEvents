@@ -18,9 +18,10 @@ namespace WinEvents {
             
         }
 
-        public void run() {
+        public void run(String jsonfile) {
+            /*
             /// 复现最新的json文件
-            JArray op_list_from_file = null;
+            
             string jsonfile = "";
             foreach (string subdir in Directory.GetFiles("./log/")) {
                 DirectoryInfo fi1 = new DirectoryInfo(subdir);
@@ -29,7 +30,9 @@ namespace WinEvents {
                     jsonfile = subdir;
                 }
             }
+            */
             //Console.WriteLine(jsonfile);
+            JArray op_list_from_file = null;
             using (StreamReader file = File.OpenText(jsonfile)) {
                 using (JsonTextReader reader = new JsonTextReader(file)) {
                     op_list_from_file = (JArray)JToken.ReadFrom(reader);

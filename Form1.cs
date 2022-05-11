@@ -29,7 +29,7 @@ namespace WinEvents
         List<JObject> event_list = null;
 
         OperationList op_list = null;
-        string log_dir = "./log/";
+        string log_dir = ".\\log\\";
         int buffer_len = 100; //每buffer_len个item清空一次
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         public bool is_flush = false;
@@ -46,6 +46,7 @@ namespace WinEvents
         //是否记录鼠标中键
         bool record_middle = false;
 
+        String load_file_path = "undefined";
 
         Bluetooth bt = null;
         Form2 task_form = null;
@@ -70,6 +71,7 @@ namespace WinEvents
             bluetooth_start.Enabled = true;
             bluetooth_stop.Enabled = false;
 
+            this.label_load_filename.Text = load_file_path.Split('\\').Last();
             initialize();
 
         }
@@ -151,6 +153,8 @@ namespace WinEvents
                     String timestamp = get_timestamp_ms().ToString();
                     String event_file = log_dir + "log_" + timestamp + "_event.json";
                     String op_file = log_dir + "log_" + timestamp + "_op.json";
+                    load_file_path = op_file;
+                    this.label_load_filename.Text = load_file_path.Split('\\').Last();
 
                     streamWriter = File.CreateText(event_file);
                     json = new JsonTextWriter(streamWriter);
@@ -588,8 +592,13 @@ namespace WinEvents
             }*/
 
             JArray o = null;
-            string jsonfile = "";
+            string jsonfile = load_file_path;
+            if (load_file_path == "") {
+                MessageBox.Show("未选择文件!", "错误");
+                return;
+            }
 
+            /*
             /// 复现最新的json文件
             DateTime lastHigh = new DateTime(1900, 1, 1);
             foreach (string subdir in Directory.GetFiles("./log/")) {
@@ -600,6 +609,7 @@ namespace WinEvents
                     lastHigh = created;
                 }
             }
+            */
             //Console.WriteLine(jsonfile);
 
             using (StreamReader file = File.OpenText(jsonfile)) {
@@ -608,8 +618,8 @@ namespace WinEvents
                 }
             }
 
-           JArray fail_list= show.showevent(o,ui);
-           MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
+            JArray fail_list= show.showevent(o,ui);
+            MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
            
         }
 
@@ -630,8 +640,12 @@ namespace WinEvents
         }
 
         private void button_loop_Click(object sender, EventArgs e) {
+            if (load_file_path == "") {
+                MessageBox.Show("未选择文件!", "错误");
+                return;
+            }
             task_form = new Form2();
-            task_form.run();
+            task_form.run(load_file_path);
 
         }
 
@@ -641,5 +655,31 @@ namespace WinEvents
             ((ToolStripMenuItem)sender).DropDown.AutoClose = false;
         }
 
+        private void 加载记录文件ToolStripMenuItem_Click(object sender, EventArgs e) {
+            choose_file();
+        }
+
+        private void button_load_Click(object sender, EventArgs e) {
+            choose_file();
+        }
+        
+        private void choose_file() {
+            OpenFileDialog dialog = new OpenFileDialog();
+            dialog.Multiselect = true;      //该值确定是否可以选择多个文件
+            dialog.Title = "请选择要加载的log文件";     //弹窗的标题
+            dialog.InitialDirectory = ".\\log";       //默认打开的文件夹的位置
+            dialog.Filter = "log文件(*.json)|*.json";       //筛选文件
+            dialog.ShowHelp = true;     //是否显示“帮助”按钮
+
+            if (dialog.ShowDialog() == DialogResult.OK) {
+                load_file_path = dialog.FileName;
+                this.label_load_filename.Text = load_file_path.Split('\\').Last();
+                Console.WriteLine("Load " + load_file_path);
+            }
+        }
+
+        private void button_openfile_Click(object sender, EventArgs e) {
+            System.Diagnostics.Process.Start(load_file_path);
+        }
     }
 }
