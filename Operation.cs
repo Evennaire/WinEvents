@@ -307,8 +307,8 @@ namespace WinEvents {
                 op_object.Add("context", current_event["context"]);
                  //操作的参数
                 JObject param = new JObject();
-                if(current_event["focused_element"]!= null && current_event["focused_element"]["autoids"]!=null && ((JArray)current_event["focused_element"]["autoids"]).Count > 0)
-                    param.Add("focused_element", current_event["focused_element"]["autoids"][0]);
+                if(current_event["focused_element"]!= null)
+                    param.Add("focused_element", current_event["focused_element"]);
                 else
                      param.Add("focused_element", new JObject());
                 op_object.Add("param", param);
@@ -326,8 +326,8 @@ namespace WinEvents {
                 op_object.Add("focused_element", current_event["focused_element"]);
                 //操作的参数
                 JObject param = new JObject();
-                 if(current_event["focused_element"]!=null && current_event["focused_element"]["autoids"]!=null && ((JArray)current_event["focused_element"]["autoids"]).Count > 0)
-                    param.Add("element", current_event["focused_element"]["autoids"][0]);
+                 if(current_event["focused_element"]!=null)
+                    param.Add("element", current_event["focused_element"]);
                 else
                      param.Add("element", new JObject());
                 param.Add("text", current_event["focused_element"]["text"]);
@@ -353,8 +353,8 @@ namespace WinEvents {
                 op_object.Add("focused_element", current_event["focused_element"]);
                  //操作的参数
                 JObject param = new JObject();
-                 if(current_event["focused_element"]!=null && current_event["focused_element"]["autoids"]!=null && ((JArray)current_event["focused_element"]["autoids"]).Count > 0)
-                    param.Add("element", current_event["focused_element"]["autoids"][0]);
+                 if(current_event["focused_element"]!=null)
+                    param.Add("element", current_event["focused_element"]);
                 else
                      param.Add("element", new JObject());
                 param.Add("text", paste_data);
@@ -430,8 +430,8 @@ namespace WinEvents {
                     op_object.Add("focused_element", current_event["focused_element"]);
                      //操作的参数
                     JObject param = new JObject();
-                     if(element!=null && element["autoids"]!=null && ((JArray)element["autoids"]).Count > 0)
-                        param.Add("element", element["autoids"][0]);
+                     if(element!=null)
+                        param.Add("element", element);
                     else
                          param.Add("element", new JObject());
                     param.Add("text", text_edited["text"]);
@@ -485,8 +485,8 @@ namespace WinEvents {
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
                     //操作的参数
                     JObject param = new JObject();
-                     if(last_op_1["focused_element"]!=null && last_op_1["focused_element"]["autoids"]!=null && ((JArray)last_op_1["focused_element"]["autoids"]).Count > 0)
-                        param.Add("element", last_op_1["focused_element"]["autoids"][0]);
+                     if(last_op_1["focused_element"]!=null)
+                        param.Add("element", last_op_1["focused_element"]);
                     else
                          param.Add("element", new JObject());
                     param.Add("text", last_op_1["focused_element"]["text"]);
@@ -527,8 +527,8 @@ namespace WinEvents {
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
                      //操作的参数
                     JObject param = new JObject();
-                     if(last_op_1["focused_element"]!=null && last_op_1["focused_element"]["autoids"]!=null && ((JArray)last_op_1["focused_element"]["autoids"]).Count > 0)
-                        param.Add("element", last_op_1["focused_element"]["autoids"][0]);
+                     if(last_op_1["focused_element"]!=null)
+                        param.Add("element", last_op_1["focused_element"]);
                     else
                          param.Add("element", new JObject());
                     param.Add("text", paste_data);
@@ -655,8 +655,8 @@ namespace WinEvents {
                             op_list.Remove(current_op);
                             //操作的参数
                             JObject param = new JObject();
-                             if(current_op["data"]["element"]!=null && current_op["data"]["element"]["autoids"]!=null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
-                                param.Add("element", current_op["data"]["element"]["autoids"][0]);
+                             if(current_op["data"]["element"]!=null)
+                                param.Add("element", current_op["data"]["element"]);
                             else
                                 param.Add("element", new JObject());
                             op_object.Add("param", param);
@@ -691,8 +691,8 @@ namespace WinEvents {
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
                     //操作的参数
                     JObject param = new JObject();
-                    if(current_op["data"]["element"]!=null && current_op["data"]["element"]["autoids"]!=null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
-                        param.Add("element", current_op["data"]["element"]["autoids"][0]);
+                    if(current_op["data"]["element"]!=null)
+                        param.Add("element", current_op["data"]["element"]);
                     else
                         param.Add("element", new JObject());
                     op_object.Add("param", param);
@@ -766,8 +766,8 @@ namespace WinEvents {
                     op_object.Add("data", new JObject());
                 //操作的参数
                 JObject param = new JObject();
-                if(current_op["data"]["element"]!=null && current_op["data"]["element"]["autoids"]!=null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
-                    param.Add("element", current_op["data"]["element"]["autoids"][0]);
+                if(current_op["data"]["element"]!=null)
+                    param.Add("element", current_op["data"]["element"]);
                 else
                     param.Add("element", new JObject());
                 op_object.Add("param", param);

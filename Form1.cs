@@ -41,7 +41,7 @@ namespace WinEvents
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
 
 
-        Bluetooth bt = null;
+        WebSocket bt = null;
         Form2 task_form = null;
 
 
@@ -118,7 +118,7 @@ namespace WinEvents
             }
 
             if (bt == null) {
-                bt = new Bluetooth(this);
+                bt = new WebSocket(this);
             }
         }
 
