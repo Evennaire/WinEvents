@@ -1,6 +1,8 @@
 obj/Debug/
+obj/Release/
 .vs/
-bin/Debug/log/*.json
+bin/Debug/
+bin/Release/
 git
 loop/*.json
 loop/tempCodeRunnerFile.py
