@@ -88,6 +88,16 @@ namespace WinEvents
             }
         }
 
+        public void append_info(String info) {
+            if (state.InvokeRequired) { //判断当前线程是否和控件所属线程为同一线程
+                state.Invoke(new Action<String>(append_info), info);  //不为同一线程，则使用委托执行该方法本身
+            } else {
+                state.AppendText("info from other thread: " + info);
+                state.AppendText(Environment.NewLine);
+            }
+            
+        }
+
         private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
             if (e.CloseReason == CloseReason.UserClosing) {
                 e.Cancel = true;

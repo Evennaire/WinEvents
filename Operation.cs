@@ -477,12 +477,11 @@ namespace WinEvents {
         /// </summary>
         /// <returns></returns>
         private bool check_merge() {
-            JObject current_op = (JObject)op_list.Last();
+            JObject current_op = op_list.Last();
             if (current_op == null) return true;
             JObject last_op_1 = null;
             if (op_list.Count > 1)
-                last_op_1 = (JObject)op_list.Last().Previous;
-
+                last_op_1 = op_list[op_list.Count - 2];
             //JObject last_op_2 = (JObject)op_list.Last.Previous.Previous;
 
             /// 补充上一个TextInput的内容
@@ -728,7 +727,10 @@ namespace WinEvents {
 
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
+            form.append_info(current_op["type"].ToString() +", "+ last_op_1["type"].ToString());
             if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
+                //Console.WriteLine("merge textinput");
+                form.append_info("merge textinput");
                 // Excel中的特殊情况？
                 //if (current_op["autoids"][0]["name"].ToString() == "编辑项目" 
                 //    && current_op["autoids"][0]["autoid"].ToString() == "")
