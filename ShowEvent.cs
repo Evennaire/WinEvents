@@ -70,6 +70,7 @@ namespace WinEvents
                     } catch { } 
                     
                     //根据操作类型进行复现
+                    //TODO 复现MulitSelect
                     switch (op["type"].ToString()){
                         case "Copy":
                             if_succeed = copy(op, ui);

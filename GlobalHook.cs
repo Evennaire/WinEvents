@@ -65,6 +65,7 @@ namespace WinEvents
         public event KeyEventHandler KeyDown;
         public event KeyPressEventHandler KeyPress;
         public event KeyEventHandler KeyUp;
+        public event MyMouseEventHandler OnMouseUp;
 
         /// <summary>
         /// 定义鼠标钩子句柄.
@@ -237,6 +238,9 @@ namespace WinEvents
             if ((nCode >= 0) && (OnMouseActivity != null))
             {
                 MouseButtons button = MouseButtons.None;
+
+                bool is_up = false;
+
                 switch (wParam)
                 {
                     case WM_LBUTTONDOWN:    //左键按下
@@ -252,6 +256,20 @@ namespace WinEvents
                     case WM_MOUSEWHEEL:
                         button = MouseButtons.Middle;
                         break;
+                    case WM_LBUTTONUP:    //左键抬起
+                                          //case WM_LBUTTONUP:    //右键抬起
+                                          //case WM_LBUTTONDBLCLK:   //同时按下
+                        button = MouseButtons.Left;
+                        is_up = true;
+                        break;
+                        /*
+                    case WM_RBUTTONUP:
+                        //case WM_RBUTTONUP:
+                        //case WM_RBUTTONDBLCLK:
+                        button = MouseButtons.Right;
+                        is_up = true;
+                        break;
+                        */
                 }
                 int clickCount = 0;
                 if (button != MouseButtons.None)
@@ -271,9 +289,13 @@ namespace WinEvents
                         MyMouseHookStruct.pt.y,
                         mouseDelta);
 
-                    OnMouseActivity(this, e, MyMouseHookStruct.time);
+                    
+                    if(is_up)
+                        OnMouseUp(this, e, MyMouseHookStruct.time);
+                    else
+                        OnMouseActivity(this, e, MyMouseHookStruct.time);
+
                 }
-                
             }
             return CallNextHookEx(_hMouseHook, nCode, wParam, lParam);
         }

@@ -110,6 +110,7 @@ namespace WinEvents
                 hook.KeyPress += new KeyPressEventHandler(hook_KeyPress);
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
                 hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
+                hook.OnMouseUp += new MyMouseEventHandler(hook_MouseUp);
             }
             // 初始化UI工具
             if (ui == null) {
@@ -241,16 +242,17 @@ namespace WinEvents
                         JObject event_object = new JObject();
                         event_list.Add(event_object);
 
-                        left_click(event_object, e, get_timestamp_ms());
+                        left_click(event_object, e, get_timestamp_ms(), false);
 
                         /*
-                        Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
+                        Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms(), false)));
                         t.SetApartmentState(ApartmentState.STA);
                         t.Start();
                         */
                     }
 
-                } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
+                } 
+                else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
                     try {
@@ -265,7 +267,8 @@ namespace WinEvents
                         t.Start();
                         */
                     } catch { }
-                } else if (e.Button == MouseButtons.Middle) {
+                } 
+                else if (e.Button == MouseButtons.Middle) {
                     //TODO 鼠标中键事件的记录
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
@@ -279,6 +282,28 @@ namespace WinEvents
             }
         }
 
+
+        void hook_MouseUp(object sender, MouseEventArgs e, int timestamp)
+        {
+            if (e.Button != MouseButtons.None)
+            { /// 点击/滚轮（非移动事件）
+                //fillLastBitOfTextInput();
+                if (e.Button == MouseButtons.Left & e.Clicks == 1)
+                { /// 左键抬起
+                        /// 单击事件
+                        state.AppendText("BUTTON:" + e.Button + " Clicks Up" + " X:" + e.X + " Y:" + e.Y);
+                        state.AppendText(Environment.NewLine);
+                        clickedTime = DateTime.Now;
+                        mouseVerticalPosition = e.Y;
+                        mouseHorizontalPosition = e.X;
+                        JObject event_object = new JObject();
+                        event_list.Add(event_object);
+
+                        left_click(event_object, e, get_timestamp_ms(), true);
+
+                }
+            }
+        }
 
         /// <summary>
         /// 键盘按下
@@ -314,8 +339,8 @@ namespace WinEvents
                 // 记录
                 //JObject event_object = new JObject();
                 //System.Diagnostics.Debug.WriteLine(event_list.Last);
-                event_list.Add(event_object);
-                key_input(event_object, e, get_timestamp_ms());
+                //event_list.Add(event_object);
+                //key_input(event_object, e, get_timestamp_ms());
             }
         }
 
@@ -343,9 +368,12 @@ namespace WinEvents
         /// <summary>
         /// LeftClick事件处理
         /// </summary>
-        private void left_click(JObject event_object, MouseEventArgs e, long timestamp) {
+        private void left_click(JObject event_object, MouseEventArgs e, long timestamp, bool is_up) {
             event_object.Add("timestamp_ms", timestamp);
-            event_object.Add("type", "mouse");
+            if(is_up)
+                event_object.Add("type", "mouse_up");
+            else
+                event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
             event_object.Add("clicks", 1);
             event_object.Add("x", e.X);
