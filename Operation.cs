@@ -205,10 +205,8 @@ namespace WinEvents {
                         || tem["element"]["autoids"].ToString() != autoID)
                     {
                         ptr -= 1;
-                        preceded_op = op_list[ptr];
-                        tem = (JObject)preceded_op;
-                        if(tem == null)
-                        {
+                        if(ptr >= 0) {
+                            tem = op_list[ptr];
                             tem_judge = false;
                             break; 
                         }
@@ -730,7 +728,7 @@ namespace WinEvents {
 
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
-            if (current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
+            if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
                 // Excel中的特殊情况？
                 //if (current_op["autoids"][0]["name"].ToString() == "编辑项目" 
                 //    && current_op["autoids"][0]["autoid"].ToString() == "")

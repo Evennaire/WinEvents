@@ -279,6 +279,9 @@ namespace WinEvents
                         t.Start();
                         */
                     } catch { }
+                } else if (e.Button == MouseButtons.Left & e.Clicks == -1) {
+                    state.AppendText("BUTTON:" + e.Button + " Clicks: up" + " X:" + e.X + " Y:" + e.Y);
+                    state.AppendText(Environment.NewLine);
                 } else if (record_middle && e.Button == MouseButtons.Middle) {
                     //TODO 鼠标中键事件的记录
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);

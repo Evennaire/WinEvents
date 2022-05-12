@@ -237,27 +237,35 @@ namespace WinEvents
             if ((nCode >= 0) && (OnMouseActivity != null))
             {
                 MouseButtons button = MouseButtons.None;
+                int clickCount = 0;
                 switch (wParam)
                 {
-                    case WM_LBUTTONDOWN:    //左键按下
-                                            //case WM_LBUTTONUP:    //右键按下
-                                            //case WM_LBUTTONDBLCLK:   //同时按下
+                    //case WM_RBUTTONDBLCLK:
+                    case WM_LBUTTONDOWN:
                         button = MouseButtons.Left;
+                        clickCount = 1;
                         break;
                     case WM_RBUTTONDOWN:
-                        //case WM_RBUTTONUP:
-                        //case WM_RBUTTONDBLCLK:
                         button = MouseButtons.Right;
+                        clickCount = 1;
                         break;
                     case WM_MOUSEWHEEL:
                         button = MouseButtons.Middle;
+                        clickCount = 1;
+                        break;
+                    case WM_LBUTTONUP:
+                        button = MouseButtons.Left;
+                        clickCount = -1;
+                        break;
+                    case WM_LBUTTONDBLCLK:
+                        button = MouseButtons.Left;
+                        clickCount = 2;
+                        break;
+                    case WM_RBUTTONDBLCLK:
+                        button = MouseButtons.Right;
+                        clickCount = 2;
                         break;
                 }
-                int clickCount = 0;
-                if (button != MouseButtons.None)
-                    if (wParam == WM_LBUTTONDBLCLK || wParam == WM_RBUTTONDBLCLK)
-                        clickCount = 2;
-                    else clickCount = 1;
 
                 if (button == MouseButtons.Left || button == MouseButtons.Right || button == MouseButtons.Middle) {
                     //Marshall the data from callback.
