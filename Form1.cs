@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -15,8 +15,7 @@ using System.Security.Permissions;
 using System.Threading;
 using System.Runtime.InteropServices;
 
-namespace WinEvents
-{
+namespace WinEvents {
     public partial class Form1 : Form {
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -59,7 +58,7 @@ namespace WinEvents
             //nicon.Visible = true;
             //this.Text = String.Empty;
             //this.ControlBox = false;
-            
+
         }
 
         private void Form1_Load(object sender, EventArgs e) {
@@ -95,7 +94,7 @@ namespace WinEvents
                 state.AppendText("info from other thread: " + info);
                 state.AppendText(Environment.NewLine);
             }
-            
+
         }
 
         private void Form1_FormClosing(object sender, FormClosingEventArgs e) {
@@ -131,6 +130,7 @@ namespace WinEvents
                 hook.KeyPress += new KeyPressEventHandler(hook_KeyPress);
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
                 hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
+                hook.OnMouseUp += new MyMouseEventHandler(hook_MouseUp);
             }
             // 初始化UI工具
             if (ui == null) {
@@ -265,7 +265,7 @@ namespace WinEvents
                         JObject event_object = new JObject();
                         event_list_add(event_object);
 
-                        left_click(event_object, e, get_timestamp_ms());
+                        left_click(event_object, e, get_timestamp_ms(), false);
 
                         /*
                         Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
@@ -306,6 +306,25 @@ namespace WinEvents
             }
         }
 
+        void hook_MouseUp(object sender, MouseEventArgs e, int timestamp) {
+            if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
+                //fillLastBitOfTextInput();
+                if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键抬起
+                                                                     /// 单击事件
+                    state.AppendText("BUTTON:" + e.Button + " Clicks Up" + " X:" + e.X + " Y:" + e.Y);
+                    state.AppendText(Environment.NewLine);
+                    clickedTime = DateTime.Now;
+                    mouseVerticalPosition = e.Y;
+                    mouseHorizontalPosition = e.X;
+                    JObject event_object = new JObject();
+                    event_list.Add(event_object);
+
+                    left_click(event_object, e, get_timestamp_ms(), true);
+
+                }
+            }
+        }
+
 
         /// <summary>
         /// 键盘按下
@@ -323,15 +342,15 @@ namespace WinEvents
             if (!contains) {
                 down_keys.Add(e.KeyData.ToString());
             }
-            
+
             JObject event_object = new JObject();
             event_list_add(event_object);
             key_input(event_object, e, get_timestamp_ms());
 
-            if(e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
-               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20 
-               && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40) 
-               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35 
+            if (e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
+               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20
+               && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40)
+               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35
                && e.KeyValue != 34 && false) {
                 //让它这个不要因为ctrl c/v等触发textinput
                 /*
@@ -339,8 +358,8 @@ namespace WinEvents
                  */
                 // 记录
                 //JObject event_object = new JObject();
-                event_list_add(event_object);
-                key_input(event_object, e, get_timestamp_ms());
+                //event_list_add(event_object);
+                //key_input(event_object, e, get_timestamp_ms());
             }
         }
 
@@ -368,9 +387,12 @@ namespace WinEvents
         /// <summary>
         /// LeftClick事件处理
         /// </summary>
-        private void left_click(JObject event_object, MouseEventArgs e, long timestamp) {
+        private void left_click(JObject event_object, MouseEventArgs e, long timestamp, bool is_up) {
             event_object.Add("timestamp_ms", timestamp);
-            event_object.Add("type", "mouse");
+            if (is_up)
+                event_object.Add("type", "mouse_up");
+            else
+                event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
             event_object.Add("clicks", 1);
             event_object.Add("x", e.X);
@@ -405,7 +427,7 @@ namespace WinEvents
             */
 
             event_object.Add("context", ui.getContext());
-            event_object.Add("top_window",ui.get_top_window());
+            event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
@@ -452,7 +474,7 @@ namespace WinEvents
             */
 
             event_object.Add("context", ui.getContext());
-            event_object.Add("top_window",ui.get_top_window());
+            event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
         }
@@ -460,8 +482,7 @@ namespace WinEvents
         /// <summary>
         /// MiddleClick事件处理
         /// </summary>
-        private void middle_click(JObject event_object, MouseEventArgs e, long timestamp)
-        {
+        private void middle_click(JObject event_object, MouseEventArgs e, long timestamp) {
             //System.Diagnostics.Debug.WriteLine("执行middle click");
 
             event_object.Add("timestamp_ms", timestamp);
@@ -484,7 +505,7 @@ namespace WinEvents
                 t1.Start();
             }
 
-            
+
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
             if (true) { //ui.getFocusedElementInfo(element_focused) == false) {
@@ -493,13 +514,13 @@ namespace WinEvents
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
-            
+
             //event_object.Add("context", ui.getContext());
-            event_object.Add("top_window",ui.get_top_window());
+            event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
         }
-        
+
         /// <summary>
         /// 双击事件处理
         /// </summary>
@@ -540,7 +561,7 @@ namespace WinEvents
             }
             */
             event_object.Add("context", ui.getContext());
-            event_object.Add("top_window",ui.get_top_window());
+            event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
         }
@@ -627,13 +648,13 @@ namespace WinEvents
 
             using (StreamReader file = File.OpenText(jsonfile)) {
                 using (JsonTextReader reader = new JsonTextReader(file)) {
-                     o = (JArray)JToken.ReadFrom(reader);
+                    o = (JArray)JToken.ReadFrom(reader);
                 }
             }
 
-            JArray fail_list= show.showevent(o,ui);
-            MessageBox.Show(fail_list.ToString(),"复现完成!以下是复现失败的操作");
-           
+            JArray fail_list = show.showevent(o, ui);
+            MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
+
         }
 
         private void bluetooth_start_Click(object sender, EventArgs e) {
@@ -675,7 +696,7 @@ namespace WinEvents
         private void button_load_Click(object sender, EventArgs e) {
             choose_file();
         }
-        
+
         private void choose_file() {
             OpenFileDialog dialog = new OpenFileDialog();
             dialog.Multiselect = true;      //该值确定是否可以选择多个文件

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -14,7 +14,7 @@ using System.Windows.Forms;
 using System.Threading;
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MulitSelect, Drag, Move }
     class OperationList {
         public List<JObject> op_list = null;
         public readonly List<JObject> event_list = null;
@@ -44,7 +44,7 @@ namespace WinEvents {
             while (event_num == -1 || tail < event_num) {
                 // check eventlist
                 if (event_list.Count > tail && ((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0) {
-                    if (event_list[tail]["type"].ToString() == "mouse")
+                    if (event_list[tail]["type"].ToString() == "mouse" || event_list[tail]["type"].ToString() == "mouse_up")
                         new_event(event_list, tail);
                     else if (event_list[tail]["type"].ToString() == "keyboard") {
                         new_event_keyboard(event_list, tail);
@@ -56,8 +56,11 @@ namespace WinEvents {
 
                     if (op_list.Count > buffer_len + safe_len) {
                         for (int i = 0; i < buffer_len; i++) {
-                            op_list[i].WriteTo(op_json);
-                            op_json.Flush();
+                            if (op_list[i]["type"].ToString() != Operation.Event.ToString()) {
+                                op_list[i].WriteTo(op_json);
+                                op_json.Flush();
+                            }
+                            
                         }
                         List<JObject> rest = new List<JObject>();
                         for (int i = buffer_len; i < op_list.Count; i++) {
@@ -75,8 +78,10 @@ namespace WinEvents {
             //op_list.WriteTo(op_json);
             //op_json.Flush();
             for (int i = 0; i < op_list.Count; i++) {
-                op_list[i].WriteTo(op_json);
-                op_json.Flush();
+                if (op_list[i]["type"].ToString() != Operation.Event.ToString()) {
+                    op_list[i].WriteTo(op_json);
+                    op_json.Flush();
+                }
             }
             op_json.WriteEndArray();
             op_sw.Close();
@@ -673,6 +678,9 @@ namespace WinEvents {
                             op_object.Add("top_window", current_op["data"]["top_window"]);
                             op_object.Add("context", current_op["data"]["context"]);
                             op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                            op_object.Add("x", current_op["data"]["x"]);
+                            op_object.Add("y", current_op["data"]["y"]);
+
                             op_list.Remove(current_op);
                             //操作的参数
                             JObject param = new JObject();
@@ -826,6 +834,60 @@ namespace WinEvents {
                     op_object.Add("data", new JObject());
                 op_list.Remove(current_op);
                 this.insert(op_object);
+            }
+
+            //根据鼠标抬起判断多选
+            if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse_up" && current_op["data"]["button"].ToString() == "Left") {
+                //while (!(last_op_1["type"].ToString() == Operation.Event.ToString() && last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Left"))
+                if (op_list.Count > 1)
+                    last_op_1 = op_list[op_list.Count - 2];
+                if (last_op_1 != null && last_op_1["x"] != null && last_op_1["y"] != null) {
+                    if ((last_op_1["x"].ToString() != current_op["data"]["x"].ToString()) || (last_op_1["y"].ToString() != current_op["data"]["y"].ToString())) {
+                        JObject op_object = new JObject();
+                        //TODO 划分三种语义 MulitSelect Drag Move
+                        if (current_op["data"]["element"] == last_op_1["element"])
+                            op_object.Add("type", Operation.Drag.ToString());
+                        else
+                            op_object.Add("type", Operation.MulitSelect.ToString());
+
+
+
+                        op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                        op_object.Add("element", current_op["data"]["element"]);
+                        op_object.Add("top_window", current_op["data"]["top_window"]);
+                        op_object.Add("context", current_op["data"]["context"]);
+                        op_object.Add("clipboard", current_op["data"]["clipboard"]);
+                        op_object.Add("focused_element", current_op["data"]["focused_element"]);
+
+                        op_object.Add("from_element", last_op_1["element"]);
+                        op_object.Add("from_x", last_op_1["x"]);
+                        op_object.Add("from_y", last_op_1["y"]);
+                        op_object.Add("to_x", current_op["data"]["x"]);
+                        op_object.Add("to_y", current_op["data"]["y"]);
+
+                        if (current_op["data"]["element"]["path"] != null) {//桌面元素data记录路径，若找不到则为""
+                            string path = current_op["data"]["element"]["path"].ToString();
+                            if (path == "Desktop") {
+                                if (current_op != null && ((JObject)current_op["data"]).ContainsKey("focused_element") && current_op["data"]["focused_element"] != null && ((JObject)current_op["data"]["focused_element"]).ContainsKey("text") && current_op["data"]["focused_element"]["text"].ToString() != "") {
+                                    path = current_op["data"]["focused_element"]["text"].ToString();
+                                } else path = "";
+                            }
+                            op_object.Add("data", path);
+                        } else
+                            op_object.Add("data", new JObject());
+                        //操作的参数
+                        JObject param = new JObject();
+                        if (current_op["data"]["element"] != null && current_op["data"]["element"]["autoids"] != null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
+                            param.Add("element", current_op["data"]["element"]["autoids"][0]);
+                        else
+                            param.Add("element", new JObject());
+                        op_object.Add("param", param);
+                        //
+                        op_list.Remove(current_op);
+                        this.remove_last();
+                        this.insert(op_object);
+                    }
+                }
             }
 
             return true;
