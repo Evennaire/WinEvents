@@ -16,7 +16,12 @@ namespace WinEvents
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MyApplicationContext());
+            try {
+                Application.Run(new MyApplicationContext());
+            } catch (Exception ex) {
+                MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
+            }
+            
         }
     }
 }

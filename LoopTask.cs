@@ -101,14 +101,12 @@ namespace WinEvents {
             for (int i = loop2_top - 1; i > loop1_top; i--) {
                 for (int j = loop1_top - 1; j >= 0; j--) {
                     // 比较i和j
-                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    Console.WriteLine("+===================== " + i.ToString() + ", " + j);
                     bool same = op_compare(i, j);
-                    //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+                    Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
 
                     if (same) {
-                        //Console.WriteLine("same!!!");
                         dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
-                        //dp_left[i + 1][j + 1].CopyTo(dp_left[i][j].ToArray());
                         dp_left[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
                         dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
@@ -116,9 +114,8 @@ namespace WinEvents {
 
                     
                     foreach (Tuple<int, int> tuple in dp_left[i][j]) {
-                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                        Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
                     }
-                    //Console.WriteLine(dp_left[i][j].ToString());
 
                     if (dp_left[i][j].Count > max_same_cnt) {
                         max_same_cnt = dp_left[i][j].Count;
@@ -130,12 +127,12 @@ namespace WinEvents {
 
 
             
-            foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
-                Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
-            }
+            //foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
+            //    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+            //}
 
             List<Tuple<int, int>> left_pairs;
-            Console.WriteLine(max_i.ToString() + ", " + max_j);
+            Console.WriteLine("max left i, j = " + max_i.ToString() + ", " + max_j);
             if (dp_left.ContainsKey(max_i) && dp_left[max_i].ContainsKey(max_j)) {
                 left_pairs = dp_left[max_i][max_j];
                 foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
@@ -156,15 +153,14 @@ namespace WinEvents {
             int max_same_cnt_right = -1;
             int max_i_right = 0;
             int max_j_right = 0;
-            for (int i = loop2_top + 1; i < max_j; i++) { // 左边遍历到哪里optype_list.Count
-                for (int j = loop1_top + 1; j < loop2_top; j++) {
+            for (int i = loop2_top + 1; i < optype_list.Count; i++) { 
+                for (int j = loop1_top + 1; j < max_i; j++) { // 左边遍历到哪里
                     // 比较i和j
-                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    Console.WriteLine("+===================== " + i.ToString() + ", " + j);
                     bool same = op_compare(i, j);
-                    //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+                    Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
 
                     if (same) {
-                        //Console.WriteLine("same!!!");
                         dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i - 1][j - 1]);
                         dp_right[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
@@ -173,9 +169,8 @@ namespace WinEvents {
 
 
                     foreach (Tuple<int, int> tuple in dp_right[i][j]) {
-                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                        Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
                     }
-                    //Console.WriteLine(dp_right[i][j].ToString());
 
                     if (dp_right[i][j].Count > max_same_cnt_right) {
                         max_same_cnt_right = dp_right[i][j].Count;
@@ -186,7 +181,7 @@ namespace WinEvents {
             }
 
             List<Tuple<int, int>> right_pairs;
-            Console.WriteLine(max_i_right.ToString() + ", " + max_j_right);
+            Console.WriteLine("max right i, j = " + max_i_right.ToString() + ", " + max_j_right);
             if (dp_right.ContainsKey(max_i_right) && dp_right[max_i_right].ContainsKey(max_j_right)) {
                 right_pairs = dp_right[max_i_right][max_j_right];
                 foreach (Tuple<int, int> tuple in dp_right[max_i_right][max_j_right]) {
