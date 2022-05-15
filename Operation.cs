@@ -162,6 +162,7 @@ namespace WinEvents {
                 }
             }
 
+
             this.insert(op_object);
             check_merge();
             return;
@@ -596,41 +597,109 @@ namespace WinEvents {
                     */
                 }
                 ///判断focuschange（鼠标事件记录的）
-                if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false") {
-                    if (last_op_1.ContainsKey("operation")) {
-                        last_op_1["operation"] = Operation.WindowFocusChange.ToString();
-                    } else {
-                        last_op_1.Add("operation", Operation.WindowFocusChange.ToString());
+                if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false" && last_op_1["type"].ToString() != Operation.WindowFocusChange.ToString()) {
+                    //特判：点击任务栏，直接type改为focuschange
+                    if(last_op_1["type"].ToString() == Operation.Click.ToString() && ((JArray)last_op_1["element"]["autoids"]).Count>1 
+                        && last_op_1["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass" && last_op_1["element"]["autoids"][1]["controltype"].ToString() == "50021"){
+                        last_op_1["type"]=Operation.WindowFocusChange.ToString();
+                        try{
+                             last_op_1["top_window"]["changed"] = "false";
+                        }
+                        catch { }   
                     }
-                    
+                    //一般情况：新插入一个focuschange操作
+                    else{
+                         JObject op_object = new JObject();
+                        op_object.Add("type", Operation.WindowFocusChange.ToString());
+                        op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                        op_object.Add("data", last_op_1["data"]);
+                        op_object.Add("element", last_op_1["element"]);
+                        op_object.Add("top_window", last_op_1["top_window"]);
+                        try{
+                             op_object["top_window"]["changed"] = "false";
+                        }
+                        catch { }   
+                        op_object.Add("context", last_op_1["context"]);
+                        op_object.Add("focused_element", last_op_1["focused_element"]);
+                        this.insert(op_object);
+                    }
                 }
             }
 
             ///判断focuschange（键盘事件记录的）
             if (current_op["type"].ToString() != Operation.Event.ToString()){
                 if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
-                    if (last_op_1.ContainsKey("operation")) {
-                        last_op_1["operation"] = Operation.WindowFocusChange.ToString();
-                    } else {
-                        last_op_1.Add("operation", Operation.WindowFocusChange.ToString());
+                     JObject op_object = new JObject();
+                    op_object.Add("type", Operation.WindowFocusChange.ToString());
+                    op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                    op_object.Add("data", last_op_1["data"]);
+                    op_object.Add("element", last_op_1["element"]);
+                    op_object.Add("top_window", last_op_1["top_window"]);
+                    try{
+                        op_object["top_window"]["changed"] = "false";
                     }
+                    catch { }   
+                    op_object.Add("context", last_op_1["context"]);
+                    op_object.Add("focused_element", last_op_1["focused_element"]);
+                    this.insert(op_object);
                 }
             }
 
             ///合并alt-tab
             if (last_op_1!= null && last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Tab" 
-                && last_op_1.ContainsKey("operation") && last_op_1["operation"].ToString() == Operation.WindowFocusChange.ToString() ) {
-                //当前操作是tab且focuschange，如果前面有连续的tab，删掉前面操作的focuschange
+                && !(current_op["type"].ToString() == Operation.FunctionKey.ToString() && current_op["keydata"].ToString() == "Tab") ) { 
+                //判断当前不是tab,上一次是tab
+                //如果前面有连续的tab，删掉前面操作的focuschange
+                int del_count =0;//需要删除的操作个数
                 for(int i = op_list.Count() - 3; i >= 0; i --){
                     JObject this_event = (JObject)op_list[i];
-                    //向前找连续的tab
+                    //跳过所有tab和focuschange
                     if(this_event!=null && this_event["type"].ToString() == Operation.FunctionKey.ToString() && this_event["keydata"].ToString() == "Tab"){
-                        if(this_event.ContainsKey("operation") && this_event["operation"].ToString() == Operation.WindowFocusChange.ToString()) { 
-                            this_event.Remove("operation");   
-                        }
+                        del_count++;
+                        continue;
                     }
-                    else{
-                        break;
+                    if(this_event!=null && this_event["type"].ToString() == Operation.WindowFocusChange.ToString()){
+                        del_count++;
+                        continue;
+                    }
+                     //找到了alt,比较两次topwindow不同,则插入focuschange
+                    if(this_event != null && this_event["type"].ToString()==Operation.FunctionKey.ToString() && this_event["keydata"].ToString() == "LMenu" 
+                        && this_event["top_window"] !=null && this_event["top_window"]["autoids"] !=null){
+                        del_count++;
+                        if (current_op["type"].ToString() != Operation.Event.ToString()){
+                            if(current_op["top_window"] !=null &&  current_op["top_window"]["autoids"] !=null && this_event["top_window"]["autoids"] != current_op["top_window"]["autoids"]){
+                                 JObject op_object = new JObject();
+                                 op_object.Add("type", Operation.WindowFocusChange.ToString());
+                                 op_object.Add("timestamp_ms", this_event["timestamp_ms"]);
+                                 op_object.Add("data", current_op["top_window"]);     //切换后的窗口
+                                 op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
+                                 op_object.Add("context", this_event["context"]);
+                                 this.insert(op_object);
+                                //删除之前alt、所有tab和focuschange
+                                 for(int j = 0;j< del_count;j++)
+                                 {
+                                       op_list.Remove((JObject)op_list[i]);
+                                 }
+                                 op_list.Remove(last_op_1);
+                            }
+                        }
+                        else{
+                            if(current_op["data"]["top_window"] !=null &&  current_op["data"]["top_window"]["autoids"] !=null && this_event["top_window"]["autoids"] != current_op["data"]["top_window"]["autoids"]){
+                                 JObject op_object = new JObject();
+                                 op_object.Add("type", Operation.WindowFocusChange.ToString());
+                                 op_object.Add("timestamp_ms", this_event["timestamp_ms"]);
+                                 op_object.Add("data", current_op["data"]["top_window"]);     //切换后的窗口
+                                 op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
+                                 op_object.Add("context", this_event["context"]);
+                                 this.insert(op_object);
+                                 //删除之前alt、所有tab和focuschange
+                                 for(int j = 0;j< del_count; j++)
+                                 {
+                                        op_list.Remove((JObject)op_list[i]);
+                                 }
+                                 op_list.Remove(last_op_1);
+                            }
+                        }
                     }
                 }
             }
