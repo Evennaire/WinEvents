@@ -162,6 +162,7 @@ namespace WinEvents {
                 }
             }
 
+
             this.insert(op_object);
             check_merge();
             return;
@@ -596,24 +597,42 @@ namespace WinEvents {
                     */
                 }
                 ///判断focuschange（鼠标事件记录的）
-                if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false") {
-                    if (last_op_1.ContainsKey("operation")) {
-                        last_op_1["operation"] = Operation.WindowFocusChange.ToString();
-                    } else {
-                        last_op_1.Add("operation", Operation.WindowFocusChange.ToString());
+                if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false" && last_op_1["type"].ToString() != Operation.WindowFocusChange.ToString()) {
+                    //特判：点击任务栏，直接type改为focuschange
+                    if(last_op_1["type"].ToString() == Operation.Click.ToString() && ((JArray)last_op_1["element"]["autoids"]).Count>1 
+                        && last_op_1["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass" && last_op_1["element"]["autoids"][1]["controltype"].ToString() == "50021"){
+                        last_op_1["type"]=Operation.WindowFocusChange.ToString();
+                        try{
+                             last_op_1["top_window"]["changed"] = "false";
+                        }
+                        catch { }   
                     }
-                    
+                    //一般情况：新插入一个focuschange操作
+                    else{
+                         JObject op_object = new JObject();
+                        op_object.Add("type", Operation.WindowFocusChange.ToString());
+                        op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                        op_object.Add("data", last_op_1["data"]);
+                        op_object.Add("element", last_op_1["element"]);
+                        op_object.Add("top_window", last_op_1["top_window"]);
+                        try{
+                             op_object["top_window"]["changed"] = "false";
+                        }
+                        catch { }   
+                        op_object.Add("context", last_op_1["context"]);
+                        op_object.Add("focused_element", last_op_1["focused_element"]);
+                        this.insert(op_object);
+                    }
                 }
             }
 
             ///判断focuschange（键盘事件记录的）
             if (current_op["type"].ToString() != Operation.Event.ToString()){
                 if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
-                    if (last_op_1.ContainsKey("operation")) {
-                        last_op_1["operation"] = Operation.WindowFocusChange.ToString();
-                    } else {
-                        last_op_1.Add("operation", Operation.WindowFocusChange.ToString());
-                    }
+                    JObject op_object = last_op_1;
+                    op_object["type"] = Operation.WindowFocusChange.ToString();
+                    this.insert(op_object);
+                    Debug.WriteLine(op_object,"focuschange");
                 }
             }
 
