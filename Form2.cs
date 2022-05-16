@@ -8,14 +8,16 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace WinEvents {
     public partial class Form2 : Form {
+
+        LoopTask loopTask = null;
         public Form2() {
             InitializeComponent();
-            
         }
 
         public void run(String jsonfile) {
@@ -34,19 +36,26 @@ namespace WinEvents {
             //Console.WriteLine(jsonfile);
             JArray op_list_from_file = null;
             using (StreamReader file = File.OpenText(jsonfile)) {
-                using (JsonTextReader reader = new JsonTextReader(file)) {
-                    op_list_from_file = (JArray)JToken.ReadFrom(reader);
-                }
+                string raw = file.ReadToEnd();
+                //raw = Regex.Replace(raw, @"[\u202A-\u202C]+", string.Empty);
+                op_list_from_file = JArray.Parse(raw);
+                //using (JsonTextReader reader = new JsonTextReader(file)) {
+                //    op_list_from_file = (JArray)JToken.ReadFrom(reader);
+                //}
             }
-            LoopTask loopTask = new LoopTask();
+
+
+            loopTask = new LoopTask();
+
             bool res = loopTask.extract_loop(op_list_from_file);
             if (res) {
-                loopTask.show_loop(textbox_task);
+                
+                loopTask.show_loop(textbox_task, picturebox_canvas);
             } else {
                 // 抽取循环失败
                 textbox_task.AppendText("Loop failed!");
             }
-            this.ShowDialog();
+            //this.ShowDialog();
         }
 
         public void button_yes_Click(object sender, EventArgs e) {
@@ -56,6 +65,52 @@ namespace WinEvents {
 
         public void button_no_Click(object sender, EventArgs e) {
             this.Close();
+        }
+
+        private void picturebox_canvas_Paint(object sender, PaintEventArgs e) {
+
+            Graphics g = e.Graphics;
+            g.Clear(Color.Wheat);
+            Pen redPen = new Pen(Color.Red, 3);
+            int x = ((PictureBox)sender).Width / 2;
+            Console.WriteLine("paint  " + x);
+            int y = 20;
+
+
+            for (int i = 0; i < loopTask.all_pairs.Count; i++) {
+                int loop1 = loopTask.all_pairs[i].Item1;
+                int loop2 = loopTask.all_pairs[i].Item2;
+                string loop1_type = loopTask.optype_list[loop1];
+                JObject loop1_data = loopTask.opdata_list[loop1];
+                string loop2_type = loopTask.optype_list[loop2];
+                JObject loop2_data = loopTask.opdata_list[loop2];
+
+
+                g.DrawEllipse(redPen, new Rectangle(new Point(x, y), new Size(10, 10)));
+                Font drawFont = new Font("Microsoft YaHei", 10);
+                SolidBrush drawBrush = new SolidBrush(Color.Black);
+                StringFormat drawFormat = new StringFormat();
+                drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
+                e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
+
+
+                y += 40;
+
+                if (!loopTask.data_compare(loop1_data, loop2_data)) {
+
+                } else {
+
+                }
+
+            }
+                               //椭圆，当长宽比为1:1时即为圆
+            //g.Dispose();
+            
+
+        }
+
+        private void on_resize(object sender, EventArgs e) {
+            picturebox_canvas.Invalidate();
         }
     }
 }

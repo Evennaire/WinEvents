@@ -5,16 +5,19 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Windows.Automation;
+using System.Drawing;
 
 namespace WinEvents {
     internal class LoopTask {
-        List<string> optype_list = null;
-        List<JObject> opdata_list = null;
+        public List<string> optype_list = null;
+        public List<JObject> opdata_list = null;
         int start;
         int loop_end;
         int end;
         int right_len;
-        List<Tuple<int, int>> all_pairs;
+        public List<Tuple<int, int>> all_pairs;
+
         public bool extract_loop(JArray op_list) {
             /// 1.生成op+data列表，统计各op出现次数
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
@@ -54,7 +57,7 @@ namespace WinEvents {
                 /// 记录
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
-                Console.WriteLine(i.ToString() + " " + op_name + " " + data);
+                Console.WriteLine(i.ToString() + " " + op_name);
             }
 
             /// 2.根据op出现次数对op进行标号(token)
@@ -109,7 +112,11 @@ namespace WinEvents {
                         dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
                         dp_left[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
-                        dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
+                        if (dp_left[i][j + 1].Count > dp_left[i + 1][j].Count) {
+                            dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
+                        } else {
+                            dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j]);
+                        }
                     }
 
                     
@@ -161,10 +168,15 @@ namespace WinEvents {
                     Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
 
                     if (same) {
+                        Console.WriteLine("same");
                         dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i - 1][j - 1]);
                         dp_right[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
-                        dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i][j - 1]);
+                        if (dp_right[i][j - 1].Count > dp_right[i - 1][j].Count) {
+                            dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i][j - 1]);
+                        } else {
+                            dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i - 1][j]);
+                        }
                     }
 
 
@@ -251,10 +263,7 @@ namespace WinEvents {
         }
 
 
-        private bool op_compare(int i, int j) {
-            if (optype_list[i] != optype_list[j]) return false;
-            return true;
-        }
+        
 
         private int same_cnt(int start, int loop_end, int end) {
             /// compare obj: optype_list, opdata_list
@@ -276,7 +285,7 @@ namespace WinEvents {
             return cnt;
         }
 
-        public void show_loop(TextBox textbox) {
+        public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
             /// 比较两个循环的不同
             /*
             int loop_len = loop_end - start;
@@ -335,35 +344,38 @@ namespace WinEvents {
                     textbox.AppendText(Environment.NewLine);
                 }
 
-                if (!data_compare(loop1_data, loop2_data)) {
+                if (!data_compare(loop1_data, loop2_data) && loop1_type == "DoubleClick") { // todo: dev 
                     textbox.AppendText("data1 = " + loop1_data);
                     textbox.AppendText(Environment.NewLine);
                     textbox.AppendText("data2 = " + loop2_data);
                     textbox.AppendText(Environment.NewLine);
 
-                    gen_iter(loop1_data, loop2_data);
+                    List<JObject> iter_element = gen_iter(loop1_data, loop2_data, textbox);
                 } else {
                     textbox.AppendText("same data = " + loop1_data);
                     textbox.AppendText(Environment.NewLine);
                 }
                 textbox.AppendText(Environment.NewLine);
+                
             }
 
         }
 
-        private bool data_compare(JObject data1, JObject data2) {
-
-
-            return false;
-        }
 
 
         ///比较两个操作是否可以被认为“对齐”相等
         ///<param> 操作1类型、操作2类型，操作1参数，操作2参数 </param>
-        private bool op_compare(string loop1_type, string loop2_type, JObject data1, JObject data2) {
+        private bool op_compare(int i, int j) {
+            //if (optype_list[i] != optype_list[j]) return false;
+            //return true;
+
+            string loop1_type = optype_list[i];
+            string loop2_type = optype_list[j];
+            JObject data1 = opdata_list[i];
+            JObject data2 = opdata_list[j];
+
             //操作类型一定要相等
-            if(loop1_type != loop2_type)
-                return false;
+            if(loop1_type != loop2_type) return false;
             //根据操作类型，分别判断
             switch (loop1_type) { 
                 case"Click":
@@ -405,7 +417,7 @@ namespace WinEvents {
                  default:
                     break;
             }
-            return false;
+            return true;
         }
 
         ///op_compare中调用，比较操作的参数是否可以被认为“对齐"，已经进行初步分类
@@ -415,9 +427,10 @@ namespace WinEvents {
                     //比较第一层autoid的controltype,若controltyp不等则返回false
                     if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["controltype"]!= null
                         && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["controltype"]!= null){
-                        if(data1["element"]["autoids"][0]["controltype"] != data2["element"]["autoids"][0]["controltype"]!= null)
+                        Console.WriteLine(data1["element"]["autoids"][0]["controltype"].ToString() + " comparing to " + data2["element"]["autoids"][0]["controltype"].ToString());
+                        if(data1["element"]["autoids"][0]["controltype"].ToString() != data2["element"]["autoids"][0]["controltype"].ToString()) {
                             return false;
-                        else
+                        } else
                             return true;
                     }
                     else{
@@ -427,7 +440,7 @@ namespace WinEvents {
                 case "window":
                     //比较controltype,若controltyp不等则返回false
                     if(data1["window"]!=null && data1["window"]["controltype"]!=null && data2["window"]!=null && data2["window"]["controltype"] != null){
-                        if(data1["window"]["controltype"] != data2["window"]["controltype"])
+                        if(data1["window"]["controltype"].ToString() != data2["window"]["controltype"].ToString())
                             return false;
                         else
                             return true;
@@ -439,7 +452,7 @@ namespace WinEvents {
                 case "focused_element":
                     if(data1["focused_element"]!=null && data1["focused_element"]["autoids"]!=null && ((JArray)data1["focused_element"]["autoids"]).Count > 0 && data1["focused_element"]["autoids"][0]["controltype"]!= null
                         && data2["focused_element"]!=null && data2["focused_element"]["autoids"]!=null && ((JArray)data2["focused_element"]["autoids"]).Count > 0 && data2["focused_element"]["autoids"][0]["controltype"]!= null){
-                        if(data1["focused_element"]["autoids"][0]["controltype"] != data2["focused_element"]["autoids"][0]["controltype"]!= null)
+                        if(data1["focused_element"]["autoids"][0]["controltype"].ToString() != data2["focused_element"]["autoids"][0]["controltype"].ToString())
                             return false;
                         else
                             return true;
@@ -452,13 +465,151 @@ namespace WinEvents {
                     break;
             }
             return false;
-
         }
 
-        private List<JObject> gen_iter(JObject data1, JObject data2) {
+        public bool data_compare(JObject data1, JObject data2) {
 
 
-            return null;
+            return false;
+        }
+
+        private List<JObject> gen_iter(JObject data1, JObject data2, TextBox textbox) {
+            Console.WriteLine("iter generating");
+            //Console.WriteLine(data1.ToString());
+            //Console.WriteLine(data2.ToString());
+
+            List<JObject> gen = new List<JObject>();
+
+            // todo: 暂时只对element处理
+            if (!data1.ContainsKey("element") || !data2.ContainsKey("element") ||
+                !((JObject)data1["element"]).ContainsKey("autoids") || !((JObject)data2["element"]).ContainsKey("autoids")) 
+                return gen;
+
+            JArray element_autoid1 = (JArray)data1["element"]["autoids"];
+            JArray element_autoid2 = (JArray)data2["element"]["autoids"];
+
+            ShowEvent showEvent = new ShowEvent();
+            AutomationElement ele1 = showEvent.tryFindElementByAutoIds(element_autoid1);
+            AutomationElement ele2 = showEvent.tryFindElementByAutoIds(element_autoid2);
+            UIElement ui = new UIElement();
+            if (ele1 == null) {
+                Console.WriteLine(element_autoid1);
+            } else {
+                Console.WriteLine(ele1.ToString());
+                //ui.highlight(ele1);
+            }
+            if (ele2 == null) {
+                Console.WriteLine(element_autoid2);
+            } else {
+                Console.WriteLine(ele2.ToString());
+                //ui.highlight(ele2);
+            }
+
+            if (ele1 != null && ele2 != null) {
+                // 找DCA（最深公共祖先）, todo: 层数不一样
+                TreeWalker.ContentViewWalker.GetLastChild(ele1);
+                AutomationElement parent1 = TreeWalker.ControlViewWalker.GetParent(ele1);
+                AutomationElement parent2 = TreeWalker.ControlViewWalker.GetParent(ele2);
+                while (parent1 != null && parent2 != null && parent1 != parent2) { 
+                    parent1 = TreeWalker.ControlViewWalker.GetParent(parent1);
+                    parent2 = TreeWalker.ControlViewWalker.GetParent(parent2);
+                }
+
+                if (parent1 == null || parent2 == null || parent1 != parent2) {
+                    textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
+                    textbox.AppendText(Environment.NewLine);
+                    return gen;
+                }
+
+                // 获取DCA的其它子元素
+                ui.highlight(parent1);
+                textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1.Current.Name);
+                textbox.AppendText(Environment.NewLine);
+
+                var path1 = get_path(ele1, parent1);
+                var path2 = get_path(ele2, parent2);
+                
+
+
+                AutomationElement child = TreeWalker.ContentViewWalker.GetFirstChild(parent1);
+                while (child != null) {
+                    //ui.highlight(child);
+                    //Console.WriteLine(child.Current.Name);
+                    //Console.WriteLine(child.Current.ControlType.LocalizedControlType);
+                    //Console.WriteLine(child.Current.ClassName);
+                    AutomationElement element = get_element_from_path(child, path1);
+                    if (element != null) {
+                        ui.highlight(element);
+                    }
+                    
+
+                    child = TreeWalker.ContentViewWalker.GetNextSibling(child);
+
+                }
+
+                
+                
+            }
+
+            return gen;
+        }
+
+
+        /// <summary>
+        /// 获取从root到leaf节点的路径
+        /// </summary>
+        /// <param name="leaf"></param>
+        /// <param name="root"></param>
+        /// <returns></returns>
+        public List<Tuple<int, ControlType>> get_path(AutomationElement leaf, AutomationElement root) {
+            /// Tuple:每一层经过的node的信息
+            /// int: 该node是从左到右第几个
+            /// child; ControlType: 该node是什么类型
+            List<Tuple<int, ControlType>> path = new List<Tuple<int, ControlType>>();
+            AutomationElement child = leaf;
+            while (child != root) {
+                int cnt = 0;
+                AutomationElement previousSibling = TreeWalker.ControlViewWalker.GetPreviousSibling(child);
+                while (previousSibling != null) {
+                    previousSibling = TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
+                    cnt++;
+                }
+                path.Insert(0, new Tuple<int, ControlType>(cnt, child.Current.ControlType));
+
+                child = TreeWalker.ControlViewWalker.GetParent(child);
+            }
+            return path;
+        }
+
+        /// <summary>
+        /// 根据路径从root开始找到目标节点，如无返回null
+        /// </summary>
+        /// <param name="root"></param>
+        /// <param name="path"></param>
+        /// <returns></returns>
+        public AutomationElement get_element_from_path(AutomationElement root, List<Tuple<int, ControlType>> path) {
+            AutomationElement element = root;
+            for (int i = 0; i < path.Count; i++) {
+                Tuple<int, ControlType> node = path[i];
+
+                if (i == 0) { // 第一层只判断类型是否正确
+                    if (!element.Current.ControlType.Equals(node.Item2)) {
+                        return null;
+                    }
+                    continue;
+                }
+
+                element = TreeWalker.ControlViewWalker.GetFirstChild(element);
+                int idx = node.Item1;
+                while (element != null && idx > 0) {
+                    element = TreeWalker.ControlViewWalker.GetNextSibling(element);
+                    idx--;
+                }
+                if (element == null || !element.Current.ControlType.Equals(node.Item2)) {
+                    return null;
+                }
+            }
+            return element;
         }
 
     }
