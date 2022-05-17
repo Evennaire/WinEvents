@@ -528,12 +528,17 @@ namespace WinEvents {
                 TreeWalker.ContentViewWalker.GetLastChild(ele1);
                 AutomationElement parent1 = TreeWalker.ControlViewWalker.GetParent(ele1);
                 AutomationElement parent2 = TreeWalker.ControlViewWalker.GetParent(ele2);
+                AutomationElement child1 = ele1;
+                AutomationElement child2 = ele2;
                 while (parent1 != null && parent2 != null 
                     && !parent1.Current.ControlType.Equals(ControlType.Window) // 找到窗口层级
                     && !parent2.Current.ControlType.Equals(ControlType.Window) 
-                    && parent1 != parent2) { 
+                    && parent1 != parent2) {
+                    child1 = parent1;
+                    child2 = parent2;
                     parent1 = TreeWalker.ControlViewWalker.GetParent(parent1);
                     parent2 = TreeWalker.ControlViewWalker.GetParent(parent2);
+                   
                 }
 
                 if (parent1 == null || parent2 == null || parent1 != parent2) {
@@ -549,7 +554,10 @@ namespace WinEvents {
 
                 var path1 = get_path(ele1, parent1);
                 var path2 = get_path(ele2, parent2);
-                
+                Console.WriteLine(child1.Current.Name);
+                Console.WriteLine(child2.Current.Name);
+                Console.WriteLine(child1.Current.AutomationId);
+                Console.WriteLine(child2.Current.AutomationId);
 
 
                 AutomationElement child = TreeWalker.ContentViewWalker.GetFirstChild(parent1);
