@@ -833,7 +833,7 @@ namespace WinEvents {
 
 
         /// <summary>
-        /// 得到元素的AutomationId和Name
+        /// 得到元素的automation ID等信息，记录后用于重新找到元素
         /// </summary>
         /// <param name="element"></param>
         /// <returns></returns>
@@ -866,7 +866,7 @@ namespace WinEvents {
                             break;
                     }
                 }
-            } catch { }
+            } catch { return new JArray(); }
             return autoids;
         }
 
@@ -1052,11 +1052,18 @@ namespace WinEvents {
             return true;
         }
 
-        public void highlight(AutomationElement element) {
+        public void highlight(AutomationElement element, string color="red") {
             try {
+                Color c = Color.Red;
+                if (color == "red") {
+                    c = Color.Red;
+                } else if (color == "blue") {
+                    c = Color.Blue;
+                }
+
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);
                 Graphics g = Graphics.FromHdc(desktopPtr);
-                Pen b = new Pen(Color.Red, 1);
+                Pen b = new Pen(c, 2);
                 g.DrawRectangle(b, new Rectangle((int)element.Current.BoundingRectangle.Left, (int)element.Current.BoundingRectangle.Top, (int)element.Current.BoundingRectangle.Width, (int)element.Current.BoundingRectangle.Height));
 
                 g.Dispose();

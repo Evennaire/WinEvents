@@ -17,6 +17,9 @@ namespace WinEvents {
         int end;
         int right_len;
         public List<Tuple<int, int>> all_pairs;
+        public List<List<JArray>> iter_params = new List<List<JArray>>();
+        ShowEvent showEvent = new ShowEvent();
+        UIElement ui = new UIElement();
 
         public bool extract_loop(JArray op_list) {
             /// 1.生成op+data列表，统计各op出现次数
@@ -323,6 +326,8 @@ namespace WinEvents {
             }
             */
 
+            int min_iter_num = int.MaxValue;
+
             textbox.Clear();
             for (int i = 0; i < all_pairs.Count; i++) {
                 textbox.AppendText("第" + i + "个操作: ");
@@ -344,13 +349,27 @@ namespace WinEvents {
                     textbox.AppendText(Environment.NewLine);
                 }
 
-                if (!data_compare(loop1_data, loop2_data) && loop1_type == "DoubleClick") { // todo: dev 
-                    textbox.AppendText("data1 = " + loop1_data);
-                    textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("data2 = " + loop2_data);
-                    textbox.AppendText(Environment.NewLine);
+                if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
+                    //textbox.AppendText("data1 = " + loop1_data);
+                    //textbox.AppendText(Environment.NewLine);
+                    //textbox.AppendText("data2 = " + loop2_data);
+                    //textbox.AppendText(Environment.NewLine);
 
-                    List<JObject> iter_element = gen_iter(loop1_data, loop2_data, textbox);
+                    List<JArray> iter_element = gen_iter(loop1_data, loop2_data, min_iter_num);
+                    iter_params.Add(iter_element);
+                    if (iter_element.Count > 0) {
+                        textbox.AppendText("found iteration: " + iter_element.Count);
+                        textbox.AppendText(Environment.NewLine);
+                        Console.WriteLine(iter_element.Count);
+                        if (iter_element.Count < min_iter_num) {
+                            //min_iter_num = iter_element.Count;
+                        }
+                        foreach (JArray iter in iter_element) {
+                            //AutomationElement element = showEvent.tryFindElementByAutoIds(iter);
+                            //ui.highlight(element);
+                        }
+                    }
+
                 } else {
                     textbox.AppendText("same data = " + loop1_data);
                     textbox.AppendText(Environment.NewLine);
@@ -473,12 +492,12 @@ namespace WinEvents {
             return false;
         }
 
-        private List<JObject> gen_iter(JObject data1, JObject data2, TextBox textbox) {
+        private List<JArray> gen_iter(JObject data1, JObject data2, int min_iter_num) {
             Console.WriteLine("iter generating");
             //Console.WriteLine(data1.ToString());
             //Console.WriteLine(data2.ToString());
 
-            List<JObject> gen = new List<JObject>();
+            List<JArray> gen = new List<JArray>();
 
             // todo: 暂时只对element处理
             if (!data1.ContainsKey("element") || !data2.ContainsKey("element") ||
@@ -488,21 +507,20 @@ namespace WinEvents {
             JArray element_autoid1 = (JArray)data1["element"]["autoids"];
             JArray element_autoid2 = (JArray)data2["element"]["autoids"];
 
-            ShowEvent showEvent = new ShowEvent();
             AutomationElement ele1 = showEvent.tryFindElementByAutoIds(element_autoid1);
             AutomationElement ele2 = showEvent.tryFindElementByAutoIds(element_autoid2);
-            UIElement ui = new UIElement();
+            
             if (ele1 == null) {
                 Console.WriteLine(element_autoid1);
             } else {
                 Console.WriteLine(ele1.ToString());
-                //ui.highlight(ele1);
+                ui.highlight(ele1, "blue");
             }
             if (ele2 == null) {
                 Console.WriteLine(element_autoid2);
             } else {
                 Console.WriteLine(ele2.ToString());
-                //ui.highlight(ele2);
+                ui.highlight(ele2, "blue");
             }
 
             if (ele1 != null && ele2 != null) {
@@ -510,21 +528,24 @@ namespace WinEvents {
                 TreeWalker.ContentViewWalker.GetLastChild(ele1);
                 AutomationElement parent1 = TreeWalker.ControlViewWalker.GetParent(ele1);
                 AutomationElement parent2 = TreeWalker.ControlViewWalker.GetParent(ele2);
-                while (parent1 != null && parent2 != null && parent1 != parent2) { 
+                while (parent1 != null && parent2 != null 
+                    && !parent1.Current.ControlType.Equals(ControlType.Window) // 找到窗口层级
+                    && !parent2.Current.ControlType.Equals(ControlType.Window) 
+                    && parent1 != parent2) { 
                     parent1 = TreeWalker.ControlViewWalker.GetParent(parent1);
                     parent2 = TreeWalker.ControlViewWalker.GetParent(parent2);
                 }
 
                 if (parent1 == null || parent2 == null || parent1 != parent2) {
-                    textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
-                    textbox.AppendText(Environment.NewLine);
+                    //textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
+                    //textbox.AppendText(Environment.NewLine);
                     return gen;
                 }
 
                 // 获取DCA的其它子元素
-                ui.highlight(parent1);
-                textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1.Current.Name);
-                textbox.AppendText(Environment.NewLine);
+                //ui.highlight(parent1);
+                //textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1.Current.Name);
+                //textbox.AppendText(Environment.NewLine);
 
                 var path1 = get_path(ele1, parent1);
                 var path2 = get_path(ele2, parent2);
@@ -532,23 +553,16 @@ namespace WinEvents {
 
 
                 AutomationElement child = TreeWalker.ContentViewWalker.GetFirstChild(parent1);
-                while (child != null) {
-                    //ui.highlight(child);
-                    //Console.WriteLine(child.Current.Name);
-                    //Console.WriteLine(child.Current.ControlType.LocalizedControlType);
-                    //Console.WriteLine(child.Current.ClassName);
+                int cnt = 0;
+                while (child != null && cnt < min_iter_num) {
                     AutomationElement element = get_element_from_path(child, path1);
-                    if (element != null) {
-                        ui.highlight(element);
+                    if (element != null && element != ele1 && element != ele2) {
+                        gen.Add(ui.getAutoIds(element));
+                        cnt++;
+                        //ui.highlight(element);
                     }
-                    
-
                     child = TreeWalker.ContentViewWalker.GetNextSibling(child);
-
                 }
-
-                
-                
             }
 
             return gen;
@@ -561,11 +575,11 @@ namespace WinEvents {
         /// <param name="leaf"></param>
         /// <param name="root"></param>
         /// <returns></returns>
-        public List<Tuple<int, ControlType>> get_path(AutomationElement leaf, AutomationElement root) {
+        public List<Tuple<int, string>> get_path(AutomationElement leaf, AutomationElement root) {
             /// Tuple:每一层经过的node的信息
             /// int: 该node是从左到右第几个
-            /// child; ControlType: 该node是什么类型
-            List<Tuple<int, ControlType>> path = new List<Tuple<int, ControlType>>();
+            /// child; string: 该node的localized controltype
+            List<Tuple<int, string>> path = new List<Tuple<int, string>>();
             AutomationElement child = leaf;
             while (child != root) {
                 int cnt = 0;
@@ -574,7 +588,7 @@ namespace WinEvents {
                     previousSibling = TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
                     cnt++;
                 }
-                path.Insert(0, new Tuple<int, ControlType>(cnt, child.Current.ControlType));
+                path.Insert(0, new Tuple<int, string>(cnt, child.Current.ControlType.LocalizedControlType));
 
                 child = TreeWalker.ControlViewWalker.GetParent(child);
             }
@@ -587,13 +601,14 @@ namespace WinEvents {
         /// <param name="root"></param>
         /// <param name="path"></param>
         /// <returns></returns>
-        public AutomationElement get_element_from_path(AutomationElement root, List<Tuple<int, ControlType>> path) {
+        public AutomationElement get_element_from_path(AutomationElement root, List<Tuple<int, string>> path) {
             AutomationElement element = root;
             for (int i = 0; i < path.Count; i++) {
-                Tuple<int, ControlType> node = path[i];
+                Tuple<int, string> node = path[i];
 
                 if (i == 0) { // 第一层只判断类型是否正确
-                    if (!element.Current.ControlType.Equals(node.Item2)) {
+                    //Console.WriteLine(node.Item2 + " == " + element.Current.ControlType.LocalizedControlType);
+                    if (!element.Current.ControlType.LocalizedControlType.Equals(node.Item2)) {
                         return null;
                     }
                     continue;
@@ -605,7 +620,7 @@ namespace WinEvents {
                     element = TreeWalker.ControlViewWalker.GetNextSibling(element);
                     idx--;
                 }
-                if (element == null || !element.Current.ControlType.Equals(node.Item2)) {
+                if (element == null || !element.Current.ControlType.LocalizedControlType.Equals(node.Item2)) {
                     return null;
                 }
             }

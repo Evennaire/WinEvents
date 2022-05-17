@@ -30,6 +30,7 @@
             this.tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
             this.picturebox_canvas = new System.Windows.Forms.PictureBox();
             this.textbox_task = new System.Windows.Forms.TextBox();
+            this.webBrowser = new System.Windows.Forms.WebBrowser();
             this.tableLayoutPanel1.SuspendLayout();
             this.tableLayoutPanel2.SuspendLayout();
             this.tableLayoutPanel3.SuspendLayout();
@@ -60,6 +61,7 @@
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
             this.tableLayoutPanel2.Controls.Add(this.button_yes, 1, 0);
             this.tableLayoutPanel2.Controls.Add(this.button_no, 2, 0);
+            this.tableLayoutPanel2.Controls.Add(this.webBrowser, 0, 0);
             this.tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel2.Location = new System.Drawing.Point(3, 551);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
@@ -102,7 +104,7 @@
             this.tableLayoutPanel3.Name = "tableLayoutPanel3";
             this.tableLayoutPanel3.RowCount = 1;
             this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 373F));
+            this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 542F));
             this.tableLayoutPanel3.Size = new System.Drawing.Size(768, 542);
             this.tableLayoutPanel3.TabIndex = 1;
             // 
@@ -128,6 +130,15 @@
             this.textbox_task.Size = new System.Drawing.Size(378, 536);
             this.textbox_task.TabIndex = 2;
             // 
+            // webBrowser
+            // 
+            this.webBrowser.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.webBrowser.Location = new System.Drawing.Point(3, 3);
+            this.webBrowser.MinimumSize = new System.Drawing.Size(20, 20);
+            this.webBrowser.Name = "webBrowser";
+            this.webBrowser.Size = new System.Drawing.Size(454, 59);
+            this.webBrowser.TabIndex = 2;
+            // 
             // Form2
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
@@ -136,13 +147,13 @@
             this.Controls.Add(this.tableLayoutPanel1);
             this.Name = "Form2";
             this.Text = "Form2";
+            this.Resize += new System.EventHandler(this.on_resize);
             this.tableLayoutPanel1.ResumeLayout(false);
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel3.ResumeLayout(false);
             this.tableLayoutPanel3.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picturebox_canvas)).EndInit();
             this.ResumeLayout(false);
-            this.Resize += new System.EventHandler(this.on_resize);
 
         }
 
@@ -155,5 +166,6 @@
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel3;
         private System.Windows.Forms.TextBox textbox_task;
         private System.Windows.Forms.PictureBox picturebox_canvas;
+        private System.Windows.Forms.WebBrowser webBrowser;
     }
 }
