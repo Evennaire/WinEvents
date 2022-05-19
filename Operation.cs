@@ -609,19 +609,38 @@ namespace WinEvents {
                     }
                     //一般情况：新插入一个focuschange操作
                     else{
-                         JObject op_object = new JObject();
-                        op_object.Add("type", Operation.WindowFocusChange.ToString());
-                        op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                        op_object.Add("data", last_op_1["data"]);
-                        op_object.Add("element", last_op_1["element"]);
-                        op_object.Add("top_window", last_op_1["top_window"]);
-                        try{
-                             op_object["top_window"]["changed"] = "false";
+                        if(last_op_1["type"].ToString() == Operation.Event.ToString()){
+                            JObject op_object = new JObject();
+                            op_object.Add("type", Operation.WindowFocusChange.ToString());
+                            op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                            op_object.Add("data", new JObject());
+                            op_object.Add("element", last_op_1["data"]["element"]);
+                            op_object.Add("top_window", last_op_1["data"]["top_window"]);
+                            try{
+                                if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
+                                    op_object["data"]["top_window"]["changed"] = "false";
+                            }
+                            catch { }   
+                            op_object.Add("context", last_op_1["data"]["context"]);
+                            op_object.Add("focused_element", last_op_1["data"]["focused_element"]);
+                            this.insert(op_object);
                         }
-                        catch { }   
-                        op_object.Add("context", last_op_1["context"]);
-                        op_object.Add("focused_element", last_op_1["focused_element"]);
-                        this.insert(op_object);
+                        else{
+                            JObject op_object = new JObject();
+                            op_object.Add("type", Operation.WindowFocusChange.ToString());
+                            op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                            op_object.Add("data", last_op_1["data"]);
+                            op_object.Add("element", last_op_1["element"]);
+                            op_object.Add("top_window", last_op_1["top_window"]);
+                            try{
+                                 op_object["top_window"]["changed"] = "false";
+                            }
+                            catch { }   
+                            op_object.Add("context", last_op_1["context"]);
+                            op_object.Add("focused_element", last_op_1["focused_element"]);
+                            this.insert(op_object);
+                        }
+                         
                     }
                 }
             }
@@ -629,19 +648,37 @@ namespace WinEvents {
             ///判断focuschange（键盘事件记录的）
             if (current_op["type"].ToString() != Operation.Event.ToString()){
                 if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
-                     JObject op_object = new JObject();
-                    op_object.Add("type", Operation.WindowFocusChange.ToString());
-                    op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                    op_object.Add("data", last_op_1["data"]);
-                    op_object.Add("element", last_op_1["element"]);
-                    op_object.Add("top_window", last_op_1["top_window"]);
-                    try{
-                        op_object["top_window"]["changed"] = "false";
+                     if(last_op_1["type"].ToString() == Operation.Event.ToString()){
+                        JObject op_object = new JObject();
+                        op_object.Add("type", Operation.WindowFocusChange.ToString());
+                        op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                        op_object.Add("data", new JObject());
+                        op_object.Add("element", last_op_1["data"]["element"]);
+                        op_object.Add("top_window", last_op_1["data"]["top_window"]);
+                        try{
+                             if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
+                                op_object["data"]["top_window"]["changed"] = "false";
+                        }
+                        catch { }   
+                        op_object.Add("context", last_op_1["data"]["context"]);
+                        op_object.Add("focused_element", last_op_1["data"]["focused_element"]);
+                        this.insert(op_object);
+                     }
+                    else{
+                        JObject op_object = new JObject();
+                        op_object.Add("type", Operation.WindowFocusChange.ToString());
+                        op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                        op_object.Add("data", last_op_1["data"]);
+                        op_object.Add("element", last_op_1["element"]);
+                        op_object.Add("top_window", last_op_1["top_window"]);
+                        try{
+                            op_object["top_window"]["changed"] = "false";
+                        }
+                        catch { }   
+                        op_object.Add("context", last_op_1["context"]);
+                        op_object.Add("focused_element", last_op_1["focused_element"]);
+                        this.insert(op_object);
                     }
-                    catch { }   
-                    op_object.Add("context", last_op_1["context"]);
-                    op_object.Add("focused_element", last_op_1["focused_element"]);
-                    this.insert(op_object);
                 }
             }
 
