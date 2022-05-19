@@ -290,7 +290,7 @@ namespace WinEvents
         }
 
         ///通过autoids查找目标元素
-        public AutomationElement tryFindElementByAutoIds(JArray autoids, UIElement ui) {
+        public AutomationElement tryFindElementByAutoIds(JArray autoids, UIElement ui=null) {
             AutomationElement x = AutomationElement.RootElement;
             int max_len = 5;
             bool is_root = true;
@@ -698,11 +698,13 @@ namespace WinEvents
                                flag = false;
                          }
                     }
+                    /*
                     if(target_autoid != ""){
                          if (target_autoid != elementNode.Current.AutomationId) {
                                flag = false;
                          }
                     }
+                    */
                     if(target_classname != ""){
                          if (target_classname != elementNode.Current.ClassName) {
                                flag = false;

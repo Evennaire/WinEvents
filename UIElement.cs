@@ -1043,6 +1043,16 @@ namespace WinEvents {
                 return false;
             }
 
+            highlight(element);
+
+            if (thread) {
+                element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+            }
+
+            return true;
+        }
+
+        public void highlight(AutomationElement element) {
             try {
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);
                 Graphics g = Graphics.FromHdc(desktopPtr);
@@ -1052,14 +1062,7 @@ namespace WinEvents {
                 g.Dispose();
                 ReleaseDC(IntPtr.Zero, desktopPtr);
             } catch { }
-
-            if (thread) {
-                element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
-            }
-
-            return true;
         }
-
 
 
         /// <summary>
