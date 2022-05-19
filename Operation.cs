@@ -676,7 +676,7 @@ namespace WinEvents {
                                  op_object.Add("context", this_event["context"]);
                                  this.insert(op_object);
                                 //删除之前alt、所有tab和focuschange
-                                 for(int j = 0;j< del_count;j++)
+                                 for(int j = 0;j< del_count+1;j++)
                                  {
                                        op_list.Remove((JObject)op_list[i]);
                                  }
@@ -693,7 +693,7 @@ namespace WinEvents {
                                  op_object.Add("context", this_event["context"]);
                                  this.insert(op_object);
                                  //删除之前alt、所有tab和focuschange
-                                 for(int j = 0;j< del_count; j++)
+                                 for(int j = 0;j< del_count+1; j++)
                                  {
                                         op_list.Remove((JObject)op_list[i]);
                                  }
