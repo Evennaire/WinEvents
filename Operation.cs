@@ -923,9 +923,6 @@ namespace WinEvents {
                             else
                                 op_object.Add("type", Operation.Drag.ToString());
                         }
-
-
-
                         op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                         op_object.Add("element", current_op["data"]["element"]);
                         op_object.Add("top_window", current_op["data"]["top_window"]);
