@@ -573,7 +573,7 @@ namespace WinEvents {
 
             ///判断WindowOpen（对倒数第二个操作处理）
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["context"] != null && last_op_1 != null) {
-                if (current_op["data"]["context"]["changed"].ToString() == "add" && last_op_1["type"].ToString() == Operation.DoubleClick.ToString()) {
+                if (current_op["data"]["context"]["changed"].ToString() == "add") {
                     if (last_op_1.ContainsKey("operation")) {
                         last_op_1["operation"] = Operation.WindowOpen.ToString();
                     } else {
@@ -613,7 +613,7 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowFocusChange.ToString());
                             op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                            op_object.Add("data", current_op["data"]["top_window"]["autoid"]);   //data记录切换后的窗口的autoid
+                            op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
                             op_object.Add("element", last_op_1["data"]["element"]);
                             op_object.Add("top_window", last_op_1["data"]["top_window"]);
                             try{
@@ -633,7 +633,7 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowFocusChange.ToString());
                             op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                            op_object.Add("data", current_op["data"]["top_window"]["autoid"]);
+                            op_object.Add("data", current_op["data"]["top_window"]["autoids"]);
                             op_object.Add("element", last_op_1["element"]);
                             op_object.Add("top_window", last_op_1["top_window"]);
                             try{
@@ -660,7 +660,7 @@ namespace WinEvents {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowFocusChange.ToString());
                         op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                        op_object.Add("data", current_op["top_window"]["autoid"]);
+                        op_object.Add("data", current_op["top_window"]["autoids"]);
                         op_object.Add("element", last_op_1["data"]["element"]);
                         op_object.Add("top_window", last_op_1["data"]["top_window"]);
                         try{
@@ -680,7 +680,7 @@ namespace WinEvents {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowFocusChange.ToString());
                         op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                        op_object.Add("data", current_op["top_window"]["autoid"]);
+                        op_object.Add("data", current_op["top_window"]["autoids"]);
                         op_object.Add("element", last_op_1["element"]);
                         op_object.Add("top_window", last_op_1["top_window"]);
                         try{
@@ -724,7 +724,7 @@ namespace WinEvents {
                                  JObject op_object = new JObject();
                                  op_object.Add("type", Operation.WindowFocusChange.ToString());
                                  op_object.Add("timestamp_ms", this_event["timestamp_ms"]);
-                                 op_object.Add("data", current_op["top_window"]["autoid"]);     //切换后的窗口
+                                 op_object.Add("data", current_op["top_window"]["autoids"]);     //切换后的窗口
                                  op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
                                  op_object.Add("context", this_event["context"]);
                                  //操作的参数
@@ -745,7 +745,7 @@ namespace WinEvents {
                                  JObject op_object = new JObject();
                                  op_object.Add("type", Operation.WindowFocusChange.ToString());
                                  op_object.Add("timestamp_ms", this_event["timestamp_ms"]);
-                                 op_object.Add("data", current_op["data"]["top_window"]["autoid"]);     //切换后的窗口
+                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);     //切换后的窗口
                                  op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
                                  op_object.Add("context", this_event["context"]);
                                  //操作的参数
@@ -848,6 +848,8 @@ namespace WinEvents {
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                    if(((JObject)current_op["data"]).ContainsKey("operation"))
+                         op_object.Add("operation", current_op["data"]["operation"]);
                     //操作的参数
                     JObject param = new JObject();
                     if(current_op["data"]["element"]!=null)
