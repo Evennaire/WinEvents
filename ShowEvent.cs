@@ -24,6 +24,7 @@ namespace WinEvents
         private static extern int mouse_event(int dwFlags, int dx, int dy, int dwData, int dwExtraInfo);
         [DllImport("user32.dll", EntryPoint = "SetCursorPos")]
         private static extern int SetCursorPos(int x, int y);
+        const int MOUSEEVENTTF_MOVE = 0x0001;
         const int MOUSEEVENTTF_LEFTDOWN = 0x0002;
         const int MOUSEEVENTTF_LEFTUP = 0x0004;
         const int MOUSEEVENTTF_RIGHTDOWN = 0x0008;
@@ -99,10 +100,10 @@ namespace WinEvents
                             save();
                             break;
                         case "WindowFocusChange":
-                            if ((JArray)op["data"] != null) {
-                                JArray autoids_ = (JArray)op["data"];
-                                if_succeed = windowFocusChange(autoids_, ui);
-                            }
+                            //if ((JArray)op["data"] != null) {
+                            //    JArray autoids_ = (JArray)op["data"];
+                            //    if_succeed = windowFocusChange(autoids_, ui);
+                            //}
                             if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowOpen":
@@ -279,7 +280,12 @@ namespace WinEvents
 
         public void do_drag(AutomationElement element, AutomationElement to)
         {
-            bool invoke = false;
+            UIElement ui = new UIElement();
+            ui.highlight(element);
+            ui.highlight(to);
+            Console.WriteLine("element do drag");
+            
+            bool invoke = false;/*
             try
             {
                 object invokePattern;
@@ -297,16 +303,16 @@ namespace WinEvents
             catch
             {
             }
-
-            if (!invoke)
-            {
+            */
+            if (!invoke) {
                 int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
                 int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
                 int to_dx = (int)(to.Current.BoundingRectangle.Left + to.Current.BoundingRectangle.Right) / 2;
                 int to_dy = (int)(to.Current.BoundingRectangle.Top + to.Current.BoundingRectangle.Bottom) / 2;
                 SetCursorPos(dx, dy);
-                SetCursorPos(dx, dy);
                 mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                var screenBounds = Screen.PrimaryScreen.Bounds;
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_dx * 65535 / screenBounds.Width, to_dy * 65535 / screenBounds.Height, 0, 0);
                 mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_dx, to_dy, 0, 0);
             }
             return;
