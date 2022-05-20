@@ -71,9 +71,7 @@ namespace WinEvents {
         }
 
         public void button_no_Click(object sender, EventArgs e) {
-            
-            
-            //this.Close();
+            this.Close();
         }
 
         private void picturebox_canvas_Paint(object sender, PaintEventArgs e) {

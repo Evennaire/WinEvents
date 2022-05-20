@@ -20,8 +20,13 @@ namespace WinEvents {
         public List<List<JArray>> iter_params = new List<List<JArray>>();
         ShowEvent showEvent = new ShowEvent();
         UIElement ui = new UIElement();
+        int min_iter_num = int.MaxValue;
+        JArray op_list_origin = null;
+
+
 
         public bool extract_loop(JArray op_list) {
+            op_list_origin = op_list;
             /// 1.生成op+data列表，统计各op出现次数
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
@@ -326,7 +331,7 @@ namespace WinEvents {
             }
             */
 
-            int min_iter_num = int.MaxValue;
+            min_iter_num = int.MaxValue;
 
             textbox.Clear();
             for (int i = 0; i < all_pairs.Count; i++) {
@@ -362,11 +367,11 @@ namespace WinEvents {
                         textbox.AppendText(Environment.NewLine);
                         Console.WriteLine(iter_element.Count);
                         if (iter_element.Count < min_iter_num) {
-                            //min_iter_num = iter_element.Count;
+                            min_iter_num = iter_element.Count;
                         }
                         foreach (JArray iter in iter_element) {
-                            //AutomationElement element = showEvent.tryFindElementByAutoIds(iter);
-                            //ui.highlight(element);
+                            AutomationElement element = showEvent.tryFindElementByAutoIds(iter);
+                            ui.highlight(element);
                         }
                     }
 
@@ -558,9 +563,12 @@ namespace WinEvents {
                 Console.WriteLine(child2.Current.Name);
                 Console.WriteLine(child1.Current.AutomationId);
                 Console.WriteLine(child2.Current.AutomationId);
+                int interval = path2[0].Item1 - path1[0].Item1;
 
-
-                AutomationElement child = TreeWalker.ContentViewWalker.GetFirstChild(parent1);
+                AutomationElement child = child2;//TreeWalker.ContentViewWalker.GetFirstChild(parent1);
+                for (int i = 0; i < interval; i++) {
+                    child = TreeWalker.ContentViewWalker.GetNextSibling(child);
+                }
                 int cnt = 0;
                 while (child != null && cnt < min_iter_num) {
                     AutomationElement element = get_element_from_path(child, path1);
@@ -569,7 +577,9 @@ namespace WinEvents {
                         cnt++;
                         //ui.highlight(element);
                     }
-                    child = TreeWalker.ContentViewWalker.GetNextSibling(child);
+                    for (int i = 0; i < interval; i++) {
+                        child = TreeWalker.ContentViewWalker.GetNextSibling(child);
+                    }
                 }
             }
 
@@ -633,6 +643,32 @@ namespace WinEvents {
                 }
             }
             return element;
+        }
+
+
+
+        private void build_executable_json() {
+            JArray op_list_new = new JArray();
+            for (int iter = 0; iter < min_iter_num; iter++) {
+                //每个循环里
+                for (int i = 0; i < all_pairs.Count; i++) {
+                    int loop1 = all_pairs[i].Item1;
+                    int loop2 = all_pairs[i].Item2;
+                    string loop1_type = optype_list[loop1];
+                    JObject loop1_data = opdata_list[loop1];
+                    string loop2_type = optype_list[loop2];
+                    JObject loop2_data = opdata_list[loop2];
+
+                    JObject op = (JObject)op_list_origin[loop2];
+
+                    if (iter_params[i].Count > 0) {
+                        
+                    }
+
+                    op_list_new.Add(op);
+                }
+            }
+
         }
 
     }

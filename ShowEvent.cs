@@ -74,11 +74,11 @@ namespace WinEvents
                     switch (op["type"].ToString()){
                         case "Copy":
                             if_succeed = copy(op, ui);
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "Paste":
                             if_succeed = paste(op, op["data"].ToString(), ui);
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "Click":
                             if (op.ContainsKey("element")) {
@@ -86,30 +86,29 @@ namespace WinEvents
                                 if_succeed = click(autoids, ui);
                                
                             }
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "DoubleClick":
                             if (op.ContainsKey("element")) {
                                 JArray autoids = (JArray)op["element"]["autoids"];
                                 if_succeed = double_click(autoids, ui);
                             }
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "Save":
                             save();
                             break;
                         case "WindowFocusChange":
-                            if ((JArray)op["data"] != null)
-                            {
+                            if ((JArray)op["data"] != null) {
                                 JArray autoids_ = (JArray)op["data"];
                                 if_succeed = windowFocusChange(autoids_, ui);
                             }
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowOpen":
                             string path = op["data"].ToString();
                             if_succeed = windowOpen(path);
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowClose":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
@@ -118,7 +117,7 @@ namespace WinEvents
                                 if_succeed = windowClose(autoids2, ui);
 
                             }
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                          case "RightClick":
                             if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
@@ -132,7 +131,7 @@ namespace WinEvents
                                  string name_ = op["data"].ToString();
                                  if_succeed = rightClick(name_, ui);
                             }
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "TextInput":
                             if((JObject)op["element"] != null && op["data"].ToString() != null && (JArray)op["element"]["autoids"] != null)
@@ -141,7 +140,7 @@ namespace WinEvents
                                 string current_text = op["data"].ToString();
                                 if_succeed=textInput(current_text,autoids4,ui);
                             }
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "Enter":
                             enter();
@@ -153,7 +152,7 @@ namespace WinEvents
                                 if_succeed = middle_click(autoids, ui, delta);
 
                             }
-                            if (!if_succeed) fail_list.Add(op);
+                            if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "FunctionKey":
                             functionKey(op["keydata"].ToString());
@@ -206,17 +205,27 @@ namespace WinEvents
 
         ///复现click一次
         public void do_click(AutomationElement element) {
-            bool invoke = false;
+            bool setfocus = false;
             try {
-                object invokePattern;
-                if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
-                    ((InvokePattern)invokePattern).Invoke();
-                    invoke = true;
-                }
+                element.SetFocus();
+                setfocus = true;
             } catch {
             }
+            
+            bool invoke = false;
+            if (!setfocus) {
+                try {
+                    object invokePattern;
+                    if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
+                        ((InvokePattern)invokePattern).Invoke();
+                        invoke = true;
+                    }
+                } catch {
+                }
+            }
+            
 
-            if (!invoke) {
+            if (!invoke && !setfocus) {
                 int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
                 int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
                 SetCursorPos(dx, dy);
@@ -257,7 +266,7 @@ namespace WinEvents
             AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
             if (x != null) {
                 do_click(x);
-                SendKeys.SendWait("^C");
+                SendKeys.SendWait("^c");
                 return true;
             }
             return false;
@@ -268,7 +277,7 @@ namespace WinEvents
             AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
             if (x != null) {
                 do_click(x);
-                SendKeys.SendWait(content);
+                SendKeys.SendWait("^v");
                 return true;
             }
             return false;
@@ -277,11 +286,12 @@ namespace WinEvents
         ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
             AutomationElement res = null;
-            Task tryFindElement = Task.Run(() => { res=tryFindElementByAutoIds(autoids, ui); });
+            Task tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids, ui); });
             int count_try = 0;
             while (res == null && count_try < 5) {
                 tryFindElement.Wait();
                 count_try += 1;
+                Thread.Sleep(500);
                 tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids, ui); });
             }
             if (count_try <= 5)

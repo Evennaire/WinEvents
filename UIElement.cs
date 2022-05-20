@@ -1045,6 +1045,8 @@ namespace WinEvents {
 
             highlight(element);
 
+            get_cursor_type();
+
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
@@ -1339,7 +1341,18 @@ namespace WinEvents {
 
 
 
-
+        string get_cursor_type() {
+            CURSORINFO vCurosrInfo;
+            vCurosrInfo.cbSize = Marshal.SizeOf(typeof(CURSORINFO));
+            GetCursorInfo(out vCurosrInfo);
+            if ((vCurosrInfo.flags & CURSOR_SHOWING) != CURSOR_SHOWING) return "invalid";
+            Console.WriteLine(vCurosrInfo.hCursor);
+            
+            var wait = Cursors.WaitCursor.Handle;
+            
+            //return pci.hCursor == h;
+            return "";
+        }
 
 
 
@@ -1585,5 +1598,17 @@ namespace WinEvents {
         [DllImport("user32.dll", EntryPoint = "GetParent")]
         public static extern IntPtr GetParent(IntPtr hWnd);
 
+
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct CURSORINFO {
+            public int cbSize;
+            public int flags;
+            public IntPtr hCursor;
+            public Point ptScreenPos;
+        }
+        [DllImport("user32.dll")]
+        static extern bool GetCursorInfo(out CURSORINFO pci);
+        private const int CURSOR_SHOWING = 0x00000001;
     }
 }
