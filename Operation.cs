@@ -613,7 +613,7 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowFocusChange.ToString());
                             op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                            if(last_op_1["data"]["element"]["path"].ToString() == "Desktop")
+                            if(last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
                                  op_object.Add("data", "Desktop");   //桌面特殊记录
                             else
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
@@ -636,7 +636,7 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowFocusChange.ToString());
                             op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                             if(last_op_1["element"]["path"].ToString() == "Desktop")
+                             if(last_op_1["element"]!=null && last_op_1["element"]["path"]!=null && last_op_1["element"]["path"].ToString() == "Desktop")
                                  op_object.Add("data", "Desktop");   //桌面特殊记录
                             else
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
@@ -666,7 +666,7 @@ namespace WinEvents {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowFocusChange.ToString());
                         op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                        if(last_op_1["data"]["element"]["path"].ToString() == "Desktop")
+                        if(last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
                             op_object.Add("data", "Desktop");   //桌面特殊记录
                         else
                             op_object.Add("data", current_op["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
@@ -689,7 +689,7 @@ namespace WinEvents {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowFocusChange.ToString());
                         op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                        if(last_op_1["element"]["path"].ToString() == "Desktop")
+                        if(last_op_1["element"] != null && last_op_1["element"]["path"]!= null && last_op_1["element"]["path"].ToString() == "Desktop")
                             op_object.Add("data", "Desktop");   //桌面特殊记录
                         else
                             op_object.Add("data", current_op["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
