@@ -55,7 +55,14 @@ namespace WinEvents {
                 // 抽取循环失败
                 textbox_task.AppendText("Loop failed!");
             }
-            //this.ShowDialog();
+            /*
+            webBrowser.DocumentText =
+              "<html><body><br><br><br>Please enter your name:<br/>" +
+              "<input type='text' name='userName'/><br/>" +
+              "<a href='http://www.microsoft.com'>continue</a>" +
+              "</body></html>";
+            */
+            this.ShowDialog();
         }
 
         public void button_yes_Click(object sender, EventArgs e) {
@@ -93,8 +100,11 @@ namespace WinEvents {
                 drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
                 e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
 
+                //ListBox listBox = new ListBox();
+                //listBox.Parent = (PictureBox)sender;
+                //listBox.Location = new System.Drawing.Point(x + 50, y);
 
-                y += 40;
+                
 
                 if (!loopTask.data_compare(loop1_data, loop2_data)) {
 
@@ -102,8 +112,16 @@ namespace WinEvents {
 
                 }
 
+
+                StringFormat paramFormat = new StringFormat();
+                paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
+                if (loopTask.iter_params[i].Count > 0) {
+                    e.Graphics.DrawString("found param: "+loopTask.iter_params[i].Count, drawFont, drawBrush, x+25, y, paramFormat);
+                }
+
+
+                y += 40;
             }
-                               //椭圆，当长宽比为1:1时即为圆
             //g.Dispose();
             
 

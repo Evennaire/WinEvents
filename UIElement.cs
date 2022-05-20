@@ -833,7 +833,7 @@ namespace WinEvents {
 
 
         /// <summary>
-        /// 得到元素的AutomationId和Name
+        /// 得到元素的automation ID等信息，记录后用于重新找到元素
         /// </summary>
         /// <param name="element"></param>
         /// <returns></returns>
@@ -866,7 +866,7 @@ namespace WinEvents {
                             break;
                     }
                 }
-            } catch { }
+            } catch { return new JArray(); }
             return autoids;
         }
 
@@ -1045,6 +1045,8 @@ namespace WinEvents {
 
             highlight(element);
 
+            get_cursor_type();
+
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
@@ -1052,11 +1054,18 @@ namespace WinEvents {
             return true;
         }
 
-        public void highlight(AutomationElement element) {
+        public void highlight(AutomationElement element, string color="red") {
             try {
+                Color c = Color.Red;
+                if (color == "red") {
+                    c = Color.Red;
+                } else if (color == "blue") {
+                    c = Color.Blue;
+                }
+
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);
                 Graphics g = Graphics.FromHdc(desktopPtr);
-                Pen b = new Pen(Color.Red, 1);
+                Pen b = new Pen(c, 2);
                 g.DrawRectangle(b, new Rectangle((int)element.Current.BoundingRectangle.Left, (int)element.Current.BoundingRectangle.Top, (int)element.Current.BoundingRectangle.Width, (int)element.Current.BoundingRectangle.Height));
 
                 g.Dispose();
@@ -1332,7 +1341,18 @@ namespace WinEvents {
 
 
 
-
+        string get_cursor_type() {
+            CURSORINFO vCurosrInfo;
+            vCurosrInfo.cbSize = Marshal.SizeOf(typeof(CURSORINFO));
+            GetCursorInfo(out vCurosrInfo);
+            if ((vCurosrInfo.flags & CURSOR_SHOWING) != CURSOR_SHOWING) return "invalid";
+            Console.WriteLine(vCurosrInfo.hCursor);
+            
+            var wait = Cursors.WaitCursor.Handle;
+            
+            //return pci.hCursor == h;
+            return "";
+        }
 
 
 
@@ -1578,5 +1598,17 @@ namespace WinEvents {
         [DllImport("user32.dll", EntryPoint = "GetParent")]
         public static extern IntPtr GetParent(IntPtr hWnd);
 
+
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct CURSORINFO {
+            public int cbSize;
+            public int flags;
+            public IntPtr hCursor;
+            public Point ptScreenPos;
+        }
+        [DllImport("user32.dll")]
+        static extern bool GetCursorInfo(out CURSORINFO pci);
+        private const int CURSOR_SHOWING = 0x00000001;
     }
 }
