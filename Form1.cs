@@ -426,6 +426,11 @@ namespace WinEvents
             }
         }
 
+        int abs(int a)
+        {
+            return a >= 0 ? a : -a;
+        }
+
         void hook_MouseUp(object sender, MouseEventArgs e, int timestamp)
         {
             if (e.Button != MouseButtons.None)
@@ -439,11 +444,25 @@ namespace WinEvents
                     clickedTime = DateTime.Now;
                     mouseVerticalPosition = e.Y;
                     mouseHorizontalPosition = e.X;
-                    JObject event_object = new JObject();
-                    event_list.Add(event_object);
 
-                    left_click(event_object, e, get_timestamp_ms(), true);
-
+                    try{
+                        int distance = 10;//允许click按下和抬起间的差距 不被识别成拖拽的最小距离
+                        JToken last = event_list.Last();
+                        while (last != null && last["type"].ToString() != "mouse")
+                        {
+                            last = last.Previous;
+                        }
+                        if (!(abs(e.X - (int)last["x"]) < distance && (e.Y - (int)last["y"]) < distance))
+                        {
+                            JObject event_object = new JObject();
+                            event_list.Add(event_object);
+                            left_click(event_object, e, get_timestamp_ms(), true);
+                        }
+                    }
+                    catch
+                    {
+                        System.Diagnostics.Debug.WriteLine("在event list中识别插入mouseup事件错误");
+                    }
                 }
             }
         }

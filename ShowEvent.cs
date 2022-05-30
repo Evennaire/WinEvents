@@ -71,7 +71,6 @@ namespace WinEvents
                     } catch { } 
                     
                     //根据操作类型进行复现
-                    //TODO 复现MulitSelect
                     switch (op["type"].ToString()){
                         case "Copy":
                             if_succeed = copy(op, ui);
@@ -249,10 +248,10 @@ namespace WinEvents
         public bool drag(JObject op, UIElement ui) {
             try
             {
-                if (op["element"]["autoids"][1]["autoid"].ToString() == "Grid")
+                if (op["to_element"]["autoids"][1]["autoid"].ToString() == "Grid")
                 {
-
-                    JArray autoids = (JArray)op["element"]["autoids"];
+                    //如果为excel表格
+                    JArray autoids = (JArray)op["to_element"]["autoids"];
                     JArray from_autoids = (JArray)op["from_element"]["autoids"];
                     string current_text = op["data"].ToString();
                     AutomationElement x = findElementByAutoIds(autoids, ui);
@@ -266,8 +265,8 @@ namespace WinEvents
                 {
                     int dx = (int)op["from_x"], dy = (int)op["from_y"], to_x = (int)op["to_x"], to_y = (int)op["to_y"];
                     SetCursorPos(dx, dy);
-                    SetCursorPos(dx, dy);
                     mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                    mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_x, to_y, 0, 0);
                     mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_x, to_y, 0, 0);
                 }
             }
@@ -284,26 +283,7 @@ namespace WinEvents
             ui.highlight(element);
             ui.highlight(to);
             Console.WriteLine("element do drag");
-            
-            bool invoke = false;/*
-            try
-            {
-                object invokePattern;
-                if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern))
-                {
-                    ((InvokePattern)invokePattern).Invoke();
-                    invoke = true;
-                }
-                if (to.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern))
-                {
-                    ((InvokePattern)invokePattern).Invoke();
-                    invoke = true;
-                }
-            }
-            catch
-            {
-            }
-            */
+            bool invoke = false;
             if (!invoke) {
                 int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
                 int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
@@ -312,6 +292,9 @@ namespace WinEvents
                 SetCursorPos(dx, dy);
                 mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
                 var screenBounds = Screen.PrimaryScreen.Bounds;
+                System.Diagnostics.Debug.WriteLine(screenBounds.Width);
+                System.Diagnostics.Debug.WriteLine(dx);
+
                 mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_dx * 65535 / screenBounds.Width, to_dy * 65535 / screenBounds.Height, 0, 0);
                 mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_dx, to_dy, 0, 0);
             }

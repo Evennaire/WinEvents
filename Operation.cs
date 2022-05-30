@@ -910,8 +910,8 @@ namespace WinEvents {
                 //while (!(last_op_1["type"].ToString() == Operation.Event.ToString() && last_op_1["data"]["type"].ToString() == "mouse" && last_op_1["data"]["button"].ToString() == "Left"))
                 if (op_list.Count > 1)
                     last_op_1 = op_list[op_list.Count - 2];
-                if (last_op_1 != null && last_op_1["x"] != null && last_op_1["y"] != null) {
-                    if ((last_op_1["x"].ToString() != current_op["data"]["x"].ToString()) || (last_op_1["y"].ToString() != current_op["data"]["y"].ToString())) {
+                //if (last_op_1 != null && last_op_1["x"] != null && last_op_1["y"] != null) {
+                    //if ((last_op_1["x"].ToString() != current_op["data"]["x"].ToString()) || (last_op_1["y"].ToString() != current_op["data"]["y"].ToString())) {
                         JObject op_object = new JObject();
                         //TODO 划分三种语义 MulitSelect Drag Move
                         if (current_op["data"]["element"]["path"].ToString() == last_op_1["element"]["path"].ToString() && last_op_1["element"]["path"].ToString() != "")
@@ -924,7 +924,7 @@ namespace WinEvents {
                                 op_object.Add("type", Operation.Drag.ToString());
                         }
                         op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
-                        op_object.Add("element", current_op["data"]["element"]);
+                        op_object.Add("to_element", current_op["data"]["element"]);
                         op_object.Add("top_window", current_op["data"]["top_window"]);
                         op_object.Add("context", current_op["data"]["context"]);
                         op_object.Add("clipboard", current_op["data"]["clipboard"]);
@@ -957,8 +957,8 @@ namespace WinEvents {
                         op_list.Remove(current_op);
                         this.remove_last();
                         this.insert(op_object);
-                    }
-                }
+                    //}
+                //}
             }
 
             return true;
