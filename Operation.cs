@@ -305,6 +305,7 @@ namespace WinEvents {
                             break;
                         }
                     }
+                    param.Add("element",last_event["element"]);
                     op_object.Add("param", param);
                     //
                     this.insert(op_object);
@@ -574,27 +575,43 @@ namespace WinEvents {
             ///判断WindowOpen（对倒数第二个操作处理）
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["context"] != null && last_op_1 != null) {
                 if (current_op["data"]["context"]["changed"].ToString() == "add") {
-                    if (last_op_1.ContainsKey("operation")) {
+                    /*if (last_op_1.ContainsKey("operation")) {
                         last_op_1["operation"] = Operation.WindowOpen.ToString();
                     } else {
                         last_op_1.Add("operation", Operation.WindowOpen.ToString());
-                    }
-                    /*
+                    }*/
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.WindowOpen.ToString());
                     op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
                     op_object.Add("data", current_op["data"]["context"]);     //打开后的窗口
+                    JObject param = new JObject();
                     if (last_op_1["type"].ToString() == Operation.Event.ToString()) { 
                         op_object.Add("top_window", last_op_1["data"]["top_window"]); //打开前的topwindow、context
                         op_object.Add("context", last_op_1["data"]["context"]);  
+                         //操作的参数
+                        for (int i=0; i< ((JArray)current_op["data"]["context"]["windows_list"]).Count; i++){
+                            if(! ((JArray)last_op_1["data"]["context"]["windows_list"]).Contains(current_op["data"]["context"]["windows_list"][i])){
+                                param.Add("window", current_op["data"]["context"]["windows_list"][i]);
+                                break;
+                            }
+                        }
+                        param.Add("element",last_op_1["data"]["element"]);
                     } else {
                         op_object.Add("top_window", last_op_1["top_window"]);
                         op_object.Add("context", last_op_1["context"]);
+                         //操作的参数
+                        for (int i=0; i< ((JArray)current_op["data"]["context"]["windows_list"]).Count; i++){
+                            if(! ((JArray)last_op_1["context"]["windows_list"]).Contains(current_op["data"]["context"]["windows_list"][i])){
+                                param.Add("window",  current_op["data"]["context"]["windows_list"][i]);
+                                break;
+                            }
+                        }
+                        param.Add("element",last_op_1["element"]);
                     }
+                    op_object.Add("param", param);
                     /// 替换倒数第二次操作
                     op_list.Remove(last_op_1);
                     this.insert(op_object);
-                    */
                 }
                 ///判断focuschange（鼠标事件记录的）
                 if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false" && last_op_1["type"].ToString() != Operation.WindowFocusChange.ToString()) {
