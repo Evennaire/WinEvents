@@ -80,6 +80,7 @@
     <Compile Include="ShowEvent.cs" />
     <Compile Include="TrayIcon.cs" />
     <Compile Include="UIElement.cs" />
+    <Compile Include="UITree.cs" />
     <Compile Include="WebSocket.cs" />
     <EmbeddedResource Include="Form1.resx">
       <DependentUpon>Form1.cs</DependentUpon>

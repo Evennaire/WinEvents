@@ -20,7 +20,7 @@ namespace WinEvents {
             InitializeComponent();
         }
 
-        public void run(String jsonfile) {
+        public void run(String jsonfile, String uitreefile) {
             /*
             /// 复现最新的json文件
             
@@ -44,10 +44,20 @@ namespace WinEvents {
                 //}
             }
 
+            JArray uitree_from_file = null;
+            using (StreamReader file = File.OpenText(uitreefile)) {
+                string raw = file.ReadToEnd();
+                //raw = Regex.Replace(raw, @"[\u202A-\u202C]+", string.Empty);
+                uitree_from_file = JArray.Parse(raw);
+                //using (JsonTextReader reader = new JsonTextReader(file)) {
+                //    op_list_from_file = (JArray)JToken.ReadFrom(reader);
+                //}
+            }
 
-            loopTask = new LoopTask();
 
-            bool res = loopTask.extract_loop(op_list_from_file);
+            loopTask = new LoopTask(op_list_from_file, (JObject)uitree_from_file[0]);
+
+            bool res = loopTask.extract_loop();
             if (res) {
                 
                 loopTask.show_loop(textbox_task, picturebox_canvas);

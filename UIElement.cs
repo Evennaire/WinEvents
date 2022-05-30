@@ -845,7 +845,7 @@ namespace WinEvents {
                 string autoid = element.Current.AutomationId;
                 string name = element.Current.Name;
                 string classname = element.Current.ClassName;
-                int controltype = element.Current.ControlType.Id;
+                string controltype = element.Current.ControlType.ProgrammaticName;
 
                 while (autoid != "" || name != "" || classname != "") {
                     //if (autoid == null && name == null) break;
@@ -856,12 +856,18 @@ namespace WinEvents {
                     temp.Add("controltype", controltype);
                     //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
                     autoids.Add(temp);
+
+                    // 如果是window下的，则只记录到window层
+                    if (controltype == ControlType.Window.ProgrammaticName.ToString()) {
+                        break;
+                    }
+
                     element = TreeWalker.ControlViewWalker.GetParent(element);
                     if (element != null) {
                         autoid = element.Current.AutomationId;
                         name = element.Current.Name;
                         classname = element.Current.ClassName;
-                        controltype = element.Current.ControlType.Id;
+                        controltype = element.Current.ControlType.ProgrammaticName;
                     } else {
                             break;
                     }
@@ -1173,15 +1179,31 @@ namespace WinEvents {
                 } else break;
             }
             JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+            JObject uitree = new JObject();
             if(handle != null && handle != IntPtr.Zero)
             {
                 AutomationElement top_window = AutomationElement.FromHandle(handle);
                 autoids = getAutoIds(top_window);
+
+                Process p = Process.GetProcessById(top_window.Current.ProcessId);
+                process_name = p.ProcessName;
+                title = p.MainWindowTitle;
+                path = p.MainModule.FileName;
+                uitree = DumpUIATree(top_window);
             }
             JObject top_window_info = new JObject();
             top_window_info.Add("autoids",autoids);
             top_window_info.Add("handle",handle.ToInt64());
+            top_window_info.Add("process_name", process_name);
+            top_window_info.Add("title", title);
+            top_window_info.Add("path", path);
             top_window_info.Add("changed","false");
+
+            top_window_info.Add("uitree", uitree);
+
             return top_window_info;
             
         }
@@ -1357,6 +1379,66 @@ namespace WinEvents {
 
 
 
+        public static JObject DumpUIATree(AutomationElement element) {
+            JObject obj = new JObject();
+            try {
+                dump_element_info(element, ref obj);
+                DumpChildrenRecursively(element, 1, ref obj);
+            } catch {
+
+            }
+            return obj;
+        }
+
+        private static void DumpChildrenRecursively(AutomationElement node, int level, ref JObject obj) {
+            var children = GetChildNodes(node);
+            JArray children_array = new JArray();
+            foreach (var child in children) {
+                if (child != null) {
+                    //for (int i = 0; i < level; i++) s += "-";
+                    JObject obj_child = new JObject();
+                    dump_element_info(child, ref obj_child);
+                    DumpChildrenRecursively(child, level + 1, ref obj_child);
+
+                    children_array.Add(obj_child);
+                }
+            }
+            obj.Add("children", children_array);
+        }
+
+        public static void dump_element_info(AutomationElement element, ref JObject obj) {
+            /*
+            foreach (var prop in element.GetSupportedProperties()) {
+                string value = "";
+                if (element.GetCurrentPropertyValue(prop) != null) {
+                    value = element.GetCurrentPropertyValue(prop).ToString();
+                }
+                obj.Add(prop.ProgrammaticName, value);
+            }
+            */
+                obj.Add("name", element.Current.Name);
+                obj.Add("classname", element.Current.ClassName);
+                obj.Add("autoid", element.Current.AutomationId);
+                obj.Add("control_type", element.Current.ControlType.ProgrammaticName);
+                obj.Add("left", element.Current.BoundingRectangle.Left);
+                obj.Add("right", element.Current.BoundingRectangle.Right);
+                obj.Add("top", element.Current.BoundingRectangle.Top);
+                obj.Add("bottom", element.Current.BoundingRectangle.Bottom);
+            
+        }
+
+        private static List<AutomationElement> GetChildNodes(AutomationElement automationElement) {
+            var children = new List<AutomationElement>();
+            TreeWalker walker = TreeWalker.ControlViewWalker;
+            AutomationElement child = walker.GetFirstChild(automationElement);
+            while (child != null) {
+                children.Add(child);
+                child = walker.GetNextSibling(child);
+            }
+            return children;
+        }
+
+        
 
 
 
@@ -1611,4 +1693,8 @@ namespace WinEvents {
         static extern bool GetCursorInfo(out CURSORINFO pci);
         private const int CURSOR_SHOWING = 0x00000001;
     }
+
+
+
+
 }

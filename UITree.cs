@@ -1,0 +1,262 @@
+﻿using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Automation;
+using System.Windows.Forms;
+
+namespace WinEvents {
+    internal class UITree {
+        /// false: off-line ui data
+        /// true: on-line real time ui
+        //bool mode_online = false;
+        public UITree() {
+
+        }
+
+
+        /// ======================================= off-line =======================================
+
+        public static JArray getAutoIds(JObject element, JObject root) {
+            //TryGetCurrentProperty; while? if-break
+            JArray autoids = new JArray();
+            try {
+                string autoid = element["autoid"].ToString();
+                string name = element["name"].ToString();
+                string classname = element["classname"].ToString();
+                string controltype = element["control_type"].ToString();
+
+                while (autoid != "" || name != "" || classname != "") {
+                    //if (autoid == null && name == null) break;
+                    JObject temp = new JObject();
+                    temp.Add("autoid", autoid);
+                    temp.Add("name", name);
+                    temp.Add("classname", classname);
+                    temp.Add("controltype", controltype);
+                    //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
+                    autoids.Add(temp);
+
+
+                    // 如果是window下的，则只记录到window层
+                    if (controltype == ControlType.Window.ProgrammaticName.ToString()) {
+                        break;
+                    }
+                    element = get_parent(element);
+                    if (element != null) {
+                        autoid = element["autoid"].ToString();
+                        name = element["name"].ToString();
+                        classname = element["classname"].ToString();
+                        controltype = element["control_type"].ToString();
+                    } else {
+                        break;
+                    }
+                }
+            } catch { return new JArray(); }
+            return autoids;
+        }
+
+
+        public static JObject tryFindElementByAutoIds(JArray autoids, JObject uitree_root) {
+            JObject x = uitree_root;
+
+            int max_len = 5;
+            bool is_root = true;
+            for (int i = autoids.Count() - 1; i >= 0; i--) {
+                if (i < autoids.Count() - 1) {
+                    max_len = 1;
+                    is_root = false;
+                }
+                JObject element = (JObject)autoids[i];
+                //找同时符合name、autoid、classname的
+                JObject y = null;
+                Task findall = Task.Run(() => {
+                    y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), max_len, is_root);
+                });
+                TimeSpan ts = TimeSpan.FromMilliseconds(3000);
+                if (findall.Wait(ts) == true && y != null) {
+                    x = y;
+                    continue;
+                }
+                //如果前几级元素没找到，继续找下一级
+                //如果最后一级元素没有找到，就视作查找失败
+                //v,if(i==0)
+                x = null;
+                break;
+            }
+            return x;
+        }
+
+        private static JObject FindTreeViewDescendants(JObject rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, int max_depth, bool is_root = false) {
+            if (rootElement == null)
+                return null;
+            //三个条件都为空时
+            if (target_name == "" && target_autoid == "" && target_classname == "")
+                return null;
+            //Console.WriteLine(treeviewIndex + " " + rootElement.Current.Name);
+            if (is_root) {
+                try {
+                    bool flag = true;
+                    if (target_name != "") {
+                        if (target_name != rootElement["name"].ToString()) {
+                            flag = false;
+                        }
+                    }
+                    if (target_autoid != "") {
+                        if (target_autoid != rootElement["autoid"].ToString()) {
+                            flag = false;
+                        }
+                    }
+                    if (target_classname != "") {
+                        if (target_classname != rootElement["classname"].ToString()) {
+                            flag = false;
+                        }
+                    }
+                    if (flag)
+                        return rootElement;
+
+                } catch { }
+            }
+
+
+            if (treeviewIndex > max_depth) { // 规定最大查找深度
+                return null;
+            }
+
+            JObject elementNode = get_fisrt_child(rootElement);
+
+            while (elementNode != null) {
+                try {
+                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
+                    bool flag = true;
+                    if (target_name != "") {
+                        if (target_name != elementNode["name"].ToString()) {
+                            flag = false;
+                        }
+                    }
+                    /*
+                    if(target_autoid != ""){
+                         if (target_autoid != elementNode["autoid"].ToString()) {
+                               flag = false;
+                         }
+                    }
+                    */
+                    if (target_classname != "") {
+                        if (target_classname != elementNode["classname"].ToString()) {
+                            flag = false;
+                        }
+                    }
+                    if (flag)
+                        return elementNode;
+
+                } catch { }
+
+                var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, max_depth);
+                if (res != null) {
+                    return res;
+                }
+                elementNode = get_next_sibling(elementNode);
+
+            }
+            return null;
+        }
+
+        public static void highlight(JObject element, JObject root, string color = "red") {
+            try {
+                Color c = Color.Red;
+                if (color == "red") {
+                    c = Color.Red;
+                } else if (color == "blue") {
+                    c = Color.Blue;
+                }
+
+                IntPtr desktopPtr = GetDC(IntPtr.Zero);
+                Graphics g = Graphics.FromHdc(desktopPtr);
+                Pen b = new Pen(c, 2);
+                g.DrawRectangle(b, new Rectangle((int)element["left"], (int)element["top"], ((int)element["right"] - (int)element["left"]), (int)element["bottom"] - (int)element["top"]));
+
+                g.Dispose();
+                ReleaseDC(IntPtr.Zero, desktopPtr);
+            } catch { }
+        }
+
+
+        public static JObject get_parent(JObject element) {
+            JObject parent = null;
+            try {
+                parent = (JObject)element.Parent.Parent.Parent;
+            } catch (NullReferenceException _) {
+                parent = null;
+            }
+            return parent;
+            
+        }
+
+        public static JObject get_fisrt_child(JObject element) {
+            JArray children = (JArray)element["children"];
+            if (children.Count == 0) return null;
+            return (JObject)children[0];
+        }
+
+        public static JObject get_last_child(JObject element) {
+            JArray children = (JArray)element["children"];
+            if (children.Count == 0) return null;
+            return (JObject)children[children.Count - 1];
+        }
+
+        public static JObject get_next_sibling(JObject element) {
+            if (element == null) return null;
+            return (JObject)element.Next;
+        }
+
+        public static JObject get_previous_sibling(JObject element) {
+            if (element == null) return null;
+            return (JObject)element.Previous;
+        }
+
+        public static bool equals(JObject ele1, JObject ele2) {
+            if (ele1["name"].ToString() != ele2["name"].ToString()) {
+                return false;
+            }
+            if (ele1["classname"].ToString() != ele2["classname"].ToString()) {
+                return false;
+            }
+            if (ele1["autoid"].ToString() != ele2["autoid"].ToString()) {
+                return false;
+            }
+            if (ele1["control_type"].ToString() != ele2["control_type"].ToString()) {
+                return false;
+            }
+            return true;
+        }
+
+
+
+        public static void capture_screen() {
+            Screen s = Screen.PrimaryScreen;
+            Rectangle r = s.Bounds;
+            int iWidth = r.Width;
+            int iHeight = r.Height;
+
+            Image img = new Bitmap(iWidth, iHeight);
+            Graphics g = Graphics.FromImage(img);
+            g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
+            g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
+
+            img.Save(Guid.NewGuid().ToString() + ".jpg");
+        }
+
+
+
+
+
+        [DllImport("User32.dll")]
+        public static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("User32.dll")]
+        public static extern void ReleaseDC(IntPtr hwnd, IntPtr dc);
+
+    }
+}
