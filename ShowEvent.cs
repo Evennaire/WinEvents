@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -60,13 +60,12 @@ namespace WinEvents
                         //调出操作前的的topwindow
                         if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop"){    
                             //topwindow是桌面，特殊处理
-                            IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
-                            SwitchToThisWindow(handle,true);
+                             windowFocusChange(true, null, ui);
                         }
                         else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) { 
                             //一般情况：topwindow不是桌面时
                             JArray autoids_top = (JArray)op["top_window"]["autoids"];
-                            bool topwindow_flag = windowFocusChange(autoids_top, ui);
+                            bool topwindow_flag = windowFocusChange(false, autoids_top, ui);
                         }
                     } catch { } 
                     
@@ -99,10 +98,17 @@ namespace WinEvents
                             save();
                             break;
                         case "WindowFocusChange":
-                            //if ((JArray)op["data"] != null) {
-                            //    JArray autoids_ = (JArray)op["data"];
-                            //    if_succeed = windowFocusChange(autoids_, ui);
-                            //}
+                            if (op["data"] != null)
+                            {
+                                if(op["data"] is JArray){
+                                    JArray autoids_ = (JArray)op["data"];
+                                    if_succeed = windowFocusChange(false,autoids_, ui);
+                                }
+                                else{
+                                     if_succeed = windowFocusChange(true,null, ui);
+                                }   
+                               
+                            }
                             if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowOpen":
@@ -465,37 +471,47 @@ namespace WinEvents
         }
 
         ///复现 windowFocusChange
-        bool windowFocusChange(JArray autoids_, UIElement ui)
+        bool windowFocusChange(bool isDesktop, JArray autoids_, UIElement ui)
         {
-            JObject autoids = null;
-            try
+            if(!isDesktop)  //切换到指定窗口
             {
-                autoids = (JObject)autoids_[0];
-            }
-            catch
-            {
+                JObject autoids = null;
+                try
+                {
+                    autoids = (JObject)autoids_[0];
+                }
+                catch
+                {
+                    return false;
+                }
+                AutomationElement window = tryFindWindowByAutoIds(autoids, ui);
+                if (window != null)
+                {
+                    IntPtr handle = IntPtr.Zero;
+                    if (window.Current.Name != "")
+                    {
+                        handle = FindWindow(null, window.Current.Name);
+                    }
+                    else if (window.Current.ClassName != "")
+                    {
+                        handle = FindWindow(window.Current.ClassName, null);
+                    }
+                    if (handle != IntPtr.Zero)
+                    {
+                        SwitchToThisWindow(handle, true);
+                        return true;
+                    }
+                }
                 return false;
             }
-            AutomationElement window = tryFindWindowByAutoIds(autoids, ui);
-            if (window != null)
+            else    //切换到桌面
             {
-                IntPtr handle = IntPtr.Zero;
-                if (window.Current.Name != "")
-                {
-                    handle = FindWindow(null, window.Current.Name);
-                }
-                else if (window.Current.ClassName != "")
-                {
-                    handle = FindWindow(window.Current.ClassName, null);
-                }
-                if (handle != IntPtr.Zero)
-                {
-                    SwitchToThisWindow(handle, true);
-                    return true;
-                }
+                 IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
+                 SwitchToThisWindow(handle,true);
+                 return true;
             }
-            return false;
         }
+        
 
         ///复现 windowOpen
         bool windowOpen(string path)
