@@ -1024,10 +1024,8 @@ namespace WinEvents {
                             op_object.Add("data", new JObject());
                         //操作的参数
                         JObject param = new JObject();
-                        if (current_op["data"]["element"] != null && current_op["data"]["element"]["autoids"] != null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
-                            param.Add("element", current_op["data"]["element"]["autoids"][0]);
-                        else
-                            param.Add("element", new JObject());
+                        param.Add("from_element",last_op_1["element"]);
+                        param.Add("to_element",current_op["data"]["element"]);
                         op_object.Add("param", param);
                         //
                         op_list.Remove(current_op);
