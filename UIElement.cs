@@ -1185,14 +1185,21 @@ namespace WinEvents {
             //JObject uitree = new JObject();
             if(handle != null && handle != IntPtr.Zero)
             {
-                AutomationElement top_window = AutomationElement.FromHandle(handle);
-                autoids = getAutoIds(top_window);
+                AutomationElement top_window = null;
+                try {
+                    top_window = AutomationElement.FromHandle(handle);
+                } catch { }
+                
+                if (top_window != null) {
+                    autoids = getAutoIds(top_window);
 
-                Process p = Process.GetProcessById(top_window.Current.ProcessId);
-                process_name = p.ProcessName;
-                title = p.MainWindowTitle;
-                path = p.MainModule.FileName;
-                //uitree = DumpUIATree(top_window);
+                    Process p = Process.GetProcessById(top_window.Current.ProcessId);
+                    process_name = p.ProcessName;
+                    title = p.MainWindowTitle;
+                    path = p.MainModule.FileName;
+                    //uitree = DumpUIATree(top_window);
+                }
+
             }
             JObject top_window_info = new JObject();
             top_window_info.Add("autoids",autoids);
@@ -1460,7 +1467,7 @@ namespace WinEvents {
             //    itemName = objName as String;
             //}
             //top_window, 
-            Thread t = new Thread(new ThreadStart(() => DumpUIATree(uitree_arr)));//record_uitree_run(top_window, cacheRequest, uitree_arr))); 
+            Thread t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr))); //DumpUIATree(uitree_arr)));//record_uitree_run(top_window, cacheRequest, uitree_arr))); 
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
@@ -1482,11 +1489,11 @@ namespace WinEvents {
         public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr) {
             JObject uitree = new JObject();
             Console.WriteLine("record uitree run");
-            //try {
+            try {
             
                 dump_element_info(top_window, ref uitree, cacheRequest);
                 record_uitree_recursively(top_window, 1, ref uitree, cacheRequest);
-            //} catch { }
+            } catch { }
             uitree_arr.Add(uitree);
         }
 
