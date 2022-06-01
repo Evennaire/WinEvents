@@ -1049,7 +1049,7 @@ namespace WinEvents {
                 return false;
             }
 
-            highlight(element);
+            //highlight(element);
 
             get_cursor_type();
 
@@ -1182,7 +1182,7 @@ namespace WinEvents {
             string process_name = "";
             string title = "";
             string path = "";
-            JObject uitree = new JObject();
+            //JObject uitree = new JObject();
             if(handle != null && handle != IntPtr.Zero)
             {
                 AutomationElement top_window = AutomationElement.FromHandle(handle);
@@ -1192,7 +1192,7 @@ namespace WinEvents {
                 process_name = p.ProcessName;
                 title = p.MainWindowTitle;
                 path = p.MainModule.FileName;
-                uitree = DumpUIATree(top_window);
+                //uitree = DumpUIATree(top_window);
             }
             JObject top_window_info = new JObject();
             top_window_info.Add("autoids",autoids);
@@ -1202,7 +1202,7 @@ namespace WinEvents {
             top_window_info.Add("path", path);
             top_window_info.Add("changed","false");
 
-            top_window_info.Add("uitree", uitree);
+            //top_window_info.Add("uitree", uitree);
 
             return top_window_info;
             
@@ -1379,14 +1379,183 @@ namespace WinEvents {
 
 
 
-        public static JObject DumpUIATree(AutomationElement element) {
-            JObject obj = new JObject();
-            try {
-                dump_element_info(element, ref obj);
-                DumpChildrenRecursively(element, 1, ref obj);
-            } catch {
+
+        // dump with cache request and multi thread
+
+
+
+        public static void record_uitree(List<JObject> uitree_arr) {
+
+            IntPtr handle = GetForegroundWindow();
+            while (true) {
+                IntPtr parent = GetParent(handle);
+                if (parent != IntPtr.Zero) {
+                    handle = parent;
+                } else break;
+            }
+
+            AutomationElement top_window = null;
+
+            
+            // Set up the request.
+            CacheRequest cacheRequest = new CacheRequest();
+
+            // Do not get a full reference to the cached objects, only to their cached properties and patterns.
+            cacheRequest.AutomationElementMode = AutomationElementMode.Full;
+
+            // Cache all elements, regardless of whether they are control or content elements.
+            cacheRequest.TreeFilter = Automation.RawViewCondition;
+            cacheRequest.TreeScope = TreeScope.Subtree;
+
+            // Property and pattern to cache.
+            cacheRequest.Add(AutomationElement.NameProperty);
+            cacheRequest.Add(AutomationElement.ClassNameProperty);
+            cacheRequest.Add(AutomationElement.AutomationIdProperty);
+            cacheRequest.Add(AutomationElement.ControlTypeProperty);
+            cacheRequest.Add(AutomationElement.BoundingRectangleProperty);
+            //cacheRequest.Add(SelectionItemPattern.Pattern);
+
+            // Activate the request.
+            cacheRequest.Push();
+
+            
+
+            if (handle != null && handle != IntPtr.Zero) {
+                top_window = AutomationElement.FromHandle(handle);
+                if (top_window != null) {
+                    //traverse(top_window, cacheRequest);
+                }
+
 
             }
+
+
+            // Obtain an element and cache the requested items.
+            //Condition cond = new PropertyCondition(AutomationElement.IsSelectionItemPatternAvailableProperty, true);
+            //AutomationElement elementListItem = elementList.FindFirst(TreeScope.Children, cond);
+
+            // At this point, you could call another method that creates a CacheRequest and calls Push/Pop.
+            // While that method was retrieving automation elements, the CacheRequest set in this method 
+            // would not be active. 
+
+            // Deactivate the request.
+            cacheRequest.Pop();
+
+            // Retrieve the cached property and pattern.
+            //String itemName = elementListItem.Cached.Name;
+            //SelectionItemPattern pattern = elementListItem.GetCachedPattern(SelectionItemPattern.Pattern) as SelectionItemPattern;
+
+            // The following is an alternative way of retrieving the Name property.
+            //itemName = elementListItem.GetCachedPropertyValue(AutomationElement.NameProperty) as String;
+
+            // This is yet another way, which returns AutomationElement.NotSupported if the element does
+            // not supply a value. If the second parameter is false, a default name is returned.
+            //object objName = elementListItem.GetCachedPropertyValue(AutomationElement.NameProperty, true);
+            //if (objName == AutomationElement.NotSupported) {
+            //    itemName = "Unknown";
+            //} else {
+            //    itemName = objName as String;
+            //}
+            //top_window, 
+            Thread t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr)));////DumpUIATree(uitree_arr)));// 
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }
+
+
+
+        public static void traverse(AutomationElement root, CacheRequest cacheRequest) {
+            TreeWalker walker = TreeWalker.ControlViewWalker;
+            AutomationElement child = null;
+            if (root == null) { Console.WriteLine("root = null"); }
+            else child = walker.GetFirstChild(root);
+            while (child != null) {
+                child = walker.GetNextSibling(child);
+                traverse(child, cacheRequest);
+            }
+        }
+
+
+        public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr) {
+            JObject uitree = new JObject();
+            Console.WriteLine("record uitree run");
+            //try {
+            
+                dump_element_info(top_window, ref uitree, cacheRequest);
+                record_uitree_recursively(top_window, 1, ref uitree, cacheRequest);
+            //} catch { }
+            uitree_arr.Add(uitree);
+        }
+
+
+
+        public static void record_uitree_recursively(AutomationElement node, int level, ref JObject obj, CacheRequest cacheRequest) {
+            Console.WriteLine("record_uitree_recursively");
+            TreeWalker walker = TreeWalker.ControlViewWalker;
+            AutomationElement child = walker.GetFirstChild(node, cacheRequest);
+            JArray children_array = new JArray();
+            
+            while (child != null) {
+                Console.WriteLine("has child");
+                JObject obj_child = new JObject();
+                dump_element_info(child, ref obj_child, cacheRequest);
+                record_uitree_recursively(child, level + 1, ref obj_child, cacheRequest);
+
+                children_array.Add(obj_child);
+
+                child = walker.GetNextSibling(child, cacheRequest);
+            }
+            obj.Add("children", children_array);
+        }
+
+
+        public static void dump_element_info(AutomationElement element, ref JObject obj, CacheRequest cacheRequest) {
+            obj.Add("name", element.Cached.Name);
+            obj.Add("classname", element.Cached.ClassName);
+            obj.Add("autoid", element.Cached.AutomationId);
+            obj.Add("control_type", element.Cached.ControlType.ProgrammaticName);
+            obj.Add("left", element.Cached.BoundingRectangle.Left);
+            obj.Add("right", element.Cached.BoundingRectangle.Right);
+            obj.Add("top", element.Cached.BoundingRectangle.Top);
+            obj.Add("bottom", element.Cached.BoundingRectangle.Bottom);
+
+        }
+
+
+
+
+
+
+
+
+
+        // dump without cache request
+
+        public static JObject DumpUIATree(List<JObject> uitree_arr) {//AutomationElement element, 
+
+            IntPtr handle = GetForegroundWindow();
+            while (true) {
+                IntPtr parent = GetParent(handle);
+                if (parent != IntPtr.Zero) {
+                    handle = parent;
+                } else break;
+            }
+
+            AutomationElement top_window = null;
+
+            if (handle != null && handle != IntPtr.Zero) {
+                top_window = AutomationElement.FromHandle(handle);
+            }
+
+
+                JObject obj = new JObject();
+            //try {
+            if (top_window != null) {
+                dump_element_info(top_window, ref obj);
+                DumpChildrenRecursively(top_window, 1, ref obj);
+            }
+            //} catch { }
+            uitree_arr.Add(obj);
             return obj;
         }
 
@@ -1439,6 +1608,45 @@ namespace WinEvents {
         }
 
         
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

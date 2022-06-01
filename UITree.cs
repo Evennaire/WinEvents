@@ -8,6 +8,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Automation;
 using System.Windows.Forms;
+using Emgu.CV;
+using Emgu.CV.Structure;
 
 namespace WinEvents {
     internal class UITree {
@@ -235,7 +237,7 @@ namespace WinEvents {
 
 
 
-        public static void capture_screen() {
+        public static string capture_screen() {
             Screen s = Screen.PrimaryScreen;
             Rectangle r = s.Bounds;
             int iWidth = r.Width;
@@ -246,7 +248,26 @@ namespace WinEvents {
             g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
             g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
 
-            img.Save(Guid.NewGuid().ToString() + ".jpg");
+            string path = Guid.NewGuid().ToString() + ".jpg";
+            img.Save(path);
+            return path;
+        }
+
+
+
+        public static void compare_screen(string path1, string path2) {
+            //Image img1 = Bitmap.FromFile(path1);
+            //Image img2 = Bitmap.FromFile(path2);
+
+
+            Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1);
+            Image<Bgr, Byte> img2 = new Image<Bgr, byte>(path2);
+            Image<Bgr, Byte> img_diff = img1.AbsDiff(img2);
+            int Threshold = 60;
+
+            img_diff = img_diff.ThresholdBinary(new Bgr(Threshold, Threshold, Threshold), new Bgr(255, 255, 255));
+            img_diff.Save(Guid.NewGuid().ToString() + ".jpg");
+           
         }
 
 

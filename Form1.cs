@@ -58,6 +58,8 @@ namespace WinEvents
         Bluetooth bt = null;
         Form2 task_form = null;
 
+        string last_frame = null;
+
 
         public Form1()
         {
@@ -283,8 +285,8 @@ namespace WinEvents
                 progressBar_save.Value = 50;
 
                 // 记录UI树
-                JObject uitree_end = UIElement.DumpUIATree(System.Windows.Automation.AutomationElement.RootElement);
-                ui_list.Add(uitree_end);
+                //JObject uitree_end = UIElement.DumpUIATree(System.Windows.Automation.AutomationElement.RootElement);
+                //ui_list.Add(uitree_end);
                 ui_json.WriteStartArray();
                 for (int i = 0; i < ui_list.Count; i++) {
                     ui_list[i].WriteTo(ui_json);
@@ -302,6 +304,8 @@ namespace WinEvents
 
                 progressBar_save.Value = 0;
                 progressBar_save.Visible = false;
+
+                last_frame = null;
 
             }
             else
@@ -551,8 +555,14 @@ namespace WinEvents
             event_object.Add("y", e.Y);
             event_object.Add("uncomplete", 1);
 
-            if (!is_up)
-                UITree.capture_screen();
+            if (!is_up) {
+                string this_frame = UITree.capture_screen();
+                if (last_frame != null) {
+                    UITree.compare_screen(last_frame, this_frame);
+                }
+                last_frame = this_frame;
+            }
+                
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
@@ -587,7 +597,8 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-
+            
+            if (!is_up) UIElement.record_uitree(ui_list);
         }
 
         /// <summary>
@@ -637,6 +648,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            UIElement.record_uitree(ui_list);
         }
 
         /// <summary>
@@ -682,6 +694,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            //UIElement.record_uitree(ui_list);
         }
 
         /// <summary>
@@ -730,6 +743,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            UIElement.record_uitree(ui_list);
         }
 
 
@@ -773,6 +787,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            UIElement.record_uitree(ui_list);
         }
 
 
