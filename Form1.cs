@@ -310,6 +310,7 @@ namespace WinEvents
                 progressBar_save.Visible = false;
 
                 last_frame = null;
+                event_idx = 0;
 
             }
             else
