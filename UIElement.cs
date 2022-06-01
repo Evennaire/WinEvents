@@ -1421,7 +1421,10 @@ namespace WinEvents {
             
 
             if (handle != null && handle != IntPtr.Zero) {
-                top_window = AutomationElement.FromHandle(handle);
+                try {
+                    top_window = AutomationElement.FromHandle(handle);
+                } catch { }
+                
                 if (top_window != null) {
                     //traverse(top_window, cacheRequest);
                 }
@@ -1457,7 +1460,7 @@ namespace WinEvents {
             //    itemName = objName as String;
             //}
             //top_window, 
-            Thread t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr)));////DumpUIATree(uitree_arr)));// 
+            Thread t = new Thread(new ThreadStart(() => DumpUIATree(uitree_arr)));//record_uitree_run(top_window, cacheRequest, uitree_arr))); 
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
@@ -1532,7 +1535,7 @@ namespace WinEvents {
         // dump without cache request
 
         public static JObject DumpUIATree(List<JObject> uitree_arr) {//AutomationElement element, 
-
+            Thread.Sleep(500);
             IntPtr handle = GetForegroundWindow();
             while (true) {
                 IntPtr parent = GetParent(handle);
@@ -1544,17 +1547,19 @@ namespace WinEvents {
             AutomationElement top_window = null;
 
             if (handle != null && handle != IntPtr.Zero) {
-                top_window = AutomationElement.FromHandle(handle);
+                try {
+                    top_window = AutomationElement.FromHandle(handle);
+                } catch { }
             }
 
 
                 JObject obj = new JObject();
-            //try {
+            try {
             if (top_window != null) {
                 dump_element_info(top_window, ref obj);
                 DumpChildrenRecursively(top_window, 1, ref obj);
             }
-            //} catch { }
+            } catch { }
             uitree_arr.Add(obj);
             return obj;
         }

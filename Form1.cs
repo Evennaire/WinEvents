@@ -164,6 +164,7 @@ namespace WinEvents
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
                 hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
                 hook.OnMouseUp += new MyMouseEventHandler(hook_MouseUp);
+                
             }
             // 初始化UI工具
             if (ui == null)
@@ -339,6 +340,13 @@ namespace WinEvents
             }
             */
 
+        }
+
+        /// <summary>
+        /// 鼠标事件
+        /// </summary>
+        void hook_OnRetActivity(object sender, EventArgs e, int timestamp) {
+            Console.WriteLine("!!!!!!!!!!!!!hook_OnRetActivity");
         }
 
         /// <summary>
