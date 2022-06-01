@@ -55,7 +55,7 @@ namespace WinEvents {
             }
 
 
-            loopTask = new LoopTask(op_list_from_file, (JObject)uitree_from_file[0]);
+            loopTask = new LoopTask(op_list_from_file, uitree_from_file);
 
             bool res = loopTask.extract_loop();
             if (res) {

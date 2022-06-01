@@ -1493,10 +1493,12 @@ namespace WinEvents {
             
                 dump_element_info(top_window, ref uitree, cacheRequest);
                 record_uitree_recursively(top_window, 1, ref uitree, cacheRequest);
-            } catch { }
+            } catch {
+                uitree.RemoveAll();
+            }
 
             JObject uitree_obj = new JObject();
-            uitree_obj.Add("index", event_idx);
+            uitree_obj.Add("event_index", event_idx);
             uitree_obj.Add("uitree", uitree);
             uitree_arr.Add(uitree_obj);
         }
@@ -1564,16 +1566,18 @@ namespace WinEvents {
             }
 
 
-                JObject obj = new JObject();
+            JObject obj = new JObject();
             try {
-            if (top_window != null) {
-                dump_element_info(top_window, ref obj);
-                DumpChildrenRecursively(top_window, 1, ref obj);
+                if (top_window != null) {
+                    dump_element_info(top_window, ref obj);
+                    DumpChildrenRecursively(top_window, 1, ref obj);
+                }
+            } catch {
+                obj.RemoveAll();
             }
-            } catch { }
 
             JObject uitree_obj = new JObject();
-            uitree_obj.Add("index", event_idx);
+            uitree_obj.Add("event_index", event_idx);
             uitree_obj.Add("uitree", obj);
             uitree_arr.Add(uitree_obj);
             return obj;

@@ -21,13 +21,26 @@ namespace WinEvents {
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
 
-        JObject ui_tree = null;
+        JArray ui_tree = null;
 
 
-        public LoopTask(JArray op_list, JObject uitree) {
-            
+        public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
             ui_tree = uitree;
+        }
+
+        public JObject get_uitree(JObject op) {
+            JObject res = null;
+            int event_index;
+            try {
+                event_index = op.Value<int>("event_index");
+            } catch {
+                return null;
+            }
+            // find uitree: closest to event_index; same top_window
+
+
+            return res;
         }
 
 

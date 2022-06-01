@@ -323,7 +323,7 @@ namespace WinEvents
         // leftclick, rightclick, doubleclick, middleclick, key
         void event_list_add(JObject event_obj)
         {
-            event_obj.Add("index", event_idx++);
+            event_obj.Add("event_index", event_idx++);
             event_list.Add(event_obj);
 
             /*
@@ -609,7 +609,7 @@ namespace WinEvents
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             
-            if (!is_up) UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
+            if (!is_up) UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -659,7 +659,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -705,7 +705,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
+            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -754,7 +754,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
 
@@ -798,7 +798,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
 
