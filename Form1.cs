@@ -40,6 +40,9 @@ namespace WinEvents
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         public bool is_flush = false;
 
+        int event_idx = 0;
+
+
         JArray down_keys = new JArray();
 
         ShowEvent show = null;
@@ -316,8 +319,10 @@ namespace WinEvents
         }
 
 
+        // leftclick, rightclick, doubleclick, middleclick, key
         void event_list_add(JObject event_obj)
         {
+            event_obj.Add("index", event_idx++);
             event_list.Add(event_obj);
 
             /*
@@ -386,7 +391,6 @@ namespace WinEvents
                         mouseHorizontalPosition = e.X;
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-
                         left_click(event_object, e, get_timestamp_ms(), false);
 
                         /*
@@ -405,7 +409,6 @@ namespace WinEvents
                     {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-
                         right_click(event_object, e, get_timestamp_ms());
 
                         /*
@@ -430,7 +433,6 @@ namespace WinEvents
                     {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-
                         middle_click(event_object, e, get_timestamp_ms());
                     }
                     catch { }
@@ -606,7 +608,7 @@ namespace WinEvents
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             
-            if (!is_up) UIElement.record_uitree(ui_list);
+            if (!is_up) UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
         }
 
         /// <summary>
@@ -656,7 +658,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list);
+            UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
         }
 
         /// <summary>
@@ -702,7 +704,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //UIElement.record_uitree(ui_list);
+            //UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
         }
 
         /// <summary>
@@ -751,7 +753,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list);
+            UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
         }
 
 
@@ -795,7 +797,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list);
+            UIElement.record_uitree(ui_list, event_object.Value<int>("index"));
         }
 
 

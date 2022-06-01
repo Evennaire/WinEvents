@@ -1391,7 +1391,7 @@ namespace WinEvents {
 
 
 
-        public static void record_uitree(List<JObject> uitree_arr) {
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx) {
 
             IntPtr handle = GetForegroundWindow();
             while (true) {
@@ -1467,7 +1467,7 @@ namespace WinEvents {
             //    itemName = objName as String;
             //}
             //top_window, 
-            Thread t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr))); //DumpUIATree(uitree_arr)));//record_uitree_run(top_window, cacheRequest, uitree_arr))); 
+            Thread t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx))); //DumpUIATree(uitree_arr)));//record_uitree_run(top_window, cacheRequest, uitree_arr))); 
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
@@ -1486,7 +1486,7 @@ namespace WinEvents {
         }
 
 
-        public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr) {
+        public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr, int event_idx) {
             JObject uitree = new JObject();
             Console.WriteLine("record uitree run");
             try {
@@ -1494,7 +1494,11 @@ namespace WinEvents {
                 dump_element_info(top_window, ref uitree, cacheRequest);
                 record_uitree_recursively(top_window, 1, ref uitree, cacheRequest);
             } catch { }
-            uitree_arr.Add(uitree);
+
+            JObject uitree_obj = new JObject();
+            uitree_obj.Add("index", event_idx);
+            uitree_obj.Add("uitree", uitree);
+            uitree_arr.Add(uitree_obj);
         }
 
 
