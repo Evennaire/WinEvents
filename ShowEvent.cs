@@ -112,8 +112,10 @@ namespace WinEvents
                             if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowOpen":
-                            string path = op["data"].ToString();
-                            if_succeed = windowOpen(path);
+                            //string path = op["data"].ToString();
+                            //if_succeed = windowOpen(path);
+                            JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
+                            if_succeed = double_click(autoids_windowopen, ui);
                             if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowClose":
@@ -513,14 +515,14 @@ namespace WinEvents
         }
         
 
-        ///复现 windowOpen
+        /*///复现 windowOpen
         bool windowOpen(string path)
         {
             int val = ShellExecute((int)IntPtr.Zero, "Open", path, "", "", 1);
             if (val < 32)
                 return false;
             return true;
-        }
+        }*/
 
         ///复现 windowClose
         bool windowClose(JArray autoids_, UIElement ui)
