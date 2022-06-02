@@ -822,7 +822,7 @@ namespace WinEvents
 
             JArray o = null;
             string jsonfile = load_file_path;
-            if (load_file_path == "")
+            if (load_file_path == "undefined")
             {
                 MessageBox.Show("未选择文件!", "错误");
                 return;
@@ -877,7 +877,7 @@ namespace WinEvents
 
         private void button_loop_Click(object sender, EventArgs e)
         {
-            if (load_file_path == "")
+            if (load_file_path == "undefined")
             {
                 MessageBox.Show("未选择文件!", "错误");
                 return;
@@ -925,6 +925,10 @@ namespace WinEvents
 
         private void button_openfile_Click(object sender, EventArgs e)
         {
+            if (load_file_path == "undefined") {
+                MessageBox.Show("未选择文件!", "错误");
+                return;
+            }
             System.Diagnostics.Process.Start(load_file_path);
         }
     }

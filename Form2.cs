@@ -90,7 +90,6 @@ namespace WinEvents {
             g.Clear(Color.Wheat);
             Pen redPen = new Pen(Color.Red, 3);
             int x = ((PictureBox)sender).Width / 2;
-            Console.WriteLine("paint  " + x);
             int y = 20;
 
 

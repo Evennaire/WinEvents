@@ -199,7 +199,7 @@ namespace WinEvents {
 
         public static JObject get_fisrt_child(JObject element) {
             JArray children = (JArray)element["children"];
-            if (children.Count == 0) return null;
+            if (children == null || children.Count == 0) return null;
             return (JObject)children[0];
         }
 
@@ -269,7 +269,6 @@ namespace WinEvents {
             img_diff.Save(Guid.NewGuid().ToString() + ".jpg");
            
         }
-
 
 
 

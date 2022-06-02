@@ -21,25 +21,56 @@ namespace WinEvents {
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
 
-        JArray ui_tree = null;
-
+        //JArray ui_tree = null;
+        Dictionary<int, JObject> uitree_dict = null;
 
         public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
-            ui_tree = uitree;
+            //ui_tree = uitree;
+            uitree_dict = build_uitree_dict(uitree);
+
         }
 
+        public Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
+            var dic = new Dictionary<int, JObject>();
+            foreach (JToken item in uitree.Children()) {
+                JObject ui_item = item as JObject;
+                if (ui_item.ContainsKey("event_index")) {
+                    dic.Add(ui_item.Value<int>("event_index"), ui_item.Value<JObject>("uitree"));
+                }
+            }
+            return dic;
+        }
+
+        /// <summary>
+        /// 找到op对应的ui帧
+        /// </summary>
+        /// <param name="op"></param>
+        /// <returns></returns>
         public JObject get_uitree(JObject op) {
+            // todo: 怎么找到对应的ui frame
             JObject res = null;
             int event_index;
             try {
                 event_index = op.Value<int>("event_index");
+                // find uitree: closest to event_index; same top_window
+                res = uitree_dict[event_index]; // if delay mode, the index should be event_index - 1
             } catch {
                 return null;
             }
-            // find uitree: closest to event_index; same top_window
+            
 
-
+            // compare top window: process id, process path?
+            string op_topw_name = null;
+            try {
+                op_topw_name = op["top_window"]["autoids"][0]["name"].ToString();
+                Console.WriteLine("op_topw_name: " +op_topw_name);
+            } catch { }
+            string ui_topw_name = res.Value<string>("name");
+            if (op_topw_name != ui_topw_name) {
+                Console.WriteLine("not equal");
+            }
+            Console.WriteLine("ui_topw_name: " + ui_topw_name);
             return res;
         }
 
@@ -366,8 +397,12 @@ namespace WinEvents {
                 JObject uitree1;
                 JObject uitree2;
                 try {
-                    uitree1 = (JObject)op_list_origin[loop1]["top_window"]["uitree"];
-                    uitree2 = (JObject)op_list_origin[loop2]["top_window"]["uitree"];
+                    uitree1 = get_uitree((JObject)op_list_origin[loop1]);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+                    uitree2 = get_uitree((JObject)op_list_origin[loop2]);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
+                    textbox.AppendText(((JObject)op_list_origin[loop1])["event_index"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText(((JObject)op_list_origin[loop2])["event_index"].ToString());
+                    textbox.AppendText(Environment.NewLine);
                 } catch {
                     uitree1 = null;
                     uitree2 = null;
@@ -551,7 +586,25 @@ namespace WinEvents {
 
             var ele1 = UITree.tryFindElementByAutoIds(element_autoid1, uitree1);
             var ele2 = UITree.tryFindElementByAutoIds(element_autoid2, uitree2);
+
+            if (uitree1 != null && uitree1["name"] != null) {
+                textbox.AppendText(uitree1["name"].ToString());
+                textbox.AppendText(Environment.NewLine);
+            } else {
+                textbox.AppendText("null uitree1");
+                textbox.AppendText(Environment.NewLine);
+            }
+
+            if (uitree2 != null && uitree2["name"] != null) {
+                textbox.AppendText(uitree2["name"].ToString());
+                textbox.AppendText(Environment.NewLine);
+            } else {
+                textbox.AppendText("null uitree1");
+                textbox.AppendText(Environment.NewLine);
+            }
+
             
+
             if (ele1 == null) {
                 Console.WriteLine(element_autoid1);
                 textbox.AppendText("not found ele1");
@@ -561,7 +614,8 @@ namespace WinEvents {
             } else {
                 textbox.AppendText("found ele1");
                 textbox.AppendText(Environment.NewLine);
-                Console.WriteLine(ele1.ToString());
+                textbox.AppendText(element_autoid1.ToString());
+                textbox.AppendText(Environment.NewLine);
                 UITree.highlight(ele1, uitree1, "blue");
             }
             if (ele2 == null) {
@@ -573,11 +627,17 @@ namespace WinEvents {
             } else {
                 textbox.AppendText("found ele2");
                 textbox.AppendText(Environment.NewLine);
-                Console.WriteLine(ele2.ToString());
+                textbox.AppendText(element_autoid2.ToString());
+                textbox.AppendText(Environment.NewLine);
                 UITree.highlight(ele2, uitree2, "blue");
             }
 
+
             if (ele1 != null && ele2 != null) {
+
+                // 确定topwindow
+
+
                 // 找DCA（最深公共祖先）, todo: 层数不一样
                 //TreeWalker.ContentViewWalker.GetLastChild(ele1);
                 var parent1 = UITree.get_parent(ele1);//TreeWalker.ControlViewWalker.GetParent(ele1);
@@ -597,15 +657,15 @@ namespace WinEvents {
                 }
 
                 if (parent1 == null || parent2 == null || !UITree.equals(parent1, parent2)) {
-                    //textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
-                    //textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
+                    textbox.AppendText(Environment.NewLine);
                     return gen;
                 }
 
                 // 获取DCA的其它子元素
                 //ui.highlight(parent1);
-                //textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1.Current.Name);
-                //textbox.AppendText(Environment.NewLine);
+                textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1["name"]);
+                textbox.AppendText(Environment.NewLine);
 
                 var path1 = get_path(ele1, parent1);
                 var path2 = get_path(ele2, parent2);
