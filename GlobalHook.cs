@@ -49,6 +49,16 @@ namespace WinEvents
     }
 
 
+    [StructLayout(LayoutKind.Sequential)]
+    public class RetStruct {
+        IntPtr lResult;
+        IntPtr lParam;
+        IntPtr wParam;
+        uint message;
+        IntPtr hWnd;
+    }
+
+
     public class GlobalHook
     {
         public delegate int HookProc(int nCode, Int32 wParam, IntPtr lParam);
@@ -67,6 +77,7 @@ namespace WinEvents
         public event KeyEventHandler KeyUp;
         public event MyMouseEventHandler OnMouseUp;
 
+
         /// <summary>
         /// 定义鼠标钩子句柄.
         /// </summary>
@@ -75,6 +86,10 @@ namespace WinEvents
         /// 定义键盘钩子句柄
         /// </summary>
         static int _hKeyboardHook = 0;
+        /// <summary>
+        /// 定义事件后钩子句柄
+        /// </summary>
+        static int _hRetHook = 0;
 
         public int HMouseHook
         {
@@ -84,6 +99,7 @@ namespace WinEvents
         {
             get { return _hKeyboardHook; }
         }
+        public int HRetHook { get { return _hRetHook; } }
 
         /// <summary>
         /// 鼠标钩子常量(from Microsoft SDK  Winuser.h )
@@ -94,6 +110,8 @@ namespace WinEvents
         /// </summary>
         public const int WH_KEYBOARD_LL = 13;
 
+        public const int WH_CALLWNDPROCRET = 12;
+
         /// <summary>
         /// 定义鼠标处理过程的委托对象
         /// </summary>
@@ -102,6 +120,10 @@ namespace WinEvents
         /// 键盘处理过程的委托对象
         /// </summary>
         GlobalHookProc KeyboardHookProcedure;
+        /// <summary>
+        /// 事件后处理过程的委托对象
+        /// </summary>
+        GlobalHookProc RetHookProcedure;
 
         //导入window 钩子扩展方法导入
 
@@ -166,6 +188,25 @@ namespace WinEvents
                 //如果安装键盘钩子失败
                 if (_hKeyboardHook == 0)
                 {
+                    Stop();
+                    return false;
+                    //throw new Exception("SetWindowsHookEx ist failed.");
+                }
+            }
+            //安装事件后钩子
+            if (_hRetHook == 0) {
+                RetHookProcedure = new GlobalHookProc(RetHookProc);
+                try {
+                    _hRetHook = SetWindowsHookEx(WH_CALLWNDPROCRET,
+                        RetHookProcedure,
+                        Marshal.GetHINSTANCE(
+                        Assembly.GetExecutingAssembly().GetModules()[0]),
+                        AppDomain.GetCurrentThreadId());
+                } catch (Exception err3) { 
+                    Console.WriteLine("!!!!!!!!!!!!!!!!!!!"+err3.Message);
+                }
+                //如果安装事件后钩子失败
+                if (_hRetHook == 0) {
                     Stop();
                     return false;
                     //throw new Exception("SetWindowsHookEx ist failed.");
@@ -358,5 +399,23 @@ namespace WinEvents
             }
             return CallNextHookEx(_hKeyboardHook, nCode, wParam, lParam);
         }
+
+
+
+        int cnt = 0;
+        private int RetHookProc(int nCode, Int32 wParam, IntPtr lParam) {
+            //Console.WriteLine("ret evetn!!!!!!!!!!!!!!!!"+cnt+++" "+nCode);
+            if (nCode == 0) {
+                //RetStruct pMsg = (RetStruct)lParam;
+
+                    //char szBuf[MAX_PATH] = {0};
+                    //_snprintf_s(szBuf, MAX_PATH, "CallWndProcRet Handle: 0x%08X SendMsg: %s(%04X), wParam: %08X, lParam: %08X\n", 
+                    //    pMsg->hwnd, GetMsgStringA(pMsg->message), pMsg->message, (int)pMsg->wParam, (int)pMsg->lParam);
+                    //OutputDebugStringA(szBuf);
+                //}
+            }
+            return CallNextHookEx(_hRetHook, nCode, wParam, lParam);
+        }
+
     }
 }
