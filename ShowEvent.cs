@@ -112,8 +112,10 @@ namespace WinEvents
                             if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowOpen":
-                            string path = op["data"].ToString();
-                            if_succeed = windowOpen(path);
+                            //string path = op["data"].ToString();
+                            //if_succeed = windowOpen(path);
+                            JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
+                            if_succeed = double_click(autoids_windowopen, ui);
                             if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "WindowClose":
@@ -513,14 +515,14 @@ namespace WinEvents
         }
         
 
-        ///复现 windowOpen
+        /*///复现 windowOpen
         bool windowOpen(string path)
         {
             int val = ShellExecute((int)IntPtr.Zero, "Open", path, "", "", 1);
             if (val < 32)
                 return false;
             return true;
-        }
+        }*/
 
         ///复现 windowClose
         bool windowClose(JArray autoids_, UIElement ui)
@@ -598,33 +600,42 @@ namespace WinEvents
             return;
         }
 
-        ///复现TextInput
+        ///复现TextInput--针对excel
         public bool textInput(string current_text, JArray autoids, UIElement ui)
         {
             AutomationElement x = findElementByAutoIds(autoids, ui);
-            if (x != null) {
-                object textPattern = null;
-                if (x.TryGetCurrentPattern(TextPattern.Pattern, out textPattern)) {
+            if (x != null){
+                //点击单元格左上角，进入excel覆盖输入模式
+                int dx = (int)x.Current.BoundingRectangle.Right-1;
+                int dy = (int)x.Current.BoundingRectangle.Bottom-1;
+                SetCursorPos(dx, dy);
+                SetCursorPos(dx, dy);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                //输入文字
+                SendKeys.SendWait(current_text);
+                return true;
+            }
+            /*if (x != null) {
+                object curPattern = null;
+                if (x.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
                     //x.SetFocus();
                     do_click(x);
-                    ((TextPattern)textPattern).DocumentRange.Select();
+                    ((TextPattern)curPattern).DocumentRange.Select();
                     SendKeys.SendWait("{BACKSPACE}");
-                } else {
-                    do_click(x);
                 }
-                
                 // todo: 剪切板中其它数据格式
                 string backup = Clipboard.GetText();
                 if (backup == null) { backup = ""; }
-
                 //if(current_text != null)
                     Clipboard.SetText(current_text);
                 SendKeys.SendWait("^v");
-
                 //if(backup != null)
                     Clipboard.SetText(backup);
                 return true;
-            }
+            }*/
             return false;
         }
 

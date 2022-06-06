@@ -14,6 +14,7 @@ using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
 using System.Threading;
 using System.Runtime.InteropServices;
+using System.Windows.Automation;
 
 namespace WinEvents
 {
@@ -29,11 +30,18 @@ namespace WinEvents
         StreamWriter streamWriter = null;
         List<JObject> event_list = null;
 
+        JsonWriter ui_json = null;
+        StreamWriter ui_streamWriter = null;
+        List<JObject> ui_list = null;
+
         OperationList op_list = null;
         string log_dir = ".\\log\\";
         int buffer_len = 100; //每buffer_len个item清空一次
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         public bool is_flush = false;
+
+        int event_idx = 0;
+
 
         JArray down_keys = new JArray();
 
@@ -48,9 +56,12 @@ namespace WinEvents
         bool record_middle = false;
 
         String load_file_path = "undefined";
+        String uitree_path = "undefined";
 
         Bluetooth bt = null;
         Form2 task_form = null;
+
+        string last_frame = null;
 
 
         public Form1()
@@ -73,6 +84,8 @@ namespace WinEvents
             btnUnInstall.Enabled = false;
             bluetooth_start.Enabled = true;
             bluetooth_stop.Enabled = false;
+            this.AutoScaleMode = AutoScaleMode.Dpi;
+
 
             this.label_load_filename.Text = load_file_path.Split('\\').Last();
             initialize();
@@ -154,6 +167,7 @@ namespace WinEvents
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
                 hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
                 hook.OnMouseUp += new MyMouseEventHandler(hook_MouseUp);
+                
             }
             // 初始化UI工具
             if (ui == null)
@@ -192,16 +206,27 @@ namespace WinEvents
                     String timestamp = get_timestamp_ms().ToString();
                     String event_file = log_dir + "log_" + timestamp + "_event.json";
                     String op_file = log_dir + "log_" + timestamp + "_op.json";
+                    String uitree_file = log_dir + "log_" + timestamp + "_uitree.json";
                     load_file_path = op_file;
+                    uitree_path = uitree_file;
                     this.label_load_filename.Text = load_file_path.Split('\\').Last();
 
+                    /// 设置event记录文件
                     streamWriter = File.CreateText(event_file);
                     json = new JsonTextWriter(streamWriter);
                     json.Formatting = Formatting.Indented;
                     json.WriteStartArray();
                     event_list = new List<JObject>();
-                    /// 设置操作记录文件
+
+                    /// 设置uitree记录文件
+                    ui_streamWriter = File.CreateText(uitree_file);
+                    ui_json = new JsonTextWriter(ui_streamWriter);
+                    ui_json.Formatting = Formatting.Indented;
+                    ui_list = new List<JObject>();
+
                     op_list = new OperationList(this, ref event_list, op_file);
+
+                    //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
                 }
                 else
@@ -210,6 +235,26 @@ namespace WinEvents
                 }
             }
         }
+        
+        /*
+        private void OnStructureChanged(object sender, StructureChangedEventArgs e) {
+
+            
+            if (sender != null) {
+                Console.WriteLine("============= changed" + e.ToString());
+                try {
+                    UIElement ui = new UIElement();
+                    ui.highlight((AutomationElement)sender, "blue");
+                    Console.WriteLine(((AutomationElement)sender).Current.Name);
+                } catch {
+                    Console.WriteLine("not avai");
+                }
+                
+            }
+            //throw new NotImplementedException();
+        }
+        */
+
         /// <summary>
         /// 卸载钩子，停止记录
         /// </summary>
@@ -219,6 +264,13 @@ namespace WinEvents
         {
             if (btnUnInstall.Enabled == true)
             {
+                progressBar_save.Visible = true;
+                progressBar_save.Maximum = 100;
+                progressBar_save.Step = 1;
+                progressBar_save.Value = 20;
+                
+
+
                 hook.Stop();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
@@ -231,10 +283,34 @@ namespace WinEvents
                 }
                 json.WriteEndArray();
                 //event_list.WriteTo(json);
-                //json.Flush();
+                json.Flush();
                 streamWriter.Close();
 
+                progressBar_save.Value = 50;
+
+                // 记录UI树
+                //JObject uitree_end = UIElement.DumpUIATree(System.Windows.Automation.AutomationElement.RootElement);
+                //ui_list.Add(uitree_end);
+                ui_json.WriteStartArray();
+                for (int i = 0; i < ui_list.Count; i++) {
+                    ui_list[i].WriteTo(ui_json);
+                    ui_json.Flush();
+                }
+                ui_json.WriteEndArray();
+                ui_json.Flush();
+                ui_streamWriter.Close();
+
+
+
+
+                progressBar_save.Value = 100;
                 op_list.event_num = event_list.Count;
+
+                progressBar_save.Value = 0;
+                progressBar_save.Visible = false;
+
+                last_frame = null;
+                event_idx = 0;
 
             }
             else
@@ -244,8 +320,10 @@ namespace WinEvents
         }
 
 
+        // leftclick, rightclick, doubleclick, middleclick, key
         void event_list_add(JObject event_obj)
         {
+            event_obj.Add("event_index", event_idx++);
             event_list.Add(event_obj);
 
             /*
@@ -268,6 +346,13 @@ namespace WinEvents
             }
             */
 
+        }
+
+        /// <summary>
+        /// 鼠标事件
+        /// </summary>
+        void hook_OnRetActivity(object sender, EventArgs e, int timestamp) {
+            Console.WriteLine("!!!!!!!!!!!!!hook_OnRetActivity");
         }
 
         /// <summary>
@@ -307,7 +392,6 @@ namespace WinEvents
                         mouseHorizontalPosition = e.X;
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-
                         left_click(event_object, e, get_timestamp_ms(), false);
 
                         /*
@@ -326,7 +410,6 @@ namespace WinEvents
                     {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-
                         right_click(event_object, e, get_timestamp_ms());
 
                         /*
@@ -351,7 +434,6 @@ namespace WinEvents
                     {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-
                         middle_click(event_object, e, get_timestamp_ms());
                     }
                     catch { }
@@ -484,6 +566,15 @@ namespace WinEvents
             event_object.Add("y", e.Y);
             event_object.Add("uncomplete", 1);
 
+            if (!is_up) {
+                string this_frame = UITree.capture_screen();
+                if (last_frame != null) {
+                    UITree.compare_screen(last_frame, this_frame);
+                }
+                last_frame = this_frame;
+            }
+                
+
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
             if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false)
@@ -517,7 +608,8 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-
+            
+            if (!is_up) UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -567,6 +659,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -612,6 +705,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -660,6 +754,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
 
@@ -703,6 +798,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
 
@@ -726,7 +822,7 @@ namespace WinEvents
 
             JArray o = null;
             string jsonfile = load_file_path;
-            if (load_file_path == "")
+            if (load_file_path == "undefined")
             {
                 MessageBox.Show("未选择文件!", "错误");
                 return;
@@ -781,13 +877,13 @@ namespace WinEvents
 
         private void button_loop_Click(object sender, EventArgs e)
         {
-            if (load_file_path == "")
+            if (load_file_path == "undefined")
             {
                 MessageBox.Show("未选择文件!", "错误");
                 return;
             }
             task_form = new Form2();
-            task_form.run(load_file_path);
+            task_form.run(load_file_path, uitree_path);
 
         }
 
@@ -821,12 +917,18 @@ namespace WinEvents
             {
                 load_file_path = dialog.FileName;
                 this.label_load_filename.Text = load_file_path.Split('\\').Last();
+                uitree_path = load_file_path.Replace("op", "uitree");
                 Console.WriteLine("Load " + load_file_path);
+                
             }
         }
 
         private void button_openfile_Click(object sender, EventArgs e)
         {
+            if (load_file_path == "undefined") {
+                MessageBox.Show("未选择文件!", "错误");
+                return;
+            }
             System.Diagnostics.Process.Start(load_file_path);
         }
     }

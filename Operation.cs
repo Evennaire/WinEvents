@@ -140,6 +140,7 @@ namespace WinEvents {
             JObject op_object = new JObject();
             op_object.Add("type", Operation.Event.ToString());
             op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+            op_object.Add("event_index", current_event["event_index"]);
             op_object.Add("data", current_event);
 
             if (last_event != null) {
@@ -292,6 +293,7 @@ namespace WinEvents {
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.WindowOpen.ToString());
                     op_object.Add("timestamp_ms", last_event["timestamp_ms"]);
+                    op_object.Add("event_index", last_event["event_index"]);
                     op_object.Add("data", current_event["context"]);     //打开后的窗口
                     ((JObject)op_object["data"])["changed"]="add";
                     op_object.Add("top_window", last_event["top_window"]);
@@ -305,6 +307,7 @@ namespace WinEvents {
                             break;
                         }
                     }
+                    param.Add("element",last_event["element"]);
                     op_object.Add("param", param);
                     //
                     this.insert(op_object);
@@ -313,6 +316,7 @@ namespace WinEvents {
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.WindowClose.ToString());
                     op_object.Add("timestamp_ms", last_event["timestamp_ms"]);
+                    op_object.Add("event_index", last_event["event_index"]);
                     op_object.Add("data", current_event["context"]);     //关闭后的窗口
                     ((JObject)op_object["data"])["changed"]="subtract";
                     op_object.Add("top_window", last_event["top_window"]);
@@ -334,6 +338,7 @@ namespace WinEvents {
                 op_object.Add("type", Operation.FunctionKey.ToString());
                 op_object.Add("keydata", current_event["keydata"]);
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
                 op_object.Add("focused_element", current_event["focused_element"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
@@ -352,6 +357,7 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Copy.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
                 op_object.Add("element", current_event["focused_element"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
@@ -372,6 +378,7 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Paste.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
                 op_object.Add("element", (JObject)current_event["focused_element"]);
                 // 获取粘贴内容
                 string paste_data = "";
@@ -399,6 +406,7 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Save.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 op_object.Add("focused_element", current_event["focused_element"]);
@@ -420,6 +428,7 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.Enter.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
                 op_object.Add("element", current_event["focused_element"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
@@ -432,6 +441,7 @@ namespace WinEvents {
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.TextInput.ToString());
                     op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                    op_object.Add("event_index", current_event["event_index"]);
                     JObject element = new JObject();
 
                     //string data = get_last_text();
@@ -509,6 +519,7 @@ namespace WinEvents {
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.Copy.ToString());
                     op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                    op_object.Add("event_index", current_op["event_index"]);
                     op_object.Add("element", last_op_1["focused_element"]);
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
@@ -545,6 +556,7 @@ namespace WinEvents {
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.Paste.ToString());
                     op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                    op_object.Add("event_index", current_op["event_index"]);
                     string paste_data = "";
                     JArray clipboard = (JArray)last_op_1["clipboard"];
                     if (clipboard != null && clipboard.Count > 0) {
@@ -574,27 +586,43 @@ namespace WinEvents {
             ///判断WindowOpen（对倒数第二个操作处理）
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["context"] != null && last_op_1 != null) {
                 if (current_op["data"]["context"]["changed"].ToString() == "add") {
-                    if (last_op_1.ContainsKey("operation")) {
+                    /*if (last_op_1.ContainsKey("operation")) {
                         last_op_1["operation"] = Operation.WindowOpen.ToString();
                     } else {
                         last_op_1.Add("operation", Operation.WindowOpen.ToString());
-                    }
-                    /*
+                    }*/
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.WindowOpen.ToString());
                     op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
                     op_object.Add("data", current_op["data"]["context"]);     //打开后的窗口
+                    JObject param = new JObject();
                     if (last_op_1["type"].ToString() == Operation.Event.ToString()) { 
                         op_object.Add("top_window", last_op_1["data"]["top_window"]); //打开前的topwindow、context
                         op_object.Add("context", last_op_1["data"]["context"]);  
+                         //操作的参数
+                        for (int i=0; i< ((JArray)current_op["data"]["context"]["windows_list"]).Count; i++){
+                            if(! ((JArray)last_op_1["data"]["context"]["windows_list"]).Contains(current_op["data"]["context"]["windows_list"][i])){
+                                param.Add("window", current_op["data"]["context"]["windows_list"][i]);
+                                break;
+                            }
+                        }
+                        param.Add("element",last_op_1["data"]["element"]);
                     } else {
                         op_object.Add("top_window", last_op_1["top_window"]);
                         op_object.Add("context", last_op_1["context"]);
+                         //操作的参数
+                        for (int i=0; i< ((JArray)current_op["data"]["context"]["windows_list"]).Count; i++){
+                            if(! ((JArray)last_op_1["context"]["windows_list"]).Contains(current_op["data"]["context"]["windows_list"][i])){
+                                param.Add("window",  current_op["data"]["context"]["windows_list"][i]);
+                                break;
+                            }
+                        }
+                        param.Add("element",last_op_1["element"]);
                     }
+                    op_object.Add("param", param);
                     /// 替换倒数第二次操作
                     op_list.Remove(last_op_1);
                     this.insert(op_object);
-                    */
                 }
                 ///判断focuschange（鼠标事件记录的）
                 if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false" && last_op_1["type"].ToString() != Operation.WindowFocusChange.ToString()) {
@@ -613,7 +641,8 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowFocusChange.ToString());
                             op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                             if(last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
+                            op_object.Add("event_index", last_op_1["event_index"]);
+                            if (last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
                                  op_object.Add("data", "Desktop");   //桌面特殊记录
                             else
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
@@ -636,7 +665,8 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowFocusChange.ToString());
                             op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                             if(last_op_1["element"]!=null && last_op_1["element"]["path"]!=null && last_op_1["element"]["path"].ToString() == "Desktop")
+                            op_object.Add("event_index", last_op_1["event_index"]);
+                            if (last_op_1["element"]!=null && last_op_1["element"]["path"]!=null && last_op_1["element"]["path"].ToString() == "Desktop")
                                  op_object.Add("data", "Desktop");   //桌面特殊记录
                             else
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
@@ -666,7 +696,8 @@ namespace WinEvents {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowFocusChange.ToString());
                         op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                         if(last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
+                        op_object.Add("event_index", last_op_1["event_index"]);
+                        if (last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
                             op_object.Add("data", "Desktop");   //桌面特殊记录
                         else
                             op_object.Add("data", current_op["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
@@ -689,7 +720,8 @@ namespace WinEvents {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowFocusChange.ToString());
                         op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
-                        if(last_op_1["element"] != null && last_op_1["element"]["path"]!= null && last_op_1["element"]["path"].ToString() == "Desktop")
+                        op_object.Add("event_index", last_op_1["event_index"]);
+                        if (last_op_1["element"] != null && last_op_1["element"]["path"]!= null && last_op_1["element"]["path"].ToString() == "Desktop")
                             op_object.Add("data", "Desktop");   //桌面特殊记录
                         else
                             op_object.Add("data", current_op["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
@@ -737,7 +769,8 @@ namespace WinEvents {
                                  JObject op_object = new JObject();
                                  op_object.Add("type", Operation.WindowFocusChange.ToString());
                                  op_object.Add("timestamp_ms", this_event["timestamp_ms"]);
-                                 op_object.Add("data", current_op["top_window"]["autoids"]);     //切换后的窗口
+                                op_object.Add("event_index", this_event["event_index"]);
+                                op_object.Add("data", current_op["top_window"]["autoids"]);     //切换后的窗口
                                  op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
                                  op_object.Add("context", this_event["context"]);
                                   //操作的参数
@@ -758,7 +791,8 @@ namespace WinEvents {
                                  JObject op_object = new JObject();
                                  op_object.Add("type", Operation.WindowFocusChange.ToString());
                                  op_object.Add("timestamp_ms", this_event["timestamp_ms"]);
-                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);     //切换后的窗口
+                                op_object.Add("event_index", this_event["event_index"]);
+                                op_object.Add("data", current_op["data"]["top_window"]["autoids"]);     //切换后的窗口
                                  op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
                                  op_object.Add("context", this_event["context"]);
                                  //操作的参数
@@ -790,6 +824,7 @@ namespace WinEvents {
                             op_object.Add("type", Operation.Click.ToString());
                             current_op.Add("operation", Operation.WindowClose.ToString());
                             op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                            op_object.Add("event_index", current_op["event_index"]);
                             op_object.Add("data", new JObject());
                             op_object.Add("element", current_op["data"]["element"]);
                             op_object.Add("top_window", current_op["data"]["top_window"]);
@@ -803,6 +838,7 @@ namespace WinEvents {
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.Click.ToString());
                             op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                            op_object.Add("event_index", current_op["event_index"]);
                             //bool isDesktop = false;
                             if (current_op["data"]["element"]["path"] != null) {
                                 string path = current_op["data"]["element"]["path"].ToString();
@@ -842,6 +878,7 @@ namespace WinEvents {
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.DoubleClick.ToString());
                     op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                    op_object.Add("event_index", current_op["event_index"]);
                     ///bool isDesktop = false;
                     if (current_op["data"]["element"]["path"] != null) {
                         string path = current_op["data"]["element"]["path"].ToString();
@@ -923,6 +960,7 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.RightClick.ToString());
                 op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                op_object.Add("event_index", current_op["event_index"]);
                 op_object.Add("element", current_op["data"]["element"]);
                 op_object.Add("top_window", current_op["data"]["top_window"]);
                 op_object.Add("context", current_op["data"]["context"]);
@@ -959,6 +997,7 @@ namespace WinEvents {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.MiddleClick.ToString());
                 op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                op_object.Add("event_index", current_op["event_index"]);
                 op_object.Add("element", current_op["data"]["element"]);
                 op_object.Add("top_window", current_op["data"]["top_window"]);
                 op_object.Add("context", current_op["data"]["context"]);
@@ -1000,6 +1039,7 @@ namespace WinEvents {
                                 op_object.Add("type", Operation.Drag.ToString());
                         }
                         op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
+                        op_object.Add("event_index", current_op["event_index"]);
                         op_object.Add("to_element", current_op["data"]["element"]);
                         op_object.Add("top_window", current_op["data"]["top_window"]);
                         op_object.Add("context", current_op["data"]["context"]);
@@ -1024,10 +1064,8 @@ namespace WinEvents {
                             op_object.Add("data", new JObject());
                         //操作的参数
                         JObject param = new JObject();
-                        if (current_op["data"]["element"] != null && current_op["data"]["element"]["autoids"] != null && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0)
-                            param.Add("element", current_op["data"]["element"]["autoids"][0]);
-                        else
-                            param.Add("element", new JObject());
+                        param.Add("from_element",last_op_1["element"]);
+                        param.Add("to_element",current_op["data"]["element"]);
                         op_object.Add("param", param);
                         //
                         op_list.Remove(current_op);

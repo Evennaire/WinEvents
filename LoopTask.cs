@@ -18,21 +18,71 @@ namespace WinEvents {
         int right_len;
         public List<Tuple<int, int>> all_pairs;
         public List<List<JArray>> iter_params = new List<List<JArray>>();
-        ShowEvent showEvent = new ShowEvent();
-        UIElement ui = new UIElement();
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
 
+        //JArray ui_tree = null;
+        Dictionary<int, JObject> uitree_dict = null;
 
-
-        public bool extract_loop(JArray op_list) {
+        public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
+            //ui_tree = uitree;
+            uitree_dict = build_uitree_dict(uitree);
+
+        }
+
+        public Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
+            var dic = new Dictionary<int, JObject>();
+            foreach (JToken item in uitree.Children()) {
+                JObject ui_item = item as JObject;
+                if (ui_item.ContainsKey("event_index")) {
+                    dic.Add(ui_item.Value<int>("event_index"), ui_item.Value<JObject>("uitree"));
+                }
+            }
+            return dic;
+        }
+
+        /// <summary>
+        /// 找到op对应的ui帧
+        /// </summary>
+        /// <param name="op"></param>
+        /// <returns></returns>
+        public JObject get_uitree(JObject op) {
+            // todo: 怎么找到对应的ui frame
+            JObject res = null;
+            int event_index;
+            try {
+                event_index = op.Value<int>("event_index");
+                // find uitree: closest to event_index; same top_window
+                res = uitree_dict[event_index]; // if delay mode, the index should be event_index - 1
+            } catch {
+                return null;
+            }
+            
+
+            // compare top window: process id, process path?
+            string op_topw_name = null;
+            try {
+                op_topw_name = op["top_window"]["autoids"][0]["name"].ToString();
+                Console.WriteLine("op_topw_name: " +op_topw_name);
+            } catch { }
+            string ui_topw_name = res.Value<string>("name");
+            if (op_topw_name != ui_topw_name) {
+                Console.WriteLine("not equal");
+            }
+            Console.WriteLine("ui_topw_name: " + ui_topw_name);
+            return res;
+        }
+
+
+        public bool extract_loop() {
+            
             /// 1.生成op+data列表，统计各op出现次数
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
             opdata_list = new List<JObject>();
-            for (int i = 0; i < op_list.Count; i++) {
-                JObject op_obj = (JObject)op_list[i];
+            for (int i = 0; i < op_list_origin.Count; i++) {
+                JObject op_obj = (JObject)op_list_origin[i];
                 /// 提取op类型
                 string op_name = op_obj["type"].ToString();
                 if (op_obj.ContainsKey("operation")) {
@@ -335,6 +385,7 @@ namespace WinEvents {
 
             textbox.Clear();
             for (int i = 0; i < all_pairs.Count; i++) {
+                Console.WriteLine("第" + i + " / " + all_pairs.Count + "个操作");
                 textbox.AppendText("第" + i + "个操作: ");
                 int loop1 = all_pairs[i].Item1;
                 int loop2 = all_pairs[i].Item2;
@@ -342,6 +393,21 @@ namespace WinEvents {
                 JObject loop1_data = opdata_list[loop1];
                 string loop2_type = optype_list[loop2];
                 JObject loop2_data = opdata_list[loop2];
+
+                JObject uitree1;
+                JObject uitree2;
+                try {
+                    uitree1 = get_uitree((JObject)op_list_origin[loop1]);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+                    uitree2 = get_uitree((JObject)op_list_origin[loop2]);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
+                    textbox.AppendText(((JObject)op_list_origin[loop1])["event_index"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText(((JObject)op_list_origin[loop2])["event_index"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                } catch {
+                    uitree1 = null;
+                    uitree2 = null;
+                }
+                
 
 
                 if (loop1_type != loop2_type) {
@@ -360,7 +426,7 @@ namespace WinEvents {
                     //textbox.AppendText("data2 = " + loop2_data);
                     //textbox.AppendText(Environment.NewLine);
 
-                    List<JArray> iter_element = gen_iter(loop1_data, loop2_data, min_iter_num);
+                    List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
                     iter_params.Add(iter_element);
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
@@ -370,8 +436,13 @@ namespace WinEvents {
                             min_iter_num = iter_element.Count;
                         }
                         foreach (JArray iter in iter_element) {
-                            AutomationElement element = showEvent.tryFindElementByAutoIds(iter);
-                            ui.highlight(element);
+                            var element = UITree.tryFindElementByAutoIds(iter, uitree1);
+                            if (element != null) {
+                                UITree.highlight(element, uitree1);
+                                textbox.AppendText("found one of iteration" + iter);
+                                textbox.AppendText(Environment.NewLine);
+                            }
+                            
                         }
                     }
 
@@ -497,7 +568,7 @@ namespace WinEvents {
             return false;
         }
 
-        private List<JArray> gen_iter(JObject data1, JObject data2, int min_iter_num) {
+        private List<JArray> gen_iter(JObject data1, JObject data2, JObject uitree1, JObject uitree2, int min_iter_num, TextBox textbox) {
             Console.WriteLine("iter generating");
             //Console.WriteLine(data1.ToString());
             //Console.WriteLine(data2.ToString());
@@ -508,77 +579,121 @@ namespace WinEvents {
             if (!data1.ContainsKey("element") || !data2.ContainsKey("element") ||
                 !((JObject)data1["element"]).ContainsKey("autoids") || !((JObject)data2["element"]).ContainsKey("autoids")) 
                 return gen;
+            if (uitree1 == null && uitree2 == null) return gen;
 
             JArray element_autoid1 = (JArray)data1["element"]["autoids"];
             JArray element_autoid2 = (JArray)data2["element"]["autoids"];
 
-            AutomationElement ele1 = showEvent.tryFindElementByAutoIds(element_autoid1);
-            AutomationElement ele2 = showEvent.tryFindElementByAutoIds(element_autoid2);
+            var ele1 = UITree.tryFindElementByAutoIds(element_autoid1, uitree1);
+            var ele2 = UITree.tryFindElementByAutoIds(element_autoid2, uitree2);
+
+            if (uitree1 != null && uitree1["name"] != null) {
+                textbox.AppendText(uitree1["name"].ToString());
+                textbox.AppendText(Environment.NewLine);
+            } else {
+                textbox.AppendText("null uitree1");
+                textbox.AppendText(Environment.NewLine);
+            }
+
+            if (uitree2 != null && uitree2["name"] != null) {
+                textbox.AppendText(uitree2["name"].ToString());
+                textbox.AppendText(Environment.NewLine);
+            } else {
+                textbox.AppendText("null uitree1");
+                textbox.AppendText(Environment.NewLine);
+            }
+
             
+
             if (ele1 == null) {
                 Console.WriteLine(element_autoid1);
+                textbox.AppendText("not found ele1");
+                textbox.AppendText(Environment.NewLine);
+                textbox.AppendText(element_autoid1.ToString());
+                textbox.AppendText(Environment.NewLine);
             } else {
-                Console.WriteLine(ele1.ToString());
-                ui.highlight(ele1, "blue");
+                textbox.AppendText("found ele1");
+                textbox.AppendText(Environment.NewLine);
+                textbox.AppendText(element_autoid1.ToString());
+                textbox.AppendText(Environment.NewLine);
+                UITree.highlight(ele1, uitree1, "blue");
             }
             if (ele2 == null) {
                 Console.WriteLine(element_autoid2);
+                textbox.AppendText("not found ele2");
+                textbox.AppendText(Environment.NewLine);
+                textbox.AppendText(element_autoid2.ToString());
+                textbox.AppendText(Environment.NewLine);
             } else {
-                Console.WriteLine(ele2.ToString());
-                ui.highlight(ele2, "blue");
+                textbox.AppendText("found ele2");
+                textbox.AppendText(Environment.NewLine);
+                textbox.AppendText(element_autoid2.ToString());
+                textbox.AppendText(Environment.NewLine);
+                UITree.highlight(ele2, uitree2, "blue");
             }
 
+
             if (ele1 != null && ele2 != null) {
+
+                // 确定topwindow
+
+
                 // 找DCA（最深公共祖先）, todo: 层数不一样
-                TreeWalker.ContentViewWalker.GetLastChild(ele1);
-                AutomationElement parent1 = TreeWalker.ControlViewWalker.GetParent(ele1);
-                AutomationElement parent2 = TreeWalker.ControlViewWalker.GetParent(ele2);
-                AutomationElement child1 = ele1;
-                AutomationElement child2 = ele2;
+                //TreeWalker.ContentViewWalker.GetLastChild(ele1);
+                var parent1 = UITree.get_parent(ele1);//TreeWalker.ControlViewWalker.GetParent(ele1);
+                var parent2 = UITree.get_parent(ele2);//TreeWalker.ControlViewWalker.GetParent(ele2);
+                var child1 = ele1;
+                var child2 = ele2;
                 while (parent1 != null && parent2 != null 
-                    && !parent1.Current.ControlType.Equals(ControlType.Window) // 找到窗口层级
-                    && !parent2.Current.ControlType.Equals(ControlType.Window) 
-                    && parent1 != parent2) {
+                    && !parent1["control_type"].Equals(ControlType.Window.ProgrammaticName) // 找到窗口层级
+                    && !parent2["control_type"].Equals(ControlType.Window.ProgrammaticName)
+                    && !UITree.equals(parent1, parent2)) {
                     child1 = parent1;
                     child2 = parent2;
-                    parent1 = TreeWalker.ControlViewWalker.GetParent(parent1);
-                    parent2 = TreeWalker.ControlViewWalker.GetParent(parent2);
-                   
+                    parent1 = UITree.get_parent(parent1);//TreeWalker.ControlViewWalker.GetParent(parent1);
+                    parent2 = UITree.get_parent(parent2);//TreeWalker.ControlViewWalker.GetParent(parent2);
+
+
                 }
 
-                if (parent1 == null || parent2 == null || parent1 != parent2) {
-                    //textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
-                    //textbox.AppendText(Environment.NewLine);
+                if (parent1 == null || parent2 == null || !UITree.equals(parent1, parent2)) {
+                    textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
+                    textbox.AppendText(Environment.NewLine);
                     return gen;
                 }
 
                 // 获取DCA的其它子元素
                 //ui.highlight(parent1);
-                //textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1.Current.Name);
-                //textbox.AppendText(Environment.NewLine);
+                textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1["name"]);
+                textbox.AppendText(Environment.NewLine);
 
                 var path1 = get_path(ele1, parent1);
                 var path2 = get_path(ele2, parent2);
-                Console.WriteLine(child1.Current.Name);
-                Console.WriteLine(child2.Current.Name);
-                Console.WriteLine(child1.Current.AutomationId);
-                Console.WriteLine(child2.Current.AutomationId);
+                Console.WriteLine(child1["name"]);
+                Console.WriteLine(child2["name"]);
+                Console.WriteLine(child1["autoid"]);
+                Console.WriteLine(child2["autoid"]);
                 int interval = path2[0].Item1 - path1[0].Item1;
+                Console.WriteLine("interval = "+ interval);
+                if (interval <= 0) return gen;
 
-                AutomationElement child = child2;//TreeWalker.ContentViewWalker.GetFirstChild(parent1);
+                var child = child2;//TreeWalker.ContentViewWalker.GetFirstChild(parent1);
                 for (int i = 0; i < interval; i++) {
-                    child = TreeWalker.ContentViewWalker.GetNextSibling(child);
+                    child = UITree.get_next_sibling(child);//TreeWalker.ContentViewWalker.GetNextSibling(child);
                 }
                 int cnt = 0;
                 while (child != null && cnt < min_iter_num) {
-                    AutomationElement element = get_element_from_path(child, path1);
+                    var element = get_element_from_path(child, path1, uitree1);
+                    
                     if (element != null && element != ele1 && element != ele2) {
-                        gen.Add(ui.getAutoIds(element));
+                        gen.Add(UITree.getAutoIds(element, uitree1));
+                        textbox.AppendText(element.ToString());
+                        textbox.AppendText(Environment.NewLine);
                         cnt++;
                         //ui.highlight(element);
                     }
                     for (int i = 0; i < interval; i++) {
-                        child = TreeWalker.ContentViewWalker.GetNextSibling(child);
+                        child = UITree.get_next_sibling(child);//TreeWalker.ContentViewWalker.GetNextSibling(child);
                     }
                 }
             }
@@ -593,22 +708,22 @@ namespace WinEvents {
         /// <param name="leaf"></param>
         /// <param name="root"></param>
         /// <returns></returns>
-        public List<Tuple<int, string>> get_path(AutomationElement leaf, AutomationElement root) {
+        public List<Tuple<int, string>> get_path(JObject leaf, JObject root) {
             /// Tuple:每一层经过的node的信息
             /// int: 该node是从左到右第几个
             /// child; string: 该node的localized controltype
             List<Tuple<int, string>> path = new List<Tuple<int, string>>();
-            AutomationElement child = leaf;
+            JObject child = leaf;
             while (child != root) {
                 int cnt = 0;
-                AutomationElement previousSibling = TreeWalker.ControlViewWalker.GetPreviousSibling(child);
+                var previousSibling = UITree.get_previous_sibling(child);//TreeWalker.ControlViewWalker.GetPreviousSibling(child);
                 while (previousSibling != null) {
-                    previousSibling = TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
+                    previousSibling = UITree.get_previous_sibling(previousSibling);//TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
                     cnt++;
                 }
-                path.Insert(0, new Tuple<int, string>(cnt, child.Current.ControlType.LocalizedControlType));
+                path.Insert(0, new Tuple<int, string>(cnt, child["control_type"].ToString()));
 
-                child = TreeWalker.ControlViewWalker.GetParent(child);
+                child = UITree.get_parent(child);//TreeWalker.ControlViewWalker.GetParent(child);
             }
             return path;
         }
@@ -619,26 +734,26 @@ namespace WinEvents {
         /// <param name="root"></param>
         /// <param name="path"></param>
         /// <returns></returns>
-        public AutomationElement get_element_from_path(AutomationElement root, List<Tuple<int, string>> path) {
-            AutomationElement element = root;
+        public JObject get_element_from_path(JObject root, List<Tuple<int, string>> path, JObject ui_tree) {
+            JObject element = root;
             for (int i = 0; i < path.Count; i++) {
                 Tuple<int, string> node = path[i];
 
                 if (i == 0) { // 第一层只判断类型是否正确
                     //Console.WriteLine(node.Item2 + " == " + element.Current.ControlType.LocalizedControlType);
-                    if (!element.Current.ControlType.LocalizedControlType.Equals(node.Item2)) {
+                    if (!element["control_type"].ToString().Equals(node.Item2)) {
                         return null;
                     }
                     continue;
                 }
 
-                element = TreeWalker.ControlViewWalker.GetFirstChild(element);
+                element = UITree.get_fisrt_child(element);//TreeWalker.ControlViewWalker.GetFirstChild(element);
                 int idx = node.Item1;
                 while (element != null && idx > 0) {
-                    element = TreeWalker.ControlViewWalker.GetNextSibling(element);
+                    element = UITree.get_next_sibling(element);//TreeWalker.ControlViewWalker.GetNextSibling(element);
                     idx--;
                 }
-                if (element == null || !element.Current.ControlType.LocalizedControlType.Equals(node.Item2)) {
+                if (element == null || !element["control_type"].ToString().Equals(node.Item2)) {
                     return null;
                 }
             }

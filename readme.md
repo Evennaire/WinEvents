@@ -69,8 +69,8 @@
 | 3    | Copy              | 复制                                            | 1. 右键单击+左键单击“复制”<br />2. ctrl+c                    | element、text   |                          |
 | 4    | Paste             | 粘贴                                            | 1. 右键单击+左键单击“复制”<br />2. ctrl+v                    | element、text   |                          |
 | 5    | Save              | 保存                                            | 1. ctrl+s<br />2. [todo?]文件-保存                           | window          |                          |
-| 6    | WindowFocusChange | 切换窗口                                        | 1. top_window发生变化<br />2. alt+tab*n                      | window          | top_window记录最顶级窗口 |
-| 7    | WindowOpen        | 打开窗口                                        | 1. window数量增加，且为双击操作<br />                        | element         |                          |
+| 6    | WindowFocusChange | 切换窗口                                        | 1. top_window发生变化<br />2. alt+tab*n                      | window                | top_window记录最顶级窗口 |
+| 7    | WindowOpen        | 打开窗口                                        | 1. window数量增加，且为双击操作<br />                        |element         |                          |
 | 8    | WindowClose       | 关闭窗口                                        | 1. 点击含有关闭或close的按钮<br />2. [todo]window数量减少    | x               |                          |
 | 9    | MiddleClick       | 页面滚动                                        | 1. 鼠标中键事件                                              | x               |                          |
 | 10   | DoubleClick       | 双击                                            | 1. 鼠标双击事件                                              | element         |                          |
