@@ -929,11 +929,31 @@ namespace WinEvents {
                 text = "";
                 var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
                 if (elementCollection != null) {
+                    System.Diagnostics.Debug.WriteLine("children is not null -----");
                     foreach (AutomationElement e in elementCollection) {
                         text += getTextOnly(e);
                     }
                 }
-            }
+
+                    try
+                    {
+                        AutomationElement parent_cur;
+                        while (true)
+                        {
+                            if (element == AutomationElement.RootElement) break;
+                            TreeWalker walker = TreeWalker.ControlViewWalker;
+                            parent_cur = walker.GetParent(element);
+                            if (parent_cur == null) break; // todo?
+                        System.Diagnostics.Debug.WriteLine("parent is not null");
+                            element = parent_cur;
+                            text += getTextOnly(element);
+                        }
+                    }
+                    catch{}
+                }
+            System.Diagnostics.Debug.WriteLine("ELEMENT");
+            System.Diagnostics.Debug.WriteLine(text);
+            System.Diagnostics.Debug.WriteLine("------------------");
             return text;
         }
 
@@ -950,6 +970,17 @@ namespace WinEvents {
                     if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {                    
                         var textPattern = (TextPattern)patternObj;
                         text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                    }
+
+                    if(text == null)
+                    {
+                        System.Diagnostics.Debug.WriteLine("try get element valuepattern");
+                        if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
+                        {
+                            System.Diagnostics.Debug.WriteLine("can get element valuepattern");
+                            var textPattern = (TextPattern)patternObj;
+                            text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                        }
                     }
                 }
             }

@@ -163,7 +163,7 @@ namespace WinEvents
                         case "FunctionKey":
                             functionKey(op["keydata"].ToString());
                             break;
-                        case "MulitSelect":
+                        case "MultiSelect":
                             if_succeed = drag(op, ui);
                             if (!if_succeed) fail_list.Add(op);
                             break;
