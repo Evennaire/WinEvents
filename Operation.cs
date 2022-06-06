@@ -917,6 +917,7 @@ namespace WinEvents {
 
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
+            if(current_op != null && last_op_1 != null)
             form.append_info(current_op["type"].ToString() +", "+ last_op_1["type"].ToString());
             if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
                 //Console.WriteLine("merge textinput");

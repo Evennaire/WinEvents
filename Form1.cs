@@ -794,11 +794,160 @@ namespace WinEvents
             }*/
 
             event_object.Add("context", ui.getContext());
-            event_object.Add("text_edited", ui.getEditedText());
+            JObject text_edited = ui.getEditedText();
+            if ((bool)text_edited["is_excel_edit"])
+            {
+                //TODO:记录下当前的坐标同时获取该坐标的text
+                int num = event_list.Count;
+                for(int i = num - 2; i >= 0; i--)
+                {
+                    JObject t = event_list[i];
+                    //System.Diagnostics.Debug.WriteLine(t.ToString());
+                    // 获取之前点击进入编辑状态的单元格,存在bug：如果未双击进入编辑状态？目前中断
+                    if (t["element"] != null && t["element"]["autoids"][0]["controltype"].ToString()== "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid")
+                    {
+                        text_edited.Add("autoids", t["element"]["autoids"]);
+                        JArray autoid = (JArray)t["element"]["autoids"];
+                        AutomationElement element = TryFindElementByAutoIds(autoid);
+                        string text = ui.isText(element);
+                        if (text != null)
+                            text_edited.Add("text", text);
+                        text_edited.Add("original_text", "");
+                        break;
+                    }
+                }
+            }
+            event_object.Add("text_edited", text_edited);
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+        }
+
+        ///通过autoids查找目标元素
+        public AutomationElement TryFindElementByAutoIds(JArray autoids, UIElement ui = null)
+        {
+            AutomationElement x = AutomationElement.RootElement;
+            int max_len = 5;
+            bool is_root = true;
+            for (int i = autoids.Count() - 1; i >= 0; i--)
+            {
+                if (i < autoids.Count() - 1)
+                {
+                    max_len = 1;
+                    is_root = false;
+                }
+                JObject element = (JObject)autoids[i];
+                //找同时符合name、autoid、classname的
+                AutomationElement y = null;
+                Task findall = Task.Run(() => {
+                    y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), max_len, is_root);
+                });
+                TimeSpan ts = TimeSpan.FromMilliseconds(3000);
+                if (findall.Wait(ts) == true && y != null)
+                {
+                    x = y;
+                    continue;
+                }
+                //如果前几级元素没找到，继续找下一级
+                //如果最后一级元素没有找到，就视作查找失败
+                //v,if(i==0)
+                x = null;
+                break;
+            }
+            return x;
+        }
+        private AutomationElement FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, int max_depth, bool is_root = false)
+        {
+            if (rootElement == null)
+                return null;
+            //三个条件都为空时
+            if (target_name == "" && target_autoid == "" && target_classname == "")
+                return null;
+            //Console.WriteLine(treeviewIndex + " " + rootElement.Current.Name);
+            if (is_root)
+            {
+                try
+                {
+                    bool flag = true;
+                    if (target_name != "")
+                    {
+                        if (target_name != rootElement.Current.Name)
+                        {
+                            flag = false;
+                        }
+                    }
+                    if (target_autoid != "")
+                    {
+                        if (target_autoid != rootElement.Current.AutomationId)
+                        {
+                            flag = false;
+                        }
+                    }
+                    if (target_classname != "")
+                    {
+                        if (target_classname != rootElement.Current.ClassName)
+                        {
+                            flag = false;
+                        }
+                    }
+                    if (flag)
+                        return rootElement;
+
+                }
+                catch { }
+            }
+
+
+            if (treeviewIndex > max_depth)
+            { // 规定最大查找深度
+                return null;
+            }
+
+            AutomationElement elementNode = TreeWalker.ControlViewWalker.GetFirstChild(rootElement);
+
+            while (elementNode != null)
+            {
+                try
+                {
+                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
+                    bool flag = true;
+                    if (target_name != "")
+                    {
+                        if (target_name != elementNode.Current.Name)
+                        {
+                            flag = false;
+                        }
+                    }
+                    /*
+                    if(target_autoid != ""){
+                         if (target_autoid != elementNode.Current.AutomationId) {
+                               flag = false;
+                         }
+                    }
+                    */
+                    if (target_classname != "")
+                    {
+                        if (target_classname != elementNode.Current.ClassName)
+                        {
+                            flag = false;
+                        }
+                    }
+                    if (flag)
+                        return elementNode;
+
+                }
+                catch { }
+
+                var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, max_depth);
+                if (res != null)
+                {
+                    return res;
+                }
+                elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
+
+            }
+            return null;
         }
 
 

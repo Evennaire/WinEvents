@@ -19,7 +19,7 @@ using System.Drawing;
 
 namespace WinEvents {
     public delegate void Entrust(JObject o);
-    class UIElement {
+    public class UIElement {
 
         //public IUIAutomationElement element = null;
         public AutomationElement focused_window = null;
@@ -212,12 +212,24 @@ namespace WinEvents {
             AutomationElement element = getFocusedElement();                
             if (element != null) {
                 string text = isText(element);
-                if (text != null) {
+                if (text != null && text != "") {
                     JObject element_obj = new JObject();
                     element_obj.Add("text", text);
                     element_obj.Add("original_text", current_focused_element_info["text"]);
                     element_obj.Add("autoids", getAutoIds(element));
+                    element_obj.Add("is_excel_edit", false);
                     return element_obj;
+                }
+                else
+                {
+                    string classname = element.Current.ClassName;
+                    if (classname == "EXCEL6")
+                    {
+                        // excel无法直接从这里拿到，先记录下单元格然后再拿
+                        JObject element_obj = new JObject();
+                        element_obj.Add("is_excel_edit", true);
+                        return element_obj;
+                    }
                 }
             }                
             return null;
@@ -240,22 +252,6 @@ namespace WinEvents {
                         text += getTextOnly(e);
                     }
                 }
-
-                    try
-                    {
-                        AutomationElement parent_cur;
-                        while (true)
-                        {
-                            if (element == AutomationElement.RootElement) break;
-                            TreeWalker walker = TreeWalker.ControlViewWalker;
-                            parent_cur = walker.GetParent(element);
-                            if (parent_cur == null) break; // todo?
-                        System.Diagnostics.Debug.WriteLine("parent is not null");
-                            element = parent_cur;
-                            text += getTextOnly(element);
-                        }
-                    }
-                    catch{}
                 }
             System.Diagnostics.Debug.WriteLine("ELEMENT");
             System.Diagnostics.Debug.WriteLine(text);
@@ -284,8 +280,8 @@ namespace WinEvents {
                         if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
                         {
                             System.Diagnostics.Debug.WriteLine("can get element valuepattern");
-                            var textPattern = (TextPattern)patternObj;
-                            text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                            //var textPattern = (TextPattern)patternObj;
+                            //text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                         }
                     }
                 }
@@ -773,13 +769,13 @@ namespace WinEvents {
 
 
         public static void record_uitree_recursively(AutomationElement node, int level, ref JObject obj, CacheRequest cacheRequest) {
-            Console.WriteLine("record_uitree_recursively");
+            //Console.WriteLine("record_uitree_recursively");
             TreeWalker walker = TreeWalker.ControlViewWalker;
             AutomationElement child = walker.GetFirstChild(node, cacheRequest);
             JArray children_array = new JArray();
             
             while (child != null) {
-                Console.WriteLine("has child");
+                //Console.WriteLine("has child");
                 JObject obj_child = new JObject();
                 dump_element_info(child, ref obj_child, cacheRequest);
                 record_uitree_recursively(child, level + 1, ref obj_child, cacheRequest);
@@ -793,14 +789,17 @@ namespace WinEvents {
 
 
         public static void dump_element_info(AutomationElement element, ref JObject obj, CacheRequest cacheRequest) {
-            obj.Add("name", element.Cached.Name);
-            obj.Add("classname", element.Cached.ClassName);
-            obj.Add("autoid", element.Cached.AutomationId);
-            obj.Add("control_type", element.Cached.ControlType.ProgrammaticName);
-            obj.Add("left", element.Cached.BoundingRectangle.Left);
-            obj.Add("right", element.Cached.BoundingRectangle.Right);
-            obj.Add("top", element.Cached.BoundingRectangle.Top);
-            obj.Add("bottom", element.Cached.BoundingRectangle.Bottom);
+            if (element != null)
+            {
+                obj.Add("name", element.Cached.Name);
+                obj.Add("classname", element.Cached.ClassName);
+                obj.Add("autoid", element.Cached.AutomationId);
+                obj.Add("control_type", element.Cached.ControlType.ProgrammaticName);
+                obj.Add("left", element.Cached.BoundingRectangle.Left);
+                obj.Add("right", element.Cached.BoundingRectangle.Right);
+                obj.Add("top", element.Cached.BoundingRectangle.Top);
+                obj.Add("bottom", element.Cached.BoundingRectangle.Bottom);
+            }
 
         }
 
@@ -897,51 +896,8 @@ namespace WinEvents {
             }
             return children;
         }
-
         
-
         
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         /// xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx user32.dll api xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
         /// 
 
