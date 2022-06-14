@@ -125,12 +125,6 @@
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.1</Version>
     </PackageReference>
-    <PackageReference Include="OpenTK.GLControl">
-      <Version>1.1.2225</Version>
-    </PackageReference>
-    <PackageReference Include="ZedGraph">
-      <Version>5.1.5</Version>
-    </PackageReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
