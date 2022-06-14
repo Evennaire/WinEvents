@@ -192,6 +192,8 @@ namespace WinEvents {
                 parent = (JObject)element.Parent.Parent.Parent;
             } catch (NullReferenceException _) {
                 parent = null;
+            } catch (InvalidCastException _) { /// Jarray cannot convert to Jobject
+                parent = null;
             }
             return parent;
             
@@ -237,7 +239,7 @@ namespace WinEvents {
 
 
 
-        public static string capture_screen() {
+        public static string capture_screen(string dir, int id=-1) {
             Screen s = Screen.PrimaryScreen;
             Rectangle r = s.Bounds;
             int iWidth = r.Width;
@@ -248,14 +250,16 @@ namespace WinEvents {
             g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
             g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
 
-            string path = Guid.NewGuid().ToString() + ".jpg";
+
+            string id_str; if (id == -1) id_str = Guid.NewGuid().ToString(); else id_str = id.ToString();
+            string path = dir + "cap_" + id_str + ".jpg";
             img.Save(path);
             return path;
         }
 
 
 
-        public static void compare_screen(string path1, string path2) {
+        public static void compare_screen(string path1, string path2, string dir, string id_str=null) {
             //Image img1 = Bitmap.FromFile(path1);
             //Image img2 = Bitmap.FromFile(path2);
 
@@ -266,7 +270,9 @@ namespace WinEvents {
             int Threshold = 60;
 
             img_diff = img_diff.ThresholdBinary(new Bgr(Threshold, Threshold, Threshold), new Bgr(255, 255, 255));
-            img_diff.Save(Guid.NewGuid().ToString() + ".jpg");
+
+            if (id_str == null) id_str = Guid.NewGuid().ToString();
+            img_diff.Save(dir + "diff_" + id_str + ".jpg");
            
         }
 
