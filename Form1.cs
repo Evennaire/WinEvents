@@ -35,7 +35,7 @@ namespace WinEvents
         List<JObject> ui_list = null;
 
         OperationList op_list = null;
-        string log_dir = ".\\log\\";
+        public string log_dir = ".\\log\\";
         int buffer_len = 100; //每buffer_len个item清空一次
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         public bool is_flush = false;
@@ -566,13 +566,6 @@ namespace WinEvents
             event_object.Add("y", e.Y);
             event_object.Add("uncomplete", 1);
 
-            if (!is_up) {
-                string this_frame = UITree.capture_screen();
-                if (last_frame != null) {
-                    UITree.compare_screen(last_frame, this_frame);
-                }
-                last_frame = this_frame;
-            }
                 
 
             JObject element_fromcursor = new JObject();
@@ -608,8 +601,19 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            
-            if (!is_up) UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+
+            if (!is_up) {
+                string this_frame = UITree.capture_screen(log_dir, event_object.Value<int>("event_index"));
+                if (last_frame != null) {
+                    UITree.compare_screen(last_frame, this_frame, log_dir, event_object.Value<int>("event_index").ToString());
+                }
+                last_frame = this_frame;
+
+
+
+
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            }
         }
 
         /// <summary>
@@ -754,7 +758,8 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            /// 双击时不记录，因为上一个单击事件已经记录了
+            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
 
@@ -821,7 +826,7 @@ namespace WinEvents
             event_object.Add("top_window", ui.get_top_window());
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), iskeyboard:true);
         }
 
         ///通过autoids查找目标元素

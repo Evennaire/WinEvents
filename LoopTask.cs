@@ -533,16 +533,18 @@ namespace WinEvents {
                     }
                     break;
                 case "window":
-                    //比较controltype,若controltyp不等则返回false
-                    if(data1["window"]!=null && data1["window"]["controltype"]!=null && data2["window"]!=null && data2["window"]["controltype"] != null){
-                        if(data1["window"]["controltype"].ToString() != data2["window"]["controltype"].ToString())
-                            return false;
-                        else
+                    try {
+                        //比较controltype,若controltyp不等则返回false
+                        if (data1["window"] != null && data1["window"]["controltype"] != null && data2["window"] != null && data2["window"]["controltype"] != null) {
+                            if (data1["window"]["controltype"].ToString() != data2["window"]["controltype"].ToString())
+                                return false;
+                            else
+                                return true;
+                        } else {
                             return true;
-                    }
-                    else{
-                        return true;
-                    }
+                        }
+                    } catch { return false; }
+                    
                     break;
                 case "focused_element":
                     if(data1["focused_element"]!=null && data1["focused_element"]["autoids"]!=null && ((JArray)data1["focused_element"]["autoids"]).Count > 0 && data1["focused_element"]["autoids"][0]["controltype"]!= null

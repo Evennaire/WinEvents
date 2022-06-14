@@ -873,12 +873,12 @@ namespace WinEvents {
                             return true;
                         }
                     }
-                } else if (current_op["data"]["clicks"].ToString() == "2") { 
+                } else if (current_op["data"]["clicks"].ToString() == "2" && last_op_1 != null && last_op_1["type"].ToString() == Operation.Click.ToString()) { 
                     /// Double Click
                     JObject op_object = new JObject();
                     op_object.Add("type", Operation.DoubleClick.ToString());
                     op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
-                    op_object.Add("event_index", current_op["event_index"]);
+                    op_object.Add("event_index", last_op_1["event_index"]);
                     ///bool isDesktop = false;
                     if (current_op["data"]["element"]["path"] != null) {
                         string path = current_op["data"]["element"]["path"].ToString();

@@ -650,8 +650,8 @@ namespace WinEvents {
         // dump with cache request and multi thread
 
 
-
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx) {
+        static int last_top_window = int.MinValue;
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, bool iskeyboard=false) {
 
             IntPtr handle = GetForegroundWindow();
             while (true) {
@@ -663,7 +663,28 @@ namespace WinEvents {
 
             AutomationElement top_window = null;
 
-            
+            try {
+                top_window = AutomationElement.FromHandle(handle);
+            } catch { }
+
+            if (top_window != null) {
+                /// 如果是键盘，比较top window是否改变，没改变就不用记录
+                if (iskeyboard) {
+                    if (top_window.Current.ProcessId == last_top_window) {
+                        return;
+                    }
+                    Console.WriteLine("KEYBOARD record " + top_window.Current.Name);
+                }
+
+                last_top_window = top_window.Current.ProcessId;
+            }
+
+            top_window = null;
+
+
+
+
+
             // Set up the request.
             CacheRequest cacheRequest = new CacheRequest();
 
@@ -730,6 +751,7 @@ namespace WinEvents {
 
 
             /// DumpUIATree(uitree_arr, event_idx)));
+            /// record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
             Thread t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
@@ -751,9 +773,8 @@ namespace WinEvents {
 
         public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr, int event_idx) {
             JObject uitree = new JObject();
-            Console.WriteLine("record uitree run");
+            Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             try {
-            
                 dump_element_info(top_window, ref uitree, cacheRequest);
                 record_uitree_recursively(top_window, 1, ref uitree, cacheRequest);
             } catch {
@@ -764,6 +785,7 @@ namespace WinEvents {
             uitree_obj.Add("event_index", event_idx);
             uitree_obj.Add("uitree", uitree);
             uitree_arr.Add(uitree_obj);
+            Console.WriteLine("record uitree end " + Thread.CurrentThread.ManagedThreadId.ToString());
         }
 
 

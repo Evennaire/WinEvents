@@ -33,7 +33,7 @@ namespace WinEvents {
         /// <param name="top_window1"></param>
         /// <param name="top_window2"></param>
         public static void extend_param(JObject param1, JObject param2, JObject top_window1, JObject top_window2) {
-            /// 判断topwindow类型
+            /// 判断topwindow类型（文件/excel）
             /// 比较是否相等（是否是同一个space）
             /// 如果是，根据不同的window类型，提取两个参数的特征
             /// 生成参数
