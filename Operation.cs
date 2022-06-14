@@ -14,7 +14,7 @@ using System.Windows.Forms;
 using System.Threading;
 
 namespace WinEvents {
-    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MulitSelect, Drag, Move }
+    enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move }
     class OperationList {
         public List<JObject> op_list = null;
         public readonly List<JObject> event_list = null;
@@ -917,6 +917,7 @@ namespace WinEvents {
 
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
+            if(current_op != null && last_op_1 != null)
             form.append_info(current_op["type"].ToString() +", "+ last_op_1["type"].ToString());
             if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
                 //Console.WriteLine("merge textinput");
@@ -1028,13 +1029,13 @@ namespace WinEvents {
                 //if (last_op_1 != null && last_op_1["x"] != null && last_op_1["y"] != null) {
                     //if ((last_op_1["x"].ToString() != current_op["data"]["x"].ToString()) || (last_op_1["y"].ToString() != current_op["data"]["y"].ToString())) {
                         JObject op_object = new JObject();
-                        //TODO 划分三种语义 MulitSelect Drag Move
+                        //TODO 划分三种语义 MultiSelect Drag Move
                         if (current_op["data"]["element"]["path"].ToString() == last_op_1["element"]["path"].ToString() && last_op_1["element"]["path"].ToString() != "")
-                            op_object.Add("type", Operation.MulitSelect.ToString());
+                            op_object.Add("type", Operation.MultiSelect.ToString());
                         else
                         {
                             if(current_op["data"]["element"]["autoids"][1]["autoid"].ToString() == "Grid")
-                                op_object.Add("type", Operation.MulitSelect.ToString());
+                                op_object.Add("type", Operation.MultiSelect.ToString());
                             else
                                 op_object.Add("type", Operation.Drag.ToString());
                         }
