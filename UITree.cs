@@ -10,6 +10,7 @@ using System.Windows.Automation;
 using System.Windows.Forms;
 using Emgu.CV;
 using Emgu.CV.Structure;
+using Emgu.CV.CvEnum;
 
 namespace WinEvents {
     internal class UITree {
@@ -239,7 +240,7 @@ namespace WinEvents {
 
 
 
-        public static string capture_screen(string dir, int id=-1) {
+        public static string capture_screen(int id=-1) {
             Screen s = Screen.PrimaryScreen;
             Rectangle r = s.Bounds;
             int iWidth = r.Width;
@@ -252,17 +253,16 @@ namespace WinEvents {
 
 
             string id_str; if (id == -1) id_str = Guid.NewGuid().ToString(); else id_str = id.ToString();
-            string path = dir + "cap_" + id_str + ".jpg";
+            string path = Global.log_dir + Global.screenshot_prefix + id_str + Global.screenshot_suffix;
             img.Save(path);
             return path;
         }
 
 
 
-        public static void compare_screen(string path1, string path2, string dir, string id_str=null) {
-            //Image img1 = Bitmap.FromFile(path1);
-            //Image img2 = Bitmap.FromFile(path2);
-
+        public static string compare_screen(int id1, int id2) {
+            string path1 = Global.log_dir + Global.screenshot_prefix + id1 + Global.screenshot_suffix;
+            string path2 = Global.log_dir + Global.screenshot_prefix + id2 + Global.screenshot_suffix;
 
             Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1);
             Image<Bgr, Byte> img2 = new Image<Bgr, byte>(path2);
@@ -271,9 +271,52 @@ namespace WinEvents {
 
             img_diff = img_diff.ThresholdBinary(new Bgr(Threshold, Threshold, Threshold), new Bgr(255, 255, 255));
 
-            if (id_str == null) id_str = Guid.NewGuid().ToString();
-            img_diff.Save(dir + "diff_" + id_str + ".jpg");
-           
+            string path = Global.log_dir + Global.screenshot_diff_prefix + id1.ToString() + "_" + id2.ToString() + Global.screenshot_suffix;
+            img_diff.Save(path);
+            return path;
+        }
+
+        /// <summary>
+        /// 比较差异图的某一局部是否非全黑（黑色表示相同）
+        /// </summary>
+        /// <param name="diff_path"></param>
+        /// <param name="left"></param>
+        /// <param name="right"></param>
+        /// <param name="top"></param>
+        /// <param name="bottom"></param>
+        /// <returns></returns>
+        public static bool is_diff(string diff_path, int left, int right, int top, int bottom) {
+            Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path);
+            //CvInvoke.Rectangle(diff_img, new Rectangle(left, top, right-left, bottom-top), new MCvScalar(225, 225, 0), 5, LineType.FourConnected);
+            //diff_img.Save(diff_path);
+
+            if (left < 0) left = 0;
+            if (top < 0) top = 0;
+            if (right > diff_img.Width) right = diff_img.Width;
+            if (bottom < diff_img.Height) bottom = diff_img.Height;
+
+            double all_cnt = (bottom - top) * (right - left);
+            if (all_cnt < 0) return false;
+
+            double black_cnt = 0;
+            for (int i = top; i < bottom; i++) {
+                for (int j = left; j < right; j++) {
+                    Bgr pixel = diff_img[i, j];
+                    if (pixel.Blue < 1 && pixel.Red < 1 && pixel.Green < 1) {
+                        black_cnt += 1;
+                    }
+                }
+            }
+
+            // 相同的占超过百分之threshold以上返回相同
+            double same = black_cnt / all_cnt;
+            double threshold = 0.9;
+            //Console.WriteLine(black_cnt);
+            //Console.WriteLine(same);
+            if (same > threshold) return false;
+
+            return true;
+
         }
 
 
