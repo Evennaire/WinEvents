@@ -723,7 +723,7 @@ namespace WinEvents {
 
             Thread t;
             /// 如果找得到，再找到那个uitree对应的screenshot，和当前screenshot作diff图
-            if (index_ref >= 0) {
+            if (Global.cv_speedup && index_ref >= 0) {
                 string frame_diff = UITree.compare_screen(event_idx, index_ref);
                 /// 传入top_window节点，uitree和diff图
                 t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff)));
