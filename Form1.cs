@@ -35,7 +35,6 @@ namespace WinEvents
         List<JObject> ui_list = null;
 
         OperationList op_list = null;
-        public string log_dir = ".\\log\\";
         int buffer_len = 100; //每buffer_len个item清空一次
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         public bool is_flush = false;
@@ -61,7 +60,7 @@ namespace WinEvents
         Bluetooth bt = null;
         Form2 task_form = null;
 
-        string last_frame = null;
+        //string last_frame = null;
 
 
         public Form1()
@@ -180,9 +179,9 @@ namespace WinEvents
                 bt = new Bluetooth(this);
             }
             /// 记录文件
-            if (!Directory.Exists(log_dir))
+            if (!Directory.Exists(Global.log_dir))
             {
-                Directory.CreateDirectory(log_dir);
+                Directory.CreateDirectory(Global.log_dir);
             }
         }
 
@@ -204,9 +203,9 @@ namespace WinEvents
                     btnUnInstall.Enabled = true;
                     /// 设置记录文件
                     String timestamp = get_timestamp_ms().ToString();
-                    String event_file = log_dir + "log_" + timestamp + "_event.json";
-                    String op_file = log_dir + "log_" + timestamp + "_op.json";
-                    String uitree_file = log_dir + "log_" + timestamp + "_uitree.json";
+                    String event_file = Global.log_dir + "log_" + timestamp + "_event.json";
+                    String op_file = Global.log_dir + "log_" + timestamp + "_op.json";
+                    String uitree_file = Global.log_dir + "log_" + timestamp + "_uitree.json";
                     load_file_path = op_file;
                     uitree_path = uitree_file;
                     this.label_load_filename.Text = load_file_path.Split('\\').Last();
@@ -309,7 +308,7 @@ namespace WinEvents
                 progressBar_save.Value = 0;
                 progressBar_save.Visible = false;
 
-                last_frame = null;
+                //last_frame = null;
                 event_idx = 0;
 
             }
@@ -603,11 +602,13 @@ namespace WinEvents
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                string this_frame = UITree.capture_screen(log_dir, event_object.Value<int>("event_index"));
+                /*
+                string this_frame = UITree.capture_screen(event_object.Value<int>("event_index"));
                 if (last_frame != null) {
-                    UITree.compare_screen(last_frame, this_frame, log_dir, event_object.Value<int>("event_index").ToString());
+                    UITree.compare_screen(last_frame, this_frame, event_object.Value<int>("event_index").ToString());
                 }
                 last_frame = this_frame;
+                */
 
 
 

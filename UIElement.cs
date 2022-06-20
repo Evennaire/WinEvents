@@ -653,6 +653,8 @@ namespace WinEvents {
         static int last_top_window = int.MinValue;
         public static void record_uitree(List<JObject> uitree_arr, int event_idx, bool iskeyboard=false) {
 
+            string this_frame = UITree.capture_screen(event_idx);
+
             IntPtr handle = GetForegroundWindow();
             while (true) {
                 IntPtr parent = GetParent(handle);
@@ -663,114 +665,87 @@ namespace WinEvents {
 
             AutomationElement top_window = null;
 
+
+            /// 如果是键盘，比较top window是否改变，没改变就不用记录
             try {
                 top_window = AutomationElement.FromHandle(handle);
             } catch { }
-
             if (top_window != null) {
-                /// 如果是键盘，比较top window是否改变，没改变就不用记录
                 if (iskeyboard) {
-                    if (top_window.Current.ProcessId == last_top_window) {
-                        return;
-                    }
-                    Console.WriteLine("KEYBOARD record " + top_window.Current.Name);
+                    if (top_window.Current.ProcessId == last_top_window) return;
+                    //Console.WriteLine("KEYBOARD record " + top_window.Current.Name);
                 }
-
                 last_top_window = top_window.Current.ProcessId;
             }
-
             top_window = null;
 
 
 
 
-
-            // Set up the request.
+            /// 为当前top_window元素建立缓存
             CacheRequest cacheRequest = new CacheRequest();
-
-            // Do not get a full reference to the cached objects, only to their cached properties and patterns.
             cacheRequest.AutomationElementMode = AutomationElementMode.Full;
-
-            // Cache all elements, regardless of whether they are control or content elements.
             cacheRequest.TreeFilter = Automation.RawViewCondition;
             cacheRequest.TreeScope = TreeScope.Subtree;
 
-            // Property and pattern to cache.
             cacheRequest.Add(AutomationElement.NameProperty);
             cacheRequest.Add(AutomationElement.ClassNameProperty);
             cacheRequest.Add(AutomationElement.AutomationIdProperty);
             cacheRequest.Add(AutomationElement.ControlTypeProperty);
             cacheRequest.Add(AutomationElement.BoundingRectangleProperty);
-            //cacheRequest.Add(SelectionItemPattern.Pattern);
 
-            // Activate the request.
             cacheRequest.Push();
-
-            
 
             if (handle != null && handle != IntPtr.Zero) {
                 try {
                     top_window = AutomationElement.FromHandle(handle);
                 } catch { }
-                
-                if (top_window != null) {
-                    //traverse(top_window, cacheRequest);
-                }
-
-
             }
 
-
-            // Obtain an element and cache the requested items.
-            //Condition cond = new PropertyCondition(AutomationElement.IsSelectionItemPatternAvailableProperty, true);
-            //AutomationElement elementListItem = elementList.FindFirst(TreeScope.Children, cond);
-
-            // At this point, you could call another method that creates a CacheRequest and calls Push/Pop.
-            // While that method was retrieving automation elements, the CacheRequest set in this method 
-            // would not be active. 
-
-            // Deactivate the request.
             cacheRequest.Pop();
 
-            // Retrieve the cached property and pattern.
-            //String itemName = elementListItem.Cached.Name;
-            //SelectionItemPattern pattern = elementListItem.GetCachedPattern(SelectionItemPattern.Pattern) as SelectionItemPattern;
-
-            // The following is an alternative way of retrieving the Name property.
-            //itemName = elementListItem.GetCachedPropertyValue(AutomationElement.NameProperty) as String;
-
-            // This is yet another way, which returns AutomationElement.NotSupported if the element does
-            // not supply a value. If the second parameter is false, a default name is returned.
-            //object objName = elementListItem.GetCachedPropertyValue(AutomationElement.NameProperty, true);
-            //if (objName == AutomationElement.NotSupported) {
-            //    itemName = "Unknown";
-            //} else {
-            //    itemName = objName as String;
-            //}
-            //top_window, 
+            if (top_window == null) return;
 
 
-            /// DumpUIATree(uitree_arr, event_idx)));
-            /// record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
-            Thread t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
+            /// 找上一个同样的topwindow对应的uitree // todo:目前比较window相同就是看标题
+            int index_ref = -1;
+            JObject last_uitree = null;
+            for (int i = uitree_arr.Count - 1; i >= 0; i--) {
+                var this_ui_tree = uitree_arr[i];
+                if (((JObject)this_ui_tree["uitree"]).Property("name") != null) {
+                    if (((JObject)this_ui_tree["uitree"])["name"].ToString() == top_window.Cached.Name) {
+                        index_ref = this_ui_tree.Value<int>("event_index");
+                        last_uitree = this_ui_tree.Value<JObject>("uitree");
+                        break;
+                    }
+                }
+            }
+
+            Thread t;
+            /// 如果找得到，再找到那个uitree对应的screenshot，和当前screenshot作diff图
+            if (Global.cv_speedup && index_ref >= 0) {
+                string frame_diff = UITree.compare_screen(event_idx, index_ref);
+                /// 传入top_window节点，uitree和diff图
+                t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff)));
+            }
+            /// 如果找不到就全部重新建uitree
+            else {
+                t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
+            }
+
+            /// 延迟0.5s后记录当前event发生后的UITree：DumpUIATree(uitree_arr, event_idx)));
+            /// 即刻用cache记录当前event发生前的UITree：record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
 
-
-
-        public static void traverse(AutomationElement root, CacheRequest cacheRequest) {
-            TreeWalker walker = TreeWalker.ControlViewWalker;
-            AutomationElement child = null;
-            if (root == null) { Console.WriteLine("root = null"); }
-            else child = walker.GetFirstChild(root);
-            while (child != null) {
-                child = walker.GetNextSibling(child);
-                traverse(child, cacheRequest);
-            }
-        }
-
-
+        /// <summary>
+        /// 全部重新遍历
+        /// </summary>
+        /// <param name="top_window"></param>
+        /// <param name="cacheRequest"></param>
+        /// <param name="uitree_arr"></param>
+        /// <param name="event_idx"></param>
         public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr, int event_idx) {
             JObject uitree = new JObject();
             Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
@@ -787,8 +762,6 @@ namespace WinEvents {
             uitree_arr.Add(uitree_obj);
             Console.WriteLine("record uitree end " + Thread.CurrentThread.ManagedThreadId.ToString());
         }
-
-
 
         public static void record_uitree_recursively(AutomationElement node, int level, ref JObject obj, CacheRequest cacheRequest) {
             //Console.WriteLine("record_uitree_recursively");
@@ -810,6 +783,108 @@ namespace WinEvents {
         }
 
 
+
+        /// <summary>
+        /// 对照上一个uitree剪枝遍历
+        /// </summary>
+        /// <param name="top_window"></param>
+        /// <param name="cacheRequest"></param>
+        /// <param name="uitree_arr"></param>
+        /// <param name="event_idx"></param>
+        /// <param name="last_uitree"></param>
+        /// <param name="diff_path"></param>
+        public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr, int event_idx, JObject last_uitree, string diff_path) {
+            /// 找对应节点：同时往下遍历树？
+            /// 如果当前节点在uitree中找得到对应的节点，并且diff图里基本没有变化，就整个搬过来
+            /// 如果当前节点在uitree中找得到对应的节点，但diff图里有变化，就把当前节点信息搬过来，然后继续往下找节点
+            /// 如果当前节点在uitree中找不到对应节点，就重新build
+
+            JObject uitree = new JObject();
+            Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            Console.WriteLine(diff_path);
+            try {
+
+                /// 信息相同，说明节点对应
+                /// todo: 位置移动怎么办？
+                if (last_uitree["name"].ToString() == top_window.Cached.Name && 
+                    last_uitree["classname"].ToString() == top_window.Cached.ClassName) {
+                    /// diff图没变化
+                    if (!UITree.is_diff(diff_path, last_uitree.Value<int>("left"), last_uitree.Value<int>("right"), last_uitree.Value<int>("top"), last_uitree.Value<int>("bottom"))) {
+                        uitree = last_uitree;
+                    } 
+                    /// diff图有变化
+                    else {
+                        dump_element_info(top_window, ref uitree, last_uitree);
+                        record_uitree_recursively(top_window, 1, ref uitree, cacheRequest, last_uitree, diff_path);
+                    }
+                } else {
+                    dump_element_info(top_window, ref uitree, cacheRequest);
+                    record_uitree_recursively(top_window, 1, ref uitree, cacheRequest);
+                }
+
+            } catch {
+                uitree.RemoveAll();
+            }
+
+            JObject uitree_obj = new JObject();
+            uitree_obj.Add("event_index", event_idx);
+            uitree_obj.Add("uitree", uitree);
+            uitree_arr.Add(uitree_obj);
+            Console.WriteLine("record uitree end " + Thread.CurrentThread.ManagedThreadId.ToString());
+        }
+
+
+        public static void record_uitree_recursively(AutomationElement node, int level, ref JObject obj, CacheRequest cacheRequest, JObject last_uitree, string diff_path) {
+            //Console.WriteLine("record_uitree_recursively");
+            TreeWalker walker = TreeWalker.ControlViewWalker;
+            AutomationElement child = walker.GetFirstChild(node, cacheRequest);
+            JArray children_array = new JArray();
+            JArray last_uitree_children = last_uitree.Value<JArray>("children");
+
+            while (child != null) {
+                JObject obj_child = new JObject();
+
+
+                // 找到对应的child的last_uitree_child
+                JObject last_uitree_child = (JObject)last_uitree_children.First;
+                bool found_flag = false;
+                while (last_uitree_child != null) {
+                    if (last_uitree_child["name"].ToString() == child.Cached.Name &&
+                        last_uitree_child["classname"].ToString() == child.Cached.ClassName) {
+                        /// 找到了
+                        last_uitree_children.Remove(last_uitree_child);
+                        found_flag = true;
+                        break;
+                    }
+                    last_uitree_child = (JObject)last_uitree_child.Next;
+                }
+
+                if (found_flag) {/// 有对应的节点
+                    /// diff图没变化
+                    if (!UITree.is_diff(diff_path, last_uitree_child.Value<int>("left"), last_uitree_child.Value<int>("right"),
+                                                    last_uitree_child.Value<int>("top"), last_uitree_child.Value<int>("bottom"))) {
+                        obj_child = last_uitree_child;
+                    }
+                    /// diff图有变化
+                    else {
+                        dump_element_info(child, ref obj_child, last_uitree_child);
+                        record_uitree_recursively(child, level + 1, ref obj_child, cacheRequest, last_uitree_child, diff_path);
+                    }
+                } else {
+                    dump_element_info(child, ref obj_child, cacheRequest);
+                    record_uitree_recursively(child, level + 1, ref obj_child, cacheRequest);
+
+                }
+
+
+
+                children_array.Add(obj_child);
+                child = walker.GetNextSibling(child, cacheRequest);
+            }
+            obj.Add("children", children_array);
+        }
+
+
         public static void dump_element_info(AutomationElement element, ref JObject obj, CacheRequest cacheRequest) {
             if (element != null)
             {
@@ -822,13 +897,37 @@ namespace WinEvents {
                 obj.Add("top", element.Cached.BoundingRectangle.Top);
                 obj.Add("bottom", element.Cached.BoundingRectangle.Bottom);
             }
+        }
 
+        public static void dump_element_info(AutomationElement element, ref JObject obj, JObject last_uitree) {
+            if (element != null)
+            {
+                obj.Add("name", last_uitree["name"]);
+                obj.Add("classname", last_uitree["classname"]);
+                obj.Add("autoid", last_uitree["autoid"]);
+                obj.Add("control_type", last_uitree["control_type"]);
+                obj.Add("left", last_uitree["left"]);
+                obj.Add("right", last_uitree["right"]);
+                obj.Add("top", last_uitree["top"]);
+                obj.Add("bottom", last_uitree["bottom"]);
+            }
         }
 
 
 
 
 
+
+        /// (deprecated)
+        public static void traverse(AutomationElement root, CacheRequest cacheRequest) {
+            TreeWalker walker = TreeWalker.ControlViewWalker;
+            AutomationElement child = null;
+            if (root == null) { Console.WriteLine("root = null"); } else child = walker.GetFirstChild(root);
+            while (child != null) {
+                child = walker.GetNextSibling(child);
+                traverse(child, cacheRequest);
+            }
+        }
 
 
 
