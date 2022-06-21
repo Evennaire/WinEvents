@@ -1,5 +1,4 @@
-obj/Debug/
-obj/Release/
+obj/
 .vs/
 bin/Debug/
 bin/Release/
