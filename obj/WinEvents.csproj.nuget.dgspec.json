@@ -1,21 +1,25 @@
 {
   "format": 1,
   "restore": {
-    "D:\\projects\\winevents\\WinEvents.csproj": {}
+    "C:\\Users\\meiyu\\Desktop\\-WinEvents\\WinEvents.csproj": {}
   },
   "projects": {
-    "D:\\projects\\winevents\\WinEvents.csproj": {
+    "C:\\Users\\meiyu\\Desktop\\-WinEvents\\WinEvents.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\projects\\winevents\\WinEvents.csproj",
+        "projectUniqueName": "C:\\Users\\meiyu\\Desktop\\-WinEvents\\WinEvents.csproj",
         "projectName": "WinEvents",
-        "projectPath": "D:\\projects\\winevents\\WinEvents.csproj",
-        "packagesPath": "C:\\Users\\even\\.nuget\\packages\\",
-        "outputPath": "D:\\projects\\winevents\\obj\\",
+        "projectPath": "C:\\Users\\meiyu\\Desktop\\-WinEvents\\WinEvents.csproj",
+        "packagesPath": "C:\\Users\\meiyu\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\meiyu\\Desktop\\-WinEvents\\obj\\",
         "projectStyle": "PackageReference",
         "skipContentFileWrite": true,
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "C:\\Users\\even\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\meiyu\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
