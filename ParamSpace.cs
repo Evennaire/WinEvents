@@ -10,7 +10,7 @@ using System.Windows.Automation.Text;
 
 namespace WinEvents {
     
-    internal class ParamSpace {
+    public class ParamSpace {
 
         /// <summary>
         /// 比较两个topwindow（标题，内容）是否相同，用于在窗口中重新找到元素
@@ -18,9 +18,25 @@ namespace WinEvents {
         /// <param name="window1"></param>
         /// <param name="window2"></param>
         /// <returns></returns>
-        public static bool compare_window(JObject window1, JObject window2) {
-            
-
+        public static bool compare_window(JObject uitree, JObject top_window) {
+            //数据不全，返回false
+            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null)
+                return false;
+            //name、classname、control_type如果非空，就要进行比较
+            //只要存在一次比较不相等，就返回false
+            if (top_window["autoids"][0]["name"].ToString() != ""){
+                if (top_window["autoids"][0]["name"].ToString() != uitree["name"].ToString())
+                    return false;
+            }
+            if (top_window["autoids"][0]["classname"].ToString() != ""){
+                if (top_window["autoids"][0]["classname"].ToString() != uitree["classname"].ToString())
+                    return false;
+            }
+            if (top_window["autoids"][0]["controltype"].ToString() != ""){
+                if (top_window["autoids"][0]["controltype"].ToString() != uitree["controltype"].ToString())
+                    return false;
+            }
+            //否则返回true
             return true;
         }
 
@@ -37,6 +53,17 @@ namespace WinEvents {
             /// 比较是否相等（是否是同一个space）
             /// 如果是，根据不同的window类型，提取两个参数的特征
             /// 生成参数
+            if(top_window1!=null && top_window1["process_name"]!=null && top_window2 != null && top_window2["process_name"] != null
+                && top_window1["process_name"]== top_window2["process_name"]){ //如果两个topwindow是同一个space
+                //类型1：文件夹
+                if(top_window1["process_name"].ToString() == "explorer"){
+                    //todo:枚举规律
+                }
+                //类型2：excel
+                else if (top_window1["process_name"].ToString() == "EXCEL"){
+                    //todo:枚举规律
+                }
+            }
         }
 
 

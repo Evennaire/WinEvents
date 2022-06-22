@@ -20,10 +20,9 @@ namespace WinEvents {
         public List<List<JArray>> iter_params = new List<List<JArray>>();
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
-
         //JArray ui_tree = null;
         Dictionary<int, JObject> uitree_dict = null;
-
+        
         public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
             //ui_tree = uitree;
@@ -58,9 +57,34 @@ namespace WinEvents {
             } catch {
                 return null;
             }
-            
-
-            // compare top window: process id, process path?
+            //
+            int delta = 0;
+            int flag = -1;
+            int index = event_index;
+            int max_index = uitree_dict.Keys.Max();
+            //先双向交错找
+            while (index > 0 && index < max_index){
+                index = event_index + delta*flag;
+                //找到了，返回uitree
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window((JObject)uitree_dict[index]["uitree"], (JObject)op["top_window"])){
+                    return (JObject)uitree_dict[index]["uitree"];
+                }
+                //否则改变序号，继续寻找    ``
+                if(flag == -1)
+                    delta += 1;
+                flag = flag*(-1);
+            }
+            //再单项找剩下的
+            do{
+                index = event_index + delta*flag;
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window((JObject)uitree_dict[index]["uitree"], (JObject)op["top_window"])){
+                    return (JObject)uitree_dict[index]["uitree"];
+                }
+                delta += 1;
+            }while(index > 0 && index < max_index);
+            //找不到，就返回初始值uitree_dict[event_index]
+            return res;
+            /*// compare top window: process id, process path?
             string op_topw_name = null;
             try {
                 op_topw_name = op["top_window"]["autoids"][0]["name"].ToString();
@@ -71,7 +95,7 @@ namespace WinEvents {
                 Console.WriteLine("not equal");
             }
             Console.WriteLine("ui_topw_name: " + ui_topw_name);
-            return res;
+            return res;*/
         }
 
 
