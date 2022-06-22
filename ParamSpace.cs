@@ -41,7 +41,6 @@ namespace WinEvents {
                 }
             }
             //否则返回true
-            //Debug.WriteLine("compare true");
             return true;
         }
 

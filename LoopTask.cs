@@ -78,7 +78,6 @@ namespace WinEvents {
             //再单项找剩下的
             do{
                 index = event_index + delta*flag;
-                Debug.WriteLine(index, uitree_dict[index]["name"].ToString());
                 if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], (JObject)op["top_window"])){
                     return uitree_dict[index];
                 }
@@ -86,18 +85,6 @@ namespace WinEvents {
             }while(index > 0 && index < max_index);
             //找不到，就返回初始值uitree_dict[event_index]
             return res;
-            /*// compare top window: process id, process path?
-            string op_topw_name = null;
-            try {
-                op_topw_name = op["top_window"]["autoids"][0]["name"].ToString();
-                Console.WriteLine("op_topw_name: " +op_topw_name);
-            } catch { }
-            string ui_topw_name = res.Value<string>("name");
-            if (op_topw_name != ui_topw_name) {
-                Console.WriteLine("not equal");
-            }
-            Console.WriteLine("ui_topw_name: " + ui_topw_name);
-            return res;*/
         }
 
 
