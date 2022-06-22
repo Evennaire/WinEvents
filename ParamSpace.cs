@@ -24,19 +24,24 @@ namespace WinEvents {
                 return false;
             //name、classname、control_type如果非空，就要进行比较
             //只要存在一次比较不相等，就返回false
-            if (top_window["autoids"][0]["name"].ToString() != ""){
-                if (top_window["autoids"][0]["name"].ToString() != uitree["name"].ToString())
+            if (top_window["autoids"][0]["name"].ToString() != "" && uitree["name"].ToString() != ""){
+                if (top_window["autoids"][0]["name"].ToString() != uitree["name"].ToString()){
                     return false;
+                }
+                    
             }
-            if (top_window["autoids"][0]["classname"].ToString() != ""){
-                if (top_window["autoids"][0]["classname"].ToString() != uitree["classname"].ToString())
+            if (top_window["autoids"][0]["classname"].ToString() != "" && uitree["classname"].ToString() != ""){
+                if (top_window["autoids"][0]["classname"].ToString() != uitree["classname"].ToString()){
                     return false;
+                }
             }
-            if (top_window["autoids"][0]["controltype"].ToString() != ""){
-                if (top_window["autoids"][0]["controltype"].ToString() != uitree["controltype"].ToString())
+            if (top_window["autoids"][0]["autoid"].ToString() != "" && uitree["autoid"].ToString() != ""){
+                if (top_window["autoids"][0]["autoid"].ToString() != uitree["autoid"].ToString()){
                     return false;
+                }
             }
             //否则返回true
+            //Debug.WriteLine("compare true");
             return true;
         }
 

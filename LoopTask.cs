@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Automation;
 using System.Drawing;
+using System.Diagnostics;
 
 namespace WinEvents {
     internal class LoopTask {
@@ -66,8 +67,8 @@ namespace WinEvents {
             while (index > 0 && index < max_index){
                 index = event_index + delta*flag;
                 //找到了，返回uitree
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window((JObject)uitree_dict[index]["uitree"], (JObject)op["top_window"])){
-                    return (JObject)uitree_dict[index]["uitree"];
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], (JObject)op["top_window"])){
+                    return uitree_dict[index];
                 }
                 //否则改变序号，继续寻找    ``
                 if(flag == -1)
@@ -77,8 +78,9 @@ namespace WinEvents {
             //再单项找剩下的
             do{
                 index = event_index + delta*flag;
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window((JObject)uitree_dict[index]["uitree"], (JObject)op["top_window"])){
-                    return (JObject)uitree_dict[index]["uitree"];
+                Debug.WriteLine(index, uitree_dict[index]["name"].ToString());
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], (JObject)op["top_window"])){
+                    return uitree_dict[index];
                 }
                 delta += 1;
             }while(index > 0 && index < max_index);
