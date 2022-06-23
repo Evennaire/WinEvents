@@ -264,8 +264,8 @@ namespace WinEvents {
             string path1 = Global.log_dir + Global.screenshot_prefix + id1 + Global.screenshot_suffix;
             string path2 = Global.log_dir + Global.screenshot_prefix + id2 + Global.screenshot_suffix;
 
-            Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1);
-            Image<Bgr, Byte> img2 = new Image<Bgr, byte>(path2);
+            Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1).PyrDown().PyrDown();
+            Image<Bgr, Byte> img2 = new Image<Bgr, byte>(path2).PyrDown().PyrDown();
 
             Image<Bgr, Byte> img_diff = img1.AbsDiff(img2);
             int Threshold = 60;
@@ -287,7 +287,7 @@ namespace WinEvents {
         /// <param name="bottom"></param>
         /// <returns></returns>
         public static bool is_diff(string diff_path, int left, int right, int top, int bottom) {
-            Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path);
+            Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path).PyrDown().PyrDown();
             //CvInvoke.Rectangle(diff_img, new Rectangle(left, top, right-left, bottom-top), new MCvScalar(225, 225, 0), 5, LineType.FourConnected);
             //diff_img.Save(diff_path);
 

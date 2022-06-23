@@ -653,6 +653,8 @@ namespace WinEvents {
         static int last_top_window = int.MinValue;
         public static void record_uitree(List<JObject> uitree_arr, int event_idx, bool iskeyboard=false) {
 
+            Stopwatch watch = new Stopwatch();
+            watch.Start();//开始或继续测量运行时间。
             string this_frame = UITree.capture_screen(event_idx);
 
             IntPtr handle = GetForegroundWindow();
@@ -723,18 +725,17 @@ namespace WinEvents {
 
             Thread t;
             /// 如果找得到，再找到那个uitree对应的screenshot，和当前screenshot作diff图
-            System.Diagnostics.Debug.WriteLine("hello world");
             if (Global.cv_speedup && index_ref >= 0) {
                 Stopwatch stopWatch = new Stopwatch();
                 stopWatch.Start();//开始或继续测量运行时间。
 
                 string frame_diff = UITree.compare_screen(event_idx, index_ref);
-
+                //这里只用了总时间15%左右
                 stopWatch.Stop();//停止测量运行时间。
                 TimeSpan ts = stopWatch.Elapsed; //获取当前测量得出的总运行时间。
                 //执行时间
                 double exetime = ts.TotalMilliseconds;//毫秒
-                System.Diagnostics.Debug.WriteLine("执行时间：" + exetime.ToString());
+                System.Diagnostics.Debug.WriteLine("compare_screen执行时间：" + exetime.ToString());
 
                 /// 传入top_window节点，uitree和diff图
                 t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff)));
@@ -748,6 +749,11 @@ namespace WinEvents {
             /// 即刻用cache记录当前event发生前的UITree：record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
+            watch.Stop();//停止测量运行时间。
+            TimeSpan _ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                             //执行时间
+            double _exetime = _ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("record_uitree执行时间：" + _exetime.ToString());
         }
 
         /// <summary>
@@ -809,6 +815,8 @@ namespace WinEvents {
             /// 如果当前节点在uitree中找得到对应的节点，并且diff图里基本没有变化，就整个搬过来
             /// 如果当前节点在uitree中找得到对应的节点，但diff图里有变化，就把当前节点信息搬过来，然后继续往下找节点
             /// 如果当前节点在uitree中找不到对应节点，就重新build
+            Stopwatch stopWatch = new Stopwatch();
+            stopWatch.Start();//开始或继续测量运行时间。
 
             JObject uitree = new JObject();
             Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
@@ -820,6 +828,7 @@ namespace WinEvents {
                 if (last_uitree["name"].ToString() == top_window.Cached.Name && 
                     last_uitree["classname"].ToString() == top_window.Cached.ClassName) {
                     /// diff图没变化
+                    /// TODO: is_diff降采样一下
                     if (!UITree.is_diff(diff_path, last_uitree.Value<int>("left"), last_uitree.Value<int>("right"), last_uitree.Value<int>("top"), last_uitree.Value<int>("bottom"))) {
                         uitree = last_uitree;
                     } 
@@ -837,6 +846,11 @@ namespace WinEvents {
                 uitree.RemoveAll();
             }
 
+            stopWatch.Stop();//停止测量运行时间。
+            TimeSpan ts = stopWatch.Elapsed; //获取当前测量得出的总运行时间。
+                                             //执行时间
+            double exetime = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("is_diff执行时间：" + exetime.ToString());
             JObject uitree_obj = new JObject();
             uitree_obj.Add("event_index", event_idx);
             uitree_obj.Add("uitree", uitree);

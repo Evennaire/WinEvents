@@ -465,7 +465,7 @@ namespace WinEvents
                         {
                             last = last.Previous;
                         }
-                        if (!(abs(e.X - (int)last["x"]) < distance && (e.Y - (int)last["y"]) < distance))
+                        if (last != null && !(abs(e.X - (int)last["x"]) < distance && (e.Y - (int)last["y"]) < distance))
                         {
                             JObject event_object = new JObject();
                             event_list.Add(event_object);
