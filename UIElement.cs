@@ -247,15 +247,15 @@ namespace WinEvents {
                 text = "";
                 var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
                 if (elementCollection != null) {
-                    System.Diagnostics.Debug.WriteLine("children is not null -----");
+                    //System.Diagnostics.Debug.WriteLine("children is not null -----");
                     foreach (AutomationElement e in elementCollection) {
                         text += getTextOnly(e);
                     }
                 }
                 }
-            System.Diagnostics.Debug.WriteLine("ELEMENT");
+            //System.Diagnostics.Debug.WriteLine("ELEMENT");
             System.Diagnostics.Debug.WriteLine(text);
-            System.Diagnostics.Debug.WriteLine("------------------");
+            //System.Diagnostics.Debug.WriteLine("------------------");
             return text;
         }
 
@@ -276,10 +276,10 @@ namespace WinEvents {
 
                     if(text == null)
                     {
-                        System.Diagnostics.Debug.WriteLine("try get element valuepattern");
+                        //System.Diagnostics.Debug.WriteLine("try get element valuepattern");
                         if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
                         {
-                            System.Diagnostics.Debug.WriteLine("can get element valuepattern");
+                            //System.Diagnostics.Debug.WriteLine("can get element valuepattern");
                             //var textPattern = (TextPattern)patternObj;
                             //text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                         }
@@ -681,7 +681,7 @@ namespace WinEvents {
 
 
 
-
+            //TODO:在这里加速
             /// 为当前top_window元素建立缓存
             CacheRequest cacheRequest = new CacheRequest();
             cacheRequest.AutomationElementMode = AutomationElementMode.Full;
@@ -723,8 +723,19 @@ namespace WinEvents {
 
             Thread t;
             /// 如果找得到，再找到那个uitree对应的screenshot，和当前screenshot作diff图
+            System.Diagnostics.Debug.WriteLine("hello world");
             if (Global.cv_speedup && index_ref >= 0) {
+                Stopwatch stopWatch = new Stopwatch();
+                stopWatch.Start();//开始或继续测量运行时间。
+
                 string frame_diff = UITree.compare_screen(event_idx, index_ref);
+
+                stopWatch.Stop();//停止测量运行时间。
+                TimeSpan ts = stopWatch.Elapsed; //获取当前测量得出的总运行时间。
+                //执行时间
+                double exetime = ts.TotalMilliseconds;//毫秒
+                System.Diagnostics.Debug.WriteLine("执行时间：" + exetime.ToString());
+
                 /// 传入top_window节点，uitree和diff图
                 t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff)));
             }

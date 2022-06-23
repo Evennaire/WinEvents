@@ -426,7 +426,6 @@ namespace WinEvents
                 }
                 else if (record_middle && e.Button == MouseButtons.Middle)
                 {
-                    //TODO 鼠标中键事件的记录
                     state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
                     state.AppendText(Environment.NewLine);
                     try
@@ -801,9 +800,10 @@ namespace WinEvents
 
             event_object.Add("context", ui.getContext());
             JObject text_edited = ui.getEditedText();
-            if ((bool)text_edited["is_excel_edit"])
+            // TODO: 修复异常
+            if (text_edited != null && (bool)text_edited["is_excel_edit"])
             {
-                //TODO:记录下当前的坐标同时获取该坐标的text
+                //记录下当前的坐标同时获取该坐标的text
                 int num = event_list.Count;
                 for(int i = num - 2; i >= 0; i--)
                 {

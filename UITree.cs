@@ -266,6 +266,7 @@ namespace WinEvents {
 
             Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1);
             Image<Bgr, Byte> img2 = new Image<Bgr, byte>(path2);
+
             Image<Bgr, Byte> img_diff = img1.AbsDiff(img2);
             int Threshold = 60;
 

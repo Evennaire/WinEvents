@@ -1,28 +1,26 @@
 {
   "format": 1,
   "restore": {
-    "D:\\projects\\winevents\\WinEvents.csproj": {}
+    "D:\\Git_Store\\winEvent\\winevents\\WinEvents.csproj": {}
   },
   "projects": {
-    "D:\\projects\\winevents\\WinEvents.csproj": {
+    "D:\\Git_Store\\winEvent\\winevents\\WinEvents.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\projects\\winevents\\WinEvents.csproj",
+        "projectUniqueName": "D:\\Git_Store\\winEvent\\winevents\\WinEvents.csproj",
         "projectName": "WinEvents",
-        "projectPath": "D:\\projects\\winevents\\WinEvents.csproj",
-        "packagesPath": "C:\\Users\\even\\.nuget\\packages\\",
-        "outputPath": "D:\\projects\\winevents\\obj\\",
+        "projectPath": "D:\\Git_Store\\winEvent\\winevents\\WinEvents.csproj",
+        "packagesPath": "C:\\Users\\Haru\\.nuget\\packages\\",
+        "outputPath": "D:\\Git_Store\\winEvent\\winevents\\obj\\",
         "projectStyle": "PackageReference",
         "skipContentFileWrite": true,
         "configFilePaths": [
-          "C:\\Users\\even\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+          "C:\\Users\\Haru\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net472"
         ],
         "sources": {
-          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
