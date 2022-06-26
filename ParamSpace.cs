@@ -52,32 +52,185 @@ namespace WinEvents {
         /// <param name="param2"></param>
         /// <param name="top_window1"></param>
         /// <param name="top_window2"></param>
-        public static void extend_param(JObject param1, JObject param2, JObject top_window1, JObject top_window2) {
+        public static JArray extend_param(JObject param1, JObject param2, JObject top_window1, JObject top_window2, JObject uitree1, JObject uitree2 ,int min_iter_num) {
             /// 判断topwindow类型（文件/excel）
             /// 比较是否相等（是否是同一个space）
             /// 如果是，根据不同的window类型，提取两个参数的特征
             /// 生成参数
-            if(top_window1!=null && top_window1["process_name"]!=null && top_window2 != null && top_window2["process_name"] != null
-                && top_window1["process_name"]== top_window2["process_name"]){ //如果两个topwindow是同一个space
+            
+            //数据不全，直接返回
+            if(param1==null || param2==null || top_window1==null || top_window2==null || uitree1==null || uitree2==null || min_iter_num<=0)
+                return;
+            //否则开始生成参数
+            if(top_window1["process_name"]!=null && top_window2["process_name"] != null && top_window1["process_name"].ToString()== top_window2["process_name"].ToString()){ //如果两个topwindow是同一个space
                 //类型1：文件夹
                 if(top_window1["process_name"].ToString() == "explorer"){
-                    //todo:枚举规律
+                    //1-1:param均含element
+                     if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
+                        && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null){
+                         JObject ele1 = UITree.tryFindElementByAutoIds((JObject)param1["element"]["autoids"], uitree1);
+                         JObject ele2 = UITree.tryFindElementByAutoIds((JObject)param2["element"]["autoids"], uitree2);
+                         JObject DCA = get_DCA(ele1, ele2);
+                         var path1 = LoopTask.get_path(ele1, DCA);
+                         var path2 = LoopTask.get_path(ele2, DCA);
+                         string suffix1 = get_suffix(ele1);
+                         string suffix2 = get_suffix(ele2);
+                         //case1：DCA与ele1之间有多层
+                         if(path1.Count > 1){
+                            JArray res = new JArray();
+                            JObject parent = get_next_parent_from_interval(path1, path2, ele2);
+                            while(min_iter_num > 0 && parent != null){
+                                //先根据路径迭代到倒数第二层
+                                JObject ele_2last = LoopTask.get_2last_element_from_path(parent, path1);
+                                if(suffix1 == suffix2 && suffix1 != ""){
+                                    //如果后缀名相同，根据后缀名找目标
+                                    JArray tmp = get_last_element_from_suffix(ele_2last, suffix1, 1);
+                                    res.Add((JObject)tmp[0]);
+                                }
+                                else{
+                                    //否则根据路径找目标
+                                    JObject tmp = LoopTask.get_last_element_from_path(ele_2last, path1);
+                                    res.Add(tmp);
+                                }
+                                JObject parent = get_next_parent_from_interval(path1, path2, parent);
+                                 min_iter_num -= 1;
+                            }
+                         }
+                        //case2：DCA与ele1之间只有1层
+                        else{
+                            //直接从DCA开始
+                            if(suffix1 == suffix2 && suffix1 != ""){
+                                //如果后缀名相同，根据后缀名找目标
+                                JArray res = get_last_element_from_suffix(DCA, suffix1, min_iter_num);
+                                return res;
+                            }
+                            else{
+                                //否则根据路径找目标
+                                JArray res = new JArray();
+                                JObject parent = get_next_parent_from_interval(path1, path2, ele2);
+                                while(min_iter_num > 0 && parent != null){
+                                    res.Add(parent);
+                                    parent = get_next_parent_from_interval(path1, path2, parent);
+                                    min_iter_num -= 1;
+                                } 
+                                return res;
+                            }
+                           
+                           
+                        }
+                     }
+                    //1-2：param均含window
+                    else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
+                        //todo
+                    }
                 }
                 //类型2：excel
                 else if (top_window1["process_name"].ToString() == "EXCEL"){
-                    //todo:枚举规律
+                    //1-1:param均含element
+                    if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null){
+
+                    }
+                    //1-2：param均含window
+                    else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
+                        //todo
+                    }
                 }
             }
         }
 
+        /// <summary>
+        /// 找到ele1与ele2的最深公共祖先
+        /// </summary>
+        /// <param name="ele1"></param>
+        /// <param name="ele2"></param>
+        public static JObject get_DCA(JObject ele1, JObject ele2) {
+            //数据不全，返回空
+            if(ele1 == null || ele2 == null)
+                return null;
+            // 找DCA, todo: 层数不一样
+            var parent1 = UITree.get_parent(ele1);//TreeWalker.ControlViewWalker.GetParent(ele1);
+            var parent2 = UITree.get_parent(ele2);//TreeWalker.ControlViewWalker.GetParent(ele2);
+            var child1 = ele1;
+            var child2 = ele2;
+            while (parent1 != null && parent2 != null 
+                && !parent1["control_type"].Equals(ControlType.Window.ProgrammaticName) // 找到窗口层级
+                && !parent2["control_type"].Equals(ControlType.Window.ProgrammaticName)
+                && !UITree.equals(parent1, parent2)) {
+                child1 = parent1;
+                child2 = parent2;
+                parent1 = UITree.get_parent(parent1);//TreeWalker.ControlViewWalker.GetParent(parent1);
+                parent2 = UITree.get_parent(parent2);//TreeWalker.ControlViewWalker.GetParent(parent2);
+            }
+            //找DCA失败，返回空
+            if (parent1 == null || parent2 == null || !UITree.equals(parent1, parent2)) {
+                return null;
+            }
+            //找DCA成功，返回DCA
+            return parent1;
+        }
 
+        /// <summary>
+        /// 找到元素的后缀名
+        /// </summary>
+        /// <param name="ele">文件类型的图标</param>
+        public static string get_suffix(JObject ele){
+            //信息全
+            if(ele !=null && ele["element"] != null &&  ((JObject)ele["element"]).ContainsKey("text") && ele["element"]["text"] != null){
+                //用.分割字符串，返回最后一个
+                string ele_text = ele["element"]["text"].ToString();
+                string[] words = ele_text.Split('.');
+                return words[words.Length-1];
+            }
+            //信息不全，返回“”
+            return "";
+        }
 
+        /// <summary>
+        /// 根据后缀名条件，从倒数第二层元素寻找至多num个符合条件的最后一层元素
+        /// </summary>
+        /// <param name="ele_2last">倒数第二层元素</param>
+        /// <param name="suffix">后缀名条件</param>
+        public static JArray get_last_element_from_suffix(JObject ele_2last, string suffix, int num){
+            JArray res = new JArray();
+            //数据不全，返回空
+            if(ele_2last == null || suffix == "" || num == 0)
+                return res;
+            //遍历最后一层元素，逐一筛选
+            JObject elementNode = UITree.get_fisrt_child(ele_2last);
+            while (elementNode != null && res.Count < num) {
+                if(get_suffix(elementNode) == suffix){
+                    res.Append(elementNode);
+                }
+                elementNode = UITree.get_next_sibling(elementNode);
+            }
+            return res;
 
+        }
 
+        /// <summary>
+        /// 根据两条路径间的interval，获取下一个迭代的顶层节点
+        /// </summary>
+        /// <param name="path1"></param>
+        /// <param name="path2"></param>
+        ///<param name="parent2"></param>
+        public static JObject get_next_parent_from_interval(List<Tuple<int, string>> path1, List<Tuple<int, string>> path2, JObject parent2){
+            //数据不足，返回空
+            if(path1 == null || path2 == null || path1.Count == 0 || path2.Count == 0 || parent2 == null)
+                return null;
+            //计算interval
+            int interval = path2[0].Item1 - path1[0].Item1;
+            //寻找下一个parent
+            var parent = parent2;
+            for (int i = 0; i < interval; i++) {
+                parent = UITree.get_next_sibling(parent);
+            }
+            return parent;
+        }
 
+        
+        
 
-
-
+         
         /// <summary>
         /// deprecated; for reference
         /// </summary>
@@ -410,6 +563,56 @@ namespace WinEvents {
             o.Add("elements", elements);
             return o;
         }
+
+
+        /// <summary>
+        /// 离线处理数据！
+        /// 判断两个excel格子是否空白
+        /// </summary>
+        /// <returns> 0-都是空/1-一个空一个不空/2-都不空/</returns>
+        public int gird_is_blank(JObject ele1, JObject ele2){
+            //信息全
+            if(ele1 !=null && ele1["element"] != null &&  ((JObject)ele1["element"]).ContainsKey("text") && ele1["element"]["text"] != null
+                && ele2 !=null && ele2["element"] != null &&  ((JObject)ele2["element"]).ContainsKey("text") && ele2["element"]["text"] != null){
+                int count =0;
+                if(ele1["element"]["text"].ToString() != "")
+                    count += 1;
+                if(ele2["element"]["text"].ToString() != "")
+                    count += 1;
+                return count;
+            }
+            //信息不全，返回1
+            return 1;
+        }
+
+        // <summary>
+        /// 离线处理数据！
+        /// 获取两个grid所在的sheet的序号间隔
+        /// </summary>
+        public int get_sheet_interval(JObject ele1, JObject ele2){
+            //数据不全，返回0
+            if(ele1 == null || ele2 == null)
+                return 0;
+            //获得取sheet1、2
+             var sheet1 = UITree.get_parent(UITree.get_parent(ele1));
+             var sheet2 = UITree.get_parent(UITree.get_parent(ele2));
+             string sheet1_str = sheet1["autoid"].ToString();   //形如Sheet1
+             string sheet2_str = sheet2["autoid"].ToString();
+            //判断获取的元素是sheet n
+             string sheet1_prefix = sheet1_str.Substring(0,5);
+             string sheet2_prefix = sheet2_str.Substring(0,5);
+             if(sheet1_prefix == "Sheet" && sheet2_prefix == "Sheet"){
+                try{
+                    int int1 = int.Parse(sheet1_str.Remove(0,5))
+                    int int2 = int.Parse(sheet2_str.Remove(0,5));
+                    return (int2-int1);
+                }
+                catch { }
+             }
+             //获取失败，返回0
+             return 0;
+        }
+
     }
 
 

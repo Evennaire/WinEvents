@@ -188,6 +188,7 @@ namespace WinEvents {
 
 
         public static JObject get_parent(JObject element) {
+            if(element == null) return null;
             JObject parent = null;
             try {
                 parent = (JObject)element.Parent.Parent.Parent;

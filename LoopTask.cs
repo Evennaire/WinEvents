@@ -583,7 +583,7 @@ namespace WinEvents {
             return false;
         }
 
-        private List<JArray> gen_iter(JObject data1, JObject data2, JObject uitree1, JObject uitree2, int min_iter_num, TextBox textbox) {
+        private List<JArray> gen_iter(JObject data1, JObject data2 , JObject uitree1, JObject uitree2, int min_iter_num, TextBox textbox) {
             Console.WriteLine("iter generating");
             //Console.WriteLine(data1.ToString());
             //Console.WriteLine(data2.ToString());
@@ -676,7 +676,7 @@ namespace WinEvents {
                     textbox.AppendText(Environment.NewLine);
                     return gen;
                 }
-
+                  
                 // 获取DCA的其它子元素
                 //ui.highlight(parent1);
                 textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1["name"]);
@@ -775,6 +775,62 @@ namespace WinEvents {
             return element;
         }
 
+        /// <summary>
+        /// 根据路径从root开始找到目标节点的上一层节点（倒数第二层），如无返回null
+        /// </summary>
+        /// <param name="root"></param>
+        /// <param name="path"></param>
+        /// <returns></returns>
+        public JObject get_2last_element_from_path(JObject root, List<Tuple<int, string>> path) {
+            JObject element = root;
+
+            for (int i = 0; i < path.Count-1; i++) {
+                Tuple<int, string> node = path[i];
+                if (i == 0) { // 第一层只判断类型是否正确
+                    if (!element["control_type"].ToString().Equals(node.Item2)) {
+                        return null;
+                    }
+                    continue;
+                }
+
+                element = UITree.get_fisrt_child(element);//TreeWalker.ControlViewWalker.GetFirstChild(element);
+                int idx = node.Item1;
+                while (element != null && idx > 0) {
+                    element = UITree.get_next_sibling(element);//TreeWalker.ControlViewWalker.GetNextSibling(element);
+                    idx--;
+                }
+                if (element == null || !element["control_type"].ToString().Equals(node.Item2)) {
+                    return null;
+                }
+            }
+            return element;
+        }
+
+
+        /// <summary>
+        /// 根据路径从倒数第二个元素开始，找到目标节点，如无返回null
+        /// </summary>
+        /// <param name="ele_2last">倒数第二个元素</param>
+        /// <param name="path"></param>
+        /// <returns></returns>
+        public JObject get_last_element_from_path(JObject ele_2last, List<Tuple<int, string>> path){
+            //数据不全，返回空
+            if(path == null || path.Count == 0 || ele_2last == null)
+                return null;
+            //寻找最后一个元素
+            JObject element = ele_2last;
+            Tuple<int, string> node = path[path.Count-1];
+            element = UITree.get_fisrt_child(element);
+            int idx = node.Item1;
+            while (element != null && idx > 0) {
+                element = UITree.get_next_sibling(element);
+                idx--;
+            }
+            if (element == null || !element["control_type"].ToString().Equals(node.Item2)) {
+                return null;
+            }
+            return element;
+        }
 
 
         private void build_executable_json() {
