@@ -723,7 +723,7 @@ namespace WinEvents {
         /// <param name="leaf"></param>
         /// <param name="root"></param>
         /// <returns></returns>
-        public List<Tuple<int, string>> get_path(JObject leaf, JObject root) {
+        public static List<Tuple<int, string>> get_path(JObject leaf, JObject root) {
             /// Tuple:每一层经过的node的信息
             /// int: 该node是从左到右第几个
             /// child; string: 该node的localized controltype
@@ -749,7 +749,7 @@ namespace WinEvents {
         /// <param name="root"></param>
         /// <param name="path"></param>
         /// <returns></returns>
-        public JObject get_element_from_path(JObject root, List<Tuple<int, string>> path, JObject ui_tree) {
+        public static JObject get_element_from_path(JObject root, List<Tuple<int, string>> path, JObject ui_tree) {
             JObject element = root;
             for (int i = 0; i < path.Count; i++) {
                 Tuple<int, string> node = path[i];
@@ -781,7 +781,7 @@ namespace WinEvents {
         /// <param name="root"></param>
         /// <param name="path"></param>
         /// <returns></returns>
-        public JObject get_2last_element_from_path(JObject root, List<Tuple<int, string>> path) {
+        public static JObject get_2last_element_from_path(JObject root, List<Tuple<int, string>> path) {
             JObject element = root;
 
             for (int i = 0; i < path.Count-1; i++) {
@@ -813,7 +813,7 @@ namespace WinEvents {
         /// <param name="ele_2last">倒数第二个元素</param>
         /// <param name="path"></param>
         /// <returns></returns>
-        public JObject get_last_element_from_path(JObject ele_2last, List<Tuple<int, string>> path){
+        public static JObject get_last_element_from_path(JObject ele_2last, List<Tuple<int, string>> path){
             //数据不全，返回空
             if(path == null || path.Count == 0 || ele_2last == null)
                 return null;
