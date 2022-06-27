@@ -666,7 +666,12 @@ namespace WinEvents {
             }
 
             AutomationElement top_window = null;
-
+            watch.Stop();
+            TimeSpan ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                             //执行时间
+            double exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("第一个while循环getparent执行时间：" + exe.ToString());
+            watch.Start();
 
             /// 如果是键盘，比较top window是否改变，没改变就不用记录
             try {
@@ -680,8 +685,12 @@ namespace WinEvents {
                 last_top_window = top_window.Current.ProcessId;
             }
             top_window = null;
-
-
+            watch.Stop();
+            ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                         //执行时间
+            exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("比较topwindow是否变化的时间：" + exe.ToString());
+            watch.Start();
 
             //TODO:在这里加速
             /// 为当前top_window元素建立缓存
@@ -695,6 +704,7 @@ namespace WinEvents {
             cacheRequest.Add(AutomationElement.AutomationIdProperty);
             cacheRequest.Add(AutomationElement.ControlTypeProperty);
             cacheRequest.Add(AutomationElement.BoundingRectangleProperty);
+            //TODO:获取element的内容
 
             cacheRequest.Push();
 
@@ -708,6 +718,12 @@ namespace WinEvents {
 
             if (top_window == null) return;
 
+            watch.Stop();
+            ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                //执行时间
+            exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("建立缓存时间：" + exe.ToString());
+            watch.Start();
 
             /// 找上一个同样的topwindow对应的uitree // todo:目前比较window相同就是看标题
             int index_ref = -1;
@@ -722,6 +738,12 @@ namespace WinEvents {
                     }
                 }
             }
+            watch.Stop();
+            ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                //执行时间
+            exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("找上一个topwindow对应的uitree时间：" + exe.ToString());
+            watch.Start();
 
             Thread t;
             /// 如果找得到，再找到那个uitree对应的screenshot，和当前screenshot作diff图
@@ -732,7 +754,7 @@ namespace WinEvents {
                 string frame_diff = UITree.compare_screen(event_idx, index_ref);
                 //这里只用了总时间15%左右
                 stopWatch.Stop();//停止测量运行时间。
-                TimeSpan ts = stopWatch.Elapsed; //获取当前测量得出的总运行时间。
+                ts = stopWatch.Elapsed; //获取当前测量得出的总运行时间。
                 //执行时间
                 double exetime = ts.TotalMilliseconds;//毫秒
                 System.Diagnostics.Debug.WriteLine("compare_screen执行时间：" + exetime.ToString());
@@ -921,6 +943,7 @@ namespace WinEvents {
                 obj.Add("right", element.Cached.BoundingRectangle.Right);
                 obj.Add("top", element.Cached.BoundingRectangle.Top);
                 obj.Add("bottom", element.Cached.BoundingRectangle.Bottom);
+                //TODO:添加表格具体内容
             }
         }
 

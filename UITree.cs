@@ -290,6 +290,10 @@ namespace WinEvents {
             Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path).PyrDown().PyrDown();
             //CvInvoke.Rectangle(diff_img, new Rectangle(left, top, right-left, bottom-top), new MCvScalar(225, 225, 0), 5, LineType.FourConnected);
             //diff_img.Save(diff_path);
+            left /= 4;
+            right /= 4;
+            top /= 4;
+            bottom /= 4;//TODO:确认元素
 
             if (left < 0) left = 0;
             if (top < 0) top = 0;
