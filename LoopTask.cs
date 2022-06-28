@@ -13,6 +13,7 @@ namespace WinEvents {
     internal class LoopTask {
         public List<string> optype_list = null;
         public List<JObject> opdata_list = null;
+        public List<JObject> optopwindow_list = null;
         int start;
         int loop_end;
         int end;
@@ -94,6 +95,7 @@ namespace WinEvents {
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
             opdata_list = new List<JObject>();
+            optopwindow_list = new List<JObject>();
             for (int i = 0; i < op_list_origin.Count; i++) {
                 JObject op_obj = (JObject)op_list_origin[i];
                 /// 提取op类型
@@ -123,11 +125,19 @@ namespace WinEvents {
                 } else {
                     data = new JObject();
                 }
-                
+
+                //提取topwindow
+                JObject top_window;
+                if (op_obj.ContainsKey("top_window")) {
+                    top_window = (JObject)op_obj["top_window"];
+                } else {
+                    top_window = new JObject();
+                }
                 
                 /// 记录
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
+                optopwindow_list.Add(top_window);
                 Console.WriteLine(i.ToString() + " " + op_name);
             }
 
@@ -406,6 +416,8 @@ namespace WinEvents {
                 JObject loop1_data = opdata_list[loop1];
                 string loop2_type = optype_list[loop2];
                 JObject loop2_data = opdata_list[loop2];
+                JObject loop1_topwindow = optopwindow_list[loop1];
+                JObject loop2_topwindow = optopwindow_list[loop2];
 
                 JObject uitree1;
                 JObject uitree2;
@@ -439,7 +451,13 @@ namespace WinEvents {
                     //textbox.AppendText("data2 = " + loop2_data);
                     //textbox.AppendText(Environment.NewLine);
 
-                    List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
+                    //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
+                    Debug.WriteLine(loop1_data,"loop1_data");
+                    Debug.WriteLine(loop2_data,"loop2_data");
+                    Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
+                    Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
+                    List<JArray> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
+                    ////TODO
                     iter_params.Add(iter_element);
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
@@ -468,8 +486,6 @@ namespace WinEvents {
             }
 
         }
-
-
 
         ///比较两个操作是否可以被认为“对齐”相等
         ///<param> 操作1类型、操作2类型，操作1参数，操作2参数 </param>
@@ -729,15 +745,14 @@ namespace WinEvents {
             /// child; string: 该node的localized controltype
             List<Tuple<int, string>> path = new List<Tuple<int, string>>();
             JObject child = leaf;
-            while (child != root) {
+            while ((!UITree.equals(child,root)) && child != null) {
                 int cnt = 0;
                 var previousSibling = UITree.get_previous_sibling(child);//TreeWalker.ControlViewWalker.GetPreviousSibling(child);
                 while (previousSibling != null) {
                     previousSibling = UITree.get_previous_sibling(previousSibling);//TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
                     cnt++;
-                }
+                }               
                 path.Insert(0, new Tuple<int, string>(cnt, child["control_type"].ToString()));
-
                 child = UITree.get_parent(child);//TreeWalker.ControlViewWalker.GetParent(child);
             }
             return path;

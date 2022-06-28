@@ -124,7 +124,7 @@ namespace WinEvents {
 
                 StringFormat paramFormat = new StringFormat();
                 paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
-                if (loopTask.iter_params[i].Count > 0) {
+                if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
                     e.Graphics.DrawString("found param: "+loopTask.iter_params[i].Count, drawFont, drawBrush, x+25, y, paramFormat);
                 }
 

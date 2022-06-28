@@ -196,7 +196,7 @@ namespace WinEvents {
                 parent = null;
             } catch (InvalidCastException _) { /// Jarray cannot convert to Jobject
                 parent = null;
-            }
+            }catch { }
             return parent;
             
         }
