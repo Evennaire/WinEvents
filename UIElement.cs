@@ -211,8 +211,16 @@ namespace WinEvents {
         public JObject getEditedText() {
             AutomationElement element = getFocusedElement();                
             if (element != null) {
+
+                if (element.Current.ClassName.ToString() == "EXCEL6") {
+                    // excel无法直接从这里拿到，先记录下单元格然后再拿
+                    JObject element_obj = new JObject();
+                    element_obj.Add("is_excel_edit", true);
+                    return element_obj;
+                }
+
                 string text = isText(element);
-                if (text != null && text != "") {
+                if (text != null) { // removed: && text != ""
                     JObject element_obj = new JObject();
                     element_obj.Add("text", text);
                     element_obj.Add("original_text", current_focused_element_info["text"]);
@@ -220,17 +228,7 @@ namespace WinEvents {
                     element_obj.Add("is_excel_edit", false);
                     return element_obj;
                 }
-                else
-                {
-                    string classname = element.Current.ClassName;
-                    if (classname == "EXCEL6")
-                    {
-                        // excel无法直接从这里拿到，先记录下单元格然后再拿
-                        JObject element_obj = new JObject();
-                        element_obj.Add("is_excel_edit", true);
-                        return element_obj;
-                    }
-                }
+
             }                
             return null;
 
