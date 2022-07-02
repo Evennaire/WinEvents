@@ -416,9 +416,17 @@ namespace WinEvents {
                 JObject loop1_data = opdata_list[loop1];
                 string loop2_type = optype_list[loop2];
                 JObject loop2_data = opdata_list[loop2];
-                JObject loop1_topwindow = optopwindow_list[loop1];
-                JObject loop2_topwindow = optopwindow_list[loop2];
-
+                //尽量使用下一个操作记录的top_window
+                JObject loop1_topwindow;
+                JObject loop2_topwindow;
+                 if(loop1 < optype_list.Count-1)
+                    loop1_topwindow = (JObject)optopwindow_list[loop1+1];
+                else
+                    loop1_topwindow = (JObject)optopwindow_list[loop1];
+                if(loop2 < optype_list.Count-1)
+                    loop2_topwindow = (JObject)optopwindow_list[loop2+1];
+                else
+                    loop2_topwindow = (JObject)optopwindow_list[loop2];
                 JObject uitree1;
                 JObject uitree2;
                 try {
