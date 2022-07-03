@@ -167,6 +167,7 @@ namespace WinEvents {
             return null;
         }
 
+
         public static void highlight(JObject element, JObject root, string color = "red") {
             try {
                 Color c = Color.Red;
@@ -175,7 +176,6 @@ namespace WinEvents {
                 } else if (color == "blue") {
                     c = Color.Blue;
                 }
-
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);
                 Graphics g = Graphics.FromHdc(desktopPtr);
                 Pen b = new Pen(c, 2);

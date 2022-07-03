@@ -80,8 +80,8 @@ namespace WinEvents
                             if (!if_succeed) fail_list.Add(op["type"]);
                             break;
                         case "Click":
-                            if (op.ContainsKey("element")) {
-                                JArray autoids = (JArray)op["element"]["autoids"];
+                            if (op.ContainsKey("param")) {
+                                JArray autoids = (JArray)op["param"]["element"]["autoids"];
                                 if_succeed = click(autoids, ui);
                                
                             }
@@ -221,24 +221,25 @@ namespace WinEvents
 
         ///复现click一次
         public void do_click(AutomationElement element) {
+
             bool setfocus = false;
-            try {
-                element.SetFocus();
-                setfocus = true;
-            } catch {
-            }
+            //try {
+            //    element.SetFocus();
+            //    setfocus = true;
+            //} catch {
+            //}
             
             bool invoke = false;
-            if (!setfocus) {
-                try {
-                    object invokePattern;
-                    if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
-                        ((InvokePattern)invokePattern).Invoke();
-                        invoke = true;
-                    }
-                } catch {
-                }
-            }
+            //if (!setfocus) {
+            //    try {
+            //        object invokePattern;
+            //        if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
+            //            ((InvokePattern)invokePattern).Invoke();
+            //            invoke = true;
+            //        }
+            //    } catch {
+            //    }
+            //}
             
 
             if (!invoke && !setfocus) {
@@ -287,9 +288,8 @@ namespace WinEvents
 
         public void do_drag(AutomationElement element, AutomationElement to)
         {
-            UIElement ui = new UIElement();
-            ui.highlight(element);
-            ui.highlight(to);
+            UIElement.highlight(element);
+            UIElement.highlight(to);
             Console.WriteLine("element do drag");
             bool invoke = false;
             if (!invoke) {
