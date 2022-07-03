@@ -211,8 +211,16 @@ namespace WinEvents {
         public JObject getEditedText() {
             AutomationElement element = getFocusedElement();                
             if (element != null) {
+
+                if (element.Current.ClassName.ToString() == "EXCEL6") {
+                    // excel无法直接从这里拿到，先记录下单元格然后再拿
+                    JObject element_obj = new JObject();
+                    element_obj.Add("is_excel_edit", true);
+                    return element_obj;
+                }
+
                 string text = isText(element);
-                if (text != null && text != "") {
+                if (text != null) { // removed: && text != ""
                     JObject element_obj = new JObject();
                     element_obj.Add("text", text);
                     element_obj.Add("original_text", current_focused_element_info["text"]);
@@ -220,17 +228,7 @@ namespace WinEvents {
                     element_obj.Add("is_excel_edit", false);
                     return element_obj;
                 }
-                else
-                {
-                    string classname = element.Current.ClassName;
-                    if (classname == "EXCEL6")
-                    {
-                        // excel无法直接从这里拿到，先记录下单元格然后再拿
-                        JObject element_obj = new JObject();
-                        element_obj.Add("is_excel_edit", true);
-                        return element_obj;
-                    }
-                }
+
             }                
             return null;
 
@@ -247,15 +245,15 @@ namespace WinEvents {
                 text = "";
                 var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
                 if (elementCollection != null) {
-                    System.Diagnostics.Debug.WriteLine("children is not null -----");
+                    //System.Diagnostics.Debug.WriteLine("children is not null -----");
                     foreach (AutomationElement e in elementCollection) {
                         text += getTextOnly(e);
                     }
                 }
                 }
-            System.Diagnostics.Debug.WriteLine("ELEMENT");
+            //System.Diagnostics.Debug.WriteLine("ELEMENT");
             System.Diagnostics.Debug.WriteLine(text);
-            System.Diagnostics.Debug.WriteLine("------------------");
+            //System.Diagnostics.Debug.WriteLine("------------------");
             return text;
         }
 
@@ -276,10 +274,10 @@ namespace WinEvents {
 
                     if(text == null)
                     {
-                        System.Diagnostics.Debug.WriteLine("try get element valuepattern");
+                        //System.Diagnostics.Debug.WriteLine("try get element valuepattern");
                         if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
                         {
-                            System.Diagnostics.Debug.WriteLine("can get element valuepattern");
+                            //System.Diagnostics.Debug.WriteLine("can get element valuepattern");
                             //var textPattern = (TextPattern)patternObj;
                             //text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
                         }
@@ -653,6 +651,8 @@ namespace WinEvents {
         static int last_top_window = int.MinValue;
         public static void record_uitree(List<JObject> uitree_arr, int event_idx, bool iskeyboard=false) {
 
+            Stopwatch watch = new Stopwatch();
+            watch.Start();//开始或继续测量运行时间。
             string this_frame = UITree.capture_screen(event_idx);
 
             IntPtr handle = GetForegroundWindow();
@@ -664,7 +664,12 @@ namespace WinEvents {
             }
 
             AutomationElement top_window = null;
-
+            watch.Stop();
+            TimeSpan ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                             //执行时间
+            double exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("第一个while循环getparent执行时间：" + exe.ToString());
+            watch.Start();
 
             /// 如果是键盘，比较top window是否改变，没改变就不用记录
             try {
@@ -678,10 +683,14 @@ namespace WinEvents {
                 last_top_window = top_window.Current.ProcessId;
             }
             top_window = null;
+            watch.Stop();
+            ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                         //执行时间
+            exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("比较topwindow是否变化的时间：" + exe.ToString());
+            watch.Start();
 
-
-
-
+            //TODO:在这里加速
             /// 为当前top_window元素建立缓存
             CacheRequest cacheRequest = new CacheRequest();
             cacheRequest.AutomationElementMode = AutomationElementMode.Full;
@@ -693,6 +702,7 @@ namespace WinEvents {
             cacheRequest.Add(AutomationElement.AutomationIdProperty);
             cacheRequest.Add(AutomationElement.ControlTypeProperty);
             cacheRequest.Add(AutomationElement.BoundingRectangleProperty);
+            //TODO:获取element的内容
 
             cacheRequest.Push();
 
@@ -706,6 +716,12 @@ namespace WinEvents {
 
             if (top_window == null) return;
 
+            watch.Stop();
+            ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                //执行时间
+            exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("建立缓存时间：" + exe.ToString());
+            watch.Start();
 
             /// 找上一个同样的topwindow对应的uitree // todo:目前比较window相同就是看标题
             int index_ref = -1;
@@ -720,11 +736,27 @@ namespace WinEvents {
                     }
                 }
             }
+            watch.Stop();
+            ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                //执行时间
+            exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("找上一个topwindow对应的uitree时间：" + exe.ToString());
+            watch.Start();
 
             Thread t;
             /// 如果找得到，再找到那个uitree对应的screenshot，和当前screenshot作diff图
             if (Global.cv_speedup && index_ref >= 0) {
+                Stopwatch stopWatch = new Stopwatch();
+                stopWatch.Start();//开始或继续测量运行时间。
+
                 string frame_diff = UITree.compare_screen(event_idx, index_ref);
+                //这里只用了总时间15%左右
+                stopWatch.Stop();//停止测量运行时间。
+                ts = stopWatch.Elapsed; //获取当前测量得出的总运行时间。
+                //执行时间
+                double exetime = ts.TotalMilliseconds;//毫秒
+                System.Diagnostics.Debug.WriteLine("compare_screen执行时间：" + exetime.ToString());
+
                 /// 传入top_window节点，uitree和diff图
                 t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff)));
             }
@@ -737,6 +769,11 @@ namespace WinEvents {
             /// 即刻用cache记录当前event发生前的UITree：record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
+            watch.Stop();//停止测量运行时间。
+            TimeSpan _ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+                                             //执行时间
+            double _exetime = _ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("record_uitree执行时间：" + _exetime.ToString());
         }
 
         /// <summary>
@@ -798,6 +835,8 @@ namespace WinEvents {
             /// 如果当前节点在uitree中找得到对应的节点，并且diff图里基本没有变化，就整个搬过来
             /// 如果当前节点在uitree中找得到对应的节点，但diff图里有变化，就把当前节点信息搬过来，然后继续往下找节点
             /// 如果当前节点在uitree中找不到对应节点，就重新build
+            Stopwatch stopWatch = new Stopwatch();
+            stopWatch.Start();//开始或继续测量运行时间。
 
             JObject uitree = new JObject();
             Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
@@ -809,6 +848,7 @@ namespace WinEvents {
                 if (last_uitree["name"].ToString() == top_window.Cached.Name && 
                     last_uitree["classname"].ToString() == top_window.Cached.ClassName) {
                     /// diff图没变化
+                    /// TODO: is_diff降采样一下
                     if (!UITree.is_diff(diff_path, last_uitree.Value<int>("left"), last_uitree.Value<int>("right"), last_uitree.Value<int>("top"), last_uitree.Value<int>("bottom"))) {
                         uitree = last_uitree;
                     } 
@@ -826,6 +866,11 @@ namespace WinEvents {
                 uitree.RemoveAll();
             }
 
+            stopWatch.Stop();//停止测量运行时间。
+            TimeSpan ts = stopWatch.Elapsed; //获取当前测量得出的总运行时间。
+                                             //执行时间
+            double exetime = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("is_diff执行时间：" + exetime.ToString());
             JObject uitree_obj = new JObject();
             uitree_obj.Add("event_index", event_idx);
             uitree_obj.Add("uitree", uitree);
@@ -896,6 +941,7 @@ namespace WinEvents {
                 obj.Add("right", element.Cached.BoundingRectangle.Right);
                 obj.Add("top", element.Cached.BoundingRectangle.Top);
                 obj.Add("bottom", element.Cached.BoundingRectangle.Bottom);
+                //TODO:添加表格具体内容
             }
         }
 

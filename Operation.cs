@@ -1014,7 +1014,6 @@ namespace WinEvents {
                 //if (last_op_1 != null && last_op_1["x"] != null && last_op_1["y"] != null) {
                     //if ((last_op_1["x"].ToString() != current_op["data"]["x"].ToString()) || (last_op_1["y"].ToString() != current_op["data"]["y"].ToString())) {
                         JObject op_object = new JObject();
-                        //TODO 划分三种语义 MultiSelect Drag Move
                         if (current_op["data"]["element"]["path"].ToString() == last_op_1["element"]["path"].ToString() && last_op_1["element"]["path"].ToString() != "")
                             op_object.Add("type", Operation.MultiSelect.ToString());
                         else
