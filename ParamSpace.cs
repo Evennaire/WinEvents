@@ -52,20 +52,20 @@ namespace WinEvents {
         /// <param name="param2"></param>
         /// <param name="top_window1"></param>
         /// <param name="top_window2"></param>
-        public static List<JArray> extend_param(JObject param1, JObject param2, JObject top_window1, JObject top_window2, JObject uitree1, JObject uitree2 ,int min_iter_num) {
+        public static List<JObject> extend_param(JObject param1, JObject param2, JObject top_window1, JObject top_window2, JObject uitree1, JObject uitree2 ,int min_iter_num) {
             /// 判断topwindow类型（文件/excel）
             /// 比较是否相等（是否是同一个space）
             /// 如果是，根据不同的window类型，提取两个参数的特征
             /// 生成参数
-             Debug.WriteLine("extend_param start");
+             //Debug.WriteLine("extend_param start");
             //数据不全，直接返回
             if(param1==null || param2==null || top_window1==null || top_window2==null || uitree1==null || uitree2==null || min_iter_num<=0)
-                return new List<JArray>();
+                return new List<JObject>();
             //否则开始生成参数
             if(top_window1["process_name"]!=null && top_window2["process_name"] != null && top_window1["process_name"].ToString()== top_window2["process_name"].ToString()){ //如果两个topwindow是同一个space
                 //类型1：文件夹
                 if(top_window1["process_name"].ToString() == "explorer"){
-                    Debug.WriteLine("类型1：explorer");
+                    //Debug.WriteLine("类型1：explorer");
                     //1-1:param均含element
                      if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
                         && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null){
@@ -80,7 +80,7 @@ namespace WinEvents {
                          if(path1.Count > 2){
                             string suffix1 = get_suffix(UITree.get_parent(ele1));
                             string suffix2 = get_suffix(UITree.get_parent(ele2));
-                            List<JArray> res = new List<JArray>();
+                            List<JObject> res = new List<JObject>();
                             JObject parent = get_next_parent_from_interval(path1, path2, ele2);
                             while(min_iter_num > 0 && parent != null){
                                 //先根据路径迭代到倒数第二层
@@ -88,14 +88,20 @@ namespace WinEvents {
                                 if(suffix1 == suffix2 && suffix1 != ""){
                                     //如果后缀名相同，根据后缀名找目标
                                     JArray tmp = get_last_element_from_suffix(ele_2last, suffix1);
-                                    res.Add(UITree.getAutoIds((JObject)tmp[0], uitree1));
-                                    //res.Add((JObject)tmp[0]);
+                                    JObject cur_res = new JObject();
+                                    cur_res.Add("type","autoids");
+                                    cur_res.Add("autoids",UITree.getAutoIds((JObject)tmp[0], uitree1));
+                                    res.Add(cur_res);
+                                    //res.Add(UITree.getAutoIds((JObject)tmp[0], uitree1));
                                 }
                                 else{
                                     //否则根据路径找目标
                                     JObject tmp = LoopTask.get_last_element_from_path(ele_2last, path1);
-                                    res.Add(UITree.getAutoIds(tmp, uitree1));
-                                    //res.Add(tmp);
+                                    JObject cur_res = new JObject();
+                                    cur_res.Add("type","autoids");
+                                    cur_res.Add("autoids",UITree.getAutoIds(tmp, uitree1));
+                                    res.Add(cur_res);
+                                    //res.Add(UITree.getAutoIds(tmp, uitree1));
                                 }
                                 parent = get_next_parent_from_interval(path1, path2, parent);
                                  min_iter_num -= 1;
@@ -104,7 +110,8 @@ namespace WinEvents {
                          }
                         //case2：DCA与ele1之间只有2层 TODO
                         else if(path1.Count == 2){
-                            Debug.WriteLine("DCA与ele1之间只有2层 start");
+                            //todo
+                            /*Debug.WriteLine("DCA与ele1之间只有2层 start");
                             JObject file1 = UITree.get_parent(ele1);
                             JObject file2 = UITree.get_parent(ele2);
                             string suffix1 = get_suffix(file1);
@@ -113,7 +120,7 @@ namespace WinEvents {
                             if(suffix1 == suffix2 && suffix1 != ""){
                                 //如果后缀名相同，根据后缀名找目标
                                 Debug.WriteLine(suffix1,"by suffix");
-                                List<JArray> res = new List<JArray>();
+                                List<JObject> res = new List<JObject>();
                                 JArray res_elements = get_last_element_from_suffix(DCA, suffix1);
                                 int res_count =0;
                                 foreach(JObject element in res_elements){
@@ -136,7 +143,7 @@ namespace WinEvents {
                                     min_iter_num -= 1;
                                 } 
                                 return res;
-                            }
+                            }*/
                         }
                         //case3：DCA与ele1之间只有1层【一般不会出现，除非记录错误】
                         else{
@@ -145,21 +152,29 @@ namespace WinEvents {
                             string suffix2 = get_suffix(ele2);
                             if(suffix1 == suffix2 && suffix1 != ""){
                                 //如果后缀名相同，根据后缀名找目标
-                                Debug.WriteLine(suffix1,"by suffix");
-                                List<JArray> res = new List<JArray>();
+                                //Debug.WriteLine(suffix1,"by suffix");
+                                List<JObject> res = new List<JObject>();
                                 JArray res_elements = get_last_element_from_suffix(DCA, suffix1);
                                 foreach(JObject element in res_elements){
-                                    res.Add(UITree.getAutoIds(element, uitree1));
+                                    JObject cur_res = new JObject();
+                                    cur_res.Add("type","autoids");
+                                    cur_res.Add("autoids",UITree.getAutoIds(element, uitree1));
+                                    res.Add(cur_res);
+                                    //res.Add(UITree.getAutoIds(element, uitree1));
                                 }
                                 return res;
                             }
                             else{
                                 //否则根据路径找目标
-                                Debug.WriteLine("by path");
-                                List<JArray> res = new List<JArray>();
+                                //Debug.WriteLine("by path");
+                                List<JObject> res = new List<JObject>();
                                 JObject parent = get_next_parent_from_interval(path1, path2, ele2);
                                 while(min_iter_num > 0 && parent != null){
-                                    res.Add(UITree.getAutoIds(parent, uitree1));
+                                    JObject cur_res = new JObject();
+                                    cur_res.Add("type","autoids");
+                                    cur_res.Add("autoids",UITree.getAutoIds(parent, uitree1));
+                                    res.Add(cur_res);
+                                    //res.Add(UITree.getAutoIds(parent, uitree1));
                                     parent = get_next_parent_from_interval(path1, path2, parent);
                                     min_iter_num -= 1;
                                 } 
@@ -175,61 +190,84 @@ namespace WinEvents {
                 //类型2：excel
                 else if (top_window1["process_name"].ToString() == "EXCEL"){
                      //Debug.WriteLine("类型2：excel");
-                    //1-1:param均含element，且为单个格子类型
+                    //2-1-1:param均含element，且为单个格子类型
                     if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
                          && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null 
                          && param1["element"]["autoids"][0]!=null && param1["element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"
                           && param2["element"]["autoids"][0]!=null && param2["element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"){
-                        Debug.WriteLine("找单个格子");
-                         List<JArray> res = new List<JArray>();
-                         JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
-                         JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
-                         int is_blank = Excel.gird_is_blank(ele1,ele2);
-                         int interval = Excel.get_sheet_interval(ele1,ele2);
+                         //Debug.WriteLine("找单个格子");
+                         List<JObject> res = new List<JObject>();
+                         bool sheet_is_same = true;
+                         if(((JArray)param1["element"]["autoids"]).Count >= 3 && ((JArray)param2["element"]["autoids"]).Count >= 3){
+                             string sheet1_str = param1["element"]["autoids"][2]["autoid"].ToString();
+                             string sheet2_str = param2["element"]["autoids"][2]["autoid"].ToString();
+                             if(sheet1_str != sheet2_str) sheet_is_same = false;
+                         }
+                        else
+                            return new List<JObject>();
                          //sheet相同
-                         if(interval == 0){
+                         if(sheet_is_same){
+                            JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
+                            JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
+                            int is_blank = Excel.gird_is_blank(ele1,ele2);
                             JObject grid = UITree.get_parent(ele1);
                             int iter_time = 1 ;
                             while(min_iter_num > 0 && grid != null){
+                                JObject cur_res = new JObject();
                                 JObject element = Excel.get_last_element_from_coordinate(grid,ele1,ele2,iter_time);
-                                res.Add(UITree.getAutoIds(element, uitree1));
-                                //res.Add(element);  
+                                cur_res.Add("type","autoids");
+                                cur_res.Add("autoids",UITree.getAutoIds(element, uitree1));
+                                res.Add(cur_res);
                                 min_iter_num -= 1;
                                 iter_time += 1;
-                                //Debug.WriteLine(element, "##################################增加element");
                                 //todo:根据is_blank筛选
                             }
                          }
                         //sheet不同
                         else{
-                             //Debug.WriteLine( "sheet 不同 start");
-                             var sheet = UITree.get_parent(UITree.get_parent(ele2));
-                             sheet = Excel.get_next_sheet(sheet, interval);
-                             //todo
+                             string autoid1 = param1["element"]["autoids"][0]["autoid"].ToString();
+                             string autoid2 = param2["element"]["autoids"][0]["autoid"].ToString();
                              int iter_time = 1 ;
-                             while(min_iter_num > 0 && sheet != null){
-                                 var grid = UITree.get_fisrt_child(sheet);
-                                 JObject element = Excel.get_last_element_from_coordinate(grid,ele1,ele2,iter_time);
-                                 res.Add(UITree.getAutoIds(element, uitree1));
-                                 //Debug.WriteLine(element, "##################################增加element");
-                                 //res.Add(element);  
-                                 sheet = Excel.get_next_sheet(sheet, interval);
-                                 min_iter_num -= 1;
-                                 iter_time += 1;
-                                //todo:根据is_blank筛选
+                             while(min_iter_num > 0){
+                                JObject cur_res = new JObject();
+                                cur_res.Add("type","excel");
+                                cur_res.Add("autoid",Excel.get_last_autoid_from_coordinate(autoid1,autoid2,iter_time));
+                                res.Add(cur_res);
+                                min_iter_num -= 1;
+                                iter_time += 1;
                              }
-                             //Debug.WriteLine( "sheet 不同 end");
                         }
                         return res;
                     }
-                    //1-2：param均含window
+                     //2-1-2:param均含element，且为选择sheet按键类型
+                    else if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
+                         && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null 
+                         && param1["element"]["autoids"][0]!=null && param1["element"]["autoids"][0]["controltype"].ToString() == "ControlType.TabItem"
+                          && param2["element"]["autoids"][0]!=null && param2["element"]["autoids"][0]["controltype"].ToString() == "ControlType.TabItem"){
+                         List<JObject> res = new List<JObject>();
+                         JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
+                         JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
+                         int interval = Excel.get_ele_interval(ele1,ele2);
+                         var cur_ele = ele2;
+                         while(min_iter_num > 0 && cur_ele != null){
+                            cur_ele = UITree.get_next_n_sibling(cur_ele,interval);
+                            min_iter_num -= 1;
+                            JObject cur_res = new JObject();
+                            cur_res.Add("type","autoids");
+                            cur_res.Add("autoids",UITree.getAutoIds(cur_ele, uitree1));
+                            res.Add(cur_res);
+                         }
+                         return res;
+                    }
+                    //2-2：param均含window
                     else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
                         //todo
                     }
                 }
             }
-            return new List<JArray>();
+            return new List<JObject>();
         }
+
 
         /// <summary>
         /// 找到ele1与ele2的最深公共祖先
@@ -683,6 +721,29 @@ namespace WinEvents {
 
         /// <summary>
         /// 离线处理数据！
+        /// 获取两个同层element的序号间隔
+        /// </summary>
+        public static int get_ele_interval(JObject ele1, JObject ele2){
+            if(UITree.equals(ele1,ele2))
+                return 0;
+             else if(ele1 != null && ele2 != null){
+                 var cur_ele = ele1;
+                 int interval = 0;
+                 while((!UITree.equals(cur_ele,ele2)) && cur_ele != null){
+                    interval += 1;
+                    cur_ele = UITree.get_next_sibling(cur_ele);
+                 }
+                 if(cur_ele != null)
+                     return interval;
+             }
+             //获取失败，返回0
+             return 0;
+        }
+
+
+
+        /// <summary>
+        /// 离线处理数据！
         /// 获取两个element对应的sheet的序号间隔
         /// </summary>
         public static int get_sheet_interval(JObject ele1, JObject ele2){
@@ -692,33 +753,7 @@ namespace WinEvents {
             //获得取sheet1、2
              var sheet1 = UITree.get_parent(UITree.get_parent(ele1));
              var sheet2 = UITree.get_parent(UITree.get_parent(ele2));
-             if(sheet1 == sheet2)
-                return 0;
-             else if(sheet1 != null && sheet2 != null){
-                 /*string sheet1_str = sheet1["autoid"].ToString();   //形如Sheet1
-                 string sheet2_str = sheet2["autoid"].ToString();
-                //判断获取的元素是sheet n
-                 string sheet1_prefix = sheet1_str.Substring(0,5);
-                 string sheet2_prefix = sheet2_str.Substring(0,5);
-                 if(sheet1_prefix == "Sheet" && sheet2_prefix == "Sheet"){
-                    try{
-                        int int1 = int.Parse(sheet1_str.Remove(0,5));
-                        int int2 = int.Parse(sheet2_str.Remove(0,5));
-                        return (int2-int1);
-                    }
-                    catch { }
-                 }*/
-                 var cur_sheet = sheet1;
-                 int interval = 0;
-                 while(cur_sheet != sheet2 && cur_sheet != null){
-                    interval += 1;
-                    cur_sheet = UITree.get_next_sibling(cur_sheet);
-                 }
-                 if(cur_sheet != null)
-                     return interval;
-             }
-             //获取失败，返回0
-             return 0;
+             return get_ele_interval(sheet1, sheet2);
         }
 
         /// <summary>
@@ -739,16 +774,12 @@ namespace WinEvents {
         }
 
 
-        /// <summary>
+        // <summary>
         /// 离线处理数据！
-        /// 根据坐标从倒数第二个元素开始，找到目标节点，如无返回null
+        /// 通过前两个坐标autoid，迭代出更多坐标autoid,如无返回null
         /// </summary>
-        public static JObject get_last_element_from_coordinate(JObject parent, JObject ele1, JObject ele2, int iter_time){
-            if(ele1 == null || ele1["autoid"] == null || ele2 == null || ele2["autoid"] == null)
-                return null;
+        public static string get_last_autoid_from_coordinate(string position1, string position2, int iter_time){
             //找坐标规律
-            string position1 = ele1["autoid"].ToString();
-            string position2 = ele2["autoid"].ToString();
             int x1=(int)(System.Text.Encoding.ASCII.GetBytes(position1.Substring(0,1))[0]);
             int y1=Int32.Parse(position1.Remove(0,1));
             int x2=(int)(System.Text.Encoding.ASCII.GetBytes(position2.Substring(0,1))[0]);
@@ -761,6 +792,22 @@ namespace WinEvents {
             string new_x_str = Convert.ToString(System.Text.Encoding.ASCII.GetString(tmp));
             string new_y_str = new_y.ToString();
             string new_autoid = new_x_str + new_y_str;
+            return new_autoid;
+        }
+
+
+
+        /// <summary>
+        /// 离线处理数据！
+        /// 根据坐标从倒数第二个元素开始，找到目标节点，如无返回null
+        /// </summary>
+        public static JObject get_last_element_from_coordinate(JObject parent, JObject ele1, JObject ele2, int iter_time){
+             if(ele1 == null || ele1["autoid"] == null || ele2 == null || ele2["autoid"] == null)
+                return null;
+            string position1 = ele1["autoid"].ToString();
+            string position2 = ele2["autoid"].ToString();
+            string new_autoid = get_last_autoid_from_coordinate(position1,position2,iter_time);
+            if(new_autoid == "") return null;
             //遍历寻找
             var child = UITree.get_fisrt_child(parent);
             while(child != null){

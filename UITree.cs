@@ -223,6 +223,17 @@ namespace WinEvents {
             return (JObject)element.Previous;
         }
 
+        ///向右一共找n个兄弟节点
+        public static JObject get_next_n_sibling(JObject element, int n) {
+            if (element == null) return null;
+            while(n > 0 && element != null){
+                element= get_next_sibling(element);
+                n -= 1;
+            }
+            return element;
+        }
+
+
         public static bool equals(JObject ele1, JObject ele2) {
             if (ele1["name"].ToString() != ele2["name"].ToString()) {
                 return false;

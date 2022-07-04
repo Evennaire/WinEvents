@@ -19,7 +19,7 @@ namespace WinEvents {
         int end;
         int right_len;
         public List<Tuple<int, int>> all_pairs;
-        public List<List<JArray>> iter_params = new List<List<JArray>>();
+        public List<List<JObject>> iter_params = new List<List<JObject>>();
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
         //JArray ui_tree = null;
@@ -464,7 +464,7 @@ namespace WinEvents {
                     Debug.WriteLine(loop2_data,"loop2_data");
                     Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
                     Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
-                    List<JArray> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
+                    List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
                     ////TODO
                     iter_params.Add(iter_element);
                     if (iter_element.Count > 0) {
@@ -474,13 +474,18 @@ namespace WinEvents {
                         if (iter_element.Count < min_iter_num) {
                             min_iter_num = iter_element.Count;
                         }
-                        foreach (JArray iter in iter_element) {
-                            var element = UITree.tryFindElementByAutoIds(iter, uitree1);
+                        foreach (JObject iter in iter_element) {
+                            if (iter != null) {
+                                textbox.AppendText("found one of iteration" + iter);
+                                textbox.AppendText(Environment.NewLine);
+                            }
+                            //todo找到实际元素
+                            /*var element = UITree.tryFindElementByAutoIds(iter, uitree1);
                             if (element != null) {
                                 UITree.highlight(element, uitree1);
                                 textbox.AppendText("found one of iteration" + iter);
                                 textbox.AppendText(Environment.NewLine);
-                            }
+                            }*/
                             
                         }
                     }
