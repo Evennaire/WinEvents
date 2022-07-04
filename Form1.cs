@@ -780,24 +780,6 @@ namespace WinEvents
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
             ui.getFocusedElementInfo(element_focused);
-            //weinengzhengchanggognzuo
-            /*
-            if (ui.getFocusedElementInfo(element_focused) == false) {
-                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused)));
-                t1.SetApartmentState(ApartmentState.STA);
-                t1.Start();
-            }*/
-
-            //JObject element_window = new JObject();
-            //event_object.Add("window", element_window);
-            //ui.getWindowInfo(ui.focused_window, element_window);
-            /*
-            if (ui.getWindowInfo(ui.focused_window, element_window) == false) {
-                Thread t1 = new Thread(new ThreadStart(() => ui.getWindowInfo(ui.focused_window, element_window)));
-                t1.SetApartmentState(ApartmentState.STA);
-                t1.Start();
-            }*/
-
             event_object.Add("context", ui.getContext());
             JObject text_edited = ui.getEditedText();
             // TODO: 修复异常
