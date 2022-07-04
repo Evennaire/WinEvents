@@ -66,121 +66,107 @@ namespace WinEvents {
                 //类型1：文件夹
                 if(top_window1["process_name"].ToString() == "explorer"){
                     //Debug.WriteLine("类型1：explorer");
-                    //1-1:param均含element
+                    //1-1:param均含element，且为单个文件图标类型(ControlType.Edit)
                      if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
-                        && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null){
+                         && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null 
+                         && param1["element"]["autoids"][0]!=null && param1["element"]["autoids"][0]["controltype"].ToString() == "ControlType.Edit"
+                          && param2["element"]["autoids"][0]!=null && param2["element"]["autoids"][0]["controltype"].ToString() == "ControlType.Edit"){
                          JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
                          JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
+                         JObject file1 = UITree.get_parent(ele1);
+                         JObject file2 = UITree.get_parent(ele2);
                          JObject DCA = get_DCA(ele1, ele2);
                          var path1 = LoopTask.get_path(ele1, DCA);
                          var path2 = LoopTask.get_path(ele2, DCA);
                         //bug:path2获取不正确，无法通过child != root停止
+                         string path1_str = param1["element"]["path"].ToString();
+                         string path2_str = param2["element"]["path"].ToString();
+                         bool iter_level_1 = FileExplorer.iter_level_is_one(path1_str,path2_str);
 
-                         //case1：DCA与ele1之间有多层
-                         if(path1.Count > 2){
-                            string suffix1 = get_suffix(UITree.get_parent(ele1));
-                            string suffix2 = get_suffix(UITree.get_parent(ele2));
+                         //case1：DCA与ele1之间有多层【多级迭代】
+                         if(!iter_level_1){
+                            //Debug.WriteLine("##DCA与ele1之间有多层 start");
+                            string suffix1 = FileExplorer.get_suffix(file1);
+                            string suffix2 = FileExplorer.get_suffix(file2);
+                            string control_type1 = file1["control_type"].ToString();
+                            string control_type2 = file2["control_type"].ToString();
                             List<JObject> res = new List<JObject>();
-                            JObject parent = get_next_parent_from_interval(path1, path2, ele2);
-                            while(min_iter_num > 0 && parent != null){
-                                //先根据路径迭代到倒数第二层
-                                JObject ele_2last = LoopTask.get_2last_element_from_path(parent, path1);
-                                if(suffix1 == suffix2 && suffix1 != ""){
-                                    //如果后缀名相同，根据后缀名找目标
-                                    JArray tmp = get_last_element_from_suffix(ele_2last, suffix1);
+                            //后缀相同
+                            if(suffix1 == suffix2 && control_type1 == control_type2){
+                                //从上而下第几个
+                                int order1 = FileExplorer.get_order_by_suffix_and_controltype(suffix1,control_type1,file1);
+                                int order2 = FileExplorer.get_order_by_suffix_and_controltype(suffix2,control_type2,file2);
+                                int iter_time = 1;
+                                while (min_iter_num > 0){
+                                    int new_order = order2 + (order2 - order1) * iter_time;
                                     JObject cur_res = new JObject();
-                                    cur_res.Add("type","autoids");
-                                    cur_res.Add("autoids",UITree.getAutoIds((JObject)tmp[0], uitree1));
+                                    cur_res.Add("type","explorer");
+                                    cur_res.Add("control_type",control_type1);
+                                    cur_res.Add("suffix",suffix1);
+                                    cur_res.Add("order",new_order);
                                     res.Add(cur_res);
-                                    //res.Add(UITree.getAutoIds((JObject)tmp[0], uitree1));
+                                    min_iter_num -= 1;
+                                    iter_time += 1;
                                 }
-                                else{
-                                    //否则根据路径找目标
-                                    JObject tmp = LoopTask.get_last_element_from_path(ele_2last, path1);
-                                    JObject cur_res = new JObject();
-                                    cur_res.Add("type","autoids");
-                                    cur_res.Add("autoids",UITree.getAutoIds(tmp, uitree1));
-                                    res.Add(cur_res);
-                                    //res.Add(UITree.getAutoIds(tmp, uitree1));
-                                }
-                                parent = get_next_parent_from_interval(path1, path2, parent);
-                                 min_iter_num -= 1;
+
                             }
+                            //后缀不同
+                            else if(suffix1 != suffix2 && control_type1 == control_type2){
+                                int order1 = FileExplorer.get_order_by_controltype(control_type1,file1);
+                                int order2 = FileExplorer.get_order_by_controltype(control_type2,file2);
+                                int iter_time = 1;
+                                while (min_iter_num > 0){
+                                    int new_order = order2 + (order2 - order1) * iter_time;
+                                    JObject cur_res = new JObject();
+                                    cur_res.Add("type","explorer");
+                                    cur_res.Add("control_type",control_type1);
+                                    cur_res.Add("suffix",""); //""代表suffix不充当筛选条件
+                                    cur_res.Add("order",new_order);
+                                    res.Add(cur_res);
+                                    min_iter_num -= 1;
+                                    iter_time += 1;
+                                }
+                            }
+                            //control_type1 ！= control_type2时认为数据错误
                             return res;
                          }
-                        //case2：DCA与ele1之间只有2层 TODO
-                        else if(path1.Count == 2){
-                            //todo
-                            /*Debug.WriteLine("DCA与ele1之间只有2层 start");
-                            JObject file1 = UITree.get_parent(ele1);
-                            JObject file2 = UITree.get_parent(ele2);
-                            string suffix1 = get_suffix(file1);
-                            string suffix2 = get_suffix(file2);
-                            //直接从DCA开始
-                            if(suffix1 == suffix2 && suffix1 != ""){
-                                //如果后缀名相同，根据后缀名找目标
-                                Debug.WriteLine(suffix1,"by suffix");
-                                List<JObject> res = new List<JObject>();
-                                JArray res_elements = get_last_element_from_suffix(DCA, suffix1);
-                                int res_count =0;
-                                foreach(JObject element in res_elements){
-                                    Debug.WriteLine(element, "element");
-                                    if(res_count < min_iter_num && (!UITree.equals(element,file1)) && (!UITree.equals(element,file2))){
-                                        Debug.WriteLine(uitree1,"uitree1");
-                                        res.Add(UITree.getAutoIds(element, uitree1));      //bug!!! getparent出问题了
-                                        res_count += 1;
-                                    }
-                                }
-                                return res;
-                            }
-                            else{
-                                //否则根据路径找目标
-                                List<JArray> res = new List<JArray>();
-                                JObject parent = get_next_parent_from_interval(path1, path2, file2);
-                                while(min_iter_num > 0 && parent != null){
-                                    res.Add(UITree.getAutoIds(parent, uitree1));
-                                    parent = get_next_parent_from_interval(path1, path2, parent);
-                                    min_iter_num -= 1;
-                                } 
-                                return res;
-                            }*/
-                        }
-                        //case3：DCA与ele1之间只有1层【一般不会出现，除非记录错误】
+                        //case2：DCA与ele1之间只有2层【1级迭代】
                         else{
+                            //Debug.WriteLine("##DCA与ele1之间只有2层 start");
+                            string suffix1 = FileExplorer.get_suffix(file1);
+                            string suffix2 = FileExplorer.get_suffix(file2);
+                            List<JObject> res = new List<JObject>();
                             //直接从DCA开始
-                            string suffix1 = get_suffix(ele1);
-                            string suffix2 = get_suffix(ele2);
                             if(suffix1 == suffix2 && suffix1 != ""){
                                 //如果后缀名相同，根据后缀名找目标
                                 //Debug.WriteLine(suffix1,"by suffix");
-                                List<JObject> res = new List<JObject>();
                                 JArray res_elements = get_last_element_from_suffix(DCA, suffix1);
+                                int res_count =0;
                                 foreach(JObject element in res_elements){
-                                    JObject cur_res = new JObject();
-                                    cur_res.Add("type","autoids");
-                                    cur_res.Add("autoids",UITree.getAutoIds(element, uitree1));
-                                    res.Add(cur_res);
-                                    //res.Add(UITree.getAutoIds(element, uitree1));
-                                }
-                                return res;
+                                    //Debug.WriteLine(element, "element");
+                                    if(res_count < min_iter_num && (UITree.equals(file1,file2)|| ( (!UITree.equals(element,file1)) && (!UITree.equals(element,file2)) ))){//如果file1、file2不同，那么迭代出的参数也要不同于file1\file2
+                                        JObject cur_res = new JObject();
+                                        cur_res.Add("type","autoids");
+                                        cur_res.Add("autoids",UITree.getAutoIds(element, uitree1)); //bug!!! getparent出问题了
+                                        res.Add(cur_res);
+                                        res_count += 1;
+                                    }
+                                } 
                             }
                             else{
                                 //否则根据路径找目标
-                                //Debug.WriteLine("by path");
-                                List<JObject> res = new List<JObject>();
-                                JObject parent = get_next_parent_from_interval(path1, path2, ele2);
+                                JObject parent = get_next_parent_from_interval(path1, path2, file2);
                                 while(min_iter_num > 0 && parent != null){
                                     JObject cur_res = new JObject();
                                     cur_res.Add("type","autoids");
                                     cur_res.Add("autoids",UITree.getAutoIds(parent, uitree1));
                                     res.Add(cur_res);
-                                    //res.Add(UITree.getAutoIds(parent, uitree1));
                                     parent = get_next_parent_from_interval(path1, path2, parent);
                                     min_iter_num -= 1;
                                 } 
-                                return res;
                             }
-                        }
+                            return res;
+                        } 
                      }
                     //1-2：param均含window
                     else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
@@ -300,25 +286,6 @@ namespace WinEvents {
             return parent1;
         }
 
-        /// <summary>
-        /// 找到元素的后缀名
-        /// </summary>
-        /// <param name="param">文件类型的图标</param>
-        public static string get_suffix(JObject element){
-            //信息全
-            if(element !=null && element["name"] != null){
-                //用.分割字符串，返回最后一个
-                string ele_text = element["name"].ToString();
-                string[] words = ele_text.Split('.');
-                //case1：没有后缀
-                if(words.Length == 1)
-                    return "";
-                //case2：有后缀
-                return words[words.Length-1];
-            }
-            //信息不全，返回“”
-            return "";
-        }
 
         /// <summary>
         /// 根据后缀名条件，从某层元素寻找符合条件的下一层元素
@@ -333,7 +300,7 @@ namespace WinEvents {
             //遍历下一层元素，逐一筛选
             JObject elementNode = UITree.get_fisrt_child(ele_2last);
             while (elementNode != null) {
-                if(get_suffix(elementNode) == suffix){
+                if(FileExplorer.get_suffix(elementNode) == suffix){
                     res.Add(elementNode);
                 }
                 elementNode = UITree.get_next_sibling(elementNode);
@@ -560,6 +527,84 @@ namespace WinEvents {
 
             o.Add("files", files);
             return o;
+        }
+
+
+        /// <summary>
+        /// 找到元素的后缀名
+        /// </summary>
+        /// <param name="param">文件类型的图标</param>
+        public static string get_suffix(JObject element){
+            //信息全
+            if(element !=null && element["name"] != null){
+                //用.分割字符串，返回最后一个
+                string ele_text = element["name"].ToString();
+                string[] words = ele_text.Split('.');
+                //case1：没有后缀
+                if(words.Length == 1)
+                    return "";
+                //case2：有后缀
+                return words[words.Length-1];
+            }
+            //信息不全，返回“”
+            return "";
+        }
+
+        /// <summary>
+        /// 离线处理数据！
+        /// 有后缀名条件时，获得文件在文件夹窗口中位于自上而下第几个
+        /// </summary>
+        /// <returns>从0开始</returns>
+        public static int get_order_by_suffix_and_controltype(string key_suffix, string key_control_type, JObject file){
+            int order = 0;
+            JObject cur_ele = UITree.get_previous_sibling(file);
+            //依次向前找同级元素，计算有多少个符合suffix和control_type条件
+            while(cur_ele != null){
+                if(get_suffix(cur_ele) == key_suffix && cur_ele["control_type"].ToString() == key_control_type)
+                    order += 1;
+                cur_ele = UITree.get_previous_sibling(cur_ele);
+            }
+            return order;
+        }
+
+
+        /// <summary>
+        /// 离线处理数据！
+        /// 无后缀名条件时，获得文件在文件夹窗口中位于自上而下第几个
+        /// </summary>
+        /// <returns>从0开始</returns>
+        public static int get_order_by_controltype(string key_control_type, JObject file){
+            int order = 0;
+            JObject cur_ele = UITree.get_previous_sibling(file);
+            //依次向前找同级元素，计算有多少个符合control_type条件
+            while(cur_ele != null){
+                if(cur_ele["control_type"].ToString() == key_control_type)
+                    order += 1;
+                cur_ele = UITree.get_previous_sibling(cur_ele);
+            }
+            return order;
+        }
+
+        /// <summary>
+        /// 离线处理数据！
+        /// 无后缀名条件时，获得文件在文件夹窗口中位于自上而下第几个
+        /// </summary>
+        /// <returns>从0开始</returns>
+        public static bool iter_level_is_one(string path1, string path2){
+            if(path1 == null || path2 == null) 
+                return false;
+            string[] path1_split = path1.Split(new string[]{"\\"}, StringSplitOptions.None);
+            string[] path2_split = path2.Split(new string[]{"\\"}, StringSplitOptions.None);
+            //数据不符合要求
+            if(path1_split.Length <= 1 || path2_split.Length <= 1 || path1_split.Length != path2_split.Length)
+                return false;
+            //如果从倒数第二个分组开始每个分组均相等，则为1级迭代
+            for(int i = path1_split.Length -2; i >=0; i-- ){
+                //只要出现不相等，就是多级迭代
+                if(path1_split[i] != path2_split[i])
+                    return false;
+            }
+            return true;
         }
     }
 
