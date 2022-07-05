@@ -211,6 +211,7 @@ namespace WinEvents
                     this.label_load_filename.Text = load_file_path.Split('\\').Last();
 
                     /// 设置event记录文件
+                    
                     streamWriter = File.CreateText(event_file);
                     json = new JsonTextWriter(streamWriter);
                     json.Formatting = Formatting.Indented;

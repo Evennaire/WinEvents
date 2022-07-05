@@ -376,7 +376,7 @@ namespace WinEvents {
 
             //highlight(element);
 
-            get_cursor_type();
+            //get_cursor_type();
 
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
@@ -385,7 +385,7 @@ namespace WinEvents {
             return true;
         }
 
-        public void highlight(AutomationElement element, string color="red") {
+        public static void highlight(AutomationElement element, string color="red") {
             try {
                 Color c = Color.Red;
                 if (color == "red") {

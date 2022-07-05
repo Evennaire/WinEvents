@@ -509,6 +509,19 @@ namespace WinEvents {
                 }
             }
 
+            // 修复上一个param里element为等待加载的情况（替换成当前event的focused_element）
+            if (last_op_1 != null &&
+                last_op_1.ContainsKey("param") &&
+                ((JObject)last_op_1["param"]).ContainsKey("element") &&
+                last_op_1["param"]["element"] != null &&
+                ((JObject)last_op_1["param"]["element"]).ContainsKey("autoids") &&
+                last_op_1["param"]["element"]["autoids"].Count() > 0 &&
+                (last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
+                last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) {
+                last_op_1["param"]["element"] = current_op["data"]["focused_element"];
+            }
+
+
             /// 判断Copy
             /// 检查此次操作是否为单击"复制",
             if (current_op["type"].ToString() == Operation.Event.ToString() &&  current_op["data"]["element"] != null &&  current_op["data"]["element"]["text"] != null &&
@@ -837,6 +850,9 @@ namespace WinEvents {
                                 op_object.Add("data", path);
                             } else op_object.Add("data", new JObject());
                             //if (!isDesktop){
+
+                            
+
                             op_object.Add("element", current_op["data"]["element"]);
                             //}  
                             op_object.Add("top_window", current_op["data"]["top_window"]);
@@ -848,8 +864,10 @@ namespace WinEvents {
                             op_list.Remove(current_op);
                             //操作的参数
                             JObject param = new JObject();
-                             if(current_op["data"]["element"]!=null)
+                            
+                            if(current_op["data"]["element"]!=null) {
                                 param.Add("element", current_op["data"]["element"]);
+                            }
                             else
                                 param.Add("element", new JObject());
                             op_object.Add("param", param);
@@ -1018,7 +1036,7 @@ namespace WinEvents {
                             op_object.Add("type", Operation.MultiSelect.ToString());
                         else
                         {
-                            if(current_op["data"]["element"]["autoids"][1]["autoid"].ToString() == "Grid")
+                            if(current_op["data"]["element"]["autoids"].Count() > 1 && current_op["data"]["element"]["autoids"][1]["autoid"].ToString() == "Grid")
                                 op_object.Add("type", Operation.MultiSelect.ToString());
                             else
                                 op_object.Add("type", Operation.Drag.ToString());
