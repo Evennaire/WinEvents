@@ -609,9 +609,6 @@ namespace WinEvents
                 last_frame = this_frame;
                 */
 
-
-
-
                 UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
             }
         }
