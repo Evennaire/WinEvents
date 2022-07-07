@@ -677,6 +677,7 @@ namespace WinEvents {
             watch.Reset();
             watch.Start();
 
+            /*
             /// 如果是键盘，比较top window是否改变，没改变就不用记录
             try {
                 top_window = AutomationElement.FromHandle(handle);
@@ -688,8 +689,9 @@ namespace WinEvents {
                 }
                 last_top_window = top_window.Current.ProcessId;
             }
+            */
 
-            top_window = null;
+            //top_window = null;
             watch.Stop();
             ts = watch.Elapsed; //获取当前测量得出的总运行时间。
                                          //执行时间
@@ -720,17 +722,17 @@ namespace WinEvents {
             watch.Reset();
             watch.Start();
 
-            cacheRequest.Push();
-
+            //cacheRequest.Push();
+            /*
             if (handle != null && handle != IntPtr.Zero) {
                 try {
                     top_window = AutomationElement.FromHandle(handle);
                 } catch { }
             }
-
-            cacheRequest.Pop();
-
-            if (top_window == null) return;
+            */
+            //cacheRequest.Pop();
+            //TODO:topwindow怎么替代cacherequest替代
+            //if (top_window == null) return;
 
             watch.Stop();
             ts = watch.Elapsed; //获取当前测量得出的总运行时间。
@@ -745,6 +747,7 @@ namespace WinEvents {
             JObject last_uitree = null;
             try
             {
+                //TODO:替代top_window.Cached.Name
                 int index_uitree_arr = uiname[top_window.Cached.Name];
                 var this_ui_tree = uitree_arr[index_uitree_arr];
                 index_ref = this_ui_tree.Value<int>("event_index");
@@ -790,19 +793,19 @@ namespace WinEvents {
                 //System.Diagnostics.Debug.WriteLine("compare_screen执行时间：" + exetime.ToString());
 
                 /// 传入top_window节点，uitree和diff图
-                //record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff);
-                t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff)));
+                record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff);
+                //t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx, last_uitree, frame_diff)));
             }
             /// 如果找不到就全部重新建uitree
             else {
-                //record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx);
-                t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
+                record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx);
+                //t = new Thread(new ThreadStart(() => record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
             }
 
             /// 延迟0.5s后记录当前event发生后的UITree：DumpUIATree(uitree_arr, event_idx)));
             /// 即刻用cache记录当前event发生前的UITree：record_uitree_run(top_window, cacheRequest, uitree_arr, event_idx)));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
+            //t.SetApartmentState(ApartmentState.STA);
+            //t.Start();
             watch.Stop();//停止测量运行时间。
             TimeSpan _ts = watch.Elapsed; //获取当前测量得出的总运行时间。
                                              //执行时间
@@ -825,6 +828,7 @@ namespace WinEvents {
         public static void record_uitree_run(AutomationElement top_window, CacheRequest cacheRequest, List<JObject> uitree_arr, int event_idx) {
             JObject uitree = new JObject();
             Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             try {
                 dump_element_info(top_window, ref uitree, cacheRequest);
                 record_uitree_recursively(top_window, 1, ref uitree, cacheRequest);
@@ -888,6 +892,8 @@ namespace WinEvents {
 
             JObject uitree = new JObject();
             Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            System.Diagnostics.Debug.WriteLine(diff_path);
             Console.WriteLine(diff_path);
             try {
 
@@ -977,9 +983,6 @@ namespace WinEvents {
                     record_uitree_recursively(child, level + 1, ref obj_child, cacheRequest);
 
                 }
-
-
-
                 children_array.Add(obj_child);
                 child = walker.GetNextSibling(child, cacheRequest);
             }
