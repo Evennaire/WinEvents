@@ -747,7 +747,7 @@ namespace WinEvents {
             JObject last_uitree = null;
             try
             {
-                //TODO:替代top_window.Cached.Name
+                //TODO:替代top_window.Cached.Name,获取当前topwindow的Name
                 int index_uitree_arr = uiname[top_window.Cached.Name];
                 var this_ui_tree = uitree_arr[index_uitree_arr];
                 index_ref = this_ui_tree.Value<int>("event_index");
@@ -898,7 +898,7 @@ namespace WinEvents {
             try {
 
                 /// 信息相同，说明节点对应
-                /// todo: 位置移动怎么办？
+                /// todo: 位置移动怎么办？也是获取当前window的name和classname
                 if (last_uitree["name"].ToString() == top_window.Cached.Name && 
                     last_uitree["classname"].ToString() == top_window.Cached.ClassName) {
                     /// diff图没变化
@@ -945,7 +945,8 @@ namespace WinEvents {
         public static void record_uitree_recursively(AutomationElement node, int level, ref JObject obj, CacheRequest cacheRequest, JObject last_uitree, string diff_path) {
             //Console.WriteLine("record_uitree_recursively");
             TreeWalker walker = TreeWalker.ControlViewWalker;
-            AutomationElement child = walker.GetFirstChild(node, cacheRequest);
+            AutomationElement child = walker.GetFirstChild(node, cacheRequest);//这句用了topwindow和cacheRequest
+
             JArray children_array = new JArray();
             JArray last_uitree_children = last_uitree.Value<JArray>("children");
 
