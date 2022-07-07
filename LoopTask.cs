@@ -13,12 +13,13 @@ namespace WinEvents {
     internal class LoopTask {
         public List<string> optype_list = null;
         public List<JObject> opdata_list = null;
+        public List<JObject> optopwindow_list = null;
         int start;
         int loop_end;
         int end;
         int right_len;
         public List<Tuple<int, int>> all_pairs;
-        public List<List<JArray>> iter_params = new List<List<JArray>>();
+        public List<List<JObject>> iter_params = new List<List<JObject>>();
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
         //JArray ui_tree = null;
@@ -94,6 +95,7 @@ namespace WinEvents {
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
             opdata_list = new List<JObject>();
+            optopwindow_list = new List<JObject>();
             for (int i = 0; i < op_list_origin.Count; i++) {
                 JObject op_obj = (JObject)op_list_origin[i];
                 /// 提取op类型
@@ -123,11 +125,19 @@ namespace WinEvents {
                 } else {
                     data = new JObject();
                 }
-                
+
+                //提取topwindow
+                JObject top_window;
+                if (op_obj.ContainsKey("top_window")) {
+                    top_window = (JObject)op_obj["top_window"];
+                } else {
+                    top_window = new JObject();
+                }
                 
                 /// 记录
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
+                optopwindow_list.Add(top_window);
                 Console.WriteLine(i.ToString() + " " + op_name);
             }
 
@@ -406,7 +416,17 @@ namespace WinEvents {
                 JObject loop1_data = opdata_list[loop1];
                 string loop2_type = optype_list[loop2];
                 JObject loop2_data = opdata_list[loop2];
-
+                //尽量使用下一个操作记录的top_window
+                JObject loop1_topwindow;
+                JObject loop2_topwindow;
+                 if(loop1 < optype_list.Count-1)
+                    loop1_topwindow = (JObject)optopwindow_list[loop1+1];
+                else
+                    loop1_topwindow = (JObject)optopwindow_list[loop1];
+                if(loop2 < optype_list.Count-1)
+                    loop2_topwindow = (JObject)optopwindow_list[loop2+1];
+                else
+                    loop2_topwindow = (JObject)optopwindow_list[loop2];
                 JObject uitree1;
                 JObject uitree2;
                 try {
@@ -439,7 +459,13 @@ namespace WinEvents {
                     //textbox.AppendText("data2 = " + loop2_data);
                     //textbox.AppendText(Environment.NewLine);
 
-                    List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
+                    //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
+                    Debug.WriteLine(loop1_data,"loop1_data");
+                    Debug.WriteLine(loop2_data,"loop2_data");
+                    Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
+                    Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
+                    List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
+                    ////TODO
                     iter_params.Add(iter_element);
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
@@ -448,13 +474,18 @@ namespace WinEvents {
                         if (iter_element.Count < min_iter_num) {
                             min_iter_num = iter_element.Count;
                         }
-                        foreach (JArray iter in iter_element) {
-                            var element = UITree.tryFindElementByAutoIds(iter, uitree1);
+                        foreach (JObject iter in iter_element) {
+                            if (iter != null) {
+                                textbox.AppendText("found one of iteration" + iter);
+                                textbox.AppendText(Environment.NewLine);
+                            }
+                            //todo找到实际元素
+                            /*var element = UITree.tryFindElementByAutoIds(iter, uitree1);
                             if (element != null) {
                                 UITree.highlight(element, uitree1);
                                 textbox.AppendText("found one of iteration" + iter);
                                 textbox.AppendText(Environment.NewLine);
-                            }
+                            }*/
                             
                         }
                     }
@@ -468,8 +499,6 @@ namespace WinEvents {
             }
 
         }
-
-
 
         ///比较两个操作是否可以被认为“对齐”相等
         ///<param> 操作1类型、操作2类型，操作1参数，操作2参数 </param>
@@ -583,7 +612,7 @@ namespace WinEvents {
             return false;
         }
 
-        private List<JArray> gen_iter(JObject data1, JObject data2, JObject uitree1, JObject uitree2, int min_iter_num, TextBox textbox) {
+        private List<JArray> gen_iter(JObject data1, JObject data2 , JObject uitree1, JObject uitree2, int min_iter_num, TextBox textbox) {
             Console.WriteLine("iter generating");
             //Console.WriteLine(data1.ToString());
             //Console.WriteLine(data2.ToString());
@@ -676,7 +705,7 @@ namespace WinEvents {
                     textbox.AppendText(Environment.NewLine);
                     return gen;
                 }
-
+                  
                 // 获取DCA的其它子元素
                 //ui.highlight(parent1);
                 textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1["name"]);
@@ -723,21 +752,20 @@ namespace WinEvents {
         /// <param name="leaf"></param>
         /// <param name="root"></param>
         /// <returns></returns>
-        public List<Tuple<int, string>> get_path(JObject leaf, JObject root) {
+        public static List<Tuple<int, string>> get_path(JObject leaf, JObject root) {
             /// Tuple:每一层经过的node的信息
             /// int: 该node是从左到右第几个
             /// child; string: 该node的localized controltype
             List<Tuple<int, string>> path = new List<Tuple<int, string>>();
             JObject child = leaf;
-            while (child != root) {
+            while ((!UITree.equals(child,root)) && child != null) {
                 int cnt = 0;
                 var previousSibling = UITree.get_previous_sibling(child);//TreeWalker.ControlViewWalker.GetPreviousSibling(child);
                 while (previousSibling != null) {
                     previousSibling = UITree.get_previous_sibling(previousSibling);//TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
                     cnt++;
-                }
+                }               
                 path.Insert(0, new Tuple<int, string>(cnt, child["control_type"].ToString()));
-
                 child = UITree.get_parent(child);//TreeWalker.ControlViewWalker.GetParent(child);
             }
             return path;
@@ -749,7 +777,7 @@ namespace WinEvents {
         /// <param name="root"></param>
         /// <param name="path"></param>
         /// <returns></returns>
-        public JObject get_element_from_path(JObject root, List<Tuple<int, string>> path, JObject ui_tree) {
+        public static JObject get_element_from_path(JObject root, List<Tuple<int, string>> path, JObject ui_tree) {
             JObject element = root;
             for (int i = 0; i < path.Count; i++) {
                 Tuple<int, string> node = path[i];
@@ -775,6 +803,62 @@ namespace WinEvents {
             return element;
         }
 
+        /// <summary>
+        /// 根据路径从root开始找到目标节点的上一层节点（倒数第二层），如无返回null
+        /// </summary>
+        /// <param name="root"></param>
+        /// <param name="path"></param>
+        /// <returns></returns>
+        public static JObject get_2last_element_from_path(JObject root, List<Tuple<int, string>> path) {
+            JObject element = root;
+
+            for (int i = 0; i < path.Count-1; i++) {
+                Tuple<int, string> node = path[i];
+                if (i == 0) { // 第一层只判断类型是否正确
+                    if (!element["control_type"].ToString().Equals(node.Item2)) {
+                        return null;
+                    }
+                    continue;
+                }
+
+                element = UITree.get_fisrt_child(element);//TreeWalker.ControlViewWalker.GetFirstChild(element);
+                int idx = node.Item1;
+                while (element != null && idx > 0) {
+                    element = UITree.get_next_sibling(element);//TreeWalker.ControlViewWalker.GetNextSibling(element);
+                    idx--;
+                }
+                if (element == null || !element["control_type"].ToString().Equals(node.Item2)) {
+                    return null;
+                }
+            }
+            return element;
+        }
+
+
+        /// <summary>
+        /// 根据路径从倒数第二个元素开始，找到目标节点，如无返回null
+        /// </summary>
+        /// <param name="ele_2last">倒数第二个元素</param>
+        /// <param name="path"></param>
+        /// <returns></returns>
+        public static JObject get_last_element_from_path(JObject ele_2last, List<Tuple<int, string>> path){
+            //数据不全，返回空
+            if(path == null || path.Count == 0 || ele_2last == null)
+                return null;
+            //寻找最后一个元素
+            JObject element = ele_2last;
+            Tuple<int, string> node = path[path.Count-1];
+            element = UITree.get_fisrt_child(element);
+            int idx = node.Item1;
+            while (element != null && idx > 0) {
+                element = UITree.get_next_sibling(element);
+                idx--;
+            }
+            if (element == null || !element["control_type"].ToString().Equals(node.Item2)) {
+                return null;
+            }
+            return element;
+        }
 
 
         private void build_executable_json() {
