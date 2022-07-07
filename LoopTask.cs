@@ -57,7 +57,8 @@ namespace WinEvents {
                 // find uitree: closest to event_index; same top_window
                 res = uitree_dict[event_index]; // if delay mode, the index should be event_index - 1
             } catch {
-                return null;
+                event_index = 0;
+                res = uitree_dict[0];
             }
             //
             int delta = 0;
@@ -460,10 +461,10 @@ namespace WinEvents {
                     //textbox.AppendText(Environment.NewLine);
 
                     //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
-                    Debug.WriteLine(loop1_data,"loop1_data");
-                    Debug.WriteLine(loop2_data,"loop2_data");
-                    Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
-                    Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
+                    //Debug.WriteLine(loop1_data,"loop1_data");
+                    //Debug.WriteLine(loop2_data,"loop2_data");
+                    //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
+                    //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
                     ////TODO
                     iter_params.Add(iter_element);
