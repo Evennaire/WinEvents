@@ -57,7 +57,7 @@ namespace WinEvents {
             /// 比较是否相等（是否是同一个space）
             /// 如果是，根据不同的window类型，提取两个参数的特征
             /// 生成参数
-             //Debug.WriteLine("extend_param start");
+            //Debug.WriteLine("extend_param start");
             //数据不全，直接返回
             if(param1==null || param2==null || top_window1==null || top_window2==null || uitree1==null || uitree2==null || min_iter_num<=0)
                 return new List<JObject>();
@@ -143,7 +143,7 @@ namespace WinEvents {
                                 JArray res_elements = get_last_element_from_suffix(DCA, suffix1);
                                 int res_count =0;
                                 foreach(JObject element in res_elements){
-                                    //Debug.WriteLine(element, "element");
+                                    Debug.WriteLine(element, "element");
                                     if(res_count < min_iter_num && (UITree.equals(file1,file2)|| ( (!UITree.equals(element,file1)) && (!UITree.equals(element,file2)) ))){//如果file1、file2不同，那么迭代出的参数也要不同于file1\file2
                                         JObject cur_res = new JObject();
                                         cur_res.Add("type","autoids");
