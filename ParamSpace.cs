@@ -191,8 +191,8 @@ namespace WinEvents {
                          }
                         else
                             return new List<JObject>();
-                         //sheet相同
-                         if(sheet_is_same){
+                        //sheet相同
+                        if (sheet_is_same){
                             JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
                             JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
                             int is_blank = Excel.gird_is_blank(ele1,ele2);
@@ -213,11 +213,13 @@ namespace WinEvents {
                         else{
                              string autoid1 = param1["element"]["autoids"][0]["autoid"].ToString();
                              string autoid2 = param2["element"]["autoids"][0]["autoid"].ToString();
+                             string controltype1 = param1["element"]["autoids"][0]["controltype"].ToString();
                              int iter_time = 1 ;
                              while(min_iter_num > 0){
                                 JObject cur_res = new JObject();
                                 cur_res.Add("type","excel");
                                 cur_res.Add("autoid",Excel.get_last_autoid_from_coordinate(autoid1,autoid2,iter_time));
+                                cur_res.Add("controltype", controltype1);
                                 res.Add(cur_res);
                                 min_iter_num -= 1;
                                 iter_time += 1;
