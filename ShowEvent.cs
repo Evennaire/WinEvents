@@ -281,7 +281,6 @@ namespace WinEvents
         ///复现click
         ///explorer类型
         public bool click(string control_type, string suffix, int order, UIElement ui) {
-
             if (control_type == "" || order < 0 ) return false;
             AutomationElement x = findElementByExplorer(control_type,suffix,order,ui);
             if (x != null) {
@@ -593,18 +592,45 @@ namespace WinEvents
 
         ///通过explorer方式查找目标元素
         public AutomationElement findElementByExplorer(string control_type, string suffix, int order, UIElement ui) {
-            AutomationElement res = null;
             AutomationElement x = FindTopWindow(ui);
             //todo:判断窗口为explorer，如果不是的话找到第一个explorer窗口
-            if (x != null)
-                res = FindTreeViewDescendantsByExplorer(TreeWalker.ControlViewWalker.GetFirstChild(x), 0, control_type, suffix, order, true);
-            return res;
+            if (x != null){
+                //找到符合要求的该层元素
+                var same_layer_ele = FindTreeViewDescendantsByExplorer(TreeWalker.ControlViewWalker.GetFirstChild(x), control_type, suffix, order);
+                //符合要求的该层元素存在时
+                if (same_layer_ele != null){
+                    //找该层第0个元素(不一定符合要求）
+                    var first_ele = same_layer_ele;
+                    while (TreeWalker.ControlViewWalker.GetPreviousSibling(first_ele) != null)
+                        first_ele = TreeWalker.ControlViewWalker.GetPreviousSibling(first_ele);
+                    //找该层第order个符合要求的元素
+                    var cur_ele = first_ele;
+                    int cur_order = -1;
+                    do{
+                        bool flag = true;
+                        try
+                        {
+                            if (cur_ele.Current.ControlType.ProgrammaticName != control_type)
+                                flag = false;
+                            if (suffix != "" && suffix != FileExplorer.get_suffix(cur_ele.Current.Name))
+                                flag = false;
+                            if (flag)
+                                cur_order += 1;
+                        }
+                        catch { }
+                        if (cur_order == order)
+                            return cur_ele;
+                        cur_ele = TreeWalker.ControlViewWalker.GetNextSibling(cur_ele);
+                    } while (cur_ele != null);
+                }
+            }
+            return null;
         }
 
-        /// 对TreeView进行bfs，找到explorer方式目标元素
+        /// 对TreeView进行bfs，找到explorer方式目标元素那层的某元素
         /// 通过treeview查找，查找范围包括Descedants
         /// <param name="treeviewOrder">将是符合control_type和suffix的第几个节点</param>
-        private AutomationElement FindTreeViewDescendantsByExplorer(AutomationElement elementNode, int treeviewOrder, string target_control_type, string target_suffix, int target_order, bool is_first_child) { 
+        private AutomationElement FindTreeViewDescendantsByExplorer(AutomationElement elementNode,string target_control_type, string target_suffix, int target_order) {
             if (elementNode == null)
                 return null;
              //条件为空时
@@ -615,7 +641,7 @@ namespace WinEvents
                 //本节点
                 bool flag = true;
                 try {
-                    if (target_control_type != elementNode.Current.ControlType.ToString()) {
+                    if (elementNode.Current.ControlType.ProgrammaticName != target_control_type) {
                         flag = false;
                     }
                     if(target_suffix != ""){
@@ -623,26 +649,20 @@ namespace WinEvents
                                flag = false;
                          }
                     }
-                    if(flag && treeviewOrder == target_order)
+                    if(flag)
                         return elementNode;
 
                 } catch { }
-                //下个节点
-                elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
-                if(elementNode != null){
-                    AutomationElement res;
-                    if(flag)
-                        res = FindTreeViewDescendantsByExplorer(elementNode, treeviewOrder + 1, target_control_type, target_suffix, target_order, false);
-                    else
-                        res = FindTreeViewDescendantsByExplorer(elementNode, treeviewOrder, target_control_type, target_suffix, target_order, false);
-                    if (res != null) 
+
+                var next_elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
+                if(next_elementNode != null){
+                    var res = FindTreeViewDescendantsByExplorer(next_elementNode, target_control_type, target_suffix, target_order);
+                    if (res != null)
+                    {
                         return res;
+                    }
                 }
-                //is_first_child=true时，进行下一层的搜索
-                if (is_first_child && elementNode != null)
-                    elementNode = TreeWalker.ControlViewWalker.GetFirstChild(elementNode);
-                else
-                    break;
+                elementNode = TreeWalker.ControlViewWalker.GetFirstChild(elementNode);
             }
             return null;
         }
@@ -896,8 +916,7 @@ namespace WinEvents
          }
         ///复现RightClick
         ///explorer类型
-        bool right_click(string control_type, string suffix, int order, UIElement ui)
-        {
+        bool right_click(string control_type, string suffix, int order, UIElement ui){
             if (control_type == "" || order < 0) return false;
             AutomationElement x = findElementByExplorer(control_type, suffix, order, ui);
             if (x != null){
