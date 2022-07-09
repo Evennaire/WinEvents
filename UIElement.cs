@@ -745,7 +745,6 @@ namespace WinEvents {
             {
                 System.Diagnostics.Debug.WriteLine("test---------------------------");
                 System.Diagnostics.Debug.WriteLine(top_window.Cached.Name);
-                System.Diagnostics.Debug.WriteLine();
                 int index_uitree_arr = uiname[top_window.Cached.Name];
                 var this_ui_tree = uitree_arr[index_uitree_arr];
                 index_ref = this_ui_tree.Value<int>("event_index");

@@ -550,6 +550,17 @@ namespace WinEvents {
             return "";
         }
 
+        ///new
+        public static string get_suffix(string ele_text){
+            //用.分割字符串，返回最后一个
+            string[] words = ele_text.Split('.');
+            //case1：没有后缀
+            if(words.Length == 1)
+                return "";
+            //case2：有后缀
+            return words[words.Length-1];
+        }
+
         /// <summary>
         /// 离线处理数据！
         /// 有后缀名条件时，获得文件在文件夹窗口中位于自上而下第几个
