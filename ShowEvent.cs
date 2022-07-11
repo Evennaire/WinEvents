@@ -95,6 +95,9 @@ namespace WinEvents
                                 if_succeed = textInput(current_text,control_type_op, suffix_op, order_op, ui);
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
+                            case "FunctionKey":
+                                functionKey(op["keydata"].ToString());
+                                break;
                             default:
                                 break;
                         }
@@ -132,6 +135,9 @@ namespace WinEvents
                                 string current_text = op["data"].ToString();
                                 if_succeed = textInput(current_text,control_type_op, autoid_op, ui);
                                 if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "FunctionKey":
+                                functionKey(op["keydata"].ToString());
                                 break;
                             default:
                                 break;
