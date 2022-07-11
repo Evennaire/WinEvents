@@ -90,6 +90,11 @@ namespace WinEvents
                                 if_succeed = double_click(control_type_op, suffix_op, order_op, ui);
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
+                             case "TextInput":
+                                string current_text = op["data"].ToString();
+                                if_succeed = textInput(current_text,control_type_op, suffix_op, order_op, ui);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
                             default:
                                 break;
                         }
@@ -121,6 +126,11 @@ namespace WinEvents
                                 break;
                             case "WindowOpen":
                                 if_succeed = double_click(control_type_op, autoid_op, ui);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "TextInput":
+                                string current_text = op["data"].ToString();
+                                if_succeed = textInput(current_text,control_type_op, autoid_op, ui);
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             default:
@@ -951,6 +961,7 @@ namespace WinEvents
         }
 
         ///复现TextInput--针对excel
+        ///autoids类型
         public bool textInput(string current_text, JArray autoids, UIElement ui)
         {
             AutomationElement x = findElementByAutoIds(autoids, ui);
@@ -988,6 +999,43 @@ namespace WinEvents
             }*/
             return false;
         }
+        ///复现TextInput
+        ///explorer类型
+        public bool textInput(string current_text, string control_type, string suffix, int order, UIElement ui){
+            if (control_type == "" || order < 0) return false;
+            AutomationElement x = findElementByExplorer(control_type, suffix, order, ui);
+            if (x != null){
+                //F2
+                do_click(x);
+                SendKeys.SendWait("{F2}");
+                //输入
+                SendKeys.SendWait(current_text);
+                return true;
+            }
+            return false;
+        }
+        ///复现TextInput
+        ///excel类型
+        public bool textInput(string current_text, string control_type, string autoid, UIElement ui){
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid, ui);
+            if (x != null){
+                //点击单元格左上角，进入excel覆盖输入模式
+                int dx = (int)x.Current.BoundingRectangle.Right-1;
+                int dy = (int)x.Current.BoundingRectangle.Bottom-1;
+                SetCursorPos(dx, dy);
+                SetCursorPos(dx, dy);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                //输入文字
+                SendKeys.SendWait(current_text);
+                return true;
+            }
+            return false;
+        }
+
 
         ///复现Return
         public bool enter() {
