@@ -242,8 +242,9 @@ namespace WinEvents
                                 if((JObject)op["element"] != null && op["data"].ToString() != null && (JArray)op["element"]["autoids"] != null)
                                 {
                                     JArray autoids4 = (JArray)op["element"]["autoids"];
+                                    string process_name = op["topwindow"]["process_name"].ToString();
                                     string current_text = op["data"].ToString();
-                                    if_succeed=textInput(current_text,autoids4,ui);
+                                    if_succeed=textInput(current_text,autoids4,process_name,ui);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -968,41 +969,55 @@ namespace WinEvents
 
         ///复现TextInput--针对excel
         ///autoids类型
-        public bool textInput(string current_text, JArray autoids, UIElement ui)
+        public bool textInput(string current_text, JArray autoids, string process_name, UIElement ui)
         {
             AutomationElement x = findElementByAutoIds(autoids, ui);
             if (x != null){
-                //点击单元格左上角，进入excel覆盖输入模式
-                int dx = (int)x.Current.BoundingRectangle.Right-1;
-                int dy = (int)x.Current.BoundingRectangle.Bottom-1;
-                SetCursorPos(dx, dy);
-                SetCursorPos(dx, dy);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-                //输入文字
-                SendKeys.SendWait(current_text);
-                return true;
-            }
-            /*if (x != null) {
-                object curPattern = null;
-                if (x.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
-                    //x.SetFocus();
-                    do_click(x);
-                    ((TextPattern)curPattern).DocumentRange.Select();
-                    SendKeys.SendWait("{BACKSPACE}");
+                //按照window类型分类讨论
+                switch (process_name) { 
+                    case "EXCEL":
+                        //点击单元格左上角，进入excel覆盖输入模式
+                        int dx = (int)x.Current.BoundingRectangle.Right-1;
+                        int dy = (int)x.Current.BoundingRectangle.Bottom-1;
+                        SetCursorPos(dx, dy);
+                        SetCursorPos(dx, dy);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                        SendKeys.SendWait(current_text);
+                        break;
+                    case "explorer":
+                        do_click(x);
+                        SendKeys.SendWait("{F2}");
+                        SendKeys.SendWait("^A");
+                        SendKeys.SendWait("{DELETE}");
+                        SendKeys.SendWait("{ENTER}");
+                        SendKeys.SendWait(current_text);
+                        break;
+                    default:
+                        ///todo
+                        object curPattern = null;
+                        if (x.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
+                            //x.SetFocus();
+                            do_click(x);
+                            ((TextPattern)curPattern).DocumentRange.Select();
+                            SendKeys.SendWait("{BACKSPACE}");
+                        }
+                        // todo: 剪切板中其它数据格式
+                        string backup = Clipboard.GetText();
+                        if (backup == null) { backup = ""; }
+                        //if(current_text != null)
+                            Clipboard.SetText(current_text);
+                        SendKeys.SendWait("^v");
+                        //if(backup != null)
+                            Clipboard.SetText(backup);
+                        break;
                 }
-                // todo: 剪切板中其它数据格式
-                string backup = Clipboard.GetText();
-                if (backup == null) { backup = ""; }
-                //if(current_text != null)
-                    Clipboard.SetText(current_text);
-                SendKeys.SendWait("^v");
-                //if(backup != null)
-                    Clipboard.SetText(backup);
                 return true;
-            }*/
+
+                
+            }
             return false;
         }
         ///复现TextInput
@@ -1014,8 +1029,12 @@ namespace WinEvents
                 //F2
                 do_click(x);
                 SendKeys.SendWait("{F2}");
+                //删除全部
+                SendKeys.SendWait("^A");
+                SendKeys.SendWait("{DELETE}");
                 //输入
                 SendKeys.SendWait(current_text);
+                SendKeys.SendWait("{ENTER}");
                 return true;
             }
             return false;
