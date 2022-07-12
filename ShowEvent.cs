@@ -992,8 +992,8 @@ namespace WinEvents
                         SendKeys.SendWait("{F2}");
                         SendKeys.SendWait("^A");
                         SendKeys.SendWait("{DELETE}");
-                        SendKeys.SendWait("{ENTER}");
                         SendKeys.SendWait(current_text);
+                        SendKeys.SendWait("{ENTER}");
                         break;
                     default:
                         ///todo
