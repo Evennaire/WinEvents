@@ -99,11 +99,16 @@ namespace WinEvents {
                                 int iter_time = 1;
                                 while (min_iter_num > 0){
                                     int new_order = order2 + (order2 - order1) * iter_time;
+                                    JObject cur_element = new JObject();
+                                    cur_element.Add("type","explorer");
+                                    cur_element.Add("control_type",control_type1);
+                                    cur_element.Add("suffix",suffix1);
+                                    cur_element.Add("order",new_order);
+                                    JObject cur_topwindow = new JObject();
+                                    cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
                                     JObject cur_res = new JObject();
-                                    cur_res.Add("type","explorer");
-                                    cur_res.Add("control_type",control_type1);
-                                    cur_res.Add("suffix",suffix1);
-                                    cur_res.Add("order",new_order);
+                                    cur_res.Add("element",cur_element);
+                                    cur_res.Add("top_window",cur_topwindow);
                                     res.Add(cur_res);
                                     min_iter_num -= 1;
                                     iter_time += 1;
@@ -117,11 +122,16 @@ namespace WinEvents {
                                 int iter_time = 1;
                                 while (min_iter_num > 0){
                                     int new_order = order2 + (order2 - order1) * iter_time;
+                                    JObject cur_element = new JObject();
+                                    cur_element.Add("type","explorer");
+                                    cur_element.Add("control_type",control_type1);
+                                    cur_element.Add("suffix",""); //""代表suffix不充当筛选条件
+                                    cur_element.Add("order",new_order);
+                                    JObject cur_topwindow = new JObject();
+                                    cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
                                     JObject cur_res = new JObject();
-                                    cur_res.Add("type","explorer");
-                                    cur_res.Add("control_type",control_type1);
-                                    cur_res.Add("suffix",""); //""代表suffix不充当筛选条件
-                                    cur_res.Add("order",new_order);
+                                    cur_res.Add("element",cur_element);
+                                    cur_res.Add("top_window",cur_topwindow);
                                     res.Add(cur_res);
                                     min_iter_num -= 1;
                                     iter_time += 1;
@@ -145,9 +155,14 @@ namespace WinEvents {
                                 foreach(JObject element in res_elements){
                                     Debug.WriteLine(element, "element");
                                     if(res_count < min_iter_num && (UITree.equals(file1,file2)|| ( (!UITree.equals(element,file1)) && (!UITree.equals(element,file2)) ))){//如果file1、file2不同，那么迭代出的参数也要不同于file1\file2
+                                        JObject cur_element = new JObject();
+                                        cur_element.Add("type","autoids");
+                                        cur_element.Add("autoids",UITree.getAutoIds(element, uitree1)); //bug!!! getparent出问题了
+                                        JObject cur_topwindow = new JObject();
+                                        cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
                                         JObject cur_res = new JObject();
-                                        cur_res.Add("type","autoids");
-                                        cur_res.Add("autoids",UITree.getAutoIds(element, uitree1)); //bug!!! getparent出问题了
+                                        cur_res.Add("element",cur_element);
+                                        cur_res.Add("top_window",cur_topwindow);
                                         res.Add(cur_res);
                                         res_count += 1;
                                     }
@@ -157,9 +172,14 @@ namespace WinEvents {
                                 //否则根据路径找目标
                                 JObject parent = get_next_parent_from_interval(path1, path2, file2);
                                 while(min_iter_num > 0 && parent != null){
+                                    JObject cur_element = new JObject();
+                                    cur_element.Add("type","autoids");
+                                    cur_element.Add("autoids",UITree.getAutoIds(parent, uitree1));
+                                    JObject cur_topwindow = new JObject();
+                                    cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
                                     JObject cur_res = new JObject();
-                                    cur_res.Add("type","autoids");
-                                    cur_res.Add("autoids",UITree.getAutoIds(parent, uitree1));
+                                    cur_res.Add("element",cur_element);
+                                    cur_res.Add("top_window",cur_topwindow);
                                     res.Add(cur_res);
                                     parent = get_next_parent_from_interval(path1, path2, parent);
                                     min_iter_num -= 1;
@@ -191,18 +211,23 @@ namespace WinEvents {
                          }
                         else
                             return new List<JObject>();
-                         //sheet相同
-                         if(sheet_is_same){
+                        //sheet相同
+                        if (sheet_is_same){
                             JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
                             JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
                             int is_blank = Excel.gird_is_blank(ele1,ele2);
                             JObject grid = UITree.get_parent(ele1);
                             int iter_time = 1 ;
                             while(min_iter_num > 0 && grid != null){
-                                JObject cur_res = new JObject();
                                 JObject element = Excel.get_last_element_from_coordinate(grid,ele1,ele2,iter_time);
-                                cur_res.Add("type","autoids");
-                                cur_res.Add("autoids",UITree.getAutoIds(element, uitree1));
+                                JObject cur_element = new JObject();
+                                cur_element.Add("type","autoids");
+                                cur_element.Add("autoids",UITree.getAutoIds(element, uitree1));
+                                JObject cur_topwindow = new JObject();
+                                cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
+                                JObject cur_res = new JObject();
+                                cur_res.Add("element",cur_element);
+                                cur_res.Add("top_window",cur_topwindow);
                                 res.Add(cur_res);
                                 min_iter_num -= 1;
                                 iter_time += 1;
@@ -213,11 +238,18 @@ namespace WinEvents {
                         else{
                              string autoid1 = param1["element"]["autoids"][0]["autoid"].ToString();
                              string autoid2 = param2["element"]["autoids"][0]["autoid"].ToString();
+                             string controltype1 = param1["element"]["autoids"][0]["controltype"].ToString();
                              int iter_time = 1 ;
                              while(min_iter_num > 0){
+                                JObject cur_element = new JObject();
+                                cur_element.Add("type","excel");
+                                cur_element.Add("autoid",Excel.get_last_autoid_from_coordinate(autoid1,autoid2,iter_time));
+                                cur_element.Add("controltype", controltype1);
+                                JObject cur_topwindow = new JObject();
+                                cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
                                 JObject cur_res = new JObject();
-                                cur_res.Add("type","excel");
-                                cur_res.Add("autoid",Excel.get_last_autoid_from_coordinate(autoid1,autoid2,iter_time));
+                                cur_res.Add("element",cur_element);
+                                cur_res.Add("top_window",cur_topwindow);
                                 res.Add(cur_res);
                                 min_iter_num -= 1;
                                 iter_time += 1;
@@ -238,9 +270,14 @@ namespace WinEvents {
                          while(min_iter_num > 0 && cur_ele != null){
                             cur_ele = UITree.get_next_n_sibling(cur_ele,interval);
                             min_iter_num -= 1;
+                            JObject cur_element = new JObject();
+                            cur_element.Add("type","autoids");
+                            cur_element.Add("autoids",UITree.getAutoIds(cur_ele, uitree1));
+                            JObject cur_topwindow = new JObject();
+                            cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
                             JObject cur_res = new JObject();
-                            cur_res.Add("type","autoids");
-                            cur_res.Add("autoids",UITree.getAutoIds(cur_ele, uitree1));
+                            cur_res.Add("element",cur_element);
+                            cur_res.Add("top_window",cur_topwindow);
                             res.Add(cur_res);
                          }
                          return res;
@@ -548,6 +585,17 @@ namespace WinEvents {
             }
             //信息不全，返回“”
             return "";
+        }
+
+        ///new
+        public static string get_suffix(string ele_text){
+            //用.分割字符串，返回最后一个
+            string[] words = ele_text.Split('.');
+            //case1：没有后缀
+            if(words.Length == 1)
+                return "";
+            //case2：有后缀
+            return words[words.Length-1];
         }
 
         /// <summary>
