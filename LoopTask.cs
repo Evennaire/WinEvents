@@ -47,18 +47,14 @@ namespace WinEvents {
         /// 找到op对应的ui帧
         /// </summary>
         /// <param name="op"></param>
+        /// <param name="top_window">下一帧op的top_window</param>
         /// <returns></returns>
-        public JObject get_uitree(JObject op) {
+        public JObject get_uitree(JObject op, JObject top_window) {
             // todo: 怎么找到对应的ui frame
             JObject res = null;
-            int event_index;
-            try {
-                event_index = op.Value<int>("event_index");
-                // find uitree: closest to event_index; same top_window
-                res = uitree_dict[event_index]; // if delay mode, the index should be event_index - 1
-            } catch {
-                event_index = 0;
-                res = uitree_dict[0];
+            int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
+            if (uitree_dict.ContainsKey(event_index)) {
+                res = uitree_dict[event_index]; 
             }
             //
             int delta = 0;
@@ -66,10 +62,11 @@ namespace WinEvents {
             int index = event_index;
             int max_index = uitree_dict.Keys.Max();
             //先双向交错找
-            while (index > 0 && index < max_index){
+            while (index >= 0 && index <= max_index){
                 index = event_index + delta*flag;
+                Console.WriteLine(index);
                 //找到了，返回uitree
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], (JObject)op["top_window"])){
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)){
                     return uitree_dict[index];
                 }
                 //否则改变序号，继续寻找    ``
@@ -80,11 +77,11 @@ namespace WinEvents {
             //再单项找剩下的
             do{
                 index = event_index + delta*flag;
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], (JObject)op["top_window"])){
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)){
                     return uitree_dict[index];
                 }
                 delta += 1;
-            }while(index > 0 && index < max_index);
+            }while(index >= 0 && index <= max_index);
             //找不到，就返回初始值uitree_dict[event_index]
             return res;
         }
@@ -421,21 +418,25 @@ namespace WinEvents {
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
                  if(loop1 < optype_list.Count-1)
-                    loop1_topwindow = (JObject)optopwindow_list[loop1+1];
+                    loop1_topwindow = optopwindow_list[loop1+1];
                 else
-                    loop1_topwindow = (JObject)optopwindow_list[loop1];
+                    loop1_topwindow = optopwindow_list[loop1];
                 if(loop2 < optype_list.Count-1)
-                    loop2_topwindow = (JObject)optopwindow_list[loop2+1];
+                    loop2_topwindow = optopwindow_list[loop2+1];
                 else
-                    loop2_topwindow = (JObject)optopwindow_list[loop2];
+                    loop2_topwindow = optopwindow_list[loop2];
                 JObject uitree1;
                 JObject uitree2;
                 try {
-                    uitree1 = get_uitree((JObject)op_list_origin[loop1]);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
-                    uitree2 = get_uitree((JObject)op_list_origin[loop2]);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                    textbox.AppendText(((JObject)op_list_origin[loop1])["event_index"].ToString());
+                    uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+                    uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
+                    textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText(((JObject)op_list_origin[loop2])["event_index"].ToString());
+                    textbox.AppendText("found " + uitree1["name"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText("found " + uitree2["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                 } catch {
                     uitree1 = null;
