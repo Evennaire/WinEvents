@@ -985,7 +985,7 @@ namespace WinEvents
                 }
             }
 
-            JArray fail_list = show.showevent(o, ui);
+            JArray fail_list = show.showevent(o);
             MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
 
         }

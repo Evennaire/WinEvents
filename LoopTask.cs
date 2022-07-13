@@ -24,6 +24,7 @@ namespace WinEvents {
         JArray op_list_origin = null;
         //JArray ui_tree = null;
         Dictionary<int, JObject> uitree_dict = null;
+        JArray op_list_extend = null;
 
         public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
@@ -433,7 +434,7 @@ namespace WinEvents {
                     textbox.AppendText(loop1_type);
                     textbox.AppendText(Environment.NewLine);
                 }
-
+                
                 if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
                     //textbox.AppendText("data1 = " + loop1_data);
                     //textbox.AppendText(Environment.NewLine);
@@ -842,27 +843,26 @@ namespace WinEvents {
         }
 
 
-        private void build_executable_json() {
-            JArray op_list_new = new JArray();
+        public void build_executable_json() {
+            op_list_extend = new JArray();
             for (int iter = 0; iter < min_iter_num; iter++) {
                 //每个循环里
                 for (int i = 0; i < all_pairs.Count; i++) {
                     int loop1 = all_pairs[i].Item1;
                     int loop2 = all_pairs[i].Item2;
-                    string loop1_type = optype_list[loop1];
-                    JObject loop1_data = opdata_list[loop1];
-                    string loop2_type = optype_list[loop2];
-                    JObject loop2_data = opdata_list[loop2];
 
-                    JObject op = (JObject)op_list_origin[loop2];
+                    JObject op = new JObject();
+                    op["type"] = optype_list[loop1];
 
                     if (iter_params[i].Count > 0) {
-                        
                     }
 
-                    op_list_new.Add(op);
+                    op_list_extend.Add(op);
                 }
             }
+
+            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+
 
         }
 

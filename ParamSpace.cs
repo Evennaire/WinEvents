@@ -366,8 +366,6 @@ namespace WinEvents {
         }
 
         
-        
-
          
         /// <summary>
         /// deprecated; for reference
