@@ -444,9 +444,9 @@ namespace WinEvents {
             string title = "";
             string path = "";
             //JObject uitree = new JObject();
+            AutomationElement top_window = null;
             if(handle != null && handle != IntPtr.Zero)
             {
-                AutomationElement top_window = null;
                 try {
                     top_window = AutomationElement.FromHandle(handle);
                 } catch { }
@@ -469,6 +469,9 @@ namespace WinEvents {
             top_window_info.Add("title", title);
             top_window_info.Add("path", path);
             top_window_info.Add("changed","false");
+            top_window_info.Add("topwindow", top_window);
+
+            System.Diagnostics.Debug.WriteLine("topwindow current name" + top_window.Current.Name.ToString());
 
             //top_window_info.Add("uitree", uitree);
 
@@ -722,17 +725,18 @@ namespace WinEvents {
             watch.Reset();
             watch.Start();
 
-            //cacheRequest.Push();
-            /*
+            cacheRequest.Push();
+            
             if (handle != null && handle != IntPtr.Zero) {
                 try {
                     top_window = AutomationElement.FromHandle(handle);
                 } catch { }
             }
-            */
-            //cacheRequest.Pop();
+            
+            cacheRequest.Pop();
             //TODO:topwindow怎么替代cacherequest替代
-            //if (top_window == null) return;
+            if (top_window == null) return;
+
 
             watch.Stop();
             ts = watch.Elapsed; //获取当前测量得出的总运行时间。
