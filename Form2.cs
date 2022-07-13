@@ -59,8 +59,8 @@ namespace WinEvents {
 
             bool res = loopTask.extract_loop();
             if (res) {
-                
                 loopTask.show_loop(textbox_task, picturebox_canvas);
+                
             } else {
                 // 抽取循环失败
                 textbox_task.AppendText("Loop failed!");
@@ -78,6 +78,14 @@ namespace WinEvents {
         public void button_yes_Click(object sender, EventArgs e) {
             Console.WriteLine("execute!");
             this.Close();
+
+            loopTask.build_executable_json();
+            ShowEvent sh = new ShowEvent();
+            JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
+            JArray fail_list = sh.showevent(gen_script);
+            MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
+
+
         }
 
         public void button_no_Click(object sender, EventArgs e) {
@@ -92,6 +100,7 @@ namespace WinEvents {
             int x = ((PictureBox)sender).Width / 2;
             int y = 20;
 
+            if (loopTask.all_pairs == null) return;
 
             for (int i = 0; i < loopTask.all_pairs.Count; i++) {
                 int loop1 = loopTask.all_pairs[i].Item1;

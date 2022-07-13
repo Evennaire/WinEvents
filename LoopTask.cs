@@ -18,13 +18,14 @@ namespace WinEvents {
         int loop_end;
         int end;
         int right_len;
-        public List<Tuple<int, int>> all_pairs;
+        public List<Tuple<int, int>> all_pairs = null;
         public List<List<JObject>> iter_params = new List<List<JObject>>();
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
         //JArray ui_tree = null;
         Dictionary<int, JObject> uitree_dict = null;
-        
+        JArray op_list_extend = null;
+
         public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
             //ui_tree = uitree;
@@ -47,18 +48,14 @@ namespace WinEvents {
         /// 找到op对应的ui帧
         /// </summary>
         /// <param name="op"></param>
+        /// <param name="top_window">下一帧op的top_window</param>
         /// <returns></returns>
-        public JObject get_uitree(JObject op) {
+        public JObject get_uitree(JObject op, JObject top_window) {
             // todo: 怎么找到对应的ui frame
             JObject res = null;
-            int event_index;
-            try {
-                event_index = op.Value<int>("event_index");
-                // find uitree: closest to event_index; same top_window
-                res = uitree_dict[event_index]; // if delay mode, the index should be event_index - 1
-            } catch {
-                event_index = 0;
-                res = uitree_dict[0];
+            int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
+            if (uitree_dict.ContainsKey(event_index)) {
+                res = uitree_dict[event_index];
             }
             //
             int delta = 0;
@@ -66,32 +63,33 @@ namespace WinEvents {
             int index = event_index;
             int max_index = uitree_dict.Keys.Max();
             //先双向交错找
-            while (index > 0 && index < max_index){
-                index = event_index + delta*flag;
+            while (index >= 0 && index <= max_index) {
+                index = event_index + delta * flag;
+                Console.WriteLine(index);
                 //找到了，返回uitree
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], (JObject)op["top_window"])){
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
                     return uitree_dict[index];
                 }
                 //否则改变序号，继续寻找    ``
-                if(flag == -1)
+                if (flag == -1)
                     delta += 1;
-                flag = flag*(-1);
+                flag = flag * (-1);
             }
             //再单项找剩下的
-            do{
-                index = event_index + delta*flag;
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], (JObject)op["top_window"])){
+            do {
+                index = event_index + delta * flag;
+                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
                     return uitree_dict[index];
                 }
                 delta += 1;
-            }while(index > 0 && index < max_index);
+            } while (index >= 0 && index <= max_index);
             //找不到，就返回初始值uitree_dict[event_index]
             return res;
         }
 
 
         public bool extract_loop() {
-            
+
             /// 1.生成op+data列表，统计各op出现次数
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
@@ -120,7 +118,7 @@ namespace WinEvents {
                     data = ((JObject)op_obj["element"])["text"].ToString();
                 }
                 */
-                
+
                 if (op_obj.ContainsKey("param")) {
                     data = (JObject)op_obj["param"];
                 } else {
@@ -134,7 +132,7 @@ namespace WinEvents {
                 } else {
                     top_window = new JObject();
                 }
-                
+
                 /// 记录
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
@@ -166,9 +164,24 @@ namespace WinEvents {
                     }
                 }
             }
-            int loop1_top = loop_tops[0];
-            int loop2_top = loop_tops[1];
+
+
+            int loop1_top = -1;
+            int loop2_top = -1;
+            for (int i = 0; i < loop_tops.Count; i++) {
+                for (int j = i+1; j < loop_tops.Count; j++) {
+                    if (op_compare(loop_tops[i], loop_tops[j])) {
+                        loop1_top = loop_tops[i];
+                        loop2_top = loop_tops[j];
+                        break;
+                    }
+                }
+            }
             Console.WriteLine(loop1_top + ":" + loop2_top);
+            if (loop1_top < 0 || loop2_top < 0) {
+                Console.WriteLine("cannot find aligned loop top");
+                return false;
+            }
 
 
             /// 4.动态规划选出loop
@@ -368,42 +381,6 @@ namespace WinEvents {
         }
 
         public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
-            /// 比较两个循环的不同
-            /*
-            int loop_len = loop_end - start;
-            textbox.Clear();
-            for (int i = 0; i < loop_len; i++) {
-                textbox.AppendText("第" + i + "个操作:");
-                textbox.AppendText(Environment.NewLine);
-                int loop1 = start + i;
-                int loop2 = loop_end + i;
-                string loop1_type = optype_list[loop1];
-                string loop1_data = opdata_list[loop1];
-                string loop2_type = optype_list[loop2];
-                string loop2_data = opdata_list[loop2];
-
-                if (loop1_type != loop2_type) {
-                    textbox.AppendText("type1 = " + loop1_type);
-                    textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("type2 = " + loop2_type);
-                    textbox.AppendText(Environment.NewLine);
-                } else {
-                    textbox.AppendText("same type = " + loop1_type);
-                    textbox.AppendText(Environment.NewLine);
-                }
-                
-                if (loop1_data != loop2_data) {
-                    textbox.AppendText("data1 = " + loop1_data);
-                    textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("data2 = " + loop2_data);
-                    textbox.AppendText(Environment.NewLine);
-                } else {
-                    textbox.AppendText("same data = " + loop1_data);
-                    textbox.AppendText(Environment.NewLine);
-                }
-                textbox.AppendText(Environment.NewLine);
-            }
-            */
 
             min_iter_num = int.MaxValue;
 
@@ -421,21 +398,25 @@ namespace WinEvents {
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
                  if(loop1 < optype_list.Count-1)
-                    loop1_topwindow = (JObject)optopwindow_list[loop1+1];
+                    loop1_topwindow = optopwindow_list[loop1+1];
                 else
-                    loop1_topwindow = (JObject)optopwindow_list[loop1];
+                    loop1_topwindow = optopwindow_list[loop1];
                 if(loop2 < optype_list.Count-1)
-                    loop2_topwindow = (JObject)optopwindow_list[loop2+1];
+                    loop2_topwindow = optopwindow_list[loop2+1];
                 else
-                    loop2_topwindow = (JObject)optopwindow_list[loop2];
+                    loop2_topwindow = optopwindow_list[loop2];
                 JObject uitree1;
                 JObject uitree2;
                 try {
-                    uitree1 = get_uitree((JObject)op_list_origin[loop1]);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
-                    uitree2 = get_uitree((JObject)op_list_origin[loop2]);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                    textbox.AppendText(((JObject)op_list_origin[loop1])["event_index"].ToString());
+                    uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+                    uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
+                    textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText(((JObject)op_list_origin[loop2])["event_index"].ToString());
+                    textbox.AppendText("found " + uitree1["name"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                    textbox.AppendText("found " + uitree2["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                 } catch {
                     uitree1 = null;
@@ -453,7 +434,7 @@ namespace WinEvents {
                     textbox.AppendText(loop1_type);
                     textbox.AppendText(Environment.NewLine);
                 }
-
+                
                 if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
                     //textbox.AppendText("data1 = " + loop1_data);
                     //textbox.AppendText(Environment.NewLine);
@@ -471,7 +452,6 @@ namespace WinEvents {
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
                         textbox.AppendText(Environment.NewLine);
-                        Console.WriteLine(iter_element.Count);
                         if (iter_element.Count < min_iter_num) {
                             min_iter_num = iter_element.Count;
                         }
@@ -862,27 +842,28 @@ namespace WinEvents {
         }
 
 
-        private void build_executable_json() {
-            JArray op_list_new = new JArray();
+        public void build_executable_json() {
+            op_list_extend = new JArray();
             for (int iter = 0; iter < min_iter_num; iter++) {
                 //每个循环里
                 for (int i = 0; i < all_pairs.Count; i++) {
                     int loop1 = all_pairs[i].Item1;
                     int loop2 = all_pairs[i].Item2;
-                    string loop1_type = optype_list[loop1];
-                    JObject loop1_data = opdata_list[loop1];
-                    string loop2_type = optype_list[loop2];
-                    JObject loop2_data = opdata_list[loop2];
 
-                    JObject op = (JObject)op_list_origin[loop2];
+                    JObject op = new JObject();
+                    op["type"] = optype_list[loop1];
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
 
                     if (iter_params[i].Count > 0) {
-                        
+                        op["param"] = iter_params[i][iter];
                     }
 
-                    op_list_new.Add(op);
+                    op_list_extend.Add(op);
                 }
             }
+
+            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+
 
         }
 

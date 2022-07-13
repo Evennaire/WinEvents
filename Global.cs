@@ -1,16 +1,37 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System.IO;
+using System.Windows.Forms;
 
 namespace WinEvents {
     class Global {
-        static public string log_dir = ".\\log\\";
+        static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
         static public string screenshot_prefix = "cap_";
         static public string screenshot_suffix = ".jpg";
         static public string screenshot_diff_prefix = "diff_";
 
         static public bool cv_speedup = true;
+
+
+
+        static public void write_json(string file_path, JToken json) {
+            StreamWriter streamWriter = File.CreateText(file_path);
+            JsonWriter jsonWriter = new JsonTextWriter(streamWriter);
+            jsonWriter.Formatting = Formatting.Indented;
+            json.WriteTo(jsonWriter);
+            jsonWriter.Flush();
+            streamWriter.Close();
+        }
+
+
+        static public JToken read_json(string file_path) {
+            using (StreamReader file = File.OpenText(file_path)) {
+                using (JsonTextReader reader = new JsonTextReader(file)) {
+                    return JToken.ReadFrom(reader);
+                }
+            }
+
+        }
+
     }
 }

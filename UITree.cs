@@ -191,7 +191,7 @@ namespace WinEvents {
             if(element == null) return null;
             JObject parent = null;
             try {
-                parent = (JObject)element.Parent.Parent.Parent;
+                parent = (JObject)element.Parent.Parent.Parent; //element.Ancestors().OfType<JObject>().FirstOrDefault();
             } catch (NullReferenceException _) {
                 parent = null;
             } catch (InvalidCastException _) { /// Jarray cannot convert to Jobject
@@ -235,6 +235,7 @@ namespace WinEvents {
 
 
         public static bool equals(JObject ele1, JObject ele2) {
+            if (ele1 == null || ele2 == null) return false;
             if (ele1["name"].ToString() != ele2["name"].ToString()) {
                 return false;
             }
