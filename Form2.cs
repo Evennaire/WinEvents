@@ -59,7 +59,6 @@ namespace WinEvents {
 
             bool res = loopTask.extract_loop();
             if (res) {
-                
                 loopTask.show_loop(textbox_task, picturebox_canvas);
             } else {
                 // 抽取循环失败
@@ -92,6 +91,7 @@ namespace WinEvents {
             int x = ((PictureBox)sender).Width / 2;
             int y = 20;
 
+            if (loopTask.all_pairs == null) return;
 
             for (int i = 0; i < loopTask.all_pairs.Count; i++) {
                 int loop1 = loopTask.all_pairs[i].Item1;
