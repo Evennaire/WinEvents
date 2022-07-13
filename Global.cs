@@ -1,10 +1,11 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.IO;
+using System.Windows.Forms;
 
 namespace WinEvents {
     class Global {
-        static public string log_dir = ".\\log\\";
+        static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
         static public string screenshot_prefix = "cap_";
         static public string screenshot_suffix = ".jpg";
         static public string screenshot_diff_prefix = "diff_";
