@@ -452,7 +452,6 @@ namespace WinEvents {
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
                         textbox.AppendText(Environment.NewLine);
-                        Console.WriteLine(iter_element.Count);
                         if (iter_element.Count < min_iter_num) {
                             min_iter_num = iter_element.Count;
                         }
@@ -853,8 +852,10 @@ namespace WinEvents {
 
                     JObject op = new JObject();
                     op["type"] = optype_list[loop1];
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
 
                     if (iter_params[i].Count > 0) {
+                        op["param"] = iter_params[i][iter];
                     }
 
                     op_list_extend.Add(op);

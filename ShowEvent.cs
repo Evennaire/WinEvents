@@ -60,11 +60,25 @@ namespace WinEvents
                 bool if_succeed = false;
                 if (op["type"] != null) {
                     Console.WriteLine("replay " + op["type"]);
+
+
+                    try {
+                        //调出操作前的的topwindow
+                        if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
+                            //topwindow是桌面，特殊处理
+                            windowFocusChange(true, null);
+                        } else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
+                            //一般情况：topwindow不是桌面时
+                            JArray autoids_top = (JArray)op["top_window"]["autoids"];
+                            bool topwindow_flag = windowFocusChange(false, autoids_top);
+                        }
+                    } catch { }
+
                     ///类型1：生成执行脚本explorer类型
-                    if(op.ContainsKey("element") && op["element"] != null && ((JObject)op["element"]).ContainsKey("type") && op["element"]["type"].ToString() == "explorer"){
-                        string control_type_op = op["element"]["controltype"].ToString();
-                        string suffix_op = op["element"]["suffix"].ToString();
-                        int order_op = (Int32)op["element"]["order"];
+                    if (op.ContainsKey("param") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "explorer"){
+                        string control_type_op = op["param"]["element"]["controltype"].ToString();
+                        string suffix_op = op["param"]["element"]["suffix"].ToString();
+                        int order_op = (Int32)op["param"]["element"]["order"];
                         switch (op["type"].ToString()){
                             case "Copy":
                                 if_succeed = copy(control_type_op, suffix_op, order_op);
@@ -103,9 +117,9 @@ namespace WinEvents
                         }
                     }
                     ///类型2：生成执行脚本excel类型
-                    else if(op.ContainsKey("element") && op["element"] != null && ((JObject)op["element"]).ContainsKey("type") && op["element"]["type"].ToString() == "excel"){
-                        string control_type_op = op["element"]["controltype"].ToString();
-                        string autoid_op = op["element"]["autoid"].ToString();
+                    else if(op.ContainsKey("param") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "excel"){
+                        string control_type_op = op["param"]["element"]["controltype"].ToString();
+                        string autoid_op = op["param"]["element"]["autoid"].ToString();
                         switch (op["type"].ToString()){
                             case "Copy":
                                 if_succeed = copy(control_type_op, autoid_op);
@@ -146,47 +160,35 @@ namespace WinEvents
                     ///类型 3 & 4
                     else{
                         ///类型3：生成执行脚本autoids类型
-                        if(op.ContainsKey("element") && op["element"] != null && ((JObject)op["element"]).ContainsKey("type") && op["element"]["type"].ToString() == "autoids"){
+                        if(op.ContainsKey("param") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "autoids"){
                             Debug.WriteLine("生成执行脚本autoids类型");
                         }
                         ///类型4：直接复现oplist
                         else{
-                            try {
-                            //调出操作前的的topwindow
-                                if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop"){    
-                                    //topwindow是桌面，特殊处理
-                                     windowFocusChange(true, null);
-                                }
-                                else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) { 
-                                    //一般情况：topwindow不是桌面时
-                                    JArray autoids_top = (JArray)op["top_window"]["autoids"];
-                                    bool topwindow_flag = windowFocusChange(false, autoids_top);
-                                }
-                            } catch { } 
+                            
                         }
                         //根据操作类型进行复现
                         switch (op["type"].ToString()){
                             case "Copy":
-                                JArray copy_autoids = (JArray)op["element"]["autoids"];
+                                JArray copy_autoids = (JArray)op["param"]["element"]["autoids"];
                                 if_succeed = copy(copy_autoids);
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Paste":
-                                JArray paste_autoids = (JArray)op["element"]["autoids"];
+                                JArray paste_autoids = (JArray)op["param"]["element"]["autoids"];
                                 if_succeed = paste(paste_autoids);
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Click":
-                                if (op.ContainsKey("element")) {
-                                    JArray autoids = (JArray)op["element"]["autoids"];
+                                if (op.ContainsKey("param")) {
+                                    JArray autoids = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = click(autoids);
-                               
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "DoubleClick":
-                                if (op.ContainsKey("element")) {
-                                    JArray autoids = (JArray)op["element"]["autoids"];
+                                if (op.ContainsKey("param")) {
+                                    JArray autoids = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = double_click(autoids);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
@@ -211,23 +213,23 @@ namespace WinEvents
                             case "WindowOpen":
                                 //string path = op["data"].ToString();
                                 //if_succeed = windowOpen(path);
-                                JArray autoids_windowopen = (JArray)op["element"]["autoids"];
+                                JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
                                 if_succeed = double_click(autoids_windowopen);
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "WindowClose":  //todo
-                                if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                                if ((JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null)
                                 {
-                                    JArray autoids2 = (JArray)op["element"]["autoids"];
+                                    JArray autoids2 = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = windowClose(autoids2);
 
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                              case "RightClick":
-                                if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
+                                if ((JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null)
                                 {
-                                    JArray autoids3 = (JArray)op["element"]["autoids"];
+                                    JArray autoids3 = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = rightClick(autoids3);
 
                                 }
@@ -239,9 +241,9 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "TextInput":
-                                if((JObject)op["element"] != null && op["data"].ToString() != null && (JArray)op["element"]["autoids"] != null)
+                                if((JObject)op["param"]["element"] != null && op["data"].ToString() != null && (JArray)op["param"]["element"]["autoids"] != null)
                                 {
-                                    JArray autoids4 = (JArray)op["element"]["autoids"];
+                                    JArray autoids4 = (JArray)op["param"]["element"]["autoids"];
                                     string process_name = op["topwindow"]["process_name"].ToString();
                                     string current_text = op["data"].ToString();
                                     if_succeed=textInput(current_text,autoids4,process_name);
@@ -252,8 +254,8 @@ namespace WinEvents
                                 enter();
                                 break;
                             case "MiddleClick":
-                                if (op.ContainsKey("element")) {
-                                    JArray autoids = (JArray)op["element"]["autoids"];
+                                if (op.ContainsKey("param")) {
+                                    JArray autoids = (JArray)op["param"]["element"]["autoids"];
                                     int delta = (int)op["delta"];
                                     if_succeed = middle_click(autoids, delta);
 

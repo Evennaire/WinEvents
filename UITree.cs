@@ -191,7 +191,7 @@ namespace WinEvents {
             if(element == null) return null;
             JObject parent = null;
             try {
-                parent = (JObject)element.Parent.Parent.Parent;
+                parent = (JObject)element.Parent.Parent.Parent; //element.Ancestors().OfType<JObject>().FirstOrDefault();
             } catch (NullReferenceException _) {
                 parent = null;
             } catch (InvalidCastException _) { /// Jarray cannot convert to Jobject

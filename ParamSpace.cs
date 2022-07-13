@@ -147,17 +147,16 @@ namespace WinEvents {
                             string suffix2 = FileExplorer.get_suffix(file2);
                             List<JObject> res = new List<JObject>();
                             //直接从DCA开始
-                            if(suffix1 == suffix2 && suffix1 != ""){
+                            if(suffix1 == suffix2 && suffix1 != "") {
                                 //如果后缀名相同，根据后缀名找目标
-                                //Debug.WriteLine(suffix1,"by suffix");
-                                JArray res_elements = get_last_element_from_suffix(DCA, suffix1);
+                                List<JObject> res_elements = get_last_element_from_suffix(DCA, suffix1, uitree1);
                                 int res_count =0;
                                 foreach(JObject element in res_elements){
-                                    Debug.WriteLine(element, "element");
-                                    if(res_count < min_iter_num && (UITree.equals(file1,file2)|| ( (!UITree.equals(element,file1)) && (!UITree.equals(element,file2)) ))){//如果file1、file2不同，那么迭代出的参数也要不同于file1\file2
+                                    //Debug.WriteLine(element, "element");
+                                    if (res_count < min_iter_num && (UITree.equals(file1,file2)|| ( (!UITree.equals(element,file1)) && (!UITree.equals(element,file2)) ))){//如果file1、file2不同，那么迭代出的参数也要不同于file1\file2
                                         JObject cur_element = new JObject();
                                         cur_element.Add("type","autoids");
-                                        cur_element.Add("autoids",UITree.getAutoIds(element, uitree1)); //bug!!! getparent出问题了
+                                        cur_element.Add("autoids",UITree.getAutoIds(element, uitree1));
                                         JObject cur_topwindow = new JObject();
                                         cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
                                         JObject cur_res = new JObject();
@@ -329,8 +328,8 @@ namespace WinEvents {
         /// </summary>
         /// <param name="ele_2last">某层元素</param>
         /// <param name="suffix">后缀名条件</param>
-        public static JArray get_last_element_from_suffix(JObject ele_2last, string suffix){
-            JArray res = new JArray();
+        public static List<JObject> get_last_element_from_suffix(JObject ele_2last, string suffix, JObject uitree1){
+            List<JObject> res = new List<JObject>();
             //数据不全，返回空
             if(ele_2last == null || suffix == "")
                 return res;
