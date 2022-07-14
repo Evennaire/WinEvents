@@ -442,7 +442,6 @@ namespace WinEvents
         {
             UIElement.highlight(element);
             UIElement.highlight(to);
-            Console.WriteLine("element do drag");
             bool invoke = false;
             if (!invoke) {
                 int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
