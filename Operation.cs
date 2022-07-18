@@ -436,6 +436,7 @@ namespace WinEvents {
                 this.insert(op_object);
             } 
             else if (current_event["text_edited"] != null) { // 暂时无视enter换行键
+                try { 
                 JObject text_edited = (JObject)current_event["text_edited"];
                 if (text_edited.Property("original_text") != null) {
                     JObject op_object = new JObject();
@@ -482,7 +483,8 @@ namespace WinEvents {
                     this.insert(op_object);
                     //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
                 }
-                
+                }
+                catch { }
             }
             check_merge();
             return;
