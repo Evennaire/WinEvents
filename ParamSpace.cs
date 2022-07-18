@@ -40,6 +40,11 @@ namespace WinEvents {
                     return false;
                 }
             }
+
+            // todo:判断excel的sheet，sheet不同，window也不同
+            
+
+
             //否则返回true
             return true;
         }
@@ -211,7 +216,10 @@ namespace WinEvents {
                         else
                             return new List<JObject>();
                         //sheet相同
-                        if (sheet_is_same){
+                        // sheet_is_same
+                        if (false){
+                            Console.WriteLine(((JArray)param1["element"]["autoids"]).ToString());
+                            Console.WriteLine(uitree1.ToString());
                             JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
                             JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
                             int is_blank = Excel.gird_is_blank(ele1,ele2);

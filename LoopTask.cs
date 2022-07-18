@@ -65,7 +65,6 @@ namespace WinEvents {
             //先双向交错找
             while (index >= 0 && index <= max_index) {
                 index = event_index + delta * flag;
-                Console.WriteLine(index);
                 //找到了，返回uitree
                 if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
                     return uitree_dict[index];
@@ -397,11 +396,11 @@ namespace WinEvents {
                 //尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
-                 if(loop1 < optype_list.Count-1)
+                 if(loop1_type != "WindowOpen" && loop1 < optype_list.Count-1)
                     loop1_topwindow = optopwindow_list[loop1+1];
                 else
                     loop1_topwindow = optopwindow_list[loop1];
-                if(loop2 < optype_list.Count-1)
+                if(loop2_type != "WindowOpen" && loop2 < optype_list.Count-1)
                     loop2_topwindow = optopwindow_list[loop2+1];
                 else
                     loop2_topwindow = optopwindow_list[loop2];
@@ -512,7 +511,7 @@ namespace WinEvents {
                     return op_compare_param("window",data1,data2);
                     break;
                 case"WindowOpen":
-                    return op_compare_param("window",data1,data2);
+                    return op_compare_param("element",data1,data2);
                     break;
                 case"WindowClose":
                     return true;
@@ -843,9 +842,12 @@ namespace WinEvents {
 
 
         public void build_executable_json() {
+            Console.WriteLine("build json");
             op_list_extend = new JArray();
+            /// 每次迭代
             for (int iter = 0; iter < min_iter_num; iter++) {
-                //每个循环里
+                Console.WriteLine("iter="+iter);
+                /// 每个操作
                 for (int i = 0; i < all_pairs.Count; i++) {
                     int loop1 = all_pairs[i].Item1;
                     int loop2 = all_pairs[i].Item2;
@@ -856,6 +858,8 @@ namespace WinEvents {
 
                     if (iter_params[i].Count > 0) {
                         op["param"] = iter_params[i][iter];
+                    } else {
+                        op["param"] = op_list_origin[loop1]["param"];
                     }
 
                     op_list_extend.Add(op);
