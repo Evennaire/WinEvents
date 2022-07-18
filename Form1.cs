@@ -470,7 +470,7 @@ namespace WinEvents
                         if (last != null && !(abs(e.X - (int)last["x"]) < distance && (e.Y - (int)last["y"]) < distance))
                         {
                             JObject event_object = new JObject();
-                            event_list.Add(event_object);
+                            event_list_add(event_object);
                             left_click(event_object, e, get_timestamp_ms(), true);
                         }
                     }

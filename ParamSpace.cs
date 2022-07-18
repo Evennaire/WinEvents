@@ -166,6 +166,7 @@ namespace WinEvents {
                             }
                             else{
                                 //否则根据路径找目标
+                                Debug.WriteLine("根据路径找目标");
                                 JObject parent = get_next_parent_from_interval(path1, path2, file2);
                                 int iter_time = 1;
                                 while(iter_time <= min_iter_num && parent != null){
