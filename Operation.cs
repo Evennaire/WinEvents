@@ -344,10 +344,11 @@ namespace WinEvents {
                 op_object.Add("context", current_event["context"]);
                  //操作的参数
                 JObject param = new JObject();
+                param.Add("keydata", current_event["keydata"]);
                 if(current_event["focused_element"]!= null)
-                    param.Add("focused_element", current_event["focused_element"]);
+                    param.Add("element", current_event["focused_element"]);
                 else
-                     param.Add("focused_element", new JObject());
+                     param.Add("element", new JObject());
                 op_object.Add("param", param);
                 //
                 this.insert(op_object);

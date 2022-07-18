@@ -76,7 +76,7 @@
 | 10   | DoubleClick       | 双击                                            | 1. 鼠标双击事件                                              | element         |                          |
 | 11   | RightClick        | 右键单击，呼出菜单                              | 1. 鼠标右键单击事件                                          | element         |                          |
 | 12   | Enter             | 回车键                                          |                                                              |                 |                          |
-| 13   | FunctionKey       | 功能键                                          |                                                              | element | keydata                  |
+| 13   | FunctionKey       | 功能键                                          |                                                              | element、keydata |                   |
 | 14   | MultiSelect       |                                                 |                                                              |                 |                          |
 | 15   | Drag              |                                                 |                                                              |                 |                          |
 |      |                   |                                                 |                                                              |                 |                          |

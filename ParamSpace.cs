@@ -71,6 +71,18 @@ namespace WinEvents {
                 //类型1：文件夹
                 if(top_window1["process_name"].ToString() == "explorer"){
                     //Debug.WriteLine("类型1：explorer");
+                    //构造出min_iter_num个空白新参数
+                    List<JObject> res = new List<JObject>();
+                    for(int i=0; i<min_iter_num; i++) 
+                        res.Add(new JObject());
+                    //迭代【top_window】、(如果是functionkey)【keydata】
+                    for(int i=0; i<min_iter_num; i++) { 
+                        JObject cur_topwindow = new JObject();
+                            cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
+                        res[i].Add("top_window",cur_topwindow);
+                        if(param1.ContainsKey("keydata") && param2.ContainsKey("keydata") && param1["keydata"].ToString() == param2["keydata"].ToString())
+                            res[i].Add("keydata",param1["keydata"]);
+                    }
                     //1-1:param均含element，且为单个文件图标类型(ControlType.Edit)
                      if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
                          && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null 
@@ -95,27 +107,20 @@ namespace WinEvents {
                             string suffix2 = FileExplorer.get_suffix(file2);
                             string control_type1 = file1["control_type"].ToString();
                             string control_type2 = file2["control_type"].ToString();
-                            List<JObject> res = new List<JObject>();
                             //后缀相同
                             if(suffix1 == suffix2 && control_type1 == control_type2){
                                 //从上而下第几个
                                 int order1 = FileExplorer.get_order_by_suffix_and_controltype(suffix1,control_type1,file1);
                                 int order2 = FileExplorer.get_order_by_suffix_and_controltype(suffix2,control_type2,file2);
                                 int iter_time = 1;
-                                while (min_iter_num > 0){
+                                while (iter_time <= min_iter_num){
                                     int new_order = order2 + (order2 - order1) * iter_time;
                                     JObject cur_element = new JObject();
                                     cur_element.Add("type","explorer");
                                     cur_element.Add("control_type",control_type1);
                                     cur_element.Add("suffix",suffix1);
                                     cur_element.Add("order",new_order);
-                                    JObject cur_topwindow = new JObject();
-                                    cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
-                                    JObject cur_res = new JObject();
-                                    cur_res.Add("element",cur_element);
-                                    cur_res.Add("top_window",cur_topwindow);
-                                    res.Add(cur_res);
-                                    min_iter_num -= 1;
+                                    res[iter_time-1].Add("element",cur_element);
                                     iter_time += 1;
                                 }
 
@@ -125,88 +130,82 @@ namespace WinEvents {
                                 int order1 = FileExplorer.get_order_by_controltype(control_type1,file1);
                                 int order2 = FileExplorer.get_order_by_controltype(control_type2,file2);
                                 int iter_time = 1;
-                                while (min_iter_num > 0){
+                                while (iter_time <= min_iter_num){
                                     int new_order = order2 + (order2 - order1) * iter_time;
                                     JObject cur_element = new JObject();
                                     cur_element.Add("type","explorer");
                                     cur_element.Add("control_type",control_type1);
                                     cur_element.Add("suffix",""); //""代表suffix不充当筛选条件
                                     cur_element.Add("order",new_order);
-                                    JObject cur_topwindow = new JObject();
-                                    cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
-                                    JObject cur_res = new JObject();
-                                    cur_res.Add("element",cur_element);
-                                    cur_res.Add("top_window",cur_topwindow);
-                                    res.Add(cur_res);
-                                    min_iter_num -= 1;
+                                    res[iter_time-1].Add("element",cur_element);
                                     iter_time += 1;
                                 }
                             }
                             //control_type1 ！= control_type2时认为数据错误
-                            return res;
                          }
                         //case2：DCA与ele1之间只有2层【1级迭代】
                         else{
                             //Debug.WriteLine("##DCA与ele1之间只有2层 start");
                             string suffix1 = FileExplorer.get_suffix(file1);
                             string suffix2 = FileExplorer.get_suffix(file2);
-                            List<JObject> res = new List<JObject>();
                             //直接从DCA开始
                             if(suffix1 == suffix2 && suffix1 != "") {
                                 //如果后缀名相同，根据后缀名找目标
                                 List<JObject> res_elements = get_last_element_from_suffix(DCA, suffix1, uitree1);
-                                int res_count =0;
+                                int iter_time =1;
                                 foreach(JObject element in res_elements){
                                     //Debug.WriteLine(element, "element");
-                                    if (res_count < min_iter_num && (UITree.equals(file1,file2)|| ( (!UITree.equals(element,file1)) && (!UITree.equals(element,file2)) ))){//如果file1、file2不同，那么迭代出的参数也要不同于file1\file2
+                                    if (iter_time <= min_iter_num && (UITree.equals(file1,file2)|| ( (!UITree.equals(element,file1)) && (!UITree.equals(element,file2)) ))){//如果file1、file2不同，那么迭代出的参数也要不同于file1\file2
                                         JObject cur_element = new JObject();
                                         cur_element.Add("type","autoids");
                                         cur_element.Add("autoids",UITree.getAutoIds(element, uitree1));
-                                        JObject cur_topwindow = new JObject();
-                                        cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
-                                        JObject cur_res = new JObject();
-                                        cur_res.Add("element",cur_element);
-                                        cur_res.Add("top_window",cur_topwindow);
-                                        res.Add(cur_res);
-                                        res_count += 1;
+                                        res[iter_time-1].Add("element",cur_element);
+                                        iter_time += 1;
                                     }
                                 } 
                             }
                             else{
                                 //否则根据路径找目标
                                 JObject parent = get_next_parent_from_interval(path1, path2, file2);
-                                while(min_iter_num > 0 && parent != null){
+                                int iter_time = 1;
+                                while(iter_time <= min_iter_num && parent != null){
                                     JObject cur_element = new JObject();
                                     cur_element.Add("type","autoids");
                                     cur_element.Add("autoids",UITree.getAutoIds(parent, uitree1));
-                                    JObject cur_topwindow = new JObject();
-                                    cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
-                                    JObject cur_res = new JObject();
-                                    cur_res.Add("element",cur_element);
-                                    cur_res.Add("top_window",cur_topwindow);
-                                    res.Add(cur_res);
+                                    res[iter_time-1].Add("element",cur_element);
                                     parent = get_next_parent_from_interval(path1, path2, parent);
-                                    min_iter_num -= 1;
+                                    iter_time += 1;
                                 } 
                             }
-                            return res;
                         } 
                      }
                     //1-2：param均含window
                     else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
                         //todo
                     }
+                    return res;
                 }
                 //类型2：excel
                 else if (top_window1["process_name"].ToString() == "EXCEL"){
                      //Debug.WriteLine("类型2：excel");
-                    //2-1-1:param均含element，且为单个格子类型
+                    //构造出min_iter_num个空白新参数
+                    List<JObject> res = new List<JObject>();
+                    for(int i=0; i<min_iter_num; i++) 
+                        res.Add(new JObject());
+                    //迭代【top_window】、(如果是functionkey)【keydata】
+                    for(int i=0; i<min_iter_num; i++) { 
+                        JObject cur_topwindow = new JObject();
+                            cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
+                        res[i].Add("top_window",cur_topwindow);
+                        if(param1.ContainsKey("keydata") && param2.ContainsKey("keydata") && param1["keydata"].ToString() == param2["keydata"].ToString())
+                            res[i].Add("keydata",param1["keydata"]);
+                    }
+                    //2-1-1:param均含element，且为单个格子类型，迭代【element】
                     if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
                          && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null 
                          && param1["element"]["autoids"][0]!=null && param1["element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"
                           && param2["element"]["autoids"][0]!=null && param2["element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"){
                          //Debug.WriteLine("找单个格子");
-                         List<JObject> res = new List<JObject>();
                          bool sheet_is_same = true;
                          if(((JArray)param1["element"]["autoids"]).Count >= 3 && ((JArray)param2["element"]["autoids"]).Count >= 3){
                              string sheet1_str = param1["element"]["autoids"][2]["autoid"].ToString();
@@ -225,7 +224,7 @@ namespace WinEvents {
                             int is_blank = Excel.gird_is_blank(ele1,ele2);
                             JObject grid = UITree.get_parent(ele1);
                             int iter_time = 1 ;
-                            while(min_iter_num > 0 && grid != null){
+                            while(iter_time <= min_iter_num && grid != null){
                                 JObject element = Excel.get_last_element_from_coordinate(grid,ele1,ele2,iter_time);
                                 JObject cur_element = new JObject();
                                 cur_element.Add("type","autoids");
@@ -235,8 +234,9 @@ namespace WinEvents {
                                 JObject cur_res = new JObject();
                                 cur_res.Add("element",cur_element);
                                 cur_res.Add("top_window",cur_topwindow);
+                                if(param1.ContainsKey("keydata") && param2.ContainsKey("keydata") && param1["keydata"].ToString() == param2["keydata"].ToString())
+                                   cur_res.Add("keydata",param1["keydata"]);
                                 res.Add(cur_res);
-                                min_iter_num -= 1;
                                 iter_time += 1;
                                 //todo:根据is_blank筛选
                             }
@@ -247,52 +247,76 @@ namespace WinEvents {
                              string autoid2 = param2["element"]["autoids"][0]["autoid"].ToString();
                              string controltype1 = param1["element"]["autoids"][0]["controltype"].ToString();
                              int iter_time = 1 ;
-                             while(min_iter_num > 0){
+                             while(iter_time <= min_iter_num){
                                 JObject cur_element = new JObject();
                                 cur_element.Add("type","excel");
                                 cur_element.Add("autoid",Excel.get_last_autoid_from_coordinate(autoid1,autoid2,iter_time));
                                 cur_element.Add("controltype", controltype1);
-                                JObject cur_topwindow = new JObject();
-                                cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
-                                JObject cur_res = new JObject();
-                                cur_res.Add("element",cur_element);
-                                cur_res.Add("top_window",cur_topwindow);
-                                res.Add(cur_res);
-                                min_iter_num -= 1;
+                                res[iter_time-1].Add("element",cur_element);
                                 iter_time += 1;
                              }
                         }
-                        return res;
                     }
-                     //2-1-2:param均含element，且为选择sheet按键类型
+                     //2-1-2:param均含element，且为选择sheet按键类型，迭代element
                     else if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
                          && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null 
                          && param1["element"]["autoids"][0]!=null && param1["element"]["autoids"][0]["controltype"].ToString() == "ControlType.TabItem"
                           && param2["element"]["autoids"][0]!=null && param2["element"]["autoids"][0]["controltype"].ToString() == "ControlType.TabItem"){
-                         List<JObject> res = new List<JObject>();
                          JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
                          JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
                          int interval = Excel.get_ele_interval(ele1,ele2);
                          var cur_ele = ele2;
-                         while(min_iter_num > 0 && cur_ele != null){
+                         int iter_time = 1 ;
+                         while(iter_time <= min_iter_num && cur_ele != null){
                             cur_ele = UITree.get_next_n_sibling(cur_ele,interval);
-                            min_iter_num -= 1;
                             JObject cur_element = new JObject();
                             cur_element.Add("type","autoids");
                             cur_element.Add("autoids",UITree.getAutoIds(cur_ele, uitree1));
-                            JObject cur_topwindow = new JObject();
-                            cur_topwindow.Add("process_name",top_window1["process_name"].ToString());
-                            JObject cur_res = new JObject();
-                            cur_res.Add("element",cur_element);
-                            cur_res.Add("top_window",cur_topwindow);
-                            res.Add(cur_res);
+                            res[iter_time-1].Add("element",cur_element);
+                            iter_time += 1;
                          }
-                         return res;
                     }
-                    //2-2：param均含window
+                    //2-2：param均含from_element、to_element，且为单个格子类型，迭代【from_element、to_element】
+                    else if(param1.ContainsKey("from_element") && param2.ContainsKey("from_element") && param1["from_element"]!=null && param2["from_element"]!=null
+                         && param1["from_element"]["autoids"]!=null && param2["from_element"]["autoids"]!=null 
+                         && param1["from_element"]["autoids"][0]!=null && param1["from_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"
+                          && param2["from_element"]["autoids"][0]!=null && param2["from_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"
+                          &&param1.ContainsKey("to_element") && param2.ContainsKey("to_element") && param1["to_element"]!=null && param2["to_element"]!=null
+                         && param1["to_element"]["autoids"]!=null && param2["to_element"]["autoids"]!=null 
+                         && param1["to_element"]["autoids"][0]!=null && param1["to_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"
+                          && param2["to_element"]["autoids"][0]!=null && param2["to_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem"){
+                        //from_element
+                        string from_autoid1 = param1["from_element"]["autoids"][0]["autoid"].ToString();
+                        string from_autoid2 = param2["from_element"]["autoids"][0]["autoid"].ToString();
+                        string from_controltype1 = param1["from_element"]["autoids"][0]["controltype"].ToString();
+                        int from_iter_time = 1 ;
+                        while(from_iter_time <= min_iter_num){
+                            JObject cur_from_element = new JObject();
+                            cur_from_element.Add("type","excel");
+                            cur_from_element.Add("autoid",Excel.get_last_autoid_from_coordinate(from_autoid1,from_autoid2,from_iter_time));
+                            cur_from_element.Add("controltype", from_controltype1);
+                            res[from_iter_time-1].Add("from_element",cur_from_element);
+                            from_iter_time += 1;
+                        }
+                        //to_element
+                        string to_autoid1 = param1["to_element"]["autoids"][0]["autoid"].ToString();
+                        string to_autoid2 = param2["to_element"]["autoids"][0]["autoid"].ToString();
+                        string to_controltype1 = param1["to_element"]["autoids"][0]["controltype"].ToString();
+                        int to_iter_time = 1 ;
+                        while(to_iter_time <= min_iter_num){
+                            JObject cur_to_element = new JObject();
+                            cur_to_element.Add("type","excel");
+                            cur_to_element.Add("autoid",Excel.get_last_autoid_from_coordinate(to_autoid1,to_autoid2,to_iter_time));
+                            cur_to_element.Add("controltype", to_controltype1);
+                            res[to_iter_time-1].Add("to_element",cur_to_element);
+                            to_iter_time += 1;
+                        }
+                    }
+                    //2-3：param均含window，迭代【window】
                     else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
                         //todo
                     }
+                    return res;
                 }
             }
             return new List<JObject>();

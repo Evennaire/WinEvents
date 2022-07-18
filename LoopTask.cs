@@ -411,11 +411,13 @@ namespace WinEvents {
                     uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
                     textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("found " + uitree1["name"].ToString());
+                    if(uitree1 != null)
+                        textbox.AppendText("found " + uitree1["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                     textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("found " + uitree2["name"].ToString());
+                    if(uitree2 != null)
+                        textbox.AppendText("found " + uitree2["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                 } catch {
                     uitree1 = null;
