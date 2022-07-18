@@ -15,6 +15,7 @@ using System.Security.Permissions;
 using System.Threading;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
+using System.Diagnostics;
 
 namespace WinEvents
 {
@@ -469,7 +470,7 @@ namespace WinEvents
                         if (last != null && !(abs(e.X - (int)last["x"]) < distance && (e.Y - (int)last["y"]) < distance))
                         {
                             JObject event_object = new JObject();
-                            event_list.Add(event_object);
+                            event_list_add(event_object);
                             left_click(event_object, e, get_timestamp_ms(), true);
                         }
                     }
@@ -1052,7 +1053,7 @@ namespace WinEvents
             {
                 load_file_path = dialog.FileName;
                 this.label_load_filename.Text = load_file_path.Split('\\').Last();
-                uitree_path = load_file_path.Replace("op", "uitree");
+                uitree_path = load_file_path.Replace("_op", "_uitree");
                 Console.WriteLine("Load " + load_file_path);
                 
             }

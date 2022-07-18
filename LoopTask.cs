@@ -62,6 +62,9 @@ namespace WinEvents {
             int flag = -1;
             int index = event_index;
             int max_index = uitree_dict.Keys.Max();
+            //特判event_index>max_index
+            if(event_index > max_index)
+                 event_index = max_index;
             //先双向交错找
             while (index >= 0 && index <= max_index) {
                 index = event_index + delta * flag;
@@ -74,7 +77,7 @@ namespace WinEvents {
                     delta += 1;
                 flag = flag * (-1);
             }
-            //再单项找剩下的
+            //再单向找剩下的
             do {
                 index = event_index + delta * flag;
                 if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
@@ -406,16 +409,19 @@ namespace WinEvents {
                     loop2_topwindow = optopwindow_list[loop2];
                 JObject uitree1;
                 JObject uitree2;
+                Debug.WriteLine("_____________new loop________________");
                 try {
                     uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                     uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
                     textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("found " + uitree1["name"].ToString());
+                    if(uitree1 != null)
+                        textbox.AppendText("found " + uitree1["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                     textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("found " + uitree2["name"].ToString());
+                    if(uitree2 != null)
+                        textbox.AppendText("found " + uitree2["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                 } catch {
                     uitree1 = null;
