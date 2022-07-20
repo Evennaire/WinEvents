@@ -75,7 +75,7 @@ namespace WinEvents
                     } catch { }
 
                     ///类型1：生成执行脚本explorer类型
-                    if (op.ContainsKey("param") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "explorer"){
+                    if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "explorer"){
                         string control_type_op = op["param"]["element"]["controltype"].ToString();
                         string suffix_op = op["param"]["element"]["suffix"].ToString();
                         int order_op = (Int32)op["param"]["element"]["order"];
@@ -101,6 +101,7 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "WindowOpen":
+
                                 if_succeed = double_click(control_type_op, suffix_op, order_op);
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -117,7 +118,7 @@ namespace WinEvents
                         }
                     }
                     ///类型2：生成执行脚本excel类型
-                    else if(op.ContainsKey("param") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "excel"){
+                    else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "excel"){
                         string control_type_op = op["param"]["element"]["controltype"].ToString();
                         string autoid_op = op["param"]["element"]["autoid"].ToString();
                         switch (op["type"].ToString()){
@@ -160,7 +161,7 @@ namespace WinEvents
                     ///类型 3 & 4
                     else{
                         ///类型3：生成执行脚本autoids类型
-                        if(op.ContainsKey("param") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "autoids"){
+                        if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "autoids"){
                             Debug.WriteLine("生成执行脚本autoids类型");
                         }
                         ///类型4：直接复现oplist
@@ -197,16 +198,14 @@ namespace WinEvents
                                 save();
                                 break;
                             case "WindowFocusChange": //todo
-                                if (op["data"] != null)
-                                {
-                                    if(op["data"] is JArray){
-                                        JArray autoids_ = (JArray)op["data"];
-                                        if_succeed = windowFocusChange(false,autoids_);
+                                if (op.ContainsKey("param")) {
+                                    var window_autoids = op["param"]["window"]["autoids"];
+                                    if (window_autoids is JArray) {
+                                        if_succeed = windowFocusChange(false, (JArray)window_autoids);
+                                    } else {
+                                        if_succeed = windowFocusChange(true, null);
                                     }
-                                    else{
-                                         if_succeed = windowFocusChange(true,null);
-                                    }   
-                               
+                                    
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;

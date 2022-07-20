@@ -850,6 +850,7 @@ namespace WinEvents {
         public void build_executable_json() {
             Console.WriteLine("build json");
             op_list_extend = new JArray();
+            bool first_op = true;
             /// 每次迭代
             for (int iter = 0; iter < min_iter_num; iter++) {
                 Console.WriteLine("iter="+iter);
@@ -860,7 +861,11 @@ namespace WinEvents {
 
                     JObject op = new JObject();
                     op["type"] = optype_list[loop1];
-                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    if (first_op) {
+                        op["top_window"] = op_list_origin[loop1]["top_window"];
+                        first_op = false;
+                    }
+                    
 
                     if (iter_params[i].Count > 0) {
                         op["param"] = iter_params[i][iter];
