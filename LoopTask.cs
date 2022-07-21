@@ -413,7 +413,6 @@ namespace WinEvents {
                     loop2_topwindow = optopwindow_list[loop2];
                 JObject uitree1;
                 JObject uitree2;
-                Debug.WriteLine("_____________new loop________________");
                 try {
                     uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                     uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
@@ -467,6 +466,8 @@ namespace WinEvents {
                             iter_params[window_tobe_record][j].Add("record_window",window_record_index+j);
                         }
                         window_record_index += min_iter_num;
+                        textbox.AppendText("try record window "+(window_tobe_record).ToString());
+                        textbox.AppendText(Environment.NewLine);
                     }
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);

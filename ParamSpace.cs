@@ -353,7 +353,6 @@ namespace WinEvents {
                             cur_window.Add("autoids",param1["window"]["autoids"]);
                             for(int i=0; i<min_iter_num; i++) { 
                                 res[i].Add("window",cur_window);
-                                 Debug.WriteLine(res[i],"add");
                             }
                         }
                         //case2:window1!=window2
