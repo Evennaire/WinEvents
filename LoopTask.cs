@@ -452,7 +452,13 @@ namespace WinEvents {
                     //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
-                    ////TODO
+                    if (iter_element.Count > 0 
+                        && !iter_element[0].ContainsKey("element") 
+                        && !iter_element[0].ContainsKey("window") 
+                        && !iter_element[0].ContainsKey("text")) 
+                    {
+                        iter_element.Clear();
+                    }
                     iter_params.Add(iter_element);
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);

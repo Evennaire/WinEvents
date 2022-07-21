@@ -51,12 +51,65 @@ namespace WinEvents
         [DllImport("user32.dll", CharSet = CharSet.Auto, ExactSpelling = true)]
         public static extern IntPtr GetForegroundWindow();
 
+
+
+        long still_threshold = 0;
+        long last_event_timestamp = 0;
+        bool window_opened = true;
+        public ShowEvent() {
+            init_listener();
+        }
+
+
+
+        public void init_listener() {
+            StructureChangedEventHandler eventHandler = new StructureChangedEventHandler(event_callBack);
+            Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Subtree, eventHandler);
+            
+            Automation.AddAutomationEventHandler(
+                eventId: WindowPattern.WindowOpenedEvent,
+                element: AutomationElement.RootElement,
+                scope: TreeScope.Children,
+                eventHandler: OnWindowOpened);
+        }
+
+
+        private void OnWindowOpened(object sender, AutomationEventArgs automationEventArgs) {
+            try {
+                var element = sender as AutomationElement;
+                if (element != null) {
+                    Console.WriteLine(Form1.get_timestamp_ms() + " New Window opened: {0}", element.Current.Name);
+                    window_opened = true;
+                }
+            } catch (ElementNotAvailableException) {
+            }
+        }
+
+        private void event_callBack(object src, EventArgs e) {
+            long ts = Form1.get_timestamp_ms();
+            //Console.WriteLine(ts + " StructureChangedEvent received");
+            last_event_timestamp = ts;
+        }
+
+
+
+
         ///主函数
         ///返回复现失败的操作list
         public JArray showevent(JArray list) {
             //复现失败的操作list
             JArray fail_list= new JArray();
             foreach (JObject op in list) {
+
+                /// 页面达到静态后再继续，still_threshold
+                while (Form1.get_timestamp_ms() - last_event_timestamp < still_threshold) {
+                    Thread.Sleep(100);
+                }
+                /// 如果上一个操作是WindowOpen，则等待windowOpen后再运行
+                while (!window_opened) {
+                    Thread.Sleep(100);
+                }
+
                 bool if_succeed = false;
                 if (op["type"] != null) {
                     Console.WriteLine("replay " + op["type"]);
@@ -101,9 +154,9 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "WindowOpen":
-
                                 if_succeed = double_click(control_type_op, suffix_op, order_op);
                                 if (!if_succeed) fail_list.Add(op["type"]);
+                                else window_opened = false;
                                 break;
                              case "TextInput":
                                 string current_text = op["data"].ToString();
@@ -145,6 +198,7 @@ namespace WinEvents
                             case "WindowOpen":
                                 if_succeed = double_click(control_type_op, autoid_op);
                                 if (!if_succeed) fail_list.Add(op["type"]);
+                                else window_opened = false;
                                 break;
                             case "TextInput":
                                 string current_text = op["data"].ToString();
@@ -215,6 +269,7 @@ namespace WinEvents
                                 JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
                                 if_succeed = double_click(autoids_windowopen);
                                 if (!if_succeed) fail_list.Add(op["type"]);
+                                else window_opened = false;
                                 break;
                             case "WindowClose":  //todo
                                 if ((JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null)
@@ -276,7 +331,7 @@ namespace WinEvents
                                 break;
                         }
                     }
-                    Thread.Sleep(500);  //todo
+                    //Thread.Sleep(500);  //todo
                 }
                 else{
                     fail_list.Add(op["type"]);
@@ -490,7 +545,7 @@ namespace WinEvents
         public bool copy(JArray autoids) {
             AutomationElement x = findElementByAutoIds(autoids);
             if (x != null) {
-                do_click(x);
+                //do_click(x);
                 SendKeys.SendWait("^c");
                 return true;
             }
@@ -503,7 +558,7 @@ namespace WinEvents
             if (control_type == "" || order < 0) return false;
             AutomationElement x = findElementByExplorer(control_type, suffix, order);
             if (x != null){
-                do_click(x);
+                //do_click(x);
                 SendKeys.SendWait("^c");
                 return true;
             }
@@ -516,7 +571,7 @@ namespace WinEvents
             if (control_type == "" || autoid == "") return false;
             AutomationElement x = findElementByExcel(control_type, autoid);
             if (x != null){
-                do_click(x);
+                //do_click(x);
                 SendKeys.SendWait("^c");
                 return true;
             }
@@ -529,7 +584,7 @@ namespace WinEvents
         public bool paste(JArray autoids) {
             AutomationElement x = findElementByAutoIds(autoids);
             if (x != null) {
-                do_click(x);
+                //do_click(x);
                 SendKeys.SendWait("^v");
                 return true;
             }
@@ -541,7 +596,7 @@ namespace WinEvents
             if (control_type == "" || order < 0) return false;
             AutomationElement x = findElementByExplorer(control_type, suffix, order);
             if (x != null){
-                do_click(x);
+                //do_click(x);
                 SendKeys.SendWait("^v");
                 return true;
             }
@@ -553,7 +608,7 @@ namespace WinEvents
             if (control_type == "" || autoid == "") return false;
             AutomationElement x = findElementByExcel(control_type, autoid);
             if (x != null){
-                do_click(x);
+                //do_click(x);
                 SendKeys.SendWait("^v");
                 return true;
             }
