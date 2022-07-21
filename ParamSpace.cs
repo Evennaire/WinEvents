@@ -57,7 +57,7 @@ namespace WinEvents {
         /// <param name="param2"></param>
         /// <param name="top_window1"></param>
         /// <param name="top_window2"></param>
-        public static List<JObject> extend_param(JObject param1, JObject param2, JObject top_window1, JObject top_window2, JObject uitree1, JObject uitree2 ,int min_iter_num) {
+        public static List<JObject> extend_param(JObject param1, JObject param2, JObject top_window1, JObject top_window2, JObject uitree1, JObject uitree2 ,int min_iter_num, List<JObject> topwindow_loop1_list, List<JObject> topwindow_loop2_list, int window_record_index, ref int window_tobe_record) {
             /// 判断topwindow类型（文件/excel）
             /// 比较是否相等（是否是同一个space）
             /// 如果是，根据不同的window类型，提取两个参数的特征
@@ -73,7 +73,7 @@ namespace WinEvents {
                     //Debug.WriteLine("类型1：explorer");
                     //构造出min_iter_num个空白新参数
                     List<JObject> res = new List<JObject>();
-                    for(int i=0; i<min_iter_num; i++) 
+                    for(int i=0; i<min_iter_num; i++)
                         res.Add(new JObject());
                     //迭代【top_window】、(如果是functionkey)【keydata】
                     for(int i=0; i<min_iter_num; i++) { 
@@ -182,7 +182,37 @@ namespace WinEvents {
                      }
                     //1-2：param均含window
                     else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
-                        //todo
+                        //case1:window1==window2
+                        //type:autoids
+                        if(param1["window"]["handle"] == param2["window"]["handle"]){
+                            JObject cur_window = new JObject();
+                            cur_window.Add("type","autoids");
+                            cur_window.Add("autoids",param1["window"]["autoids"]);
+                            for(int i=0; i<min_iter_num; i++) { 
+                                res[i].Add("window",cur_window);
+                            }
+                        }
+                        //case2:window1!=window2
+                        //type:record
+                        else{
+                            int cur_window_index =  topwindow_loop1_list.Count - 1;
+                            while(cur_window_index >= 0){ //依次向前找,寻找相同window
+                                if(topwindow_loop1_list[cur_window_index]!= null && ((JObject)topwindow_loop1_list[cur_window_index]).ContainsKey("handle")
+                                   && topwindow_loop2_list[cur_window_index]!= null && ((JObject)topwindow_loop2_list[cur_window_index]).ContainsKey("handle")
+                                   && param1["window"]["handle"] == topwindow_loop1_list[cur_window_index]["handle"] && param2["window"]["handle"] == topwindow_loop2_list[cur_window_index]["handle"]){
+                                    //找到top_window：param1=loop1；param2=loop2，则进行参数迭代
+                                    for(int i=0; i<min_iter_num; i++) { 
+                                        JObject cur_window = new JObject();
+                                        cur_window.Add("type","record");
+                                        cur_window.Add("index",window_record_index+i);
+                                        res[i].Add("window",cur_window);
+                                    }
+                                    window_tobe_record = cur_window_index;
+                                    break;
+                                }
+                                cur_window_index -= 1;
+                            }
+                        }
                     }
                     return res;
                 }
@@ -315,7 +345,37 @@ namespace WinEvents {
                     }
                     //2-3：param均含window，迭代【window】
                     else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
-                        //todo
+                       //case1:window1==window2
+                        //type:autoids
+                        if(param1["window"]["handle"].ToString() == param2["window"]["handle"].ToString()){
+                            JObject cur_window = new JObject();
+                            cur_window.Add("type","autoids");
+                            cur_window.Add("autoids",param1["window"]["autoids"]);
+                            for(int i=0; i<min_iter_num; i++) { 
+                                res[i].Add("window",cur_window);
+                            }
+                        }
+                        //case2:window1!=window2
+                        //type:record
+                        else{
+                            int cur_window_index =  topwindow_loop1_list.Count - 1;
+                            while(cur_window_index >= 0){ //依次向前找,寻找相同window
+                                if(topwindow_loop1_list[cur_window_index]!= null && ((JObject)topwindow_loop1_list[cur_window_index]).ContainsKey("handle")
+                                   && topwindow_loop2_list[cur_window_index]!= null && ((JObject)topwindow_loop2_list[cur_window_index]).ContainsKey("handle")
+                                   && param1["window"]["handle"].ToString() == topwindow_loop1_list[cur_window_index]["handle"].ToString() && param2["window"]["handle"].ToString() == topwindow_loop2_list[cur_window_index]["handle"].ToString()){
+                                    //找到top_window：param1=loop1；param2=loop2，则进行参数迭代
+                                    for(int i=0; i<min_iter_num; i++) { 
+                                        JObject cur_window = new JObject();
+                                        cur_window.Add("type","record");
+                                        cur_window.Add("index",window_record_index+i);
+                                        res[i].Add("window",cur_window);
+                                    }
+                                    window_tobe_record = cur_window_index;
+                                    break;
+                                }
+                                cur_window_index -= 1;
+                            }
+                        }
                     }
                     return res;
                 }
