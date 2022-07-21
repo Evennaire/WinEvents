@@ -180,14 +180,14 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Click":
-                                if (op.ContainsKey("param")) {
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
                                     JArray autoids = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = click(autoids);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "DoubleClick":
-                                if (op.ContainsKey("param")) {
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
                                     JArray autoids = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = double_click(autoids);
                                 }
@@ -213,8 +213,10 @@ namespace WinEvents
                             case "WindowOpen":
                                 //string path = op["data"].ToString();
                                 //if_succeed = windowOpen(path);
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
                                 JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
                                 if_succeed = double_click(autoids_windowopen);
+                                }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "WindowClose":  //todo
@@ -227,7 +229,7 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                              case "RightClick":
-                                if ((JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null)
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null)
                                 {
                                     JArray autoids3 = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = rightClick(autoids3);
@@ -241,7 +243,7 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "TextInput":
-                                if((JObject)op["param"]["element"] != null && op["data"].ToString() != null && (JArray)op["param"]["element"]["autoids"] != null)
+                                if(op.ContainsKey("param") && (JObject)op["param"]["element"] != null && op["data"].ToString() != null && (JArray)op["param"]["element"]["autoids"] != null)
                                 {
                                     JArray autoids4 = (JArray)op["param"]["element"]["autoids"];
                                     string process_name = op["topwindow"]["process_name"].ToString();
