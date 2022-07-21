@@ -14,6 +14,8 @@ namespace WinEvents {
         public List<string> optype_list = null;
         public List<JObject> opdata_list = null;
         public List<JObject> optopwindow_list = null;
+        public List<JObject> topwindow_loop1_list = new List<JObject>(); //loop1实际的topwindow
+        public List<JObject> topwindow_loop2_list = new List<JObject>(); //loop2实际的topwindow
         int start;
         int loop_end;
         int end;
@@ -385,6 +387,8 @@ namespace WinEvents {
         public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
 
             min_iter_num = int.MaxValue;
+            min_iter_num = 3; //用于测试，之后改
+            int window_record_index = 0;
 
             textbox.Clear();
             for (int i = 0; i < all_pairs.Count; i++) {
@@ -451,9 +455,19 @@ namespace WinEvents {
                     //Debug.WriteLine(loop2_data,"loop2_data");
                     //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
-                    List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
+                    int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
+                    List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
                     ////TODO
                     iter_params.Add(iter_element);
+                    topwindow_loop1_list.Add(loop1_topwindow);
+                    topwindow_loop2_list.Add(loop2_topwindow);
+                    //参数列表记录对需要record window的操作进行标记
+                    if(window_tobe_record != -1){ 
+                        for(int j=0; j<min_iter_num; j++){
+                            iter_params[window_tobe_record][j].Add("record_window",window_record_index+j);
+                        }
+                        window_record_index += min_iter_num;
+                    }
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
                         textbox.AppendText(Environment.NewLine);
