@@ -320,7 +320,16 @@ namespace WinEvents
                                 functionKey(op["keydata"].ToString());
                                 break;
                             case "MultiSelect":
-                                if_succeed = drag(op);
+                                if (op.ContainsKey("param")) {
+                                    if (((JObject)op["param"]).ContainsKey("from_element") &&
+                                        ((JObject)op["param"]).ContainsKey("to_element")) {
+                                        JObject from_autoids = (JObject)op["param"]["from_element"];
+                                        JObject to_autoids = (JObject)op["param"]["to_element"];
+                                        if_succeed = multiselect(from_autoids, to_autoids);
+                                    } else {
+                                        // todo
+                                    }
+                                }
                                 if (!if_succeed) fail_list.Add(op);
                                 break;
                             case "Drag":
@@ -459,7 +468,27 @@ namespace WinEvents
             return;
         }
 
-                ///复现click一次
+
+        public bool multiselect(JObject from_element, JObject to_element) {
+            AutomationElement from = null;
+            AutomationElement to = null;
+            if (from_element["type"].ToString() == "excel") {
+                from = findElementByExcel(from_element["controltype"].ToString(), from_element["autoid"].ToString());
+                to = findElementByExcel(to_element["controltype"].ToString(), to_element["autoid"].ToString());
+            } else if (from_element["type"].ToString() == "explorer") {
+                from = findElementByExplorer(from_element["controltype"].ToString(), from_element["suffix"].ToString(), (Int32)from_element["order"]);
+                to = findElementByExplorer(to_element["controltype"].ToString(), to_element["suffix"].ToString(), (Int32)to_element["order"]);
+            } else if (from_element["type"].ToString() == "autoids") {
+                from = findElementByAutoIds((JArray)from_element["autoids"]);
+                to = findElementByAutoIds((JArray)to_element["autoids"]);
+            }
+            if (from != null && to != null) {
+                do_drag(from, to);
+                return true;
+            }
+            return false;
+        }
+        
         public bool drag(JObject op) {
             try
             {

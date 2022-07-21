@@ -20,7 +20,7 @@ namespace WinEvents {
         /// <returns></returns>
         public static bool compare_window(JObject uitree, JObject top_window) {
             //数据不全，返回false
-            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null)
+            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}")
                 return false;
             //name、classname、control_type如果非空，就要进行比较
             //只要存在一次比较不相等，就返回false

@@ -54,9 +54,9 @@ namespace WinEvents {
             // todo: 怎么找到对应的ui frame
             JObject res = null;
             int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
-            if (uitree_dict.ContainsKey(event_index)) {
-                res = uitree_dict[event_index];
-            }
+            //if (uitree_dict.ContainsKey(event_index)) {
+            //    res = uitree_dict[event_index];
+            //}
             //
             int delta = 0;
             int flag = -1;
@@ -453,7 +453,8 @@ namespace WinEvents {
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2 ,3);
                     if (iter_element.Count > 0 
-                        && !iter_element[0].ContainsKey("element") 
+                        && !iter_element[0].ContainsKey("element")
+                        && !iter_element[0].ContainsKey("from_element")
                         && !iter_element[0].ContainsKey("window") 
                         && !iter_element[0].ContainsKey("text")) 
                     {
