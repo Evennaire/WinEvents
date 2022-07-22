@@ -56,9 +56,9 @@ namespace WinEvents {
             // todo: 怎么找到对应的ui frame
             JObject res = null;
             int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
-            if (uitree_dict.ContainsKey(event_index)) {
-                res = uitree_dict[event_index];
-            }
+            //if (uitree_dict.ContainsKey(event_index)) {
+            //    res = uitree_dict[event_index];
+            //}
             //
             int delta = 0;
             int flag = -1;
@@ -456,7 +456,14 @@ namespace WinEvents {
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                     List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
-                    ////TODO
+                    if (iter_element.Count > 0 
+                        && !iter_element[0].ContainsKey("element")
+                        && !iter_element[0].ContainsKey("from_element")
+                        && !iter_element[0].ContainsKey("window") 
+                        && !iter_element[0].ContainsKey("text")) 
+                    {
+                        iter_element.Clear();
+                    }
                     iter_params.Add(iter_element);
                     topwindow_loop1_list.Add(loop1_topwindow);
                     topwindow_loop2_list.Add(loop2_topwindow);
@@ -865,6 +872,7 @@ namespace WinEvents {
         public void build_executable_json() {
             Console.WriteLine("build json");
             op_list_extend = new JArray();
+            bool first_op = true;
             /// 每次迭代
             for (int iter = 0; iter < min_iter_num; iter++) {
                 Console.WriteLine("iter="+iter);
@@ -875,7 +883,11 @@ namespace WinEvents {
 
                     JObject op = new JObject();
                     op["type"] = optype_list[loop1];
-                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    if (first_op) {
+                        op["top_window"] = op_list_origin[loop1]["top_window"];
+                        first_op = false;
+                    }
+                    
 
                     if (iter_params[i].Count > 0) {
                         op["param"] = iter_params[i][iter];

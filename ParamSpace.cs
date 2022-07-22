@@ -20,7 +20,7 @@ namespace WinEvents {
         /// <returns></returns>
         public static bool compare_window(JObject uitree, JObject top_window) {
             //数据不全，返回false
-            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null)
+            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}")
                 return false;
             //name、classname、control_type如果非空，就要进行比较
             //只要存在一次比较不相等，就返回false
@@ -344,9 +344,11 @@ namespace WinEvents {
                         }
                     }
                     //2-3：param均含window，迭代【window】
-                    else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null){
+                    else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null
+                        && ((JObject)param1["window"]).ContainsKey("handle") && ((JObject)param2["window"]).ContainsKey("handle")) {
                        //case1:window1==window2
                         //type:autoids
+                        // bug
                         if(param1["window"]["handle"].ToString() == param2["window"]["handle"].ToString()){
                             JObject cur_window = new JObject();
                             cur_window.Add("type","autoids");
