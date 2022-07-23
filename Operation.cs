@@ -659,6 +659,8 @@ namespace WinEvents {
                             param.Add("window",current_op["data"]["top_window"]);
                             op_object.Add("param", param);
                             this.insert(op_object);
+                            //修改last_op_1的topwindow为切换后的window
+                            op_list[op_list.Count - 2]["data"]["top_window"] = current_op["data"]["top_window"];
                         }
                         else{
                             JObject op_object = new JObject();
@@ -682,6 +684,8 @@ namespace WinEvents {
                             param.Add("window",current_op["data"]["top_window"]);
                             op_object.Add("param", param);
                             this.insert(op_object);
+                            //修改last_op_1的topwindow为切换后的window
+                            op_list[op_list.Count - 2]["top_window"] = current_op["data"]["top_window"];
                         }
 
                     }
