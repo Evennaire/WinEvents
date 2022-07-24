@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Diagnostics;
 using System.IO;
 
 using Newtonsoft.Json;
@@ -61,6 +62,8 @@ namespace WinEvents
         Form2 task_form = null;
 
         //string last_frame = null;
+        AutomationElement element_for_textedit;
+        JArray autoid_for_textedit;
 
 
         public Form1()
@@ -596,7 +599,30 @@ namespace WinEvents
             */
 
             event_object.Add("context", ui.getContext());
-            event_object.Add("top_window", ui.get_top_window());
+            AutomationElement topwindow = ui.top_window_test();
+            IntPtr handle = ui.get_handle();
+            JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+            if (topwindow != null) {
+                    autoids = ui.getAutoIds(topwindow);
+                    
+                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
+                    process_name = p.ProcessName;
+                    title = p.MainWindowTitle;
+                    path = p.MainModule.FileName;
+                    //uitree = DumpUIATree(top_window);
+                }
+            JObject top_window_info = new JObject();
+            top_window_info.Add("autoids",autoids);
+            top_window_info.Add("handle",handle.ToInt64());
+            top_window_info.Add("process_name", process_name);
+            top_window_info.Add("title", title);
+            top_window_info.Add("path", path);
+            top_window_info.Add("changed","false");
+
+            event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
@@ -609,7 +635,7 @@ namespace WinEvents
                 last_frame = this_frame;
                 */
 
-                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
             }
         }
 
@@ -657,10 +683,33 @@ namespace WinEvents
             */
 
             event_object.Add("context", ui.getContext());
-            event_object.Add("top_window", ui.get_top_window());
+            AutomationElement topwindow = ui.top_window_test();
+            IntPtr handle = ui.get_handle();
+            JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+            if (topwindow != null) {
+                    autoids = ui.getAutoIds(topwindow);
+                    
+                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
+                    process_name = p.ProcessName;
+                    title = p.MainWindowTitle;
+                    path = p.MainModule.FileName;
+                    //uitree = DumpUIATree(top_window);
+                }
+            JObject top_window_info = new JObject();
+            top_window_info.Add("autoids",autoids);
+            top_window_info.Add("handle",handle.ToInt64());
+            top_window_info.Add("process_name", process_name);
+            top_window_info.Add("title", title);
+            top_window_info.Add("path", path);
+            top_window_info.Add("changed","false");
+
+            event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
         }
 
         /// <summary>
@@ -703,10 +752,33 @@ namespace WinEvents
             }
 
             //event_object.Add("context", ui.getContext());
-            event_object.Add("top_window", ui.get_top_window());
+            AutomationElement topwindow = ui.top_window_test();
+            IntPtr handle = ui.get_handle();
+            JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+            if (topwindow != null) {
+                    autoids = ui.getAutoIds(topwindow);
+                    
+                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
+                    process_name = p.ProcessName;
+                    title = p.MainWindowTitle;
+                    path = p.MainModule.FileName;
+                    //uitree = DumpUIATree(top_window);
+                }
+            JObject top_window_info = new JObject();
+            top_window_info.Add("autoids",autoids);
+            top_window_info.Add("handle",handle.ToInt64());
+            top_window_info.Add("process_name", process_name);
+            top_window_info.Add("title", title);
+            top_window_info.Add("path", path);
+            top_window_info.Add("changed","false");
+
+            event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
         }
 
         /// <summary>
@@ -752,11 +824,34 @@ namespace WinEvents
             }
             */
             event_object.Add("context", ui.getContext());
-            event_object.Add("top_window", ui.get_top_window());
+            AutomationElement topwindow = ui.top_window_test();
+            IntPtr handle = ui.get_handle();
+            JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+            if (topwindow != null) {
+                    autoids = ui.getAutoIds(topwindow);
+                    
+                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
+                    process_name = p.ProcessName;
+                    title = p.MainWindowTitle;
+                    path = p.MainModule.FileName;
+                    //uitree = DumpUIATree(top_window);
+                }
+            JObject top_window_info = new JObject();
+            top_window_info.Add("autoids",autoids);
+            top_window_info.Add("handle",handle.ToInt64());
+            top_window_info.Add("process_name", process_name);
+            top_window_info.Add("title", title);
+            top_window_info.Add("path", path);
+            top_window_info.Add("changed","false");
+
+            event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             /// 双击时不记录，因为上一个单击事件已经记录了
-            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
         }
 
 
@@ -779,7 +874,8 @@ namespace WinEvents
             ui.getFocusedElementInfo(element_focused);
             event_object.Add("context", ui.getContext());
             JObject text_edited = ui.getEditedText();
-            // TODO: 修复异常
+            Stopwatch watch = new Stopwatch();
+            watch.Start();
             if (text_edited != null && (bool)text_edited["is_excel_edit"])
             {
                 //记录下当前的坐标同时获取该坐标的text
@@ -791,10 +887,21 @@ namespace WinEvents
                     // 获取之前点击进入编辑状态的单元格,存在bug：如果未双击进入编辑状态？目前中断
                     if (t["element"] != null && t["element"]["autoids"][0]["controltype"].ToString()== "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid")
                     {
+                        Stopwatch watch1 = new Stopwatch();
+                        watch1.Start();
                         text_edited.Add("autoids", t["element"]["autoids"]);
+                        //autoid_for_textedit = (JArray)t["element"]["autoids"];
                         JArray autoid = (JArray)t["element"]["autoids"];
-                        AutomationElement element = TryFindElementByAutoIds(autoid);
-                        string text = ui.isText(element);
+                        if(autoid != autoid_for_textedit) { 
+                            autoid_for_textedit = autoid;
+                            element_for_textedit = TryFindElementByAutoIds(autoid_for_textedit);
+                        }
+                        watch1.Stop();
+                        string text = ui.isText(element_for_textedit);
+                        
+                        TimeSpan ts1 = watch1.Elapsed; //获取当前测量得出的总运行时间。
+                        double exe1 = ts1.TotalMilliseconds;//毫秒
+                        System.Diagnostics.Debug.WriteLine("iTryFindElementByAutoIds时间：" + exe1.ToString());
                         if (text != null)
                             text_edited.Add("text", text);
                         text_edited.Add("original_text", "");
@@ -802,11 +909,38 @@ namespace WinEvents
                     }
                 }
             }
+            watch.Stop();
+            TimeSpan ts = watch.Elapsed; //获取当前测量得出的总运行时间。
+            double exe = ts.TotalMilliseconds;//毫秒
+            System.Diagnostics.Debug.WriteLine("excel textedit时间：" + exe.ToString());
             event_object.Add("text_edited", text_edited);
-            event_object.Add("top_window", ui.get_top_window());
+            AutomationElement topwindow = ui.top_window_test();
+            IntPtr handle = ui.get_handle();
+            JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+            if (topwindow != null) {
+                    autoids = ui.getAutoIds(topwindow);
+                    
+                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
+                    process_name = p.ProcessName;
+                    title = p.MainWindowTitle;
+                    path = p.MainModule.FileName;
+                    //uitree = DumpUIATree(top_window);
+                }
+            JObject top_window_info = new JObject();
+            top_window_info.Add("autoids",autoids);
+            top_window_info.Add("handle",handle.ToInt64());
+            top_window_info.Add("process_name", process_name);
+            top_window_info.Add("title", title);
+            top_window_info.Add("path", path);
+            top_window_info.Add("changed","false");
+
+            event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), iskeyboard:true);
+            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, iskeyboard:true);
         }
 
         ///通过autoids查找目标元素
