@@ -513,14 +513,14 @@ namespace WinEvents {
         private bool op_compare(int i, int j) {
             //if (optype_list[i] != optype_list[j]) return false;
             //return true;
-
+            
             string loop1_type = optype_list[i];
             string loop2_type = optype_list[j];
             JObject data1 = opdata_list[i];
             JObject data2 = opdata_list[j];
 
             //操作类型一定要相等
-            if(loop1_type != loop2_type) return false;
+            if (loop1_type != loop2_type) return false;
             //根据操作类型，分别判断
             switch (loop1_type) { 
                 case"Click":

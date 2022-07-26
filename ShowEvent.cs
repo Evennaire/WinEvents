@@ -37,6 +37,11 @@ namespace WinEvents
         [DllImport("User32.dll", EntryPoint = "FindWindow")]
         private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsWindow(IntPtr hWnd);
+
+
         [DllImport("user32.dll", SetLastError = true)]
         static extern void SwitchToThisWindow(IntPtr hWnd, bool turnOn);
 
@@ -281,12 +286,20 @@ namespace WinEvents
                                 break;
                             case "WindowFocusChange": //todo
                                 if (op.ContainsKey("param")) {
-                                    var window_autoids = op["param"]["window"]["autoids"];
-                                    if (window_autoids is JArray) {
-                                        if_succeed = windowFocusChange(false, (JArray)window_autoids);
-                                    } else {
-                                        if_succeed = windowFocusChange(true, null);
+                                    if (((JObject)op["param"]).ContainsKey("window")) {
+                                        var window_autoids = op["param"]["window"]["autoids"];
+                                        if (window_autoids is JArray) {
+                                            if_succeed = windowFocusChange(false, (JArray)window_autoids);
+                                        } else {
+                                            if_succeed = windowFocusChange(true, null);
+                                        }
+                                    } 
+                                    /*
+                                    else if (((JObject)op["param"]).ContainsKey("element") && ((JObject)op["param"]["element"]).ContainsKey("autoids")) {
+                                        JArray autoids = (JArray)op["param"]["element"]["autoids"];
+                                        if_succeed = click(autoids);
                                     }
+                                    */
                                     
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
@@ -948,19 +961,23 @@ namespace WinEvents
                 {
                     return false;
                 }
-                AutomationElement window = tryFindWindowByAutoIds(autoids);
-                if (window != null)
+                //AutomationElement window = tryFindWindowByAutoIds(autoids);
+
+                string name = autoids["name"].ToString();
+                string classname = autoids["classname"].ToString();
+
+                if (true)//(window != null)
                 {
                     IntPtr handle = IntPtr.Zero;
-                    if (window.Current.Name != "")
+                    if (name != "")
                     {
-                        handle = FindWindow(null, window.Current.Name);
+                        handle = FindWindow(null, name);
                     }
-                    else if (window.Current.ClassName != "")
+                    else if (classname != "")
                     {
-                        handle = FindWindow(window.Current.ClassName, null);
+                        handle = FindWindow(classname, null);
                     }
-                    if (handle != IntPtr.Zero)
+                    if (handle != IntPtr.Zero && IsWindow(handle))
                     {
                         SwitchToThisWindow(handle, true);
                         return true;
