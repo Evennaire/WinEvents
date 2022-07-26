@@ -317,7 +317,7 @@ namespace WinEvents {
             }
 
             
-            
+            UIElement.highlight(element);
             return element;
         }
 
