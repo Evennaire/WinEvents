@@ -714,11 +714,20 @@ namespace WinEvents
         public AutomationElement tryFindElementByAutoIds(JArray autoids) {
             //Console.WriteLine("try find element by autoids " + autoids);
             List<AutomationElement> xs = new List<AutomationElement>();
-            xs.Add(AutomationElement.RootElement);
+
+            /// 如果当前topwindow类型相同，则跳过window步骤
+            AutomationElement current_window = FindTopWindow();
+            int start_index = autoids.Count() - 1;
+            if (current_window != null && autoids[autoids.Count - 1]["classname"].ToString() == current_window.Current.ClassName) {
+                start_index = autoids.Count() - 2;
+                xs.Add(current_window);
+            } else {
+                xs.Add(AutomationElement.RootElement);
+            }
 
             int max_len = 5;
             bool is_root = true;
-            for (int i = autoids.Count() - 1; i >= 0; i--) {
+            for (int i = start_index; i >= 0; i--) {
                 if (i < autoids.Count() - 1) {
                     max_len = 1;
                     is_root = false;
