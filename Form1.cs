@@ -193,7 +193,7 @@ namespace WinEvents
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnInstallHook_Click(object sender, EventArgs e)
+        public void btnInstallHook_Click(object sender, EventArgs e)
         {
             if (btnInstallHook.Enabled == true)
             {
@@ -261,7 +261,7 @@ namespace WinEvents
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnUnInstall_Click(object sender, EventArgs e)
+        public void btnUnInstall_Click(object sender, EventArgs e)
         {
             if (btnUnInstall.Enabled == true)
             {
@@ -312,6 +312,7 @@ namespace WinEvents
 
                 //last_frame = null;
                 event_idx = 0;
+
 
             }
             else
@@ -1011,7 +1012,7 @@ namespace WinEvents
             }
         }
 
-        private void button_loop_Click(object sender, EventArgs e)
+        public void button_loop_Click(object sender, EventArgs e)
         {
             if (load_file_path == "undefined")
             {

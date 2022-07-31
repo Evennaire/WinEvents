@@ -387,12 +387,12 @@ namespace WinEvents {
         public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
 
             min_iter_num = int.MaxValue;
-            min_iter_num = 3; //用于测试，之后改
+            min_iter_num = 8; //用于测试，之后改
             int window_record_index = 0;
 
             textbox.Clear();
             for (int i = 0; i < all_pairs.Count; i++) {
-                Console.WriteLine("第" + i + " / " + all_pairs.Count + "个操作");
+                Console.WriteLine("第" + i + " / " + (all_pairs.Count-1) + "个操作");
                 textbox.AppendText("第" + i + "个操作: ");
                 int loop1 = all_pairs[i].Item1;
                 int loop2 = all_pairs[i].Item2;
@@ -429,6 +429,7 @@ namespace WinEvents {
                 } catch {
                     uitree1 = null;
                     uitree2 = null;
+                    Console.WriteLine("uitree not found");
                 }
                 
 
