@@ -20,7 +20,7 @@ namespace WinEvents {
         /// <returns></returns>
         public static bool compare_window(JObject uitree, JObject top_window) {
             //数据不全，返回false
-            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}")
+            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"].ToString() == "[]")
                 return false;
             //name、classname、control_type如果非空，就要进行比较
             //只要存在一次比较不相等，就返回false
@@ -62,12 +62,13 @@ namespace WinEvents {
             /// 比较是否相等（是否是同一个space）
             /// 如果是，根据不同的window类型，提取两个参数的特征
             /// 生成参数
-            //Debug.WriteLine("extend_param start");
             //数据不全，直接返回
-            if(param1==null || param2==null || top_window1==null || top_window2==null || uitree1==null || uitree2==null || min_iter_num<=0)
+            if (param1 == null || param2 == null || top_window1 == null || top_window2 == null || uitree1 == null || uitree2 == null || min_iter_num <= 0) {
                 return new List<JObject>();
+            }
+            
             //否则开始生成参数
-            if(top_window1["process_name"]!=null && top_window2["process_name"] != null && top_window1["process_name"].ToString()== top_window2["process_name"].ToString()){ //如果两个topwindow是同一个space
+            if (top_window1["process_name"]!=null && top_window2["process_name"] != null && top_window1["process_name"].ToString()== top_window2["process_name"].ToString()){ //如果两个topwindow是同一个space
                 //类型1：文件夹
                 if(top_window1["process_name"].ToString() == "explorer"){
                     //Debug.WriteLine("类型1：explorer");
@@ -293,11 +294,13 @@ namespace WinEvents {
                          && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null 
                          && param1["element"]["autoids"][0]!=null && param1["element"]["autoids"][0]["controltype"].ToString() == "ControlType.TabItem"
                           && param2["element"]["autoids"][0]!=null && param2["element"]["autoids"][0]["controltype"].ToString() == "ControlType.TabItem"){
-                         JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
-                         JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
-                         int interval = Excel.get_ele_interval(ele1,ele2);
+                        JObject ele1 = UITree.tryFindElementByAutoIds((JArray)param1["element"]["autoids"], uitree1);
+                        JObject ele2 = UITree.tryFindElementByAutoIds((JArray)param2["element"]["autoids"], uitree2);
+                        if (ele2 == null) Console.WriteLine(((JArray)param2["element"]["autoids"]).ToString() + uitree2.ToString());
+                        int interval = Excel.get_ele_interval(ele1,ele2);
                          var cur_ele = ele2;
-                         int iter_time = 1 ;
+                         int iter_time = 1;
+                        
                          while(iter_time <= min_iter_num && cur_ele != null){
                             cur_ele = UITree.get_next_n_sibling(cur_ele,interval);
                             JObject cur_element = new JObject();

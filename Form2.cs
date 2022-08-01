@@ -78,14 +78,14 @@ namespace WinEvents {
 
         public void button_yes_Click(object sender, EventArgs e) {
             Console.WriteLine("execute!");
-            this.Close();
 
             loopTask.build_executable_json();
             ShowEvent sh = new ShowEvent();
             JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
             JArray fail_list = sh.showevent(gen_script);
-            MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
-
+            this.TopMost = true;
+            MessageBox.Show("已为您执行完毕！", "Loop Helper");
+            this.Close();
 
         }
 

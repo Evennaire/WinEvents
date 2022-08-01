@@ -222,7 +222,7 @@ namespace WinEvents
                     ///类型3：生成执行脚本window类型
                     else if(op.ContainsKey("param") && op["param"]["window"] != null && ((JObject)op["param"]["window"]).ContainsKey("type")){
                          switch (op["type"].ToString()){
-                             case "WindowFocusChange": 
+                             case "WindowFocusChange":
                                 //autoids类型
                                 if(op["param"]["window"]["type"].ToString() == "autoids"){
                                     if((JArray)op["param"]["window"]["autoids"] != null){
@@ -403,6 +403,7 @@ namespace WinEvents
             if (autoids == null) return false;
             AutomationElement x = findElementByAutoIds(autoids);
             if (x != null) {
+                UIElement.highlight(x);
                 do_click(x);
                 return true;
             }
@@ -711,32 +712,67 @@ namespace WinEvents
 
         ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids) {
-            AutomationElement x = AutomationElement.RootElement;
+            //Console.WriteLine("try find element by autoids " + autoids);
+            List<AutomationElement> xs = new List<AutomationElement>();
+
+            /// 如果当前topwindow类型相同，则跳过window步骤
+            AutomationElement current_window = FindTopWindow();
+            int start_index = autoids.Count() - 1;
+            if (current_window != null && autoids[autoids.Count - 1]["classname"].ToString() == current_window.Current.ClassName) {
+                start_index = autoids.Count() - 2;
+                xs.Add(current_window);
+            } else {
+                xs.Add(AutomationElement.RootElement);
+            }
+
             int max_len = 5;
             bool is_root = true;
-            for (int i = autoids.Count() - 1; i >= 0; i--) {
+            for (int i = start_index; i >= 0; i--) {
                 if (i < autoids.Count() - 1) {
                     max_len = 1;
                     is_root = false;
                 }
                 JObject element = (JObject)autoids[i];
                 //找同时符合name、autoid、classname的
-                AutomationElement y = null;
-                Task findall = Task.Run(() =>{
-                          y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), max_len, is_root);                        
-                });
-                TimeSpan ts = TimeSpan.FromMilliseconds(3000);
-                if (findall.Wait(ts)==true &&  y != null) {
-                        x = y;
+                List<AutomationElement> ys = new List<AutomationElement>();
+                foreach (AutomationElement x in xs) {
+                    List<AutomationElement> y = null;
+                    Task findall = Task.Run(() => {
+                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["controltype"].ToString(), max_len, is_root);
+                    });
+                    TimeSpan ts = TimeSpan.FromMilliseconds(3000);
+                    if (findall.Wait(ts) == true && y != null) {
+                        ys = ys.Union(y).ToList();
                         continue;
-                }  
+                    }
+                }
+
+                if (ys.Count > 0) {
+                    xs = ys;
+                    /*
+                    Console.WriteLine("===== loop " + i + "found");
+                    foreach (AutomationElement child in xs) {
+                        Console.WriteLine(child.Current.Name + " " + child.Current.ClassName + child.Current.BoundingRectangle.Location);
+                    }
+                    */
+                    continue;
+                } else {
+                    xs.Clear();
+                }
                 //如果前几级元素没找到，继续找下一级
                 //如果最后一级元素没有找到，就视作查找失败
                 //v,if(i==0)
-                    x=null;
+                    //x=null;
                 break;
             }
-            return x;
+
+
+            if (xs.Count > 0) {
+                //Console.WriteLine("found");
+                return xs.First();
+            }
+            return null;
+            
         }
 
         ///通过explorer方式查找目标元素
@@ -1314,13 +1350,15 @@ namespace WinEvents
         /// <param name="condition_id"></param>
         /// <param name="target_string"></param>
         /// <returns></returns>
-        private AutomationElement FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, int max_depth, bool is_root = false) { 
+        private List<AutomationElement> FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth, bool is_root = false) {
+            //Console.WriteLine("try find " + target_name + " " +target_classname);
+            List<AutomationElement> res = new List<AutomationElement>();
             if (rootElement == null)
                 return null;
              //三个条件都为空时
             if(target_name=="" && target_autoid=="" && target_classname=="")
                 return null;
-            //Console.WriteLine(treeviewIndex + " " + rootElement.Current.Name);
+            //Console.WriteLine("root " + treeviewIndex + " " + rootElement.Current.Name +" " + rootElement.Current.ClassName);
             if (is_root) {
                 try {
                     bool flag = true;
@@ -1339,22 +1377,32 @@ namespace WinEvents
                                flag = false;
                          }
                     }
-                    if(flag) 
-                        return rootElement;
+                    if(flag) {
+                        res.Add(rootElement);
+                        if (target_controltype == ControlType.Window.ProgrammaticName) {
+                            return res;// 对于窗口，找到一个符合的就够了
+                        }
+
+                    }
+                        
 
                 } catch { }
             }
             
 
             if (treeviewIndex > max_depth) { // 规定最大查找深度
+                //Console.WriteLine("max depth exceeded");
                 return null;
             }
 
             AutomationElement elementNode = TreeWalker.ControlViewWalker.GetFirstChild(rootElement);
+            if (elementNode == null) {
+                    //Console.WriteLine("no child");
+                }
 
             while (elementNode != null) {
                 try {
-                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
+                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name + " " + elementNode.Current.ClassName + elementNode.Current.BoundingRectangle.Location);
                     bool flag = true;
                     if(target_name != ""){
                          if (target_name != elementNode.Current.Name) {
@@ -1373,17 +1421,28 @@ namespace WinEvents
                                flag = false;
                          }
                     }
-                    if(flag) 
-                        return elementNode;
+                    if(flag) {
+                        res.Add(elementNode);
+                        if (target_controltype == ControlType.Window.ProgrammaticName) {
+                            return res;// 对于窗口，找到一个符合的就够了
+                        }
+
+                    }
+                   
 
                 } catch { }
                 
-                var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, max_depth);
-                if (res != null) {
-                    return res;
+                var ret = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, target_controltype, max_depth);
+                if (ret != null) {
+                    res = res.Union(ret).ToList();
                 }
                 elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
 
+            }
+
+
+            if (res.Count > 0) {
+                return res;
             }
             return null;
         }
