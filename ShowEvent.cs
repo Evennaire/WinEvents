@@ -20,6 +20,8 @@ namespace WinEvents
 {
     class ShowEvent
     {
+        public Dictionary<int,IntPtr> record_window_dic = new Dictionary<int,IntPtr>();
+
         [System.Runtime.InteropServices.DllImport("user32")]
         private static extern int mouse_event(int dwFlags, int dx, int dy, int dwData, int dwExtraInfo);
         [DllImport("user32.dll", EntryPoint = "SetCursorPos")]
@@ -35,6 +37,11 @@ namespace WinEvents
         [DllImport("User32.dll", EntryPoint = "FindWindow")]
         private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsWindow(IntPtr hWnd);
+
+
         [DllImport("user32.dll", SetLastError = true)]
         static extern void SwitchToThisWindow(IntPtr hWnd, bool turnOn);
 
@@ -47,169 +54,426 @@ namespace WinEvents
         [DllImport("user32.dll", SetLastError=true)]
         static extern IntPtr GetThreadDesktop(uint dwThreadId);
 
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto, ExactSpelling = true)]
+        public static extern IntPtr GetForegroundWindow();
+
+
+
+        long still_threshold = 0;
+        long last_event_timestamp = 0;
+        bool window_opened = true;
+        public ShowEvent() {
+            init_listener();
+        }
+
+
+
+        public void init_listener() {
+            StructureChangedEventHandler eventHandler = new StructureChangedEventHandler(event_callBack);
+            Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Subtree, eventHandler);
+            
+            Automation.AddAutomationEventHandler(
+                eventId: WindowPattern.WindowOpenedEvent,
+                element: AutomationElement.RootElement,
+                scope: TreeScope.Children,
+                eventHandler: OnWindowOpened);
+        }
+
+
+        private void OnWindowOpened(object sender, AutomationEventArgs automationEventArgs) {
+            try {
+                var element = sender as AutomationElement;
+                if (element != null) {
+                    Console.WriteLine(Form1.get_timestamp_ms() + " New Window opened: {0}", element.Current.Name);
+                    window_opened = true;
+                }
+            } catch (ElementNotAvailableException) {
+            }
+        }
+
+        private void event_callBack(object src, EventArgs e) {
+            long ts = Form1.get_timestamp_ms();
+            //Console.WriteLine(ts + " StructureChangedEvent received");
+            last_event_timestamp = ts;
+        }
+
+
+
+
         ///主函数
         ///返回复现失败的操作list
-        public JArray showevent(JArray list, UIElement ui) {
+        public JArray showevent(JArray list) {
             //复现失败的操作list
             JArray fail_list= new JArray();
             foreach (JObject op in list) {
+
+                /// 页面达到静态后再继续，still_threshold
+                while (Form1.get_timestamp_ms() - last_event_timestamp < still_threshold) {
+                    Thread.Sleep(100);
+                }
+                /// 如果上一个操作是WindowOpen，则等待windowOpen后再运行
+                while (!window_opened) {
+                    Thread.Sleep(100);
+                }
+
                 bool if_succeed = false;
                 if (op["type"] != null) {
                     Console.WriteLine("replay " + op["type"]);
+
+
                     try {
                         //调出操作前的的topwindow
-                        if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop"){    
+                        if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
                             //topwindow是桌面，特殊处理
-                             windowFocusChange(true, null, ui);
-                        }
-                        else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) { 
+                            windowFocusChange(true, null);
+                        } else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
                             //一般情况：topwindow不是桌面时
                             JArray autoids_top = (JArray)op["top_window"]["autoids"];
-                            bool topwindow_flag = windowFocusChange(false, autoids_top, ui);
+                            bool topwindow_flag = windowFocusChange(false, autoids_top);
                         }
-                    } catch { } 
-                    
-                    //根据操作类型进行复现
-                    switch (op["type"].ToString()){
-                        case "Copy":
-                            if_succeed = copy(op, ui);
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "Paste":
-                            if_succeed = paste(op, op["data"].ToString(), ui);
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "Click":
-                            if (op.ContainsKey("element")) {
-                                JArray autoids = (JArray)op["element"]["autoids"];
-                                if_succeed = click(autoids, ui);
-                               
-                            }
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "DoubleClick":
-                            if (op.ContainsKey("element")) {
-                                JArray autoids = (JArray)op["element"]["autoids"];
-                                if_succeed = double_click(autoids, ui);
-                            }
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "Save":
-                            save();
-                            break;
-                        case "WindowFocusChange":
-                            if (op["data"] != null)
-                            {
-                                if(op["data"] is JArray){
-                                    JArray autoids_ = (JArray)op["data"];
-                                    if_succeed = windowFocusChange(false,autoids_, ui);
-                                }
-                                else{
-                                     if_succeed = windowFocusChange(true,null, ui);
-                                }   
-                               
-                            }
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "WindowOpen":
-                            //string path = op["data"].ToString();
-                            //if_succeed = windowOpen(path);
-                            JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
-                            if_succeed = double_click(autoids_windowopen, ui);
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "WindowClose":
-                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
-                            {
-                                JArray autoids2 = (JArray)op["element"]["autoids"];
-                                if_succeed = windowClose(autoids2, ui);
+                    } catch { }
 
-                            }
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                         case "RightClick":
-                            if ((JObject)op["element"] != null && (JArray)op["element"]["autoids"] != null)
-                            {
-                                JArray autoids3 = (JArray)op["element"]["autoids"];
-                                if_succeed = rightClick(autoids3, ui);
-
-                            }
-                            else if (op["data"] != null && op["data"].ToString() != "")
-                            {
-                                 string name_ = op["data"].ToString();
-                                 if_succeed = rightClick(name_, ui);
-                            }
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "TextInput":
-                            if((JObject)op["element"] != null && op["data"].ToString() != null && (JArray)op["element"]["autoids"] != null)
-                            {
-                                JArray autoids4 = (JArray)op["element"]["autoids"];
+                    ///类型1：生成执行脚本element+explorer类型
+                    if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "explorer"){
+                        string control_type_op = op["param"]["element"]["controltype"].ToString();
+                        string suffix_op = op["param"]["element"]["suffix"].ToString();
+                        int order_op = (Int32)op["param"]["element"]["order"];
+                        switch (op["type"].ToString()){
+                            case "Copy":
+                                if_succeed = copy(control_type_op, suffix_op, order_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Paste":
+                                if_succeed = paste(control_type_op, suffix_op, order_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Click":
+                                if_succeed = click(control_type_op, suffix_op, order_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "DoubleClick":
+                                if_succeed = double_click(control_type_op, suffix_op, order_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "RightClick":
+                                if_succeed = right_click(control_type_op, suffix_op, order_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "WindowOpen":
+                                if_succeed = double_click(control_type_op, suffix_op, order_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                else window_opened = false;
+                                break;
+                             case "TextInput":
                                 string current_text = op["data"].ToString();
-                                if_succeed=textInput(current_text,autoids4,ui);
-                            }
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "Enter":
-                            enter();
-                            break;
-                        case "MiddleClick":
-                            if (op.ContainsKey("element")) {
-                                JArray autoids = (JArray)op["element"]["autoids"];
-                                int delta = (int)op["delta"];
-                                if_succeed = middle_click(autoids, ui, delta);
-
-                            }
-                            if (!if_succeed) fail_list.Add(op["type"]);
-                            break;
-                        case "FunctionKey":
-                            functionKey(op["keydata"].ToString());
-                            break;
-                        case "MultiSelect":
-                            if_succeed = drag(op, ui);
-                            if (!if_succeed) fail_list.Add(op);
-                            break;
-                        case "Drag":
-                            if_succeed = drag(op, ui);
-                            if (!if_succeed) fail_list.Add(op);
-                            break;
-                        default:
-                            break;
+                                if_succeed = textInput(current_text,control_type_op, suffix_op, order_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "FunctionKey":
+                                functionKey(op["keydata"].ToString());
+                                break;
+                            default:
+                                break;
+                        }
                     }
-                    Thread.Sleep(500);  //todo
+                    ///类型2：生成执行脚本element+excel类型
+                    else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "excel"){
+                        string control_type_op = op["param"]["element"]["controltype"].ToString();
+                        string autoid_op = op["param"]["element"]["autoid"].ToString();
+                        switch (op["type"].ToString()){
+                            case "Copy":
+                                if_succeed = copy(control_type_op, autoid_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Paste":
+                                if_succeed = paste(control_type_op, autoid_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Click":
+                                if_succeed = click(control_type_op, autoid_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "DoubleClick":
+                                if_succeed = double_click(control_type_op, autoid_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "RightClick":
+                                if_succeed = right_click(control_type_op, autoid_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "WindowOpen":
+                                if_succeed = double_click(control_type_op, autoid_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                else window_opened = false;
+                                break;
+                            case "TextInput":
+                                string current_text = op["data"].ToString();
+                                if_succeed = textInput(current_text,control_type_op, autoid_op);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "FunctionKey":
+                                functionKey(op["keydata"].ToString());
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                    ///类型3：生成执行脚本window类型
+                    else if(op.ContainsKey("param") && op["param"]["window"] != null && ((JObject)op["param"]["window"]).ContainsKey("type")){
+                         switch (op["type"].ToString()){
+                             case "WindowFocusChange":
+                                //autoids类型
+                                if(op["param"]["window"]["type"].ToString() == "autoids"){
+                                    if((JArray)op["param"]["window"]["autoids"] != null){
+                                        JArray autoids_window = (JArray)op["param"]["window"]["autoids"];
+                                        if_succeed = windowFocusChange(false, autoids_window);
+                                    }
+                                }
+                                //record类型
+                                else if(op["param"]["window"]["type"].ToString() == "record"){
+                                    int record_index = (int)op["param"]["window"]["index"];
+                                    IntPtr record_window_handle = record_window_dic[record_index];
+                                    if (record_window_handle != IntPtr.Zero){
+                                        SwitchToThisWindow(record_window_handle, true);
+                                        if_succeed = true;
+                                    }
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                             default:
+                                break;
+                         }
+                    }
+                    ///类型 4 & 5
+                    else{
+                        ///类型4：生成执行脚本element+autoids类型
+                        if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "autoids"){
+                            Debug.WriteLine("生成执行脚本autoids类型");
+                        }
+                        ///类型5：直接复现oplist
+                        else{
+                            
+                        }
+                        //根据操作类型进行复现
+                        switch (op["type"].ToString()){
+                            case "Copy":
+                                JArray copy_autoids = (JArray)op["param"]["element"]["autoids"];
+                                if_succeed = copy(copy_autoids);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Paste":
+                                JArray paste_autoids = (JArray)op["param"]["element"]["autoids"];
+                                if_succeed = paste(paste_autoids);
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Click":
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
+                                    JArray autoids = (JArray)op["param"]["element"]["autoids"];
+                                    if_succeed = click(autoids);
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "DoubleClick":
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
+                                    JArray autoids = (JArray)op["param"]["element"]["autoids"];
+                                    if_succeed = double_click(autoids);
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Save":
+                                save();
+                                break;
+                            case "WindowFocusChange": //todo
+                                if (op.ContainsKey("param")) {
+                                    if (((JObject)op["param"]).ContainsKey("window")) {
+                                        var window_autoids = op["param"]["window"]["autoids"];
+                                        if (window_autoids is JArray) {
+                                            if_succeed = windowFocusChange(false, (JArray)window_autoids);
+                                        } else {
+                                            if_succeed = windowFocusChange(true, null);
+                                        }
+                                    } 
+                                    /*
+                                    else if (((JObject)op["param"]).ContainsKey("element") && ((JObject)op["param"]["element"]).ContainsKey("autoids")) {
+                                        JArray autoids = (JArray)op["param"]["element"]["autoids"];
+                                        if_succeed = click(autoids);
+                                    }
+                                    */
+                                    
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "WindowOpen":
+                                //string path = op["data"].ToString();
+                                //if_succeed = windowOpen(path);
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
+                                JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
+                                if_succeed = double_click(autoids_windowopen);
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                else window_opened = false;
+                                break;
+                            case "WindowClose":  //todo
+                                if ((JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null)
+                                {
+                                    JArray autoids2 = (JArray)op["param"]["element"]["autoids"];
+                                    if_succeed = windowClose(autoids2);
+
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                             case "RightClick":
+                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null)
+                                {
+                                    JArray autoids3 = (JArray)op["param"]["element"]["autoids"];
+                                    if_succeed = rightClick(autoids3);
+
+                                }
+                                else if (op["data"] != null && op["data"].ToString() != "") //todo
+                                {
+                                     string name_ = op["data"].ToString();
+                                     if_succeed = rightClick(name_);
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "TextInput":
+                                if(op.ContainsKey("param") && (JObject)op["param"]["element"] != null && op["data"].ToString() != null && (JArray)op["param"]["element"]["autoids"] != null)
+                                {
+                                    JArray autoids4 = (JArray)op["param"]["element"]["autoids"];
+                                    string process_name = op["topwindow"]["process_name"].ToString();
+                                    string current_text = op["data"].ToString();
+                                    if_succeed=textInput(current_text,autoids4,process_name);
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Enter":
+                                enter();
+                                break;
+                            case "MiddleClick":
+                                if (op.ContainsKey("param")) {
+                                    JArray autoids = (JArray)op["param"]["element"]["autoids"];
+                                    int delta = (int)op["delta"];
+                                    if_succeed = middle_click(autoids, delta);
+
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "FunctionKey":
+                                functionKey(op["keydata"].ToString());
+                                break;
+                            case "MultiSelect":
+                                if (op.ContainsKey("param")) {
+                                    if (((JObject)op["param"]).ContainsKey("from_element") &&
+                                        ((JObject)op["param"]).ContainsKey("to_element")) {
+                                        JObject from_autoids = (JObject)op["param"]["from_element"];
+                                        JObject to_autoids = (JObject)op["param"]["to_element"];
+                                        if_succeed = multiselect(from_autoids, to_autoids);
+                                    } else {
+                                        // todo
+                                    }
+                                }
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
+                            case "Drag":
+                                if_succeed = drag(op);
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+
+                    /// 记录此时(执行完该操作的top_window的handle）
+                    if (op.ContainsKey("param") && op["param"] != null &&((JObject)op["param"]).ContainsKey("record_window")){
+                        record_window_dic.Add((int)op["param"]["record_window"],GetForegroundWindow());
+                    }
+                    Thread.Sleep(200);  //todo
                 }
                 else{
-                    fail_list.Add(op);
+                    fail_list.Add(op["type"]);
                 }
             }   
             return fail_list;
         }
 
         ///复现click
-        public bool click(JArray autoids, UIElement ui) {
+        ///autoids类型
+        public bool click(JArray autoids) {
             if (autoids == null) return false;
-            AutomationElement x = findElementByAutoIds(autoids, ui);
+            AutomationElement x = findElementByAutoIds(autoids);
+            if (x != null) {
+                UIElement.highlight(x);
+                do_click(x);
+                return true;
+            }
+            return false;
+        }
+        ///复现click
+        ///explorer类型
+        public bool click(string control_type, string suffix, int order) {
+            if (control_type == "" || order < 0 ) return false;
+            AutomationElement x = findElementByExplorer(control_type,suffix,order);
             if (x != null) {
                 do_click(x);
                 return true;
             }
             return false;
         }
+        ///复现click
+        ///excel类型
+        public bool click(string control_type, string autoid)
+        {
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid);
+            if (x != null){
+                do_click(x);
+                return true;
+            }
+            return false;
+        }
+
 
         ///复现double click
-        public bool double_click(JArray autoids, UIElement ui) {
+        ///autoids类型
+        public bool double_click(JArray autoids) {
             if (autoids == null) return false;
-            AutomationElement x = findElementByAutoIds(autoids, ui);
+            AutomationElement x = findElementByAutoIds(autoids);
             if (x != null) {
                 do_double_click(x);
                 return true;
             }
             return false;
         }
-        
-        public bool middle_click(JArray autoids, UIElement ui, int delta) {
+        ///复现double click
+        ///explorer类型
+        public bool double_click(string control_type, string suffix, int order)
+        {
+            if (control_type == "" || order < 0) return false;
+            AutomationElement x = findElementByExplorer(control_type, suffix, order);
+            if (x != null){
+                do_double_click(x);
+                return true;
+            }
+            return false;
+        }
+        ///复现double click
+        ///excel类型
+        public bool double_click(string control_type, string autoid)
+        {
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid);
+            if (x != null){
+                do_double_click(x);
+                return true;
+            }
+            return false;
+        }
+
+
+        public bool middle_click(JArray autoids, int delta) {
             if (autoids == null) return false;
-            AutomationElement x = findElementByAutoIds(autoids, ui);
+            AutomationElement x = findElementByAutoIds(autoids);
             x = findElementContainsScrollBar(x);
             if (x != null) {
                 do_middle_click(x, delta);
@@ -221,24 +485,25 @@ namespace WinEvents
 
         ///复现click一次
         public void do_click(AutomationElement element) {
+
             bool setfocus = false;
-            try {
-                element.SetFocus();
-                setfocus = true;
-            } catch {
-            }
+            //try {
+            //    element.SetFocus();
+            //    setfocus = true;
+            //} catch {
+            //}
             
             bool invoke = false;
-            if (!setfocus) {
-                try {
-                    object invokePattern;
-                    if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
-                        ((InvokePattern)invokePattern).Invoke();
-                        invoke = true;
-                    }
-                } catch {
-                }
-            }
+            //if (!setfocus) {
+            //    try {
+            //        object invokePattern;
+            //        if (element.TryGetCurrentPattern(InvokePattern.Pattern, out invokePattern)) {
+            //            ((InvokePattern)invokePattern).Invoke();
+            //            invoke = true;
+            //        }
+            //    } catch {
+            //    }
+            //}
             
 
             if (!invoke && !setfocus) {
@@ -252,8 +517,28 @@ namespace WinEvents
             return;
         }
 
-                ///复现click一次
-        public bool drag(JObject op, UIElement ui) {
+
+        public bool multiselect(JObject from_element, JObject to_element) {
+            AutomationElement from = null;
+            AutomationElement to = null;
+            if (from_element["type"].ToString() == "excel") {
+                from = findElementByExcel(from_element["controltype"].ToString(), from_element["autoid"].ToString());
+                to = findElementByExcel(to_element["controltype"].ToString(), to_element["autoid"].ToString());
+            } else if (from_element["type"].ToString() == "explorer") {
+                from = findElementByExplorer(from_element["controltype"].ToString(), from_element["suffix"].ToString(), (Int32)from_element["order"]);
+                to = findElementByExplorer(to_element["controltype"].ToString(), to_element["suffix"].ToString(), (Int32)to_element["order"]);
+            } else if (from_element["type"].ToString() == "autoids") {
+                from = findElementByAutoIds((JArray)from_element["autoids"]);
+                to = findElementByAutoIds((JArray)to_element["autoids"]);
+            }
+            if (from != null && to != null) {
+                do_drag(from, to);
+                return true;
+            }
+            return false;
+        }
+        
+        public bool drag(JObject op) {
             try
             {
                 if (op["to_element"]["autoids"][1]["autoid"].ToString() == "Grid")
@@ -262,8 +547,8 @@ namespace WinEvents
                     JArray autoids = (JArray)op["to_element"]["autoids"];
                     JArray from_autoids = (JArray)op["from_element"]["autoids"];
                     string current_text = op["data"].ToString();
-                    AutomationElement x = findElementByAutoIds(autoids, ui);
-                    AutomationElement from_x = findElementByAutoIds(from_autoids, ui);
+                    AutomationElement x = findElementByAutoIds(autoids);
+                    AutomationElement from_x = findElementByAutoIds(from_autoids);
                     if (x != null && from_x != null)
                     {
                         do_drag(from_x, x);
@@ -287,10 +572,8 @@ namespace WinEvents
 
         public void do_drag(AutomationElement element, AutomationElement to)
         {
-            UIElement ui = new UIElement();
-            ui.highlight(element);
-            ui.highlight(to);
-            Console.WriteLine("element do drag");
+            UIElement.highlight(element);
+            UIElement.highlight(to);
             bool invoke = false;
             if (!invoke) {
                 int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
@@ -334,38 +617,93 @@ namespace WinEvents
             return;
         }
 
+
         ///复现copy
-        public bool copy(JObject op, UIElement ui) {
-            AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
+        ///autoids类型
+        public bool copy(JArray autoids) {
+            AutomationElement x = findElementByAutoIds(autoids);
             if (x != null) {
-                do_click(x);
+                //do_click(x);
+                SendKeys.SendWait("^c");
+                return true;
+            }
+            return false;
+        }
+        ///复现copy
+        ///explorer类型
+        public bool copy(string control_type, string suffix, int order)
+        {
+            if (control_type == "" || order < 0) return false;
+            AutomationElement x = findElementByExplorer(control_type, suffix, order);
+            if (x != null){
+                //do_click(x);
+                SendKeys.SendWait("^c");
+                return true;
+            }
+            return false;
+        }
+        ///复现copy
+        ///excel类型
+        public bool copy(string control_type, string autoid)
+        {
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid);
+            if (x != null){
+                //do_click(x);
                 SendKeys.SendWait("^c");
                 return true;
             }
             return false;
         }
 
+
         ///复现paste
-        public bool paste(JObject op, string content, UIElement ui) {
-            AutomationElement x = findElementByAutoIds((JArray)op["element"]["autoids"], ui);
+        ///autoids类型
+        public bool paste(JArray autoids) {
+            AutomationElement x = findElementByAutoIds(autoids);
             if (x != null) {
-                do_click(x);
+                //do_click(x);
+                SendKeys.SendWait("^v");
+                return true;
+            }
+            return false;
+        }
+        ///复现paste
+        ///explorer类型
+        public bool paste(string control_type, string suffix, int order){
+            if (control_type == "" || order < 0) return false;
+            AutomationElement x = findElementByExplorer(control_type, suffix, order);
+            if (x != null){
+                //do_click(x);
+                SendKeys.SendWait("^v");
+                return true;
+            }
+            return false;
+        }
+        ///复现paste
+        ///excel类型
+        public bool paste(string control_type, string autoid){
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid);
+            if (x != null){
+                //do_click(x);
                 SendKeys.SendWait("^v");
                 return true;
             }
             return false;
         }
 
+
         ///通过autoids查找目标元素，定期刷新
-        public AutomationElement findElementByAutoIds(JArray autoids, UIElement ui) {
+        public AutomationElement findElementByAutoIds(JArray autoids) {
             AutomationElement res = null;
-            Task tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids, ui); });
+            Task tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids); });
             int count_try = 0;
             while (res == null && count_try < 5) {
                 tryFindElement.Wait();
                 count_try += 1;
                 Thread.Sleep(500);
-                tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids, ui); });
+                tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids); });
             }
             if (count_try <= 5)
                 return res;
@@ -373,34 +711,206 @@ namespace WinEvents
         }
 
         ///通过autoids查找目标元素
-        public AutomationElement tryFindElementByAutoIds(JArray autoids, UIElement ui=null) {
-            AutomationElement x = AutomationElement.RootElement;
+        public AutomationElement tryFindElementByAutoIds(JArray autoids) {
+            //Console.WriteLine("try find element by autoids " + autoids);
+            List<AutomationElement> xs = new List<AutomationElement>();
+
+            /// 如果当前topwindow类型相同，则跳过window步骤
+            AutomationElement current_window = FindTopWindow();
+            int start_index = autoids.Count() - 1;
+            if (current_window != null && autoids[autoids.Count - 1]["classname"].ToString() == current_window.Current.ClassName) {
+                start_index = autoids.Count() - 2;
+                xs.Add(current_window);
+            } else {
+                xs.Add(AutomationElement.RootElement);
+            }
+
             int max_len = 5;
             bool is_root = true;
-            for (int i = autoids.Count() - 1; i >= 0; i--) {
+            for (int i = start_index; i >= 0; i--) {
                 if (i < autoids.Count() - 1) {
                     max_len = 1;
                     is_root = false;
                 }
                 JObject element = (JObject)autoids[i];
                 //找同时符合name、autoid、classname的
-                AutomationElement y = null;
-                Task findall = Task.Run(() =>{
-                          y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), max_len, is_root);                        
-                });
-                TimeSpan ts = TimeSpan.FromMilliseconds(3000);
-                if (findall.Wait(ts)==true &&  y != null) {
-                        x = y;
+                List<AutomationElement> ys = new List<AutomationElement>();
+                foreach (AutomationElement x in xs) {
+                    List<AutomationElement> y = null;
+                    Task findall = Task.Run(() => {
+                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["controltype"].ToString(), max_len, is_root);
+                    });
+                    TimeSpan ts = TimeSpan.FromMilliseconds(3000);
+                    if (findall.Wait(ts) == true && y != null) {
+                        ys = ys.Union(y).ToList();
                         continue;
-                }  
+                    }
+                }
+
+                if (ys.Count > 0) {
+                    xs = ys;
+                    /*
+                    Console.WriteLine("===== loop " + i + "found");
+                    foreach (AutomationElement child in xs) {
+                        Console.WriteLine(child.Current.Name + " " + child.Current.ClassName + child.Current.BoundingRectangle.Location);
+                    }
+                    */
+                    continue;
+                } else {
+                    xs.Clear();
+                }
                 //如果前几级元素没找到，继续找下一级
                 //如果最后一级元素没有找到，就视作查找失败
                 //v,if(i==0)
-                    x=null;
+                    //x=null;
                 break;
             }
-            return x;
+
+
+            if (xs.Count > 0) {
+                //Console.WriteLine("found");
+                return xs.First();
+            }
+            return null;
+            
         }
+
+        ///通过explorer方式查找目标元素
+        public AutomationElement findElementByExplorer(string control_type, string suffix, int order) {
+            AutomationElement x = FindTopWindow();
+            //todo:判断窗口为explorer，如果不是的话找到第一个explorer窗口
+            if (x != null){
+                //找到符合要求的该层元素
+                var same_layer_ele = FindTreeViewDescendantsByExplorer(TreeWalker.ControlViewWalker.GetFirstChild(x), control_type, suffix, order);
+                //符合要求的该层元素存在时
+                if (same_layer_ele != null){
+                    //找该层第0个元素(不一定符合要求）
+                    var first_ele = same_layer_ele;
+                    while (TreeWalker.ControlViewWalker.GetPreviousSibling(first_ele) != null)
+                        first_ele = TreeWalker.ControlViewWalker.GetPreviousSibling(first_ele);
+                    //找该层第order个符合要求的元素
+                    var cur_ele = first_ele;
+                    int cur_order = -1;
+                    do{
+                        bool flag = true;
+                        try
+                        {
+                            if (cur_ele.Current.ControlType.ProgrammaticName != control_type)
+                                flag = false;
+                            if (suffix != "" && suffix != FileExplorer.get_suffix(cur_ele.Current.Name))
+                                flag = false;
+                            if (flag)
+                                cur_order += 1;
+                        }
+                        catch { }
+                        if (cur_order == order)
+                            return cur_ele;
+                        cur_ele = TreeWalker.ControlViewWalker.GetNextSibling(cur_ele);
+                    } while (cur_ele != null);
+                }
+            }
+            return null;
+        }
+
+        /// 对TreeView进行bfs，找到explorer方式目标元素那层的某元素
+        /// 通过treeview查找，查找范围包括Descedants
+        /// <param name="treeviewOrder">将是符合control_type和suffix的第几个节点</param>
+        private AutomationElement FindTreeViewDescendantsByExplorer(AutomationElement elementNode,string target_control_type, string target_suffix, int target_order) {
+            if (elementNode == null)
+                return null;
+             //条件为空时
+            if(target_order < 0 || target_control_type=="")
+                return null;
+            //搜索本层
+            while (elementNode != null) {
+                //本节点
+                bool flag = true;
+                try {
+                    if (elementNode.Current.ControlType.ProgrammaticName != target_control_type) {
+                        flag = false;
+                    }
+                    if(target_suffix != ""){
+                         if (target_suffix != FileExplorer.get_suffix(elementNode.Current.Name)) {
+                               flag = false;
+                         }
+                    }
+                    if(flag)
+                        return elementNode;
+
+                } catch { }
+
+                var next_elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
+                if(next_elementNode != null){
+                    var res = FindTreeViewDescendantsByExplorer(next_elementNode, target_control_type, target_suffix, target_order);
+                    if (res != null)
+                    {
+                        return res;
+                    }
+                }
+                elementNode = TreeWalker.ControlViewWalker.GetFirstChild(elementNode);
+            }
+            return null;
+        }
+
+        ///通过excel方式查找目标元素
+        public AutomationElement findElementByExcel(string control_type, string autoid){
+            AutomationElement res = null;
+            AutomationElement x = FindTopWindow();
+            //todo:判断窗口为excel，如果不是的话找到第一个excel窗口
+            if (x != null)
+                res = FindTreeViewDescendantsByExcel(x, 0, control_type, autoid);
+            return res;
+        }
+
+        /// 对TreeView进行dfs，找到excel方式目标元素
+        /// 通过treeview查找，查找范围包括Descedants
+        private AutomationElement FindTreeViewDescendantsByExcel(AutomationElement rootElement, int treeviewIndex, string target_control_type, string target_autoid){
+            if (rootElement == null)
+                return null;
+            //条件为空时
+            if (target_control_type == "" || target_autoid == "")
+                return null;
+            AutomationElement elementNode = TreeWalker.ControlViewWalker.GetFirstChild(rootElement);
+            while (elementNode != null)
+            {
+                try
+                {
+                    bool flag = true;
+                    if (elementNode.Current.ControlType.ProgrammaticName != target_control_type){
+                        flag = false;
+                    }
+                    if (target_autoid != elementNode.Current.AutomationId.ToString()){
+                        flag = false;
+                    }
+                    if (flag)
+                        return elementNode;
+
+                }
+                catch { }
+
+                var res = FindTreeViewDescendantsByExcel(elementNode, treeviewIndex + 1, target_control_type, target_autoid);
+                if (res != null)
+                {
+                    return res;
+                }
+                elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
+            }
+            return null;
+        }
+
+
+        /// 获得top_window元素
+        private AutomationElement FindTopWindow()
+        {
+            var ui = new UIElement();
+            IntPtr target_ptr = GetForegroundWindow();
+            foreach (AutomationElement window in ui.getVisibleWindowElements()){
+                if (FindWindow(window.Current.ClassName, window.Current.Name) == target_ptr)
+                    return window;
+            }
+            return null;
+        }
+
 
         ///通过name查找桌面元素
         public AutomationElement tryFindDesktopElement(string name_)
@@ -420,8 +930,9 @@ namespace WinEvents
         }
 
         ///查找目标窗口
-        AutomationElement tryFindWindowByAutoIds(JObject autoids, UIElement ui)
+        AutomationElement tryFindWindowByAutoIds(JObject autoids)
         {
+            UIElement ui = new UIElement();
              //三个属性分别找一遍，直到找到，否则返回空
             if (autoids["name"].ToString() != "")
             {
@@ -473,7 +984,7 @@ namespace WinEvents
         }
 
         ///复现 windowFocusChange
-        bool windowFocusChange(bool isDesktop, JArray autoids_, UIElement ui)
+        bool windowFocusChange(bool isDesktop, JArray autoids_)
         {
             if(!isDesktop)  //切换到指定窗口
             {
@@ -486,19 +997,23 @@ namespace WinEvents
                 {
                     return false;
                 }
-                AutomationElement window = tryFindWindowByAutoIds(autoids, ui);
-                if (window != null)
+                //AutomationElement window = tryFindWindowByAutoIds(autoids);
+
+                string name = autoids["name"].ToString();
+                string classname = autoids["classname"].ToString();
+
+                if (true)//(window != null)
                 {
                     IntPtr handle = IntPtr.Zero;
-                    if (window.Current.Name != "")
+                    if (name != "")
                     {
-                        handle = FindWindow(null, window.Current.Name);
+                        handle = FindWindow(null, name);
                     }
-                    else if (window.Current.ClassName != "")
+                    else if (classname != "")
                     {
-                        handle = FindWindow(window.Current.ClassName, null);
+                        handle = FindWindow(classname, null);
                     }
-                    if (handle != IntPtr.Zero)
+                    if (handle != IntPtr.Zero && IsWindow(handle))
                     {
                         SwitchToThisWindow(handle, true);
                         return true;
@@ -525,7 +1040,7 @@ namespace WinEvents
         }*/
 
         ///复现 windowClose
-        bool windowClose(JArray autoids_, UIElement ui)
+        bool windowClose(JArray autoids_)
         {
             JObject autoids = null;
             try
@@ -536,7 +1051,7 @@ namespace WinEvents
             {
                 return false;
             }
-            AutomationElement window = tryFindWindowByAutoIds(autoids, ui);
+            AutomationElement window = tryFindWindowByAutoIds(autoids);
             if (window != null)
             {
                 IntPtr handle = IntPtr.Zero;
@@ -568,17 +1083,19 @@ namespace WinEvents
         }
 
         ///复现RightClick
-        bool rightClick(JArray autoids, UIElement ui)
+        ///autoids类型
+        bool rightClick(JArray autoids)
         {
-            AutomationElement x = findElementByAutoIds(autoids, ui);
+            AutomationElement x = findElementByAutoIds(autoids);
             if (x != null) {
                 do_rightclick(x);
                 return true;
             }
             return false;
         }
-
-         bool rightClick(string name_, UIElement ui)
+        ///复现RightClick
+        ///autoids类型
+        bool rightClick(string name_)
          {
 
             AutomationElement x = tryFindDesktopElement(name_);
@@ -588,6 +1105,30 @@ namespace WinEvents
             }
             return false;
          }
+        ///复现RightClick
+        ///explorer类型
+        bool right_click(string control_type, string suffix, int order){
+            if (control_type == "" || order < 0) return false;
+            AutomationElement x = findElementByExplorer(control_type, suffix, order);
+            if (x != null){
+                do_rightclick(x);
+                return true;
+            }
+            return false;
+        }
+        ///复现RightClick
+        ///excel类型
+        bool right_click(string control_type, string autoid)
+        {
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid);
+            if (x != null){
+                do_rightclick(x);
+                return true;
+            }
+            return false;
+        }
+
 
         ///复现rightclick一次
         public void do_rightclick(AutomationElement element)
@@ -601,9 +1142,82 @@ namespace WinEvents
         }
 
         ///复现TextInput--针对excel
-        public bool textInput(string current_text, JArray autoids, UIElement ui)
+        ///autoids类型
+        public bool textInput(string current_text, JArray autoids, string process_name)
         {
-            AutomationElement x = findElementByAutoIds(autoids, ui);
+            AutomationElement x = findElementByAutoIds(autoids);
+            if (x != null){
+                //按照window类型分类讨论
+                switch (process_name) { 
+                    case "EXCEL":
+                        //点击单元格左上角，进入excel覆盖输入模式
+                        int dx = (int)x.Current.BoundingRectangle.Right-1;
+                        int dy = (int)x.Current.BoundingRectangle.Bottom-1;
+                        SetCursorPos(dx, dy);
+                        SetCursorPos(dx, dy);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                        SendKeys.SendWait(current_text);
+                        break;
+                    case "explorer":
+                        do_click(x);
+                        SendKeys.SendWait("{F2}");
+                        SendKeys.SendWait("^A");
+                        SendKeys.SendWait("{DELETE}");
+                        SendKeys.SendWait(current_text);
+                        SendKeys.SendWait("{ENTER}");
+                        break;
+                    default:
+                        ///todo
+                        object curPattern = null;
+                        if (x.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
+                            //x.SetFocus();
+                            do_click(x);
+                            ((TextPattern)curPattern).DocumentRange.Select();
+                            SendKeys.SendWait("{BACKSPACE}");
+                        }
+                        // todo: 剪切板中其它数据格式
+                        string backup = Clipboard.GetText();
+                        if (backup == null) { backup = ""; }
+                        //if(current_text != null)
+                            Clipboard.SetText(current_text);
+                        SendKeys.SendWait("^v");
+                        //if(backup != null)
+                            Clipboard.SetText(backup);
+                        break;
+                }
+                return true;
+
+                
+            }
+            return false;
+        }
+        ///复现TextInput
+        ///explorer类型
+        public bool textInput(string current_text, string control_type, string suffix, int order){
+            if (control_type == "" || order < 0) return false;
+            AutomationElement x = findElementByExplorer(control_type, suffix, order);
+            if (x != null){
+                //F2
+                do_click(x);
+                SendKeys.SendWait("{F2}");
+                //删除全部
+                SendKeys.SendWait("^A");
+                SendKeys.SendWait("{DELETE}");
+                //输入
+                SendKeys.SendWait(current_text);
+                SendKeys.SendWait("{ENTER}");
+                return true;
+            }
+            return false;
+        }
+        ///复现TextInput
+        ///excel类型
+        public bool textInput(string current_text, string control_type, string autoid){
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid);
             if (x != null){
                 //点击单元格左上角，进入excel覆盖输入模式
                 int dx = (int)x.Current.BoundingRectangle.Right-1;
@@ -618,26 +1232,9 @@ namespace WinEvents
                 SendKeys.SendWait(current_text);
                 return true;
             }
-            /*if (x != null) {
-                object curPattern = null;
-                if (x.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
-                    //x.SetFocus();
-                    do_click(x);
-                    ((TextPattern)curPattern).DocumentRange.Select();
-                    SendKeys.SendWait("{BACKSPACE}");
-                }
-                // todo: 剪切板中其它数据格式
-                string backup = Clipboard.GetText();
-                if (backup == null) { backup = ""; }
-                //if(current_text != null)
-                    Clipboard.SetText(current_text);
-                SendKeys.SendWait("^v");
-                //if(backup != null)
-                    Clipboard.SetText(backup);
-                return true;
-            }*/
             return false;
         }
+
 
         ///复现Return
         public bool enter() {
@@ -753,13 +1350,15 @@ namespace WinEvents
         /// <param name="condition_id"></param>
         /// <param name="target_string"></param>
         /// <returns></returns>
-        private AutomationElement FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, int max_depth, bool is_root = false) { 
+        private List<AutomationElement> FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth, bool is_root = false) {
+            //Console.WriteLine("try find " + target_name + " " +target_classname);
+            List<AutomationElement> res = new List<AutomationElement>();
             if (rootElement == null)
                 return null;
              //三个条件都为空时
             if(target_name=="" && target_autoid=="" && target_classname=="")
                 return null;
-            //Console.WriteLine(treeviewIndex + " " + rootElement.Current.Name);
+            //Console.WriteLine("root " + treeviewIndex + " " + rootElement.Current.Name +" " + rootElement.Current.ClassName);
             if (is_root) {
                 try {
                     bool flag = true;
@@ -778,22 +1377,32 @@ namespace WinEvents
                                flag = false;
                          }
                     }
-                    if(flag) 
-                        return rootElement;
+                    if(flag) {
+                        res.Add(rootElement);
+                        if (target_controltype == ControlType.Window.ProgrammaticName) {
+                            return res;// 对于窗口，找到一个符合的就够了
+                        }
+
+                    }
+                        
 
                 } catch { }
             }
             
 
             if (treeviewIndex > max_depth) { // 规定最大查找深度
+                //Console.WriteLine("max depth exceeded");
                 return null;
             }
 
             AutomationElement elementNode = TreeWalker.ControlViewWalker.GetFirstChild(rootElement);
+            if (elementNode == null) {
+                    //Console.WriteLine("no child");
+                }
 
             while (elementNode != null) {
                 try {
-                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name);
+                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name + " " + elementNode.Current.ClassName + elementNode.Current.BoundingRectangle.Location);
                     bool flag = true;
                     if(target_name != ""){
                          if (target_name != elementNode.Current.Name) {
@@ -812,17 +1421,28 @@ namespace WinEvents
                                flag = false;
                          }
                     }
-                    if(flag) 
-                        return elementNode;
+                    if(flag) {
+                        res.Add(elementNode);
+                        if (target_controltype == ControlType.Window.ProgrammaticName) {
+                            return res;// 对于窗口，找到一个符合的就够了
+                        }
+
+                    }
+                   
 
                 } catch { }
                 
-                var res = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, max_depth);
-                if (res != null) {
-                    return res;
+                var ret = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, target_controltype, max_depth);
+                if (ret != null) {
+                    res = res.Union(ret).ToList();
                 }
                 elementNode = TreeWalker.ControlViewWalker.GetNextSibling(elementNode);
 
+            }
+
+
+            if (res.Count > 0) {
+                return res;
             }
             return null;
         }

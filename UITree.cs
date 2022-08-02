@@ -167,6 +167,7 @@ namespace WinEvents {
             return null;
         }
 
+
         public static void highlight(JObject element, JObject root, string color = "red") {
             try {
                 Color c = Color.Red;
@@ -175,7 +176,6 @@ namespace WinEvents {
                 } else if (color == "blue") {
                     c = Color.Blue;
                 }
-
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);
                 Graphics g = Graphics.FromHdc(desktopPtr);
                 Pen b = new Pen(c, 2);
@@ -188,14 +188,15 @@ namespace WinEvents {
 
 
         public static JObject get_parent(JObject element) {
+            if(element == null) return null;
             JObject parent = null;
             try {
-                parent = (JObject)element.Parent.Parent.Parent;
+                parent = (JObject)element.Parent.Parent.Parent; //element.Ancestors().OfType<JObject>().FirstOrDefault();
             } catch (NullReferenceException _) {
                 parent = null;
             } catch (InvalidCastException _) { /// Jarray cannot convert to Jobject
                 parent = null;
-            }
+            }catch { }
             return parent;
             
         }
@@ -222,7 +223,19 @@ namespace WinEvents {
             return (JObject)element.Previous;
         }
 
+        ///向右一共找n个兄弟节点
+        public static JObject get_next_n_sibling(JObject element, int n) {
+            if (element == null) return null;
+            while(n > 0 && element != null){
+                element= get_next_sibling(element);
+                n -= 1;
+            }
+            return element;
+        }
+
+
         public static bool equals(JObject ele1, JObject ele2) {
+            if (ele1 == null || ele2 == null) return false;
             if (ele1["name"].ToString() != ele2["name"].ToString()) {
                 return false;
             }

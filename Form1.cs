@@ -16,6 +16,7 @@ using System.Security.Permissions;
 using System.Threading;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
+using System.Diagnostics;
 
 namespace WinEvents
 {
@@ -195,7 +196,7 @@ namespace WinEvents
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnInstallHook_Click(object sender, EventArgs e)
+        public void btnInstallHook_Click(object sender, EventArgs e)
         {
             if (btnInstallHook.Enabled == true)
             {
@@ -214,6 +215,7 @@ namespace WinEvents
                     this.label_load_filename.Text = load_file_path.Split('\\').Last();
 
                     /// 设置event记录文件
+                    
                     streamWriter = File.CreateText(event_file);
                     json = new JsonTextWriter(streamWriter);
                     json.Formatting = Formatting.Indented;
@@ -262,7 +264,7 @@ namespace WinEvents
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnUnInstall_Click(object sender, EventArgs e)
+        public void btnUnInstall_Click(object sender, EventArgs e)
         {
             if (btnUnInstall.Enabled == true)
             {
@@ -313,6 +315,7 @@ namespace WinEvents
 
                 //last_frame = null;
                 event_idx = 0;
+
 
             }
             else
@@ -471,7 +474,7 @@ namespace WinEvents
                         if (last != null && !(abs(e.X - (int)last["x"]) < distance && (e.Y - (int)last["y"]) < distance))
                         {
                             JObject event_object = new JObject();
-                            event_list.Add(event_object);
+                            event_list_add(event_object);
                             left_click(event_object, e, get_timestamp_ms(), true);
                         }
                     }
@@ -1118,7 +1121,7 @@ namespace WinEvents
                 }
             }
 
-            JArray fail_list = show.showevent(o, ui);
+            JArray fail_list = show.showevent(o);
             MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
 
         }
@@ -1143,7 +1146,7 @@ namespace WinEvents
             }
         }
 
-        private void button_loop_Click(object sender, EventArgs e)
+        public void button_loop_Click(object sender, EventArgs e)
         {
             if (load_file_path == "undefined")
             {
@@ -1185,7 +1188,7 @@ namespace WinEvents
             {
                 load_file_path = dialog.FileName;
                 this.label_load_filename.Text = load_file_path.Split('\\').Last();
-                uitree_path = load_file_path.Replace("op", "uitree");
+                uitree_path = load_file_path.Replace("_op", "_uitree");
                 Console.WriteLine("Load " + load_file_path);
                 
             }

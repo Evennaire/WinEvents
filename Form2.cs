@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Diagnostics;
 
 namespace WinEvents {
     public partial class Form2 : Form {
@@ -59,8 +60,8 @@ namespace WinEvents {
 
             bool res = loopTask.extract_loop();
             if (res) {
-                
                 loopTask.show_loop(textbox_task, picturebox_canvas);
+                
             } else {
                 // 抽取循环失败
                 textbox_task.AppendText("Loop failed!");
@@ -77,7 +78,15 @@ namespace WinEvents {
 
         public void button_yes_Click(object sender, EventArgs e) {
             Console.WriteLine("execute!");
+
+            loopTask.build_executable_json();
+            ShowEvent sh = new ShowEvent();
+            JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
+            JArray fail_list = sh.showevent(gen_script);
+            this.TopMost = true;
+            MessageBox.Show("已为您执行完毕！", "Loop Helper");
             this.Close();
+
         }
 
         public void button_no_Click(object sender, EventArgs e) {
@@ -92,6 +101,7 @@ namespace WinEvents {
             int x = ((PictureBox)sender).Width / 2;
             int y = 20;
 
+            if (loopTask.all_pairs == null) return;
 
             for (int i = 0; i < loopTask.all_pairs.Count; i++) {
                 int loop1 = loopTask.all_pairs[i].Item1;
@@ -124,7 +134,7 @@ namespace WinEvents {
 
                 StringFormat paramFormat = new StringFormat();
                 paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
-                if (loopTask.iter_params[i].Count > 0) {
+                if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
                     e.Graphics.DrawString("found param: "+loopTask.iter_params[i].Count, drawFont, drawBrush, x+25, y, paramFormat);
                 }
 

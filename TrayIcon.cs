@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace WinEvents {
@@ -8,6 +9,8 @@ namespace WinEvents {
         private NotifyIcon TrayIcon;
         private ContextMenuStrip TrayIconContextMenu;
         private ToolStripMenuItem CloseMenuItem;
+        private ToolStripMenuItem StartRecordMenuItem;
+        private ToolStripMenuItem StopRecordMenuItem;
         private Form1 mainForm;
 
         public MyApplicationContext() {
@@ -15,7 +18,8 @@ namespace WinEvents {
             InitializeComponent();
             TrayIcon.Visible = true;
             mainForm = new Form1();
-            mainForm.Hide();
+            mainForm.Show();
+            //mainForm.Hide();
         }
 
         private void InitializeComponent() {
@@ -38,22 +42,31 @@ namespace WinEvents {
             //Optional - Add a context menu to the TrayIcon:
             TrayIconContextMenu = new ContextMenuStrip();
             CloseMenuItem = new ToolStripMenuItem();
+            StartRecordMenuItem = new ToolStripMenuItem();
+            StopRecordMenuItem = new ToolStripMenuItem();
             TrayIconContextMenu.SuspendLayout();
 
             // 
             // TrayIconContextMenu
             // 
-            this.TrayIconContextMenu.Items.AddRange(new ToolStripItem[] {
-            this.CloseMenuItem});
+            this.TrayIconContextMenu.Items.AddRange(new ToolStripItem[] {StartRecordMenuItem, StopRecordMenuItem, CloseMenuItem});
             this.TrayIconContextMenu.Name = "TrayIconContextMenu";
             this.TrayIconContextMenu.Size = new Size(153, 70);
-            // 
             // CloseMenuItem
-            // 
             this.CloseMenuItem.Name = "CloseMenuItem";
             this.CloseMenuItem.Size = new Size(152, 22);
             this.CloseMenuItem.Text = "退出程序";
             this.CloseMenuItem.Click += new EventHandler(this.CloseMenuItem_Click);
+            // StartRecordMenuItem
+            this.StartRecordMenuItem.Name = "StartRecordMenuItem";
+            this.StartRecordMenuItem.Size = new Size(152, 22);
+            this.StartRecordMenuItem.Text = "开始记录";
+            this.StartRecordMenuItem.Click += new EventHandler(this.StartRecordMenuItem_Click);
+            // StopRecordMenuItem
+            this.StopRecordMenuItem.Name = "StopRecordMenuItem";
+            this.StopRecordMenuItem.Size = new Size(152, 22);
+            this.StopRecordMenuItem.Text = "停止记录";
+            this.StopRecordMenuItem.Click += new EventHandler(this.StopRecordMenuItem_Click);
 
             TrayIconContextMenu.ResumeLayout(false);
             TrayIcon.ContextMenuStrip = TrayIconContextMenu;
@@ -70,6 +83,17 @@ namespace WinEvents {
             
         }
 
+
+        private void StartRecordMenuItem_Click(object sender, EventArgs e) {
+            mainForm.btnInstallHook_Click(null, null);
+        }
+
+        private void StopRecordMenuItem_Click(object sender, EventArgs e) {
+            mainForm.btnUnInstall_Click(null, null);
+            mainForm.Show();
+            Thread.Sleep(1000);
+            mainForm.button_loop_Click(null, null);
+        }
 
 
         private void CloseMenuItem_Click(object sender, EventArgs e) {

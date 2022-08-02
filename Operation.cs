@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Windows.Automation;
 
 using System.Threading;
 
@@ -118,13 +119,12 @@ namespace WinEvents {
             while (i >= 0 && (long)op_list[i]["timestamp_ms"] >= (long)new_op["timestamp_ms"]) {
                 i--;
             }
-            if (i < 0) {
-                return false;
+            if (i+1 >= 0) {
+                op_list.Insert(i + 1, new_op);
+                return true;
             }
-            //op_list[i].AddAfterSelf(new_op);
-            op_list.Insert(i+1, new_op);
 
-            return true;
+            return false;
         }
 
         public void new_event(List<JObject> event_list, int tail) {
@@ -161,6 +161,8 @@ namespace WinEvents {
                     else if(last_cnt > cur_cnt)
                         ((JObject)op_object["data"]["context"])["changed"]="subtract";
                 }
+            } else {
+                ((JObject)op_object["data"]["top_window"])["changed"] = "true";
             }
 
 
@@ -346,10 +348,11 @@ namespace WinEvents {
                 op_object.Add("context", current_event["context"]);
                  //操作的参数
                 JObject param = new JObject();
+                param.Add("keydata", current_event["keydata"]);
                 if(current_event["focused_element"]!= null)
-                    param.Add("focused_element", current_event["focused_element"]);
+                    param.Add("element", current_event["focused_element"]);
                 else
-                     param.Add("focused_element", new JObject());
+                     param.Add("element", new JObject());
                 op_object.Add("param", param);
                 //
                 this.insert(op_object);
@@ -414,10 +417,12 @@ namespace WinEvents {
                 op_object.Add("focused_element", current_event["focused_element"]);
                  //操作的参数
                 JObject param = new JObject();
+                /*
                 if(current_event["top_window"]!=null && current_event["top_window"]["autoids"]!=null && ((JArray)current_event["top_window"]["autoids"]).Count > 0)
                     param.Add("window", current_event["top_window"]["autoids"][0]);
                 else
                      param.Add("window", new JObject());
+                */
                 op_object.Add("param", param);
                 //
                 this.insert(op_object);
@@ -505,6 +510,7 @@ namespace WinEvents {
                 last_op_1 = op_list[op_list.Count - 2];
             //JObject last_op_2 = (JObject)op_list.Last.Previous.Previous;
 
+
             /// 补充上一个TextInput的内容
             if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && current_op["type"].ToString() != Operation.TextInput.ToString()) {
                 if (current_op["type"].ToString() == Operation.Event.ToString()) {
@@ -513,6 +519,19 @@ namespace WinEvents {
                     last_op_1["data"] = current_op["focused_element"]["text"];
                 }
             }
+
+            // 修复上一个param里element为等待加载的情况（替换成当前event的focused_element）
+            if (last_op_1 != null &&
+                last_op_1.ContainsKey("param") &&
+                ((JObject)last_op_1["param"]).ContainsKey("element") &&
+                last_op_1["param"]["element"] != null &&
+                ((JObject)last_op_1["param"]["element"]).ContainsKey("autoids") &&
+                last_op_1["param"]["element"]["autoids"].Count() > 0 &&
+                (last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
+                last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) {
+                last_op_1["param"]["element"] = current_op["data"]["focused_element"];
+            }
+
 
             /// 判断Copy
             /// 检查此次操作是否为单击"复制",
@@ -590,7 +609,7 @@ namespace WinEvents {
                     return true;
                 }
             }
-
+            
             ///判断WindowOpen（对倒数第二个操作处理）
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["context"] != null && last_op_1 != null) {
                 if (current_op["data"]["context"]["changed"].ToString() == "add") {
@@ -617,35 +636,42 @@ namespace WinEvents {
                         this.insert(op_object);
                     }
                 }
+
                 ///判断focuschange（鼠标事件记录的）
-                if (current_op["data"]["top_window"]["changed"].ToString() == "true" && current_op["data"]["context"]["changed"].ToString() == "false" && last_op_1["type"].ToString() != Operation.WindowFocusChange.ToString()) {
+                if (current_op["data"]["top_window"]["changed"].ToString() == "true" 
+                    && current_op["data"]["context"]["changed"].ToString() == "false" 
+                    && last_op_1["type"].ToString() != Operation.WindowFocusChange.ToString()) {
                     //特判：点击任务栏，直接type改为focuschange
                     if(last_op_1["type"].ToString() == Operation.Click.ToString() && ((JArray)last_op_1["element"]["autoids"]).Count>1 
-                        && last_op_1["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass" && last_op_1["element"]["autoids"][1]["controltype"].ToString() == "50021"){
+                        && last_op_1["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass" 
+                        && last_op_1["element"]["autoids"][1]["controltype"].ToString() == ControlType.ToolBar.ProgrammaticName) {
                         last_op_1["type"]=Operation.WindowFocusChange.ToString();
-                        try{
-                             last_op_1["top_window"]["changed"] = "false";
-                        }
-                        catch { }   
+                        last_op_1["top_window"]["changed"] = "false";
+
+                        // 把param改成下一个操作的窗口
+                        JObject param = new JObject();
+                        param.Add("window", current_op["data"]["top_window"]);
+                        last_op_1["param"] = param;
                     }
+                    
                     //一般情况：新插入一个focuschange操作
-                    else{
+                    else {
                         if(last_op_1["type"].ToString() == Operation.Event.ToString()){
                             JObject op_object = new JObject();
                             op_object.Add("type", Operation.WindowFocusChange.ToString());
                             op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
                             op_object.Add("event_index", last_op_1["event_index"]);
-                            if (last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
+                            if (last_op_1["data"]["element"]!=null && last_op_1["data"]["element"]["path"]!=null 
+                                && last_op_1["data"]["element"]["path"].ToString() == "Desktop")
                                  op_object.Add("data", "Desktop");   //桌面特殊记录
                             else
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
                             op_object.Add("element", last_op_1["data"]["element"]);
                             op_object.Add("top_window", last_op_1["data"]["top_window"]);
-                            try{
-                                if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
-                                    op_object["data"]["top_window"]["changed"] = "false";
-                            }
-                            catch { }   
+
+                            if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
+                                op_object["data"]["top_window"]["changed"] = "false";
+
                             op_object.Add("context", last_op_1["data"]["context"]);
                             op_object.Add("focused_element", last_op_1["data"]["focused_element"]);
                              //操作的参数
@@ -653,6 +679,8 @@ namespace WinEvents {
                             param.Add("window",current_op["data"]["top_window"]);
                             op_object.Add("param", param);
                             this.insert(op_object);
+                            //修改last_op_1的topwindow为切换后的window
+                            op_list[op_list.Count - 2]["data"]["top_window"] = current_op["data"]["top_window"];
                         }
                         else{
                             JObject op_object = new JObject();
@@ -665,10 +693,7 @@ namespace WinEvents {
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
                             op_object.Add("element", last_op_1["element"]);
                             op_object.Add("top_window", last_op_1["top_window"]);
-                            try{
-                                 op_object["top_window"]["changed"] = "false";
-                            }
-                            catch { }   
+                            op_object["top_window"]["changed"] = "false";
                             op_object.Add("context", last_op_1["context"]);
                             op_object.Add("focused_element", last_op_1["focused_element"]);
                              //操作的参数
@@ -676,12 +701,14 @@ namespace WinEvents {
                             param.Add("window",current_op["data"]["top_window"]);
                             op_object.Add("param", param);
                             this.insert(op_object);
+                            //修改last_op_1的topwindow为切换后的window
+                            op_list[op_list.Count - 2]["top_window"] = current_op["data"]["top_window"];
                         }
 
                     }
                 }
             }
-
+            
             ///判断focuschange（键盘事件记录的）
             if (current_op["type"].ToString() != Operation.Event.ToString()){
                 if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
@@ -696,11 +723,8 @@ namespace WinEvents {
                             op_object.Add("data", current_op["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
                         op_object.Add("element", last_op_1["data"]["element"]);
                         op_object.Add("top_window", last_op_1["data"]["top_window"]);
-                        try{
-                             if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
-                                op_object["data"]["top_window"]["changed"] = "false";
-                        }
-                        catch { }   
+                        if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
+                        op_object["data"]["top_window"]["changed"] = "false";
                         op_object.Add("context", last_op_1["data"]["context"]);
                         op_object.Add("focused_element", last_op_1["data"]["focused_element"]);
                         //操作的参数
@@ -720,10 +744,7 @@ namespace WinEvents {
                             op_object.Add("data", current_op["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
                         op_object.Add("element", last_op_1["element"]);
                         op_object.Add("top_window", last_op_1["top_window"]);
-                        try{
-                            op_object["top_window"]["changed"] = "false";
-                        }
-                        catch { }   
+                        op_object["top_window"]["changed"] = "false";
                         op_object.Add("context", last_op_1["context"]);
                         op_object.Add("focused_element", last_op_1["focused_element"]);
                          //操作的参数
@@ -735,7 +756,7 @@ namespace WinEvents {
 
                 }
             }
-
+            
             ///合并alt-tab
             if (last_op_1!= null && last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Tab" 
                 && !(current_op["type"].ToString() == Operation.FunctionKey.ToString() && current_op["keydata"].ToString() == "Tab") ) { 
@@ -804,7 +825,6 @@ namespace WinEvents {
                     }
                 }
             }
-
             /// 判断Click
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" && current_op["data"]["button"].ToString() == "Left") {
                 /// Left Click 单击
@@ -845,6 +865,9 @@ namespace WinEvents {
                                 op_object.Add("data", path);
                             } else op_object.Add("data", new JObject());
                             //if (!isDesktop){
+
+                            
+
                             op_object.Add("element", current_op["data"]["element"]);
                             //}  
                             op_object.Add("top_window", current_op["data"]["top_window"]);
@@ -856,8 +879,10 @@ namespace WinEvents {
                             op_list.Remove(current_op);
                             //操作的参数
                             JObject param = new JObject();
-                             if(current_op["data"]["element"]!=null)
+                            
+                            if(current_op["data"]["element"]!=null) {
                                 param.Add("element", current_op["data"]["element"]);
+                            }
                             else
                                 param.Add("element", new JObject());
                             op_object.Add("param", param);
@@ -907,10 +932,9 @@ namespace WinEvents {
                     return true;
                 }
             }
-
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
-            if(current_op != null && last_op_1 != null)
+            if (current_op != null && last_op_1 != null)
             form.append_info(current_op["type"].ToString() +", "+ last_op_1["type"].ToString());
             if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
                 //Console.WriteLine("merge textinput");
@@ -947,7 +971,6 @@ namespace WinEvents {
                 }
                 return true;
             }
-
             ///判断RightClick
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
                 current_op["data"]["button"].ToString() == "Right"){
@@ -1026,7 +1049,8 @@ namespace WinEvents {
                             op_object.Add("type", Operation.MultiSelect.ToString());
                         else
                         {
-                            if(current_op["data"]["element"]["autoids"][1]["autoid"].ToString() == "Grid")
+                            //Console.WriteLine(current_op["data"]["element"]["autoids"].ToString());
+                            if(current_op["data"]["element"]["autoids"].Count() > 1 && current_op["data"]["element"]["autoids"][1]["autoid"].ToString() == "Grid")
                                 op_object.Add("type", Operation.MultiSelect.ToString());
                             else
                                 op_object.Add("type", Operation.Drag.ToString());
