@@ -958,87 +958,125 @@ namespace WinEvents {
             if(element == null || element["autoids"] == null || ((JArray)element["autoids"]).Count <= 0 || uitree == null) return null;
             List<JObject> check_res_list = new List<JObject>();
             JArray remain_autoids = (JArray)element["autoids"];
-            for(int i=0 ; i < ((JArray)element["autoids"]).Count; i++){
-                JObject cur_layer_autoids = (JObject)element["autoids"][i];
+            int autoids_num = ((JArray)element["autoids"]).Count;
+            for(int i=0 ; i < autoids_num; i++){
+                JObject cur_layer_autoids = (JObject)remain_autoids[0]; //每次取尚未访问的最深层
                 JObject new_res = new JObject();
                 new_res.Add("index",i);
                 new_res.Add("name",cur_layer_autoids["name"]);
                 new_res.Add("controltype",cur_layer_autoids["controltype"]);
                 new_res.Add("type","none");
-                //uitree中找到该元素
-                JObject cur_layer_ele =  UITree.tryFindElementByAutoIds(remain_autoids, uitree);
-                if(cur_layer_ele != null){
-                    //双向找到所有符合要求的sibling，按原有顺序插入horizontal_sibling_list/vertical_sibling_list
-                    List<JObject> horizontal_sibling_list = new List<JObject>();
-                    List<JObject> vertical_sibling_list = new List<JObject>();
-                    horizontal_sibling_list.Add(cur_layer_ele);
-                    vertical_sibling_list.Add(cur_layer_ele);
-                    JObject front_ele = UITree.get_previous_sibling(cur_layer_ele); //向前
-                    while(front_ele != null && front_ele["control_type"].ToString() == cur_layer_ele["control_type"].ToString()){
-                        if((double)front_ele["top"] == (double)cur_layer_ele["top"]) //horizontal：top相同
-                            horizontal_sibling_list.Insert(0,front_ele);
-                        if((double)front_ele["left"] == (double)cur_layer_ele["left"]) //vertical：left相同
-                            vertical_sibling_list.Insert(0,front_ele);
-                        front_ele = UITree.get_previous_sibling(front_ele);
-                    }
-                    JObject back_ele = UITree.get_next_sibling(cur_layer_ele); //向后
-                    while(back_ele != null && back_ele["control_type"].ToString() == cur_layer_ele["control_type"].ToString()){
-                        if((double)back_ele["top"] == (double)cur_layer_ele["top"]) //horizontal：top相同
-                            horizontal_sibling_list.Add(back_ele);
-                        if((double)back_ele["left"] == (double)cur_layer_ele["left"]) //vertical：left相同
-                            vertical_sibling_list.Add(back_ele);
-                        back_ele = UITree.get_next_sibling(back_ele);
-                    }
-                    bool is_horizontal_list = false;
-                    bool is_vertical_list = false;
-                    //考察横向list
-                    if(horizontal_sibling_list.Count >= 3){
-                        int cur_ele_index = horizontal_sibling_list.IndexOf(cur_layer_ele);
-                        //检查是否存在>=3个元素（包括cur_layer_ele）bottom相同
-                        List<double> bottom_list = new List<double>();
-                        foreach(JObject ele in horizontal_sibling_list){
-                            bottom_list.Add((double)ele["bottom"]);
+                //1.根据该层control_type，初步判断list/table
+                if(cur_layer_autoids["controltype"]!= null && (cur_layer_autoids["controltype"].ToString() == "ControlType.ListItem" || cur_layer_autoids["controltype"].ToString() == "ControlType.TabItem"))
+                    new_res["type"] = "list";
+                else if(cur_layer_autoids["controltype"]!= null && cur_layer_autoids["controltype"].ToString() == "ControlType.DataItem")
+                    new_res["type"] = "table";
+                //2.否则进一步判断
+                else{
+                    //在uitree中找到该元素
+                    JObject cur_layer_ele =  UITree.tryFindElementByAutoIds(remain_autoids, uitree);
+                    if(cur_layer_ele != null){
+                        //双向找到所有符合要求的sibling，按原有顺序插入top/bottom/left/right_same_list
+                        List<JObject> top_same_list = new List<JObject>();
+                        List<JObject> bottom_same_list = new List<JObject>();
+                        List<JObject> left_same_list = new List<JObject>();
+                        List<JObject> right_same_list = new List<JObject>();
+                        top_same_list.Add(cur_layer_ele);
+                        bottom_same_list.Add(cur_layer_ele);
+                        left_same_list.Add(cur_layer_ele);
+                        right_same_list.Add(cur_layer_ele);
+                        JObject front_ele = UITree.get_previous_sibling(cur_layer_ele); //向前
+                        while(front_ele != null && front_ele["control_type"].ToString() == cur_layer_ele["control_type"].ToString()){
+                            if((double)front_ele["top"] == (double)cur_layer_ele["top"]) 
+                                top_same_list.Insert(0,front_ele);
+                            if((double)front_ele["bottom"] == (double)cur_layer_ele["bottom"]) 
+                                bottom_same_list.Insert(0,front_ele);
+                            if((double)front_ele["left"] == (double)cur_layer_ele["left"]) 
+                                left_same_list.Insert(0,front_ele);
+                            if((double)front_ele["right"] == (double)cur_layer_ele["right"]) 
+                                right_same_list.Insert(0,front_ele);
+                            front_ele = UITree.get_previous_sibling(front_ele);
                         }
-                        if(check_same_number(bottom_list,cur_ele_index));
-                            is_horizontal_list = true;
-                        //检查是否存在>=3个元素（包括cur_layer_ele）left.right等差
-                        List<double> left_list = new List<double>();
-                        List<double> right_list = new List<double>();
-                        foreach(JObject ele in horizontal_sibling_list){
-                            left_list.Add((double)ele["left"]);
-                            right_list.Add((double)ele["right"]);
+                        JObject back_ele = UITree.get_next_sibling(cur_layer_ele); //向后
+                        while(back_ele != null && back_ele["control_type"].ToString() == cur_layer_ele["control_type"].ToString()){
+                            if((double)back_ele["top"] == (double)cur_layer_ele["top"])
+                                top_same_list.Add(back_ele);
+                            if((double)back_ele["bottom"] == (double)cur_layer_ele["bottom"])
+                                bottom_same_list.Add(back_ele);
+                            if((double)back_ele["left"] == (double)cur_layer_ele["left"])
+                                left_same_list.Add(back_ele);
+                            if((double)back_ele["right"] == (double)cur_layer_ele["right"])
+                                right_same_list.Add(back_ele);
+                            back_ele = UITree.get_next_sibling(back_ele);
                         }
-                        if(check_arithmetic_progression(left_list,right_list,cur_ele_index))
-                            is_horizontal_list = true;
+                        bool is_horizontal_list = false;
+                        bool is_vertical_list = false;
+                        //考察横向list
+                        //top
+                        if(top_same_list.Count >= 3){
+                            int cur_ele_index = top_same_list.IndexOf(cur_layer_ele);
+                            //检查是否存在>=3个元素（包括cur_layer_ele）left.right等差
+                            List<double> left_list = new List<double>();
+                            List<double> right_list = new List<double>();
+                            foreach(JObject ele in top_same_list){
+                                left_list.Add((double)ele["left"]);
+                                right_list.Add((double)ele["right"]);
+                            }
+                            if (check_arithmetic_progression(left_list, right_list, cur_ele_index)){
+                                is_horizontal_list = true;
+                            }     
+                        }
+                        //bottom
+                        if(bottom_same_list.Count >= 3){
+                            int cur_ele_index = bottom_same_list.IndexOf(cur_layer_ele);
+                            //检查是否存在>=3个元素（包括cur_layer_ele）left.right等差
+                            List<double> left_list = new List<double>();
+                            List<double> right_list = new List<double>();
+                            foreach(JObject ele in bottom_same_list){
+                                left_list.Add((double)ele["left"]);
+                                right_list.Add((double)ele["right"]);
+                            }
+                            if (check_arithmetic_progression(left_list, right_list, cur_ele_index)){
+                                is_horizontal_list = true;
+                            }
+                        }
+                        //考察纵向list
+                        //left
+                        if(left_same_list.Count >= 3){
+                            int cur_ele_index = left_same_list.IndexOf(cur_layer_ele);
+                            //检查是否存在>=3个元素（包括cur_layer_ele）top.bottom等差
+                            List<double> top_list = new List<double>();
+                            List<double> bottom_list = new List<double>();
+                            foreach(JObject ele in left_same_list){
+                                top_list.Add((double)ele["top"]);
+                                bottom_list.Add((double)ele["bottom"]);
+                            }
+                            if (check_arithmetic_progression(top_list, bottom_list, cur_ele_index)){
+                                is_vertical_list = true;
+                            }
+                        }
+                        //right
+                        if(right_same_list.Count >= 3){
+                            int cur_ele_index = right_same_list.IndexOf(cur_layer_ele);
+                            //检查是否存在>=3个元素（包括cur_layer_ele）top.bottom等差
+                            List<double> top_list = new List<double>();
+                            List<double> bottom_list = new List<double>();
+                            foreach(JObject ele in right_same_list){
+                                top_list.Add((double)ele["top"]);
+                                bottom_list.Add((double)ele["bottom"]);
+                            }
+                            if (check_arithmetic_progression(top_list, bottom_list, cur_ele_index)){
+                                is_vertical_list = true;
+                            }
+                        }
+                         //最终判断
+                        if(is_horizontal_list && is_vertical_list)
+                            new_res["type"] = "table";
+                        else if(is_horizontal_list || is_vertical_list)
+                            new_res["type"] = "list";
                     }
-                    //考察纵向list
-                    if(vertical_sibling_list.Count >= 3){
-                        int cur_ele_index = vertical_sibling_list.IndexOf(cur_layer_ele);
-                        //检查是否存在>=3个元素（包括cur_layer_ele）right相同
-                        List<double> right_list = new List<double>();
-                        foreach(JObject ele in vertical_sibling_list){
-                            right_list.Add((double)ele["right"]);
-                        }
-                        if(check_same_number(right_list,cur_ele_index));
-                            is_vertical_list = true;
-                        //检查是否存在>=3个元素（包括cur_layer_ele）top.bottom等差
-                        List<double> top_list = new List<double>();
-                        List<double> bottom_list = new List<double>();
-                        foreach(JObject ele in vertical_sibling_list){
-                            top_list.Add((double)ele["top"]);
-                            bottom_list.Add((double)ele["bottom"]);
-                        }
-                        if(check_arithmetic_progression(top_list,bottom_list,cur_ele_index));
-                            is_vertical_list = true;
-                    }
-                    //最终判断
-                    if(is_horizontal_list && is_vertical_list)
-                        new_res["type"] = "table";
-                    else if(is_horizontal_list)
-                        new_res["type"] = "horizontal_list";
-                    else if(is_vertical_list)
-                        new_res["type"] = "vertical_list";
                 }
+                //写入最终结果
                 check_res_list.Add(new_res);
                 //删除该层autoids
                 remain_autoids.Remove(cur_layer_autoids);
@@ -1067,7 +1105,7 @@ namespace WinEvents {
             return false;
          }
 
-        /// <summary>
+        /*/// <summary>
         /// 判断一个list是否存在这样的相同数字子列：>=3个且包含第ele_index个元素
         /// </summary>
         public bool check_same_number(List<double> double_list,int ele_index){
@@ -1090,7 +1128,7 @@ namespace WinEvents {
             //判断是否>=3个
             if(count >= 3) return true;
             return false;
-        }
+        }*/
 
     }
 }
