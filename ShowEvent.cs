@@ -341,7 +341,8 @@ namespace WinEvents
                                 if(op.ContainsKey("param") && (JObject)op["param"]["element"] != null && op["data"].ToString() != null && (JArray)op["param"]["element"]["autoids"] != null)
                                 {
                                     JArray autoids4 = (JArray)op["param"]["element"]["autoids"];
-                                    string process_name = op["topwindow"]["process_name"].ToString();
+                                    //System.Diagnostics.Debug.WriteLine(op["top_window"].ToString());
+                                    string process_name = op["top_window"]["process_name"].ToString();
                                     string current_text = op["data"].ToString();
                                     if_succeed=textInput(current_text,autoids4,process_name);
                                 }
@@ -521,6 +522,7 @@ namespace WinEvents
         public bool multiselect(JObject from_element, JObject to_element) {
             AutomationElement from = null;
             AutomationElement to = null;
+            System.Diagnostics.Debug.WriteLine(from_element.ToString());
             if (from_element["type"].ToString() == "excel") {
                 from = findElementByExcel(from_element["controltype"].ToString(), from_element["autoid"].ToString());
                 to = findElementByExcel(to_element["controltype"].ToString(), to_element["autoid"].ToString());

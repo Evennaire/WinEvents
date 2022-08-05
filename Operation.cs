@@ -1138,6 +1138,8 @@ namespace WinEvents {
                         break;
                     }
                 }
+                System.Diagnostics.Debug.WriteLine("test1");
+                
                 if(current_op["top_window"]["autoids"][0]["classname"].ToString() == "XLMAIN")
                 {
                     //如果paste在excel中，向前找是否有切换sheet的操作
@@ -1158,6 +1160,7 @@ namespace WinEvents {
                         }
                     }
                 }
+                
                 related_event_index_array = new JArray(related_event_index);
 
                 if(copy_index != -1) { 
@@ -1199,6 +1202,9 @@ namespace WinEvents {
                     op_list.Remove(op_list[click_index]);
                     this.insert(click_temp);
                 }
+                System.Diagnostics.Debug.WriteLine("test2");
+
+                
                 if(sheettab_index != -1) { 
                     JObject sheettab_temp = op_list[sheettab_index];
                     if(sheettab_temp["intended"] == null) { 
@@ -1212,7 +1218,8 @@ namespace WinEvents {
                     op_list.Remove(op_list[sheettab_index]);
                     this.insert(sheettab_temp);
                 }
-                if(op_object["intended"] == null) { 
+                
+                if (op_object["intended"] == null) { 
                     op_object.Add("intended", true);
                     op_object.Add("related_event_index", related_event_index_array);
                 }
@@ -1223,6 +1230,8 @@ namespace WinEvents {
                 }
                 op_list.Remove(current_op);
                 this.insert(op_object);
+                System.Diagnostics.Debug.WriteLine("test3");
+
                 return true;
             }
             else if(current_op["type"].ToString() == Operation.TextInput.ToString())
@@ -1232,7 +1241,9 @@ namespace WinEvents {
                 //related_event_index.Add((int)current_op["event_index"]);
                 JObject op_object = current_op;
                 int index = op_index;
-                for(int i = op_index; i >= 0; i--)
+                System.Diagnostics.Debug.WriteLine("test0");
+
+                for (int i = op_index; i >= 0; i--)
                 {
                     try {
                         if(op_list[i]["element"] != null
@@ -1256,7 +1267,9 @@ namespace WinEvents {
                     }
                 }
                 int focuschange_index = -1, sheettab_index = -1;
-                for(int i = op_index; i >= 0; i--)
+                System.Diagnostics.Debug.WriteLine("test1");
+
+                for (int i = op_index; i >= 0; i--)
                 {
                     if(op_list[i]["type"].ToString() == Operation.WindowFocusChange.ToString())
                     {
@@ -1265,6 +1278,7 @@ namespace WinEvents {
                         break;
                     }
                 }
+                
                 if(current_op["top_window"]["autoids"][0]["classname"].ToString() == "XLMAIN")
                 {
                     //如果paste在excel中，向前找是否有切换sheet的操作
@@ -1285,6 +1299,9 @@ namespace WinEvents {
                         }
                     }
                 }
+                
+                System.Diagnostics.Debug.WriteLine("test2");
+
                 related_event_index_array = new JArray(related_event_index);
 
                 for(;index <= op_index; index++)
@@ -1296,12 +1313,15 @@ namespace WinEvents {
                     }
                     else
                     {
+                        temp["intended"] = true;
                         temp["related_event_index"] =  merge_JArray(related_event_index_array, (JArray)temp["related_event_index"]);
                     }
                     op_list.Remove(op_list[index]);
                     this.insert(temp);
                 }
-                if(focuschange_index != -1) { 
+                System.Diagnostics.Debug.WriteLine("test3");
+
+                if (focuschange_index != -1) { 
                     JObject focuschange = op_list[focuschange_index];
                     if(focuschange["intended"] == null) { 
                         focuschange.Add("intended", true);
@@ -1309,11 +1329,14 @@ namespace WinEvents {
                     }
                     else
                     {
+                        focuschange["intended"] = true;
+                        //System.Diagnostics.Debug.WriteLine(focuschange["related_event_index"].ToString());
                         focuschange["related_event_index"] = merge_JArray(related_event_index_array, (JArray)focuschange["related_event_index"]);
                     }
                     op_list.Remove(op_list[focuschange_index]);
                     this.insert(focuschange);
                 }
+                
                 if(sheettab_index != -1) { 
                     JObject sheettab_temp = op_list[sheettab_index];
                     if(sheettab_temp["intended"] == null) { 
@@ -1327,6 +1350,9 @@ namespace WinEvents {
                     op_list.Remove(op_list[sheettab_index]);
                     this.insert(sheettab_temp);
                 }
+                
+                System.Diagnostics.Debug.WriteLine("test4");
+
                 return true;
             }
             else if(current_op["type"].ToString() == Operation.WindowOpen.ToString() || current_op["type"].ToString() == Operation.WindowClose.ToString())
@@ -1344,7 +1370,11 @@ namespace WinEvents {
             else if(current_op["type"].ToString() == Operation.Click.ToString() && op_index > 0)
             {
                 JArray a1 = (JArray)current_op["element"]["autoids"];
-                JArray a2 = (JArray)op_list[op_index - 1]["element"]["autoids"];
+                JArray a2;
+                if (op_list[op_index - 1]["type"].ToString() == Operation.Drag.ToString())
+                    a2 = (JArray)op_list[op_index - 1]["from_element"]["autoids"];
+                else
+                    a2 = (JArray)op_list[op_index - 1]["element"]["autoids"];
                 JObject op_object = current_op;
                 related_event_index_array = new JArray(related_event_index);
                 if(a1.Count != a2.Count)
@@ -1399,7 +1429,7 @@ namespace WinEvents {
         {
             for(int i = 0; i < op_list.Count; i++)
             {
-                if((bool)op_list[i]["intended"] == null)
+                if(op_list[i]["intended"] == null)
                 {
                     check_intended(i);
                 }
@@ -1423,11 +1453,17 @@ namespace WinEvents {
         //合并两个JArray并去重
         public JArray merge_JArray(JArray x, JArray y)
         {
-            for(int i = 0; i < y.Count; i++)
+            //存在x和y指向同一个JArray的可能，如此情况下会无限循环
+            if (x == y)
+                return x;
+            for (int i = 0; i < y.Count; i++)
             {
+                System.Diagnostics.Debug.Write(i.ToString() + ": " + y[i].ToString() + ",y.Count: " + y.Count.ToString() + ",");
                 x.Add(y[i]);
             }
-            for(int i = 0; i < x.Count; i++)
+            System.Diagnostics.Debug.WriteLine(" ");
+
+            for (int i = 0; i < x.Count; i++)
             {
                 for(int j = i + 1; j < x.Count; j++)
                 {
