@@ -456,7 +456,8 @@ namespace WinEvents {
                     //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
-                    List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
+                    //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
+                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num);
                     if (iter_element.Count > 0 
                         && !iter_element[0].ContainsKey("element")
                         && !iter_element[0].ContainsKey("from_element")
@@ -1130,5 +1131,100 @@ namespace WinEvents {
             return false;
         }*/
 
+
+        /// <summary>
+        /// 参数迭代的新方法：输入两个op的情况，迭代出更多参数
+        /// </summary>
+        List<JObject> extend_param_with2op(JObject param1, JObject param2, JObject uitree1, JObject uitree2, int min_iter_num){
+             //数据不全，直接返回
+            if (param1 == null || param2 == null || uitree1 == null || uitree2 == null || min_iter_num <= 0) {
+                return new List<JObject>();
+            }
+            //构造结果：待完善
+            List<JObject> res = new List<JObject>();
+            for(int i=0; i<min_iter_num; i++)
+                res.Add(new JObject());
+            //case1：param含element
+            if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
+                && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null){
+                List<JObject> check_res_list1 = check_list_or_table((JObject)param1["element"].DeepClone(), uitree1);
+                List<JObject> check_res_list2 = check_list_or_table((JObject)param2["element"].DeepClone(), uitree2);
+                //找两个element的最深可迭代元素，并找到parent
+                JArray ele1_autoids = new JArray();
+                JArray ele2_autoids = new JArray();
+                JObject cur_ele1 = new JObject();
+                JObject cur_ele2 = new JObject();
+                JObject parent1 = new JObject();
+                JObject parent2 = new JObject();
+                for(int i=0; i<check_res_list1.Count; i++){
+                    if(check_res_list1[i]["type"].ToString() != "none"){
+                        foreach(JObject ele in (JArray)param1["element"]["autoids"])
+                            ele1_autoids.Add(ele);
+                        for(int j=0; j<i; j++)
+                            ele1_autoids.RemoveAt(0);
+                        cur_ele1 =  UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
+                        parent1 = UITree.get_parent(cur_ele1);
+                        break;
+                    }
+                }
+                for(int i=0; i<check_res_list2.Count; i++){
+                    if(check_res_list2[i]["type"].ToString() != "none"){
+                        foreach(JObject ele in (JArray)param2["element"]["autoids"])
+                            ele2_autoids.Add(ele);
+                        for(int j=0; j<i; j++)
+                            ele2_autoids.RemoveAt(0);;
+                        cur_ele2 =  UITree.tryFindElementByAutoIds(ele2_autoids, uitree2);
+                        parent2 = UITree.get_parent(cur_ele2);
+                        break;
+                    }
+                }
+                //两个parent相同，才进行参数迭代
+                if(parent1 != null && parent2 != null && UITree.equals(parent1, parent2)){
+                    int index1 = 0; 
+                    int index2 = 0;
+                    bool flag1 = false; //是否在parent中找到cur_ele1，位于index1
+                    bool flag2 = false; //是否在parent中找到cur_ele2，位于index2
+                    JObject cur_child = UITree.get_fisrt_child(parent1);
+                    while(cur_child != null){
+                        if(UITree.equals(cur_ele1, cur_child)) flag1 = true;
+                        if(UITree.equals(cur_ele2, cur_child)) flag2 = true;
+                        if(flag1 && flag2) break;
+                        if(!flag1) index1 += 1;
+                        if(!flag2) index2 += 1;
+                        cur_child = UITree.get_next_sibling(cur_child);
+                    }
+                    //找到cur_ele1/2，才能迭代
+                    if(flag1 && flag2){
+                        int index_small = (index1>index2 ? index2 : index1);
+                        int index_big =  (index1<index2 ? index2 : index1);
+                        int interval = index_big - index_small;
+                        cur_child = UITree.get_fisrt_child(parent1);
+                        for(int i=0; i<index_big; i++)
+                             cur_child = UITree.get_next_sibling(cur_child);
+                        //每次向后找interval个
+                        int iter_time = 1;
+                        while (iter_time <= min_iter_num){
+                            for(int j=0; j<interval; j++){
+                                if(cur_child != null)
+                                    cur_child = UITree.get_next_sibling(cur_child);
+                            }
+                            if(cur_child == null) break;
+                            JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1); //todo：修改后一个参数--从哪一级开始找autoids
+                            JObject cur_element = new JObject();
+                            cur_element.Add("autoids",cur_child_autoids);
+                            res[iter_time-1].Add("element",cur_element);
+                            iter_time += 1;
+                        }
+                    }
+                }
+            }
+
+
+            //todo case2：param含window等
+
+            //最终结果
+            return res;
+        }
+            
     }
 }
