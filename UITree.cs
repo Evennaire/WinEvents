@@ -28,10 +28,16 @@ namespace WinEvents {
             //TryGetCurrentProperty; while? if-break
             JArray autoids = new JArray();
             try {
-                string autoid = element["autoid"].ToString();
-                string name = element["name"].ToString();
-                string classname = element["classname"].ToString();
-                string controltype = element["control_type"].ToString();
+                string autoid ="";
+                string name = "";
+                string classname = "";
+                string controltype = "";
+                if(element !=null){
+                    autoid = element["autoid"].ToString();
+                    name = element["name"].ToString();
+                    element["classname"].ToString();
+                    controltype = element["control_type"].ToString();
+                }
 
                 while (autoid != "" || name != "" || classname != "") {
                     //if (autoid == null && name == null) break;
