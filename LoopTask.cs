@@ -457,7 +457,8 @@ namespace WinEvents {
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                     //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
-                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num);
+                    JObject parent_element = new JObject();
+                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, ref parent_element);
                     if (iter_element.Count > 0 
                         && !iter_element[0].ContainsKey("element")
                         && !iter_element[0].ContainsKey("from_element")
@@ -478,8 +479,11 @@ namespace WinEvents {
                         textbox.AppendText("try record window "+(window_tobe_record).ToString());
                         textbox.AppendText(Environment.NewLine);
                     }
+                    //显示迭代的参数
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
+                        textbox.AppendText(Environment.NewLine);
+                        textbox.AppendText("parent element: "+ parent_element);
                         textbox.AppendText(Environment.NewLine);
                         if (iter_element.Count < min_iter_num) {
                             min_iter_num = iter_element.Count;
@@ -1135,7 +1139,7 @@ namespace WinEvents {
         /// <summary>
         /// 参数迭代的新方法：输入两个op的情况，迭代出更多参数
         /// </summary>
-        List<JObject> extend_param_with2op(JObject param1, JObject param2, JObject uitree1, JObject uitree2, int min_iter_num){
+        List<JObject> extend_param_with2op(JObject param1, JObject param2, JObject uitree1, JObject uitree2, int min_iter_num, ref JObject parent_element){
              //数据不全，直接返回
             if (param1 == null || param2 == null || uitree1 == null || uitree2 == null || min_iter_num <= 0) {
                 return new List<JObject>();
@@ -1195,6 +1199,10 @@ namespace WinEvents {
                     }
                     //找到cur_ele1/2，才能迭代
                     if(flag1 && flag2){
+                        //传递parent参数
+                        JArray parent_autoids = UITree.getAutoIds(parent1, uitree1);
+                        parent_element.Add("autoids", parent_autoids); 
+                        //迭代
                         int index_small = (index1>index2 ? index2 : index1);
                         int index_big =  (index1<index2 ? index2 : index1);
                         int interval = index_big - index_small;
@@ -1209,8 +1217,9 @@ namespace WinEvents {
                                     cur_child = UITree.get_next_sibling(cur_child);
                             }
                             if(cur_child == null) break;
-                            JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1); //todo：修改后一个参数--从哪一级开始找autoids
+                            JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
                             JObject cur_element = new JObject();
+                            cur_element.Add("index",iter_time*interval+index_big); //在sibling中的index
                             cur_element.Add("autoids",cur_child_autoids);
                             res[iter_time-1].Add("element",cur_element);
                             iter_time += 1;
