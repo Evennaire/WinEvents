@@ -1143,7 +1143,7 @@ namespace WinEvents
             return;
         }
 
-        ///复现TextInput--针对excel
+        ///复现TextInput
         ///autoids类型
         public bool textInput(string current_text, JArray autoids, string process_name)
         {
@@ -1159,8 +1159,8 @@ namespace WinEvents
                         SetCursorPos(dx, dy);
                         mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
                         mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                        //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                        //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
                         SendKeys.SendWait(current_text);
                         break;
                     case "explorer":

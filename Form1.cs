@@ -888,15 +888,20 @@ namespace WinEvents
                     JObject t = event_list[i];
                     //System.Diagnostics.Debug.WriteLine(t.ToString());
                     // 获取之前点击进入编辑状态的单元格,存在bug：如果未双击进入编辑状态？目前中断
-                    if (t["element"] != null && t["element"]["autoids"][0]["controltype"].ToString()== "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid")
-                    {
+                    JArray element_autoids = null;
+                    
+                    if (t["element"] != null && t["element"]["autoids"][0]["controltype"].ToString()== "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid") {
+                        element_autoids = (JArray)t["element"]["autoids"];
+                    }
+                    if (t["focused_element"] != null && t["focused_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem" && t["focused_element"]["autoids"][1]["autoid"].ToString() == "Grid") {
+                        element_autoids = (JArray)t["focused_element"]["autoids"];
+                    }
+                    if (element_autoids != null) {
                         Stopwatch watch1 = new Stopwatch();
                         watch1.Start();
-                        text_edited.Add("autoids", t["element"]["autoids"]);
-                        //autoid_for_textedit = (JArray)t["element"]["autoids"];
-                        JArray autoid = (JArray)t["element"]["autoids"];
-                        if(autoid != autoid_for_textedit) { 
-                            autoid_for_textedit = autoid;
+                        text_edited.Add("autoids", element_autoids);
+                        if(element_autoids != autoid_for_textedit) { 
+                            autoid_for_textedit = element_autoids;
                             element_for_textedit = TryFindElementByAutoIds(autoid_for_textedit);
                         }
                         watch1.Stop();
