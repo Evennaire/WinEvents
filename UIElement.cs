@@ -17,6 +17,14 @@ using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Collections.Generic;
 
+using Emgu.CV;
+using Emgu.Util;
+using Emgu.CV.Util;
+using Emgu.CV.Structure;
+using Emgu.CV.CvEnum;
+using System.Drawing;
+
+
 namespace WinEvents {
     public delegate void Entrust(JObject o);
     public class UIElement {
@@ -679,10 +687,10 @@ namespace WinEvents {
 
 
 
-
+        //尝试；暂时用于测试
+        static int numbers = 0;
 
         // dump with cache request and multi thread
-
 
         static int last_top_window = int.MinValue;
         public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, bool iskeyboard=false) {
@@ -692,6 +700,50 @@ namespace WinEvents {
             watch.Start();//开始或继续测量运行时间。
             alltime.Start();
             string this_frame = UITree.capture_screen(event_idx);
+
+            ///尝试：打开录制的图片并进行参数迭代
+            if(numbers < 1) {  //只处理第1张截图，便于测试
+                Mat image1 = CvInvoke.Imread(this_frame);
+                Mat dst = image1.Clone();
+                Mat image0 =image1.Clone();
+                // 转为灰度
+                Mat image2 = new Mat();
+                CvInvoke.CvtColor(image0.Clone(), image2, ColorConversion.Bgr2Gray);
+                //图片降噪
+                /*Mat image3 = new Mat();
+                CvInvoke.GaussianBlur(image0.Clone(), image3, new Size(3, 3), 4);
+                CvInvoke.Blur(image3, image3, new Size(3, 3), new Point(-1, -1));*/
+                //Canny
+                Mat image4 = new Mat();
+                CvInvoke.Canny(image0.Clone(),image4,50,150);
+                CvInvoke.Imshow("Canny 50,150", image4);
+                image4.Save( Global.log_dir + "canny"".jpg");
+                //dilate
+                Mat kernel= CvInvoke.GetStructuringElement(ElementShape.Rectangle, new Size(5,5), new Point(-1, -1));
+                CvInvoke.Dilate(image4, image4, kernel, new Point(-1, -1), 1, BorderType.Default, new MCvScalar());  //膨胀连通区域
+                CvInvoke.Imshow("dilate", image4);
+                image4.Save( Global.log_dir + "dilate"+ ".jpg");
+                //contour
+                VectorOfVectorOfPoint contours = new VectorOfVectorOfPoint();
+                VectorOfRect hierarchy = new VectorOfRect();
+                CvInvoke.FindContours(image4, contours, hierarchy, RetrType.External, ChainApproxMethod.ChainApproxNone);
+            
+                for(int i = 0; i < contours.Size; i++)
+                {
+                    Rectangle rect = CvInvoke.BoundingRectangle(contours[i]);   //外接矩形
+                    int width = rect.Width;
+                    int height = rect.Height;
+                    if(width > 30 &&  height > 20){
+                        CvInvoke.Rectangle(dst, rect, new MCvScalar(0, 0, 255), 2);
+                    }
+                }
+
+                CvInvoke.Imshow("bounding rectangle", dst);
+                dst.Save( Global.log_dir + "BoundingRectangle"+".jpg"); //保存在log里
+            }
+                
+            numbers ++;
+
 
             IntPtr handle = GetForegroundWindow();
             while (true) {
