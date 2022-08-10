@@ -172,60 +172,24 @@ namespace WinEvents {
             return;
         }
 
-        //获取上一条textInput中element的text内容
-        //目前只在new_event_edit中使用
-        //根据autoids判断是否为同一个编辑栏
-        public string get_last_text(JObject element_obj)
-        {
+        /// <summary>
+        /// 向前找到同为Textinput事件且编辑栏autoid相同的op，获取element的text内容作为last text
+        /// </summary>
+        /// <param name="text_edited"></param>
+        /// <returns></returns>
+        public string get_last_text(JObject text_edited) {
             string data = "";
-            var preceded_op = op_list.Last();
-            if((JObject)preceded_op != null) { 
-                JObject tem = (JObject)preceded_op;
-                string autoID = "";
-                
-                //获取当前element的autoID
-                if (element_obj.Property("window") != null)
+            string autoID = text_edited["autoids"].ToString();
+            int ptr = op_list.Count - 1;
+            while (ptr >= 0) {
+                JObject tem = op_list[ptr];
+                if (tem["type"].ToString() == Operation.TextInput.ToString()
+                 && tem["element"]["autoids"].ToString() == autoID)
                 {
-                    //Console.WriteLine("Has window!");
-                    if (element_obj["window"]["name"] != null
-                        && (element_obj["window"]["name"].ToString().Contains(".xlsx - Excel")
-                        || element_obj["window"]["name"].ToString().Contains(".xls - Excel")))
-                    {
-                        autoID = element_obj["window"]["element"].ToString();
-                    }
-                    else
-                        autoID = element_obj["autoids"].ToString();
+                    data = (string)tem["element"]["text"];
+                    break;
                 }
-                else
-                    autoID = element_obj["autoids"].ToString();
-
-
-                if(tem["type"].ToString() == Operation.TextInput.ToString() 
-                    && tem["element"]["autoids"].ToString() == autoID)
-                {
-                    //如果和前一个op的autoID相同同时也是textinput事件，则沿用前一个的data
-                    data = (string)tem["element"]["data"];
-                }
-                else
-                {
-                    //向前找前一个和它autoID相同的textinput的记录下来的内容
-                    int ptr = op_list.Count - 1;
-                    bool tem_judge = true;
-                    while(tem["type"].ToString() != Operation.TextInput.ToString() 
-                        || tem["element"]["autoids"].ToString() != autoID)
-                    {
-                        ptr -= 1;
-                        if(ptr >= 0) {
-                            tem = op_list[ptr];
-                            tem_judge = false;
-                            break; 
-                        }
-                    }
-                    if(tem_judge)
-                        data = (string)tem["element"]["text"];
-                    else
-                        data = "";
-                }
+                ptr--;
             }
             return data;
         }
@@ -335,7 +299,7 @@ namespace WinEvents {
             {
                 ((JObject)current_event["top_window"])["changed"]="true";
             }
-
+            
             if (current_event["keydata"].ToString() == "Tab" || current_event["keydata"].ToString() == "Capital" || current_event["keydata"].ToString() == "LShiftKey" || current_event["keydata"].ToString() == "LControlKey" || current_event["keydata"].ToString() == "LWin" || current_event["keydata"].ToString() == "LMenu" || current_event["keydata"].ToString() == "RMenu" || current_event["keydata"].ToString() == "RControlKey" || current_event["keydata"].ToString() == "RWin" || current_event["keydata"].ToString() == "Left" || current_event["keydata"].ToString() == "Up" || current_event["keydata"].ToString() == "Down" || current_event["keydata"].ToString() == "Right" || current_event["keydata"].ToString() == "RShiftKey" || current_event["keydata"].ToString() == "Back" || current_event["keydata"].ToString() == "Delete" || current_event["keydata"].ToString() == "F1" || current_event["keydata"].ToString() == "F2" || current_event["keydata"].ToString() == "F3" || current_event["keydata"].ToString() == "F4" || current_event["keydata"].ToString() == "F5" || current_event["keydata"].ToString() == "F6" || current_event["keydata"].ToString() == "F7" || current_event["keydata"].ToString() == "F8" || current_event["keydata"].ToString() == "F9" || current_event["keydata"].ToString() == "F10" || current_event["keydata"].ToString() == "F11" || current_event["keydata"].ToString() == "F12")
             {
                 JObject op_object = new JObject();
@@ -443,7 +407,6 @@ namespace WinEvents {
                 this.insert(op_object);
             } 
             else if (current_event["text_edited"] != null) { // 暂时无视enter换行键
-                try { 
                 JObject text_edited = (JObject)current_event["text_edited"];
                 if (text_edited.Property("original_text") != null) {
                     JObject op_object = new JObject();
@@ -454,7 +417,6 @@ namespace WinEvents {
 
                     //string data = get_last_text();
                     string data = get_last_text((JObject)current_event["text_edited"]);
-
                     element.Add("data", data);
                     element.Add("text", text_edited["text"]);
                     //element.Add("text", current_event["text_edited"]["text"]);
@@ -478,20 +440,17 @@ namespace WinEvents {
                     op_object.Add("top_window", current_event["top_window"]);
                     op_object.Add("context", current_event["context"]);
                     op_object.Add("focused_element", current_event["focused_element"]);
-                     //操作的参数
+                    //操作的参数
                     JObject param = new JObject();
-                     if(element!=null)
+                    if(element!=null)
                         param.Add("element", element);
                     else
-                         param.Add("element", new JObject());
+                        param.Add("element", new JObject());
                     param.Add("text", text_edited["text"]);
                     op_object.Add("param", param);
-                    //
                     this.insert(op_object);
                     //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
                 }
-                }
-                catch { }
             }
             check_merge();
             check_intended(op_list.Count - 1);
