@@ -24,6 +24,8 @@ using Emgu.CV.Structure;
 using Emgu.CV.CvEnum;
 using System.Drawing;
 
+using Tesseract;
+
 
 namespace WinEvents {
     public delegate void Entrust(JObject o);
@@ -703,6 +705,7 @@ namespace WinEvents {
 
             ///尝试：打开录制的图片并进行参数迭代
             if(numbers < 1) {  //只处理第1张截图，便于测试
+                //1.Bouding Rectangle
                 Mat image1 = CvInvoke.Imread(this_frame);
                 Mat dst = image1.Clone();
                 Mat image0 =image1.Clone();
@@ -717,7 +720,7 @@ namespace WinEvents {
                 Mat image4 = new Mat();
                 CvInvoke.Canny(image0.Clone(),image4,50,150);
                 CvInvoke.Imshow("Canny 50,150", image4);
-                image4.Save( Global.log_dir + "canny"".jpg");
+                image4.Save( Global.log_dir + "canny"+".jpg");
                 //dilate
                 Mat kernel= CvInvoke.GetStructuringElement(ElementShape.Rectangle, new Size(5,5), new Point(-1, -1));
                 CvInvoke.Dilate(image4, image4, kernel, new Point(-1, -1), 1, BorderType.Default, new MCvScalar());  //膨胀连通区域
@@ -736,12 +739,36 @@ namespace WinEvents {
                     if(width > 30 &&  height > 20){
                         CvInvoke.Rectangle(dst, rect, new MCvScalar(0, 0, 255), 2);
                     }
+
+                    //2.尝试加入OCR
+                    //创建作图区域
+                    Bitmap ori_img = new Bitmap(this_frame);
+                    Bitmap rect_img = new Bitmap(width, height);    //截取的图片   
+                    Graphics g = Graphics.FromImage(rect_img);
+                    g.DrawImage(ori_img, 0, 0, rect, GraphicsUnit.Pixel);
+                    //ocr识别
+                    var ocr = new TesseractEngine(Application.StartupPath, "chi_sim", EngineMode.Default);
+                    BitmapToPixConverter b2p = new BitmapToPixConverter();
+                    Pix rect_pix = b2p.Convert(rect_img);
+                    var res_page = ocr.Process(rect_pix);
+                    Debug.WriteLine("__________________OCR:"+i.ToString());
+                    Debug.WriteLine(res_page.GetText().Trim());
+                    rect_pix.Dispose();
+                    res_page.Dispose();
+
                 }
 
                 CvInvoke.Imshow("bounding rectangle", dst);
                 dst.Save( Global.log_dir + "BoundingRectangle"+".jpg"); //保存在log里
+
+                //2.OCR文字提取
+                /*var ocr_img = new Bitmap(this_frame);
+                var ocr_engine = new TesseractEngine(Application.StartupPath, "chi_sim", EngineMode.Default);
+                var page = ocr_engine.Process(ocr_img);
+                Debug.WriteLine("___________________OCR_________________________");
+                Debug.WriteLine(page.GetText().Trim());*/
             }
-                
+
             numbers ++;
 
 
