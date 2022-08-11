@@ -719,29 +719,28 @@ namespace WinEvents {
                 //Canny
                 Mat image4 = new Mat();
                 CvInvoke.Canny(image0.Clone(),image4,50,150);
-                CvInvoke.Imshow("Canny 50,150", image4);
+                //CvInvoke.Imshow("Canny 50,150", image4);
                 image4.Save( Global.log_dir + "canny"+".jpg");
                 //dilate
                 Mat kernel= CvInvoke.GetStructuringElement(ElementShape.Rectangle, new Size(5,5), new Point(-1, -1));
                 CvInvoke.Dilate(image4, image4, kernel, new Point(-1, -1), 1, BorderType.Default, new MCvScalar());  //膨胀连通区域
-                CvInvoke.Imshow("dilate", image4);
+                //CvInvoke.Imshow("dilate", image4);
                 image4.Save( Global.log_dir + "dilate"+ ".jpg");
                 //contour
                 VectorOfVectorOfPoint contours = new VectorOfVectorOfPoint();
                 VectorOfRect hierarchy = new VectorOfRect();
                 CvInvoke.FindContours(image4, contours, hierarchy, RetrType.External, ChainApproxMethod.ChainApproxNone);
             
-                for(int i = 0; i < contours.Size; i++)
-                {
+                Queue<Rectangle> rect_queue = new Queue<Rectangle>(); //待合并的长方形队列
+                for(int i = 0; i < contours.Size; i++){
                     Rectangle rect = CvInvoke.BoundingRectangle(contours[i]);   //外接矩形
+                    rect_queue.Enqueue(rect);
                     int width = rect.Width;
                     int height = rect.Height;
-                    if(width > 30 &&  height > 20){
-                        CvInvoke.Rectangle(dst, rect, new MCvScalar(0, 0, 255), 2);
-                    }
+                    CvInvoke.Rectangle(dst, rect, new MCvScalar(0, 0, 255), 2);
 
                     //2.尝试加入OCR
-                    //创建作图区域
+                    /*//创建作图区域
                     Bitmap ori_img = new Bitmap(this_frame);
                     Bitmap rect_img = new Bitmap(width, height);    //截取的图片   
                     Graphics g = Graphics.FromImage(rect_img);
@@ -751,24 +750,45 @@ namespace WinEvents {
                     BitmapToPixConverter b2p = new BitmapToPixConverter();
                     Pix rect_pix = b2p.Convert(rect_img);
                     var res_page = ocr.Process(rect_pix);
-                    Debug.WriteLine("__________________OCR:"+i.ToString());
+                    Debug.WriteLine("OCR:"+i.ToString());
                     Debug.WriteLine(res_page.GetText().Trim());
                     rect_pix.Dispose();
-                    res_page.Dispose();
+                    res_page.Dispose();*/
 
                 }
-
                 CvInvoke.Imshow("bounding rectangle", dst);
                 dst.Save( Global.log_dir + "BoundingRectangle"+".jpg"); //保存在log里
 
-                //2.OCR文字提取
-                /*var ocr_img = new Bitmap(this_frame);
-                var ocr_engine = new TesseractEngine(Application.StartupPath, "chi_sim", EngineMode.Default);
-                var page = ocr_engine.Process(ocr_img);
-                Debug.WriteLine("___________________OCR_________________________");
-                Debug.WriteLine(page.GetText().Trim());*/
+                //3.尝试合并Bouding Rectangle
+                List<Rectangle> merged_list = new List<Rectangle>();
+                while(rect_queue.Count > 0){    //队不为空时
+                    //能合并，删除两个元素，新元素入队
+                    Rectangle cur_rect = rect_queue.Dequeue();
+                    bool if_merge = false;
+                    for(int i = 0; i < merged_list.Count; i++){
+                        if(check_merge_rect(cur_rect, merged_list[i])){
+                            Rectangle new_rect = merge_rect(cur_rect, merged_list[i]);
+                            rect_queue.Enqueue(new_rect);
+                            merged_list.RemoveAt(i);
+                            if_merge = true;
+                            break;
+                        }
+                    }
+                    //不能和现有元素合并，就插入merged_list
+                    if (!if_merge){
+                        merged_list.Add(cur_rect);
+                    }
+                }
+                //画图
+                Mat merged_dst = image1.Clone();
+                foreach(Rectangle rect in merged_list){
+                     if(rect.Width > 20 &&  rect.Height > 10){
+                        CvInvoke.Rectangle(merged_dst, rect, new MCvScalar(0, 0, 255), 2);
+                    }
+                }
+                CvInvoke.Imshow("merged bounding rectangle",merged_dst);
+                merged_dst.Save( Global.log_dir + "MergedBoundingRectangle"+".jpg"); //保存在log里
             }
-
             numbers ++;
 
 
@@ -934,6 +954,56 @@ namespace WinEvents {
             double at = tt.TotalMilliseconds;
             System.Diagnostics.Debug.WriteLine("总执行时间：" + at.ToString());
         }
+
+
+        /// <summary>
+        /// 检查两个矩形边界是否可以合并
+        /// </summary>
+        public static bool check_merge_rect(Rectangle rect1, Rectangle rect2){
+            const double c = 6;//todo修改参数
+            //case0;具有包含关系的不合并
+            if(rect1.Left>rect2.Left && rect1.Right<rect2.Right && rect1.Top>rect2.Top && rect1.Bottom<rect2.Bottom)
+                return false;
+            if(rect2.Left>rect1.Left && rect2.Right<rect1.Right && rect2.Top>rect1.Top && rect2.Bottom<rect1.Bottom)
+                return false;
+            //case1:垂直对齐有重合
+            if((rect2.Left<=rect1.Left && rect1.Left<=rect2.Right && (double)rect2.Right-(double)rect1.Left>=Math.Min((double)rect1.Width,(double)rect2.Width)/2.0)
+                || (rect2.Left<=rect1.Right && rect1.Right <= rect2.Right && (double)rect1.Right-(double)rect2.Left>=Math.Min((double)rect1.Width,(double)rect2.Width)/2.0)
+                ||(rect1.Left<=rect2.Left && rect2.Left<=rect1.Right && (double)rect1.Right-(double)rect2.Left>=Math.Min((double)rect2.Width,(double)rect1.Width)/2.0)
+                ||(rect1.Left<=rect2.Right && rect2.Right <= rect1.Right && (double)rect2.Right-(double)rect1.Left>=Math.Min((double)rect2.Width,(double)rect1.Width)/2.0)){
+                if(rect1.Top<=rect2.Top && ((double)rect2.Top-(double)rect1.Bottom<= Math.Min((double)rect1.Height,(double)rect2.Height)/c) ) 
+                    return true;
+                else if(rect2.Top<rect1.Top && ((double)rect1.Top-(double)rect2.Bottom<= Math.Min((double)rect1.Height,(double)rect2.Height)/c) )
+                    return true;
+            }
+            //case2：水平对齐有重合
+            if((rect2.Top<=rect1.Top && rect1.Top<=rect2.Bottom && (double)rect2.Bottom-(double)rect1.Top>=Math.Min((double)rect1.Height,(double)rect2.Height)/2.0) 
+                || (rect2.Top<=rect1.Bottom && rect1.Bottom <= rect2.Bottom && (double)rect1.Bottom-(double)rect2.Top>=Math.Min((double)rect1.Height,(double)rect2.Height)/2.0)
+                ||(rect1.Top<=rect2.Top && rect2.Top<=rect1.Bottom && (double)rect1.Bottom-(double)rect2.Top>=Math.Min((double)rect2.Height,(double)rect1.Height)/2.0)
+                ||(rect1.Top<=rect2.Bottom && rect2.Bottom <= rect1.Bottom && (double)rect2.Bottom-(double)rect1.Top>=Math.Min((double)rect2.Height,(double)rect1.Height)/2.0)){
+                if(rect1.Left<=rect2.Left && ((double)rect2.Left-(double)rect1.Right<=Math.Min((double)rect1.Width,(double)rect2.Width)/c))
+                    return true;
+                else if(rect2.Left<rect1.Left && ((double)rect1.Left-(double)rect2.Right<=Math.Min((double)rect1.Width,(double)rect2.Width)/c))
+                    return true;
+            }
+            //否则不可以合并
+            return false;
+        }
+
+        // <summary>
+        /// 合并两个矩形
+        /// </summary>
+        public static Rectangle merge_rect(Rectangle rect1, Rectangle rect2){
+            int new_x = Math.Min(rect1.X, rect2.X);
+            int new_y = Math.Min(rect1.Y, rect2.Y);
+            int max_x = Math.Max(rect1.X+rect1.Width, rect2.X+rect2.Width);
+            int max_y = Math.Max(rect1.Y+rect1.Height, rect2.Y+rect2.Height);
+            int new_width = max_x - new_x;
+            int new_height = max_y - new_y;
+            Rectangle res = new Rectangle(new_x, new_y, new_width, new_height);
+            return res;
+        }
+
 
         /// <summary>
         /// 全部重新遍历
