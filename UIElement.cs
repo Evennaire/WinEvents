@@ -25,6 +25,7 @@ using Emgu.CV.CvEnum;
 using System.Drawing;
 
 using Tesseract;
+using Baidu.Aip.Ocr;
 
 
 namespace WinEvents {
@@ -759,7 +760,7 @@ namespace WinEvents {
                 CvInvoke.Imshow("bounding rectangle", dst);
                 dst.Save( Global.log_dir + "BoundingRectangle"+".jpg"); //保存在log里
 
-                //3.尝试合并Bouding Rectangle
+                //2.尝试合并Bouding Rectangle
                 List<Rectangle> merged_list = new List<Rectangle>();
                 while(rect_queue.Count > 0){    //队不为空时
                     //能合并，删除两个元素，新元素入队
@@ -788,6 +789,19 @@ namespace WinEvents {
                 }
                 CvInvoke.Imshow("merged bounding rectangle",merged_dst);
                 merged_dst.Save( Global.log_dir + "MergedBoundingRectangle"+".jpg"); //保存在log里
+
+                //3.尝试百度OCR
+                //AK/SK
+                var API_KEY = "bLPa9uaZsBjZ2V75WMHkaf5w";
+                var SECRET_KEY = "1sx4baO3ZjBzb8MVYSyUMOdiBv35SDXG";
+                var client = new Ocr(API_KEY, SECRET_KEY);
+                var baidu_image = File.ReadAllBytes(this_frame);
+                var result = client.GeneralBasic(baidu_image);  
+                Debug.WriteLine(result);
+                foreach(JObject words in (JArray)result["words_result"]){
+                    Debug.WriteLine(words["words"]);
+                }
+
             }
             numbers ++;
 
