@@ -1406,45 +1406,24 @@ namespace WinEvents {
             }
             else if(current_op["type"].ToString() == Operation.Click.ToString() && op_index > 0)
             {
-                JArray a1 = (JArray)current_op["element"]["autoids"];
-                JArray a2;
-                if (op_list[op_index - 1]["type"].ToString() == Operation.Drag.ToString())
-                    a2 = (JArray)op_list[op_index - 1]["from_element"]["autoids"];
-                else
-                    a2 = (JArray)op_list[op_index - 1]["element"]["autoids"];
-                JObject op_object = current_op;
-                related_event_index_array = new JArray(related_event_index);
-                if(a1.Count != a2.Count)
+                //第三个参数为0不忽略execl单元格切换，为1忽略excel单元格切换
+                if(!compare_autoid(op_index, op_index - 1, 0))
                 {
+                    JObject op_object = current_op;
+                    related_event_index_array = new JArray(related_event_index);
+                    //如果两个autoid不同
                     if(op_object["intended"] == null) { 
                         op_object.Add("intended", true);
                         op_object.Add("related_event_index", related_event_index_array);
-                        ///重新插入
-                        op_list.Remove(current_op);
-                        this.insert(op_object);
                     }
-                }
-                else
-                {
-                    //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
-                    for(int i = 0; i < a1.Count; i++)
+                    else
                     {
-                        if(a1[i]["name"].ToString() != a2[i]["name"].ToString())
-                        {
-                            if(op_object["intended"] == null) { 
-                                op_object.Add("intended", true);
-                                op_object.Add("related_event_index", related_event_index_array);
-                            }
-                            else
-                            {
-                                op_object["intended"] = true;
-                            }
-                            op_list.Remove(current_op);
-                            this.insert(op_object);
-                            break;
-                        }
+                        op_object["intended"] = true;
                     }
+                    op_list.Remove(current_op);
+                    this.insert(op_object);
                 }
+               
             }
             else
             {
@@ -1513,34 +1492,46 @@ namespace WinEvents {
             return x;
         }
     
-        public bool compare_autoid(int index1, int index2)
+        //index1,2：operation在op_list中的index，begin_autoid_index：从autoid的第几项开始比较
+        public bool compare_autoid(int index1, int index2, int begin_autoid_index = 0)
         {
                 JArray a1, a2;
                 if (op_list[index1]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
                     a1 = (JArray)op_list[index1]["from_element"]["autoids"];
-                else
-                    a1 = (JArray)op_list[index1]["element"]["autoids"];
+                else { 
+                    if(op_list[index1]["element"] != null)
+                        a1 = (JArray)op_list[index1]["element"]["autoids"];
+                    else
+                        a1 = null;
+                }
                 if (op_list[index2]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
                     a2 = (JArray)op_list[index2]["from_element"]["autoids"];
-                else
-                    a2 = (JArray)op_list[index2]["element"]["autoids"];
-
-                if(a1.Count != a2.Count)
-                {
-                    return false;
+                else { 
+                    if(op_list[index2]["element"] != null)
+                        a2 = (JArray)op_list[index2]["element"]["autoids"];
+                    else
+                        a2 = null;
                 }
-                else
-                {
-                    //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
-                    for(int i = 0; i < a1.Count; i++)
+                if(a1 != null && a2 != null) { 
+                    if(a1.Count != a2.Count)
                     {
-                        if(a1[i]["name"].ToString() != a2[i]["name"].ToString())
-                        {
-                            return false;
-                        }
+                        return false;
                     }
-                    return true;
+                    else
+                    {
+                        //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
+                        for(int i = begin_autoid_index; i < a1.Count; i++)
+                        {
+                            if(a1[i]["name"].ToString() != a2[i]["name"].ToString())
+                            {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
                 }
+                else
+                    return false;
         }
     }
 
