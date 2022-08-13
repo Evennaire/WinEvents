@@ -638,7 +638,7 @@ namespace WinEvents
                 last_frame = this_frame;
                 */
 
-                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, e.X, e.Y);
             }
         }
 
@@ -712,7 +712,7 @@ namespace WinEvents
             event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, e.X, e.Y);
         }
 
         /// <summary>

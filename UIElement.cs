@@ -333,7 +333,7 @@ namespace WinEvents {
             }
 
             
-            UIElement.highlight(element);
+            //UIElement.highlight(element);
             return element;
         }
 
@@ -696,13 +696,14 @@ namespace WinEvents {
         // dump with cache request and multi thread
 
         static int last_top_window = int.MinValue;
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, bool iskeyboard=false) {
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, int mouse_x, int mouse_y, bool iskeyboard=false) {
             //System.Diagnostics.Debug.WriteLine("-------------------修改后版本--------------------");
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
             watch.Start();//开始或继续测量运行时间。
             alltime.Start();
             string this_frame = UITree.capture_screen(event_idx);
+            Point mouse_point = new Point(mouse_x,mouse_y);
 
             ///尝试：打开录制的图片并进行参数迭代
             if(numbers < 1) {  //只处理第1张截图，便于测试
@@ -740,7 +741,7 @@ namespace WinEvents {
                     int height = rect.Height;
                     CvInvoke.Rectangle(dst, rect, new MCvScalar(0, 0, 255), 2);
 
-                    //2.尝试加入OCR
+                    //3.尝试使用Tesseract OCR
                     /*//创建作图区域
                     Bitmap ori_img = new Bitmap(this_frame);
                     Bitmap rect_img = new Bitmap(width, height);    //截取的图片   
@@ -757,6 +758,7 @@ namespace WinEvents {
                     res_page.Dispose();*/
 
                 }
+                CvInvoke.Circle(dst, mouse_point, 8, new MCvScalar(0, 0, 255), 8);
                 CvInvoke.Imshow("bounding rectangle", dst);
                 dst.Save( Global.log_dir + "BoundingRectangle"+".jpg"); //保存在log里
 
@@ -787,21 +789,68 @@ namespace WinEvents {
                         CvInvoke.Rectangle(merged_dst, rect, new MCvScalar(0, 0, 255), 2);
                     }
                 }
+                CvInvoke.Circle(merged_dst, mouse_point, 8, new MCvScalar(0, 0, 255), 8);
                 CvInvoke.Imshow("merged bounding rectangle",merged_dst);
                 merged_dst.Save( Global.log_dir + "MergedBoundingRectangle"+".jpg"); //保存在log里
 
-                //3.尝试百度OCR
-                //AK/SK
-                var API_KEY = "bLPa9uaZsBjZ2V75WMHkaf5w";
+                //3.尝试使用百度OCR
+                /*var API_KEY = "bLPa9uaZsBjZ2V75WMHkaf5w";
                 var SECRET_KEY = "1sx4baO3ZjBzb8MVYSyUMOdiBv35SDXG";
                 var client = new Ocr(API_KEY, SECRET_KEY);
                 var baidu_image = File.ReadAllBytes(this_frame);
                 var result = client.GeneralBasic(baidu_image);  
-                Debug.WriteLine(result);
-                foreach(JObject words in (JArray)result["words_result"]){
-                    Debug.WriteLine(words["words"]);
-                }
+                Debug.WriteLine(result);*/
 
+                //4. 尝试判断list/table
+                //找到鼠标所在的最小矩形
+                Rectangle mouse_rect = new Rectangle(0,0,0,0);
+                bool found = false;
+                foreach(Rectangle rect in merged_list){
+                    if (rect.Contains(mouse_point) && (mouse_rect.Width>rect.Width || mouse_rect.Width == 0)){
+                        mouse_rect = rect;
+                        found = true;
+                    }
+                }
+                if (found){
+                    //找所有x/y方向sibling
+                    List<Rectangle> x_sibling_list = new List<Rectangle>();
+                    List<Rectangle> y_sibling_list = new List<Rectangle>();
+                    foreach(Rectangle rect in merged_list){
+                        //垂直方向（x方向重叠）的sibling
+                        if (check_overlap_x(rect, mouse_rect, 0.8) && rect.Width > 20 &&  rect.Height > 10 
+                            && (check_line_align(rect.Left,mouse_rect.Left)||check_line_align(rect.Right,mouse_rect.Right)||check_line_align((rect.Left+rect.Right)/2,(mouse_rect.Left+mouse_rect.Right)/2))
+                            && 0.6*((double)mouse_rect.Height)<(double)rect.Height && (double)rect.Height<1.4*((double)mouse_rect.Height)) 
+                            x_sibling_list.Add(rect);
+                        //水平方向（y方向重叠）的sibling
+                        if(check_overlap_y(rect,mouse_rect,0.8) && rect.Width > 20 &&  rect.Height > 10
+                            && (check_line_align(rect.Top,mouse_rect.Top)||check_line_align(rect.Bottom,mouse_rect.Bottom)||check_line_align((rect.Top+rect.Bottom)/2,(mouse_rect.Top+mouse_rect.Bottom)/2))
+                            && 0.6*((double)mouse_rect.Width)<(double)rect.Width && (double)rect.Width<1.4*((double)mouse_rect.Width))  
+                            y_sibling_list.Add(rect);
+                    }
+                    //画出sibling（暂时用于测试）
+                    Mat xy_dst = image1.Clone();
+                    foreach(Rectangle rect in x_sibling_list){
+                        CvInvoke.Rectangle(xy_dst, rect, new MCvScalar(255, 0, 0), 2);
+                    }
+                    foreach(Rectangle rect in y_sibling_list){
+                        CvInvoke.Rectangle(xy_dst, rect, new MCvScalar(0, 255, 0), 2);
+                    }
+                    CvInvoke.Circle(xy_dst, mouse_point, 8, new MCvScalar(0, 0, 255), 8);
+                    CvInvoke.Imshow("sibling_list",xy_dst);
+                    xy_dst.Save( Global.log_dir + "sibling_list"+".jpg");
+                    //根据个数判断list/table
+                    if(x_sibling_list.Count >= 3 && y_sibling_list.Count >= 3)
+                        Debug.WriteLine("table");
+                    else if(x_sibling_list.Count >= 3)
+                        Debug.WriteLine("竖直list");
+                    else if(y_sibling_list.Count >= 3)
+                        Debug.WriteLine("水平list");
+                    else
+                        Debug.WriteLine("不是list");
+                }
+                else{
+                     Debug.WriteLine("没有找到鼠标所在的Bounding Rectangle");
+                }
             }
             numbers ++;
 
@@ -969,6 +1018,37 @@ namespace WinEvents {
             System.Diagnostics.Debug.WriteLine("总执行时间：" + at.ToString());
         }
 
+        /// <summary>
+        /// 检查两个矩形是否x轴有c程度的重合
+        /// c取0-1
+        /// </summary>
+        public static bool check_overlap_x(Rectangle rect1, Rectangle rect2, double c){
+            return ((rect2.Left<=rect1.Left && rect1.Left<=rect2.Right && (double)rect2.Right-(double)rect1.Left>=Math.Min((double)rect1.Width,(double)rect2.Width)*c)
+                || (rect2.Left<=rect1.Right && rect1.Right <= rect2.Right && (double)rect1.Right-(double)rect2.Left>=Math.Min((double)rect1.Width,(double)rect2.Width)*c)
+                ||(rect1.Left<=rect2.Left && rect2.Left<=rect1.Right && (double)rect1.Right-(double)rect2.Left>=Math.Min((double)rect2.Width,(double)rect1.Width)*c)
+                ||(rect1.Left<=rect2.Right && rect2.Right <= rect1.Right && (double)rect2.Right-(double)rect1.Left>=Math.Min((double)rect2.Width,(double)rect1.Width)*c));
+        }
+
+        /// <summary>
+        /// 检查两个矩形是否y轴有c程度的重合
+        /// c取0-1
+        /// </summary>
+        public static bool check_overlap_y(Rectangle rect1, Rectangle rect2, double c){
+            return((rect2.Top<=rect1.Top && rect1.Top<=rect2.Bottom && (double)rect2.Bottom-(double)rect1.Top>=Math.Min((double)rect1.Height,(double)rect2.Height)*c) 
+                || (rect2.Top<=rect1.Bottom && rect1.Bottom <= rect2.Bottom && (double)rect1.Bottom-(double)rect2.Top>=Math.Min((double)rect1.Height,(double)rect2.Height)*c)
+                ||(rect1.Top<=rect2.Top && rect2.Top<=rect1.Bottom && (double)rect1.Bottom-(double)rect2.Top>=Math.Min((double)rect2.Height,(double)rect1.Height)*c)
+                ||(rect1.Top<=rect2.Bottom && rect2.Bottom <= rect1.Bottom && (double)rect2.Bottom-(double)rect1.Top>=Math.Min((double)rect2.Height,(double)rect1.Height)*c));
+        }
+        /// <summary>
+        /// 检查两条线某方向坐标是否近似对齐
+        /// </summary>
+        public static bool check_line_align(int line1, int line2){
+            const int threshold = 15;
+            if(line1>line2)
+                return (line1-line2 <= threshold);
+            return (line2-line1 <= threshold);
+        }
+
 
         /// <summary>
         /// 检查两个矩形边界是否可以合并
@@ -981,20 +1061,14 @@ namespace WinEvents {
             if(rect2.Left>rect1.Left && rect2.Right<rect1.Right && rect2.Top>rect1.Top && rect2.Bottom<rect1.Bottom)
                 return false;
             //case1:垂直对齐有重合
-            if((rect2.Left<=rect1.Left && rect1.Left<=rect2.Right && (double)rect2.Right-(double)rect1.Left>=Math.Min((double)rect1.Width,(double)rect2.Width)/2.0)
-                || (rect2.Left<=rect1.Right && rect1.Right <= rect2.Right && (double)rect1.Right-(double)rect2.Left>=Math.Min((double)rect1.Width,(double)rect2.Width)/2.0)
-                ||(rect1.Left<=rect2.Left && rect2.Left<=rect1.Right && (double)rect1.Right-(double)rect2.Left>=Math.Min((double)rect2.Width,(double)rect1.Width)/2.0)
-                ||(rect1.Left<=rect2.Right && rect2.Right <= rect1.Right && (double)rect2.Right-(double)rect1.Left>=Math.Min((double)rect2.Width,(double)rect1.Width)/2.0)){
+            if(check_overlap_x(rect1,rect2,0.5)){
                 if(rect1.Top<=rect2.Top && ((double)rect2.Top-(double)rect1.Bottom<= Math.Min((double)rect1.Height,(double)rect2.Height)/c) ) 
                     return true;
                 else if(rect2.Top<rect1.Top && ((double)rect1.Top-(double)rect2.Bottom<= Math.Min((double)rect1.Height,(double)rect2.Height)/c) )
                     return true;
             }
             //case2：水平对齐有重合
-            if((rect2.Top<=rect1.Top && rect1.Top<=rect2.Bottom && (double)rect2.Bottom-(double)rect1.Top>=Math.Min((double)rect1.Height,(double)rect2.Height)/2.0) 
-                || (rect2.Top<=rect1.Bottom && rect1.Bottom <= rect2.Bottom && (double)rect1.Bottom-(double)rect2.Top>=Math.Min((double)rect1.Height,(double)rect2.Height)/2.0)
-                ||(rect1.Top<=rect2.Top && rect2.Top<=rect1.Bottom && (double)rect1.Bottom-(double)rect2.Top>=Math.Min((double)rect2.Height,(double)rect1.Height)/2.0)
-                ||(rect1.Top<=rect2.Bottom && rect2.Bottom <= rect1.Bottom && (double)rect2.Bottom-(double)rect1.Top>=Math.Min((double)rect2.Height,(double)rect1.Height)/2.0)){
+            if(check_overlap_y(rect1,rect2,0.5)){
                 if(rect1.Left<=rect2.Left && ((double)rect2.Left-(double)rect1.Right<=Math.Min((double)rect1.Width,(double)rect2.Width)/c))
                     return true;
                 else if(rect2.Left<rect1.Left && ((double)rect1.Left-(double)rect2.Right<=Math.Min((double)rect1.Width,(double)rect2.Width)/c))
