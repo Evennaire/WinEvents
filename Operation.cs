@@ -168,7 +168,7 @@ namespace WinEvents {
 
             this.insert(op_object);
             check_merge();
-            check_intended(op_list.Count - 1);
+            //check_intended(op_list.Count - 1);
             return;
         }
 
@@ -291,7 +291,7 @@ namespace WinEvents {
                     op_object.Add("focused_element", last_event["focused_element"]);
                     this.insert(op_object);
                 }
-                check_intended(op_list.Count - 1);
+                //check_intended(op_list.Count - 1);
             }
             // 判断topwindow是否变化
             if (last_event != null && current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["handle"] != null 
@@ -453,7 +453,7 @@ namespace WinEvents {
                 }
             }
             check_merge();
-            check_intended(op_list.Count - 1);
+            //check_intended(op_list.Count - 1);
             return;
         }
 

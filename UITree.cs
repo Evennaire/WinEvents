@@ -258,6 +258,20 @@ namespace WinEvents {
         }
 
 
+        public static string get_sheet(JObject uitree) {
+            if (uitree["classname"].ToString() != "XLMAIN") return "";
+            var sheet_children = uitree.SelectToken("$.children[4].children[3].children");
+            if (sheet_children == null) return "";
+            JArray sheets = (JArray)sheet_children;
+            foreach (JObject sheet in sheets) {
+                if (sheet["classname"].ToString() != "ExcelBookTabControl"
+                    && ((JArray)sheet["children"]).Count > 0) {
+                    return sheet["autoid"].ToString();
+                }
+            }
+            return "";
+        }
+
 
         public static string capture_screen(int id=-1) {
             Screen s = Screen.PrimaryScreen;
@@ -306,24 +320,23 @@ namespace WinEvents {
         /// <param name="bottom"></param>
         /// <returns></returns>
         public static bool is_diff(string diff_path, int left, int right, int top, int bottom) {
+            
             //Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path);
             //CvInvoke.Rectangle(diff_img, new Rectangle(left, top, right-left, bottom-top), new MCvScalar(225, 225, 0), 5, LineType.FourConnected);
             //diff_img.Save(diff_path);
-            
-            Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path).PyrDown().PyrDown();
+            Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path);
+            //Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path).PyrDown().PyrDown();
             left /= 4;
             right /= 4;
             top /= 4;
             bottom /= 4;//TODO:确认元素
-            
-
             if (left < 0) left = 0;
             if (top < 0) top = 0;
             if (right > diff_img.Width) right = diff_img.Width;
             if (bottom > diff_img.Height) bottom = diff_img.Height;
-
             //System.Diagnostics.Debug.WriteLine("isdiff value:"+ left.ToString() + " " + top.ToString() + " " + right.ToString() + " " + bottom.ToString());
             double all_cnt = (bottom - top) * (right - left);
+           
             if (all_cnt < 0) return false;
 
             //System.Diagnostics.Debug.WriteLine("all_cnt" + all_cnt.ToString());
@@ -340,10 +353,9 @@ namespace WinEvents {
             // 相同的占超过百分之threshold以上返回相同
             double same = black_cnt / all_cnt;
             double threshold = 0.9;
-            //System.Diagnostics.Debug.Write("same:");
-            //System.Diagnostics.Debug.WriteLine(same);
+            //System.Diagnostics.Debug.Write("same:" + same);
             //Console.WriteLine(black_cnt);
-            //Console.WriteLine(same);
+            //Console.WriteLine("same:" + same);
             if (same > threshold) return false;
 
             return true;

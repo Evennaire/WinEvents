@@ -433,7 +433,8 @@ namespace WinEvents {
         /// </summary>
         [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow(); 
-        public AutomationElement top_window_test()
+
+        public JObject get_top_window(ref AutomationElement top_window)
         {
             IntPtr handle = GetForegroundWindow();
             while (true) {
@@ -446,35 +447,8 @@ namespace WinEvents {
             string process_name = "";
             string title = "";
             string path = "";
-            //JObject uitree = new JObject();
-            AutomationElement top_window = null;
-            if(handle != null && handle != IntPtr.Zero)
-            {
-                try {
-                    top_window = AutomationElement.FromHandle(handle);
-                } catch { }
-            }
-            return top_window;
-        }
-        public IntPtr get_handle()
-        {
-            return GetForegroundWindow();
-        }
-        public JObject get_top_window()
-        {
-            IntPtr handle = GetForegroundWindow();
-            while (true) {
-                IntPtr parent = GetParent(handle);
-                if (parent != IntPtr.Zero) {
-                    handle = parent;
-                } else break;
-            }
-            JArray autoids = new JArray();
-            string process_name = "";
-            string title = "";
-            string path = "";
-            //JObject uitree = new JObject();
-            AutomationElement top_window = null;
+
+
             if(handle != null && handle != IntPtr.Zero)
             {
                 try {
@@ -488,23 +462,35 @@ namespace WinEvents {
                     process_name = p.ProcessName;
                     title = p.MainWindowTitle;
                     path = p.MainModule.FileName;
-                    //uitree = DumpUIATree(top_window);
                 }
 
             }
+
+            /// 如果是excel，记录sheet信息
+            string sheet_name = "";
+            if (top_window != null && process_name == "EXCEL") {
+                var condition = new PropertyCondition(AutomationElement.ClassNameProperty, "ExcelBookTabControl");
+                AutomationElement ExcelBookTabControl = top_window.FindFirst(TreeScope.Descendants, condition);
+                TreeWalker walker = TreeWalker.ControlViewWalker;
+                AutomationElement sheet = walker.GetNextSibling(ExcelBookTabControl);
+                while (sheet != null) {
+                    if (walker.GetFirstChild(sheet) != null) {
+                        sheet_name = sheet.Current.AutomationId;
+                        break;
+                    }
+                    sheet = walker.GetNextSibling(sheet);
+                }
+                    
+            }
+
             JObject top_window_info = new JObject();
-            top_window_info.Add("autoids",autoids);
-            top_window_info.Add("handle",handle.ToInt64());
+            top_window_info.Add("autoids", autoids);
+            top_window_info.Add("handle", handle.ToInt64());
             top_window_info.Add("process_name", process_name);
             top_window_info.Add("title", title);
             top_window_info.Add("path", path);
-            top_window_info.Add("changed","false");
-            //top_window_info.Add("topwindow", top_window);
-
-            //System.Diagnostics.Debug.WriteLine("topwindow current name" + top_window.Current.Name.ToString());
-
-            //top_window_info.Add("uitree", uitree);
-
+            top_window_info.Add("changed", "false");
+            top_window_info.Add("sheet", sheet_name);
             return top_window_info;
             
         }
@@ -685,7 +671,7 @@ namespace WinEvents {
 
 
         static int last_top_window = int.MinValue;
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, bool iskeyboard=false) {
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
             //System.Diagnostics.Debug.WriteLine("-------------------修改后版本--------------------");
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
@@ -783,6 +769,7 @@ namespace WinEvents {
             /// 找上一个同样的topwindow对应的uitree // todo:目前比较window相同就是看标题
             int index_ref = -1;
             JObject last_uitree = null;
+            /*
             try
             {
                 //TODO:替代top_window.Cached.Name,获取当前topwindow的Name
@@ -795,18 +782,24 @@ namespace WinEvents {
             {
                 System.Diagnostics.Debug.WriteLine("未找到上一个topwindow对应的uitree");
             }
+            */
+
+            Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! " + sheet);
             
             for (int i = uitree_arr.Count - 1; i >= 0; i--) {
                 var this_ui_tree = uitree_arr[i];
                 if (((JObject)this_ui_tree["uitree"]).Property("name") != null) {
-                    if (((JObject)this_ui_tree["uitree"])["name"].ToString() == top_window.Current.Name) {
+                    Console.WriteLine("this ========"  + UITree.get_sheet((JObject)this_ui_tree["uitree"]));
+                    if (((JObject)this_ui_tree["uitree"])["name"].ToString() == top_window.Current.Name
+                        && UITree.get_sheet((JObject)this_ui_tree["uitree"]) == sheet){
                         index_ref = this_ui_tree.Value<int>("event_index");
                         last_uitree = this_ui_tree.Value<JObject>("uitree");
-                        System.Diagnostics.Debug.WriteLine("找到上一个topwindow对应的uitree");
+                        Console.WriteLine("找到上一个topwindow对应的uitree");
                         break;
                     }
                 }
             }
+            Console.WriteLine(index_ref);
             
             watch.Stop();
             ts = watch.Elapsed; //获取当前测量得出的总运行时间。
@@ -1009,7 +1002,8 @@ namespace WinEvents {
                 if (found_flag) {/// 有对应的节点
                     /// diff图没变化
                     if (!UITree.is_diff(diff_path, last_uitree_child.Value<int>("left"), last_uitree_child.Value<int>("right"),
-                                                    last_uitree_child.Value<int>("top"), last_uitree_child.Value<int>("bottom"))) {
+                                                    last_uitree_child.Value<int>("top"), last_uitree_child.Value<int>("bottom"))) 
+                    {
                         obj_child = last_uitree_child;
                     }
                     /// diff图有变化

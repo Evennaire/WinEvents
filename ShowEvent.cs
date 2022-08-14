@@ -522,14 +522,14 @@ namespace WinEvents
         public bool multiselect(JObject from_element, JObject to_element) {
             AutomationElement from = null;
             AutomationElement to = null;
-            System.Diagnostics.Debug.WriteLine(from_element.ToString());
-            if (from_element["type"].ToString() == "excel") {
+            //System.Diagnostics.Debug.WriteLine(from_element.ToString());
+            if (from_element.ContainsKey("type") && from_element["type"].ToString() == "excel") {
                 from = findElementByExcel(from_element["controltype"].ToString(), from_element["autoid"].ToString());
                 to = findElementByExcel(to_element["controltype"].ToString(), to_element["autoid"].ToString());
-            } else if (from_element["type"].ToString() == "explorer") {
+            } else if (from_element.ContainsKey("type") && from_element["type"].ToString() == "explorer") {
                 from = findElementByExplorer(from_element["controltype"].ToString(), from_element["suffix"].ToString(), (Int32)from_element["order"]);
                 to = findElementByExplorer(to_element["controltype"].ToString(), to_element["suffix"].ToString(), (Int32)to_element["order"]);
-            } else if (from_element["type"].ToString() == "autoids") {
+            } else if (from_element.ContainsKey("autoids") || from_element["type"].ToString() == "autoids") {
                 from = findElementByAutoIds((JArray)from_element["autoids"]);
                 to = findElementByAutoIds((JArray)to_element["autoids"]);
             }
