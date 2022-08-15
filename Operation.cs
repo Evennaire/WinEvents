@@ -1059,10 +1059,90 @@ namespace WinEvents {
             JObject current_op = op_list[op_index];
             if (current_op == null) return false;
             List<int> related_event_index = new List<int>();
+            List<int> related_op_index = new List<int>();
             //System.Diagnostics.Debug.WriteLine(current_op.ToString());
             //Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move }
             JArray related_event_index_array;
             System.Diagnostics.Debug.WriteLine(current_op["type"].ToString());
+            
+            //检查uitree children
+            if(form != null && op_index > 0)
+            {
+                if(form.ui_list != null)
+                {
+                    int current_event_index = (int)op_list[op_index - 1]["event_index"], ui_list_index = -1;
+                    //System.Diagnostics.Debug.WriteLine("current_event_index: " + current_event_index.ToString());
+
+                    for(int i = 0; i < form.ui_list.Count; i++)
+                    {
+                        if((int)form.ui_list[i]["event_index"] == current_event_index)
+                        {
+                            ui_list_index = i;
+                            break;
+                        }
+                        //System.Diagnostics.Debug.WriteLine(form.ui_list[i]["event_index"].ToString());
+                    }
+                    if(!compare_uitree_children(ui_list_index, ui_list_index - 1))
+                    {
+                        JObject op_object = op_list[op_index - 1];
+                        related_event_index.Add(114514);
+                        related_event_index_array = new JArray(related_event_index);
+                        related_event_index.Remove(114514);
+                        if(op_object["intended"] == null) { 
+                            op_object.Add("intended", true);
+                            op_object.Add("related_event_index", related_event_index_array);
+                        }
+                        else
+                        {
+                            op_object["intended"] = true;
+                        }
+                        op_list.Remove(op_list[op_index - 1]);
+                        this.insert(op_object);
+                    }
+                    else
+                    {
+                        JObject op_object = op_list[op_index - 1];
+                        //related_event_index.Add(114514);
+                        related_event_index_array = new JArray(related_event_index);
+                        //related_event_index.Remove(114514);
+                        if(op_object["intended"] == null) { 
+                            op_object.Add("intended", false);
+                            op_object.Add("related_event_index", related_event_index_array);
+                        }
+                    }
+                }
+                else System.Diagnostics.Debug.WriteLine("ui list is null");
+            }
+            else System.Diagnostics.Debug.WriteLine("form is null");
+
+            related_event_index.Add((int)current_op["event_index"]);
+            if(current_op["context"] != null && current_op["context"]["changed"].ToString() != "false")
+            {
+                JObject op_object = op_list[op_index - 1];
+                related_event_index_array = new JArray(related_event_index);
+                if(op_object["intended"] == null) { 
+                    op_object.Add("intended", true);
+                    op_object.Add("related_event_index", related_event_index_array);
+                }
+                else
+                {
+                    op_object["intended"] = true;
+                }
+                op_list.Remove(op_list[op_index - 1]);
+                this.insert(op_object);
+            }
+            if(current_op["data"] != null && current_op["data"].ToString() != "")
+            {
+                for(int i = op_index - 1; i >= 0; i--)
+                {
+                    if(compare_path(op_index, i))
+                    {
+                        related_op_index.Add(i);
+                        related_event_index.Add((int)op_list[i]["event_index"]);
+                    }
+                }
+                
+            }
             /// 判断Paste
             /// 检查此次操作是否为单击"粘贴",
             if (current_op["type"].ToString() == Operation.Paste.ToString())
@@ -1098,7 +1178,7 @@ namespace WinEvents {
                         break;
                     }
                 }
-                System.Diagnostics.Debug.WriteLine("test1");
+                //System.Diagnostics.Debug.WriteLine("test1");
 
                 if(copy_index != -1)
                 {
@@ -1171,7 +1251,7 @@ namespace WinEvents {
                     JObject copy = op_list[copy_index];
                     if(copy["intended"] == null) { 
                         copy.Add("intended", true);
-                        copy.Add("related_event_index", related_event_index_array);
+                        copy.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1184,7 +1264,7 @@ namespace WinEvents {
                     JObject focuschange = op_list[focuschange_index];
                     if(focuschange["intended"] == null) { 
                         focuschange.Add("intended", true);
-                        focuschange.Add("related_event_index", related_event_index_array);
+                        focuschange.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1197,7 +1277,7 @@ namespace WinEvents {
                     JObject click_temp = op_list[click_index];
                     if(click_temp["intended"] == null) { 
                         click_temp.Add("intended", true);
-                        click_temp.Add("related_event_index", related_event_index_array);
+                        click_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1211,7 +1291,7 @@ namespace WinEvents {
                     JObject drag_temp = op_list[drag_index];
                     if(drag_temp["intended"] == null) { 
                         drag_temp.Add("intended", true);
-                        drag_temp.Add("related_event_index", related_event_index_array);
+                        drag_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1220,14 +1300,14 @@ namespace WinEvents {
                     op_list.Remove(op_list[drag_index]);
                     this.insert(drag_temp);
                 }
-                System.Diagnostics.Debug.WriteLine("test2");
-                System.Diagnostics.Debug.WriteLine("copy_related_index: " + copy_related_index.Count.ToString());
+                //System.Diagnostics.Debug.WriteLine("test2");
+                //System.Diagnostics.Debug.WriteLine("copy_related_index: " + copy_related_index.Count.ToString());
                 
                 if(sheettab_index != -1) { 
                     JObject sheettab_temp = op_list[sheettab_index];
                     if(sheettab_temp["intended"] == null) { 
                         sheettab_temp.Add("intended", true);
-                        sheettab_temp.Add("related_event_index", related_event_index_array);
+                        sheettab_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1240,12 +1320,12 @@ namespace WinEvents {
                 {
                     for(int i = 0; i < copy_related_index.Count; i++)
                     {
-                        System.Diagnostics.Debug.WriteLine("copy_related_index: " + op_list[copy_related_index[i]].ToString());
+                        //System.Diagnostics.Debug.WriteLine("copy_related_index: " + op_list[copy_related_index[i]].ToString());
 
                         JObject copy_related_temp = op_list[copy_related_index[i]];
                         if(copy_related_temp["intended"] == null) { 
                             copy_related_temp.Add("intended", true);
-                            copy_related_temp.Add("related_event_index", related_event_index_array);
+                            copy_related_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                         }
                         else
                         {
@@ -1255,10 +1335,29 @@ namespace WinEvents {
                         this.insert(copy_related_temp);
                     }
                 }
+                if(related_op_index.Count > 0)
+                {
+                    for(int i = 0; i < related_op_index.Count; i++)
+                    {
+                        //System.Diagnostics.Debug.WriteLine("copy_related_index: " + op_list[copy_related_index[i]].ToString());
+
+                        JObject related_op_temp = op_list[related_op_index[i]];
+                        if(related_op_temp["intended"] == null) { 
+                            related_op_temp.Add("intended", true);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
+                        }
+                        else
+                        {
+                            related_op_temp["related_event_index"] = merge_JArray(related_event_index_array, (JArray)related_op_temp["related_event_index"]);
+                        }
+                        op_list.Remove(op_list[related_op_index[i]]);
+                        this.insert(related_op_temp);
+                    }
+                }
 
                 if (op_object["intended"] == null) { 
                     op_object.Add("intended", true);
-                    op_object.Add("related_event_index", related_event_index_array);
+                    op_object.Add("related_event_index", del_merged_op_index(related_event_index_array));
                 }
                 else
                 {
@@ -1278,7 +1377,7 @@ namespace WinEvents {
                 //related_event_index.Add((int)current_op["event_index"]);
                 JObject op_object = current_op;
                 int index = op_index;
-                System.Diagnostics.Debug.WriteLine("test0");
+                //System.Diagnostics.Debug.WriteLine("test0");
 
                 for (int i = op_index; i >= 0; i--)
                 {
@@ -1304,7 +1403,7 @@ namespace WinEvents {
                     }
                 }
                 int focuschange_index = -1, sheettab_index = -1;
-                System.Diagnostics.Debug.WriteLine("test1");
+                //System.Diagnostics.Debug.WriteLine("test1");
 
                 for (int i = op_index; i >= 0; i--)
                 {
@@ -1337,7 +1436,7 @@ namespace WinEvents {
                     }
                 }
                 
-                System.Diagnostics.Debug.WriteLine("test2");
+                //System.Diagnostics.Debug.WriteLine("test2");
 
                 related_event_index_array = new JArray(related_event_index);
 
@@ -1346,7 +1445,7 @@ namespace WinEvents {
                     JObject temp = op_list[index];
                     if(temp["intended"] == null) { 
                         temp.Add("intended", true);
-                        temp.Add("related_event_index", related_event_index_array);
+                        temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1356,13 +1455,13 @@ namespace WinEvents {
                     op_list.Remove(op_list[index]);
                     this.insert(temp);
                 }
-                System.Diagnostics.Debug.WriteLine("test3");
+                //System.Diagnostics.Debug.WriteLine("test3");
 
                 if (focuschange_index != -1) { 
                     JObject focuschange = op_list[focuschange_index];
                     if(focuschange["intended"] == null) { 
                         focuschange.Add("intended", true);
-                        focuschange.Add("related_event_index", related_event_index_array);
+                        focuschange.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1378,7 +1477,7 @@ namespace WinEvents {
                     JObject sheettab_temp = op_list[sheettab_index];
                     if(sheettab_temp["intended"] == null) { 
                         sheettab_temp.Add("intended", true);
-                        sheettab_temp.Add("related_event_index", related_event_index_array);
+                        sheettab_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1387,8 +1486,26 @@ namespace WinEvents {
                     op_list.Remove(op_list[sheettab_index]);
                     this.insert(sheettab_temp);
                 }
-                
-                System.Diagnostics.Debug.WriteLine("test4");
+                if(related_op_index.Count > 0)
+                {
+                    for(int i = 0; i < related_op_index.Count; i++)
+                    {
+                        //System.Diagnostics.Debug.WriteLine("copy_related_index: " + op_list[copy_related_index[i]].ToString());
+
+                        JObject related_op_temp = op_list[related_op_index[i]];
+                        if(related_op_temp["intended"] == null) { 
+                            related_op_temp.Add("intended", true);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
+                        }
+                        else
+                        {
+                            related_op_temp["related_event_index"] = merge_JArray(related_event_index_array, (JArray)related_op_temp["related_event_index"]);
+                        }
+                        op_list.Remove(op_list[related_op_index[i]]);
+                        this.insert(related_op_temp);
+                    }
+                }
+                //System.Diagnostics.Debug.WriteLine("test4");
 
                 return true;
             }
@@ -1402,60 +1519,123 @@ namespace WinEvents {
                 ///重新插入
                 op_list.Remove(current_op);
                 this.insert(op_object);
+                if(related_op_index.Count > 0)
+                {
+                    for(int i = 0; i < related_op_index.Count; i++)
+                    {
+                        //System.Diagnostics.Debug.WriteLine("copy_related_index: " + op_list[copy_related_index[i]].ToString());
+
+                        JObject related_op_temp = op_list[related_op_index[i]];
+                        if(related_op_temp["intended"] == null) { 
+                            related_op_temp.Add("intended", true);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
+                        }
+                        else
+                        {
+                            related_op_temp["related_event_index"] = merge_JArray(related_event_index_array, (JArray)related_op_temp["related_event_index"]);
+                        }
+                        op_list.Remove(op_list[related_op_index[i]]);
+                        this.insert(related_op_temp);
+                    }
+                }
                 return true;
             }
             else if(current_op["type"].ToString() == Operation.Click.ToString() && op_index > 0)
             {
-                JArray a1 = (JArray)current_op["element"]["autoids"];
-                JArray a2;
-                if (op_list[op_index - 1]["type"].ToString() == Operation.Drag.ToString())
-                    a2 = (JArray)op_list[op_index - 1]["from_element"]["autoids"];
-                else
-                    a2 = (JArray)op_list[op_index - 1]["element"]["autoids"];
                 JObject op_object = current_op;
                 related_event_index_array = new JArray(related_event_index);
-                if(a1.Count != a2.Count)
+                
+                if(related_op_index.Count > 0)
                 {
+                    for(int i = 0; i < related_op_index.Count; i++)
+                    {
+                        //System.Diagnostics.Debug.WriteLine("copy_related_index: " + op_list[copy_related_index[i]].ToString());
+
+                        JObject related_op_temp = op_list[related_op_index[i]];
+                        if(related_op_temp["intended"] == null) { 
+                            related_op_temp.Add("intended", true);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
+                        }
+                        else
+                        {
+                            related_op_temp["related_event_index"] = merge_JArray(related_event_index_array, (JArray)related_op_temp["related_event_index"]);
+                        }
+                        op_list.Remove(op_list[related_op_index[i]]);
+                        this.insert(related_op_temp);
+                    }
                     if(op_object["intended"] == null) { 
                         op_object.Add("intended", true);
                         op_object.Add("related_event_index", related_event_index_array);
-                        ///重新插入
+                    }
+                    else
+                    {
+                       op_object["intended"] = true;
+                    }
+                    op_list.Remove(current_op);
+                    this.insert(op_object);
+                }
+                else
+                {
+                    //第三个参数为0不忽略execl单元格切换，为1忽略excel单元格切换
+                    if(!compare_autoid(op_index, op_index - 1, 0))
+                    {
+                        //如果两个autoid不同
+                        if(op_object["intended"] == null) { 
+                            op_object.Add("intended", true);
+                            op_object.Add("related_event_index", related_event_index_array);
+                        }
+                        else
+                        {
+                            op_object["intended"] = true;
+                        }
                         op_list.Remove(current_op);
                         this.insert(op_object);
                     }
                 }
-                else
-                {
-                    //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
-                    for(int i = 0; i < a1.Count; i++)
-                    {
-                        if(a1[i]["name"].ToString() != a2[i]["name"].ToString())
-                        {
-                            if(op_object["intended"] == null) { 
-                                op_object.Add("intended", true);
-                                op_object.Add("related_event_index", related_event_index_array);
-                            }
-                            else
-                            {
-                                op_object["intended"] = true;
-                            }
-                            op_list.Remove(current_op);
-                            this.insert(op_object);
-                            break;
-                        }
-                    }
-                }
+               
             }
             else
             {
                 JObject op_object = current_op;
                 related_event_index_array = new JArray(related_event_index);
-                if(op_object["intended"] == null) { 
-                    op_object.Add("intended", false);
-                    op_object.Add("related_event_index", related_event_index_array);
-                    ///重新插入
+                
+                if(related_op_index.Count > 0)
+                {
+                    for(int i = 0; i < related_op_index.Count; i++)
+                    {
+                        //System.Diagnostics.Debug.WriteLine("copy_related_index: " + op_list[copy_related_index[i]].ToString());
+
+                        JObject related_op_temp = op_list[related_op_index[i]];
+                        if(related_op_temp["intended"] == null) { 
+                            related_op_temp.Add("intended", true);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
+                        }
+                        else
+                        {
+                            related_op_temp["related_event_index"] = merge_JArray(related_event_index_array, (JArray)related_op_temp["related_event_index"]);
+                        }
+                        op_list.Remove(op_list[related_op_index[i]]);
+                        this.insert(related_op_temp);
+                    }
+                    if(op_object["intended"] == null) { 
+                        op_object.Add("intended", true);
+                        op_object.Add("related_event_index", related_event_index_array);
+                    }
+                    else
+                    {
+                       op_object["intended"] = true;
+                    }
                     op_list.Remove(current_op);
                     this.insert(op_object);
+                }
+                else { 
+                    if(op_object["intended"] == null) { 
+                        op_object.Add("intended", false);
+                        op_object.Add("related_event_index", related_event_index_array);
+                        ///重新插入
+                        op_list.Remove(current_op);
+                        this.insert(op_object);
+                    }
                 }
                 return false;
             }
@@ -1510,37 +1690,155 @@ namespace WinEvents {
                     }
                 }
             }
-            return x;
+            
+            return del_merged_op_index(x);
         }
     
-        public bool compare_autoid(int index1, int index2)
+        public JArray del_merged_op_index(JArray x)
+        {
+            for(int i = 0; i < x.Count; i++)
+            {
+                bool t = true;
+                for(int j = 0; j < op_list.Count; j++)
+                {
+                    if((int)op_list[j]["event_index"] == (int)x[i])
+                    {
+                        t = false;
+                        break;
+                    }
+                }
+                if (t)
+                {
+                    x.Remove(x[i]);
+                    i--;
+                }
+            }
+            return x;
+        }
+        //index1,2：operation在op_list中的index，begin_autoid_index：从autoid的第几项开始比较
+        public bool compare_autoid(int index1, int index2, int begin_autoid_index = 0)
         {
                 JArray a1, a2;
                 if (op_list[index1]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
                     a1 = (JArray)op_list[index1]["from_element"]["autoids"];
-                else
-                    a1 = (JArray)op_list[index1]["element"]["autoids"];
+                else { 
+                    if(op_list[index1]["element"] != null)
+                        a1 = (JArray)op_list[index1]["element"]["autoids"];
+                    else
+                        a1 = null;
+                }
                 if (op_list[index2]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
                     a2 = (JArray)op_list[index2]["from_element"]["autoids"];
+                else { 
+                    if(op_list[index2]["element"] != null)
+                        a2 = (JArray)op_list[index2]["element"]["autoids"];
+                    else
+                        a2 = null;
+                }
+                if(a1 != null && a2 != null) { 
+                    if(a1.Count != a2.Count)
+                    {
+                        return false;
+                    }
+                    else
+                    {
+                        //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
+                        for(int i = begin_autoid_index; i < a1.Count; i++)
+                        {
+                            if(a1[i]["name"].ToString() != a2[i]["name"].ToString())
+                            {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                }
                 else
-                    a2 = (JArray)op_list[index2]["element"]["autoids"];
+                    return false;
+        }
+        
+        public bool compare_path(int index1, int index2)
+        {
+            string s1 = "", s2 = "";
 
-                if(a1.Count != a2.Count)
+            if (op_list[index1]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
+                s1 = op_list[index1]["from_element"]["path"].ToString();
+            else { 
+                if(op_list[index1]["element"] != null && op_list[index1]["element"]["path"] != null)
+                    s1 = op_list[index1]["element"]["path"].ToString();
+                else
                 {
+                    if(op_list[index1]["data"] != null && op_list[index1]["data"].ToString() != "")
+                        s1 = op_list[index1]["data"].ToString();
+                }
+            }
+
+            if (op_list[index2]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
+                s2 = op_list[index2]["from_element"]["path"].ToString();
+            else { 
+                if(op_list[index2]["element"] != null && op_list[index2]["element"]["path"] != null)
+                    s2 = op_list[index2]["element"]["path"].ToString();
+                else
+                {
+                    if(op_list[index2]["data"] != null && op_list[index1]["data"].ToString() != "")
+                        s2 = op_list[index2]["data"].ToString();
+                }
+            }
+            
+            if(s1 != "" && s2 != "")
+            {
+                for(int i = 0; i < s1.Length && i < s2.Length; i++)
+                {
+                    if(s1[i] != s2[i])
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+        
+        //true 两个uitree的children相同
+        public bool compare_uitree_children(int index1, int index2)
+        {
+            System.Diagnostics.Debug.WriteLine("index1: " + index1.ToString());
+            if(index1 >= 0 && index1 < form.ui_list.Count && index2 >= 0 && index2 < form.ui_list.Count && index1 != index2)
+            {
+                JArray a1, a2;
+                a1 = (JArray)form.ui_list[index1]["uitree"]["children"];
+                a2 = (JArray)form.ui_list[index2]["uitree"]["children"];
+                return compare_uitree_children_recursively(a1, a2);
+            }
+            else 
+            {  
+                System.Diagnostics.Debug.WriteLine("index out of range");
+
+                return false;
+            }
+        }
+
+        public bool compare_uitree_children_recursively(JArray a1, JArray a2)
+        {
+            if(a1 == null || a2 == null || a1.Count != a2.Count)
+            { 
+                //System.Diagnostics.Debug.WriteLine("a1 count != a2 count");
+                return false;
+            }
+            for(int i = 0; i < a1.Count; i++)
+            {
+                if(a1[i]["name"].ToString() != a2[i]["name"].ToString()) 
+                { 
+                    //System.Diagnostics.Debug.WriteLine("a1 name: " + a1[i]["name"].ToString());
+                    //System.Diagnostics.Debug.WriteLine("a2 name: " + a2[i]["name"].ToString());
                     return false;
                 }
-                else
-                {
-                    //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
-                    for(int i = 0; i < a1.Count; i++)
-                    {
-                        if(a1[i]["name"].ToString() != a2[i]["name"].ToString())
-                        {
-                            return false;
-                        }
-                    }
-                    return true;
+                if(!compare_uitree_children_recursively((JArray)a1[i]["children"], (JArray)a2[i]["children"]))
+                { 
+                    return false;
                 }
+            }
+            return true; 
         }
     }
 
