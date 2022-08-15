@@ -1155,9 +1155,7 @@ namespace WinEvents {
                 && param1["element"]["autoids"] != null && param2["element"]["autoids"] != null)
             {
                 var ret = param_element((JObject)param1["element"], (JObject)param2["element"], uitree1, uitree2, min_iter_num);
-                Console.WriteLine("elements");
                 if (ret != null) {
-                    Console.WriteLine(ret);
                     for (int i = 0; i < ret.Count; i++) {
                         var element = new JObject();
                         element.Add("element", ret[i]);
@@ -1243,8 +1241,8 @@ namespace WinEvents {
                     if (cur_ele1 != null) Console.WriteLine(cur_ele1["name"]);
                     else {
                         Console.WriteLine("cur_ele1 is null");
-                        Console.WriteLine(ele1_autoids);
-                        Console.WriteLine(uitree1);
+                        //Console.WriteLine(ele1_autoids);
+                        //Console.WriteLine(uitree1);
                     }
                     parent1 = UITree.get_parent(cur_ele1);
                     break;

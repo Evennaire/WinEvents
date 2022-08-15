@@ -19,7 +19,7 @@ namespace WinEvents {
         /// <param name="window2"></param>
         /// <returns></returns>
         public static bool compare_window(JObject uitree, JObject top_window) {
-            Console.WriteLine("compare window");
+            //Console.WriteLine("compare window");
             //数据不全，返回false
             if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"].ToString() == "[]")
                 return false;
