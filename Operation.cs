@@ -1065,6 +1065,56 @@ namespace WinEvents {
             JArray related_event_index_array;
             System.Diagnostics.Debug.WriteLine(current_op["type"].ToString());
             
+            //检查uitree children
+            if(form != null && op_index > 0)
+            {
+                if(form.ui_list != null)
+                {
+                    int current_event_index = (int)op_list[op_index - 1]["event_index"], ui_list_index = -1;
+                    //System.Diagnostics.Debug.WriteLine("current_event_index: " + current_event_index.ToString());
+
+                    for(int i = 0; i < form.ui_list.Count; i++)
+                    {
+                        if((int)form.ui_list[i]["event_index"] == current_event_index)
+                        {
+                            ui_list_index = i;
+                            break;
+                        }
+                        //System.Diagnostics.Debug.WriteLine(form.ui_list[i]["event_index"].ToString());
+                    }
+                    if(!compare_uitree_children(ui_list_index, ui_list_index - 1))
+                    {
+                        JObject op_object = op_list[op_index - 1];
+                        related_event_index.Add(114514);
+                        related_event_index_array = new JArray(related_event_index);
+                        related_event_index.Remove(114514);
+                        if(op_object["intended"] == null) { 
+                            op_object.Add("intended", true);
+                            op_object.Add("related_event_index", related_event_index_array);
+                        }
+                        else
+                        {
+                            op_object["intended"] = true;
+                        }
+                        op_list.Remove(op_list[op_index - 1]);
+                        this.insert(op_object);
+                    }
+                    else
+                    {
+                        JObject op_object = op_list[op_index - 1];
+                        //related_event_index.Add(114514);
+                        related_event_index_array = new JArray(related_event_index);
+                        //related_event_index.Remove(114514);
+                        if(op_object["intended"] == null) { 
+                            op_object.Add("intended", false);
+                            op_object.Add("related_event_index", related_event_index_array);
+                        }
+                    }
+                }
+                else System.Diagnostics.Debug.WriteLine("ui list is null");
+            }
+            else System.Diagnostics.Debug.WriteLine("form is null");
+
             related_event_index.Add((int)current_op["event_index"]);
             if(current_op["context"] != null && current_op["context"]["changed"].ToString() != "false")
             {
@@ -1201,7 +1251,7 @@ namespace WinEvents {
                     JObject copy = op_list[copy_index];
                     if(copy["intended"] == null) { 
                         copy.Add("intended", true);
-                        copy.Add("related_event_index", related_event_index_array);
+                        copy.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1214,7 +1264,7 @@ namespace WinEvents {
                     JObject focuschange = op_list[focuschange_index];
                     if(focuschange["intended"] == null) { 
                         focuschange.Add("intended", true);
-                        focuschange.Add("related_event_index", related_event_index_array);
+                        focuschange.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1227,7 +1277,7 @@ namespace WinEvents {
                     JObject click_temp = op_list[click_index];
                     if(click_temp["intended"] == null) { 
                         click_temp.Add("intended", true);
-                        click_temp.Add("related_event_index", related_event_index_array);
+                        click_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1241,7 +1291,7 @@ namespace WinEvents {
                     JObject drag_temp = op_list[drag_index];
                     if(drag_temp["intended"] == null) { 
                         drag_temp.Add("intended", true);
-                        drag_temp.Add("related_event_index", related_event_index_array);
+                        drag_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1257,7 +1307,7 @@ namespace WinEvents {
                     JObject sheettab_temp = op_list[sheettab_index];
                     if(sheettab_temp["intended"] == null) { 
                         sheettab_temp.Add("intended", true);
-                        sheettab_temp.Add("related_event_index", related_event_index_array);
+                        sheettab_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1275,7 +1325,7 @@ namespace WinEvents {
                         JObject copy_related_temp = op_list[copy_related_index[i]];
                         if(copy_related_temp["intended"] == null) { 
                             copy_related_temp.Add("intended", true);
-                            copy_related_temp.Add("related_event_index", related_event_index_array);
+                            copy_related_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                         }
                         else
                         {
@@ -1294,7 +1344,7 @@ namespace WinEvents {
                         JObject related_op_temp = op_list[related_op_index[i]];
                         if(related_op_temp["intended"] == null) { 
                             related_op_temp.Add("intended", true);
-                            related_op_temp.Add("related_event_index", related_event_index_array);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                         }
                         else
                         {
@@ -1307,7 +1357,7 @@ namespace WinEvents {
 
                 if (op_object["intended"] == null) { 
                     op_object.Add("intended", true);
-                    op_object.Add("related_event_index", related_event_index_array);
+                    op_object.Add("related_event_index", del_merged_op_index(related_event_index_array));
                 }
                 else
                 {
@@ -1395,7 +1445,7 @@ namespace WinEvents {
                     JObject temp = op_list[index];
                     if(temp["intended"] == null) { 
                         temp.Add("intended", true);
-                        temp.Add("related_event_index", related_event_index_array);
+                        temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1411,7 +1461,7 @@ namespace WinEvents {
                     JObject focuschange = op_list[focuschange_index];
                     if(focuschange["intended"] == null) { 
                         focuschange.Add("intended", true);
-                        focuschange.Add("related_event_index", related_event_index_array);
+                        focuschange.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1427,7 +1477,7 @@ namespace WinEvents {
                     JObject sheettab_temp = op_list[sheettab_index];
                     if(sheettab_temp["intended"] == null) { 
                         sheettab_temp.Add("intended", true);
-                        sheettab_temp.Add("related_event_index", related_event_index_array);
+                        sheettab_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                     }
                     else
                     {
@@ -1445,7 +1495,7 @@ namespace WinEvents {
                         JObject related_op_temp = op_list[related_op_index[i]];
                         if(related_op_temp["intended"] == null) { 
                             related_op_temp.Add("intended", true);
-                            related_op_temp.Add("related_event_index", related_event_index_array);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                         }
                         else
                         {
@@ -1478,7 +1528,7 @@ namespace WinEvents {
                         JObject related_op_temp = op_list[related_op_index[i]];
                         if(related_op_temp["intended"] == null) { 
                             related_op_temp.Add("intended", true);
-                            related_op_temp.Add("related_event_index", related_event_index_array);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                         }
                         else
                         {
@@ -1504,7 +1554,7 @@ namespace WinEvents {
                         JObject related_op_temp = op_list[related_op_index[i]];
                         if(related_op_temp["intended"] == null) { 
                             related_op_temp.Add("intended", true);
-                            related_op_temp.Add("related_event_index", related_event_index_array);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                         }
                         else
                         {
@@ -1558,7 +1608,7 @@ namespace WinEvents {
                         JObject related_op_temp = op_list[related_op_index[i]];
                         if(related_op_temp["intended"] == null) { 
                             related_op_temp.Add("intended", true);
-                            related_op_temp.Add("related_event_index", related_event_index_array);
+                            related_op_temp.Add("related_event_index", del_merged_op_index(related_event_index_array));
                         }
                         else
                         {
@@ -1640,9 +1690,31 @@ namespace WinEvents {
                     }
                 }
             }
-            return x;
+            
+            return del_merged_op_index(x);
         }
     
+        public JArray del_merged_op_index(JArray x)
+        {
+            for(int i = 0; i < x.Count; i++)
+            {
+                bool t = true;
+                for(int j = 0; j < op_list.Count; j++)
+                {
+                    if((int)op_list[j]["event_index"] == (int)x[i])
+                    {
+                        t = false;
+                        break;
+                    }
+                }
+                if (t)
+                {
+                    x.Remove(x[i]);
+                    i--;
+                }
+            }
+            return x;
+        }
         //index1,2：operation在op_list中的index，begin_autoid_index：从autoid的第几项开始比较
         public bool compare_autoid(int index1, int index2, int begin_autoid_index = 0)
         {
@@ -1692,7 +1764,7 @@ namespace WinEvents {
             if (op_list[index1]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
                 s1 = op_list[index1]["from_element"]["path"].ToString();
             else { 
-                if(op_list[index1]["element"] != null)
+                if(op_list[index1]["element"] != null && op_list[index1]["element"]["path"] != null)
                     s1 = op_list[index1]["element"]["path"].ToString();
                 else
                 {
@@ -1704,7 +1776,7 @@ namespace WinEvents {
             if (op_list[index2]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
                 s2 = op_list[index2]["from_element"]["path"].ToString();
             else { 
-                if(op_list[index2]["element"] != null)
+                if(op_list[index2]["element"] != null && op_list[index2]["element"]["path"] != null)
                     s2 = op_list[index2]["element"]["path"].ToString();
                 else
                 {
@@ -1725,6 +1797,48 @@ namespace WinEvents {
                 return true;
             }
             return false;
+        }
+        
+        //true 两个uitree的children相同
+        public bool compare_uitree_children(int index1, int index2)
+        {
+            System.Diagnostics.Debug.WriteLine("index1: " + index1.ToString());
+            if(index1 >= 0 && index1 < form.ui_list.Count && index2 >= 0 && index2 < form.ui_list.Count && index1 != index2)
+            {
+                JArray a1, a2;
+                a1 = (JArray)form.ui_list[index1]["uitree"]["children"];
+                a2 = (JArray)form.ui_list[index2]["uitree"]["children"];
+                return compare_uitree_children_recursively(a1, a2);
+            }
+            else 
+            {  
+                System.Diagnostics.Debug.WriteLine("index out of range");
+
+                return false;
+            }
+        }
+
+        public bool compare_uitree_children_recursively(JArray a1, JArray a2)
+        {
+            if(a1 == null || a2 == null || a1.Count != a2.Count)
+            { 
+                //System.Diagnostics.Debug.WriteLine("a1 count != a2 count");
+                return false;
+            }
+            for(int i = 0; i < a1.Count; i++)
+            {
+                if(a1[i]["name"].ToString() != a2[i]["name"].ToString()) 
+                { 
+                    //System.Diagnostics.Debug.WriteLine("a1 name: " + a1[i]["name"].ToString());
+                    //System.Diagnostics.Debug.WriteLine("a2 name: " + a2[i]["name"].ToString());
+                    return false;
+                }
+                if(!compare_uitree_children_recursively((JArray)a1[i]["children"], (JArray)a2[i]["children"]))
+                { 
+                    return false;
+                }
+            }
+            return true; 
         }
     }
 

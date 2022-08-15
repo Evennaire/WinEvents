@@ -34,7 +34,7 @@ namespace WinEvents
 
         JsonWriter ui_json = null;
         StreamWriter ui_streamWriter = null;
-        List<JObject> ui_list = null;
+        public List<JObject> ui_list = null;
 
         OperationList op_list = null;
         int buffer_len = 100; //每buffer_len个item清空一次
