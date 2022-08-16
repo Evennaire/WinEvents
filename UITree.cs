@@ -260,8 +260,10 @@ namespace WinEvents {
 
         public static string get_sheet(JObject uitree) {
             if (uitree["classname"].ToString() != "XLMAIN") return "";
-            var sheet_children = uitree.SelectToken("$.children[4].children[3].children");
-            if (sheet_children == null) return "";
+            var sheet_children = uitree.SelectToken("$.children[?(@.classname == 'XLDESK')].children[?(@.classname == 'ExcelGrid')].children"); 
+            if (sheet_children == null) {
+                return "";
+            }
             JArray sheets = (JArray)sheet_children;
             foreach (JObject sheet in sheets) {
                 if (sheet["classname"].ToString() != "ExcelBookTabControl"

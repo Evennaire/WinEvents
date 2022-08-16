@@ -784,14 +784,12 @@ namespace WinEvents {
             }
             */
 
-            Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! " + sheet);
-            
             for (int i = uitree_arr.Count - 1; i >= 0; i--) {
                 var this_ui_tree = uitree_arr[i];
                 if (((JObject)this_ui_tree["uitree"]).Property("name") != null) {
-                    Console.WriteLine("this ========"  + UITree.get_sheet((JObject)this_ui_tree["uitree"]));
+                    string this_sheet = UITree.get_sheet((JObject)this_ui_tree["uitree"]);
                     if (((JObject)this_ui_tree["uitree"])["name"].ToString() == top_window.Current.Name
-                        && UITree.get_sheet((JObject)this_ui_tree["uitree"]) == sheet){
+                        && this_sheet == sheet){
                         index_ref = this_ui_tree.Value<int>("event_index");
                         last_uitree = this_ui_tree.Value<JObject>("uitree");
                         Console.WriteLine("找到上一个topwindow对应的uitree");
@@ -922,7 +920,7 @@ namespace WinEvents {
             stopWatch.Start();//开始或继续测量运行时间。
 
             JObject uitree = new JObject();
-            Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            Console.WriteLine("record uitree diff RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             System.Diagnostics.Debug.WriteLine(diff_path);
             Console.WriteLine(diff_path);
@@ -969,7 +967,7 @@ namespace WinEvents {
                                 if(((JObject)uitree_obj["uitree"]).Property("name") != null)
                     uiname.Add(((JObject)uitree_obj["uitree"])["name"].ToString(), uitree_arr.Count - 1);
             }
-            Console.WriteLine("record uitree end " + Thread.CurrentThread.ManagedThreadId.ToString());
+            Console.WriteLine("record uitree diff end " + Thread.CurrentThread.ManagedThreadId.ToString());
         }
 
 
