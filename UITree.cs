@@ -242,6 +242,9 @@ namespace WinEvents {
 
         public static bool equals(JObject ele1, JObject ele2) {
             if (ele1 == null || ele2 == null) return false;
+            if (!ele1.HasValues || !ele2.HasValues) return false;
+            //Console.WriteLine(ele1);
+            //Console.WriteLine(ele2);
             if (ele1["name"].ToString() != ele2["name"].ToString()) {
                 return false;
             }

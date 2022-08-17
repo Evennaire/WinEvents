@@ -400,7 +400,7 @@ namespace WinEvents {
                 JObject loop2_data = opdata_list[loop2];
 
                 Console.WriteLine("第" + i + " / " + (all_pairs.Count - 1) + "个操作: " + loop1_type);
-                textbox.AppendText("第" + i + "个操作: ");
+                textbox.AppendText("第" + i + "个操作: " + loop1_type);
 
 
                 //尽量使用下一个操作记录的top_window
@@ -419,14 +419,14 @@ namespace WinEvents {
                 try {
                     uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                     uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                    textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
+                    //textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
+                    //textbox.AppendText(Environment.NewLine);
                     if(uitree1 != null)
                         textbox.AppendText("found " + uitree1["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
-                    if(uitree2 != null)
+                    //textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
+                    //textbox.AppendText(Environment.NewLine);
+                    if (uitree2 != null)
                         textbox.AppendText("found " + uitree2["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                 } catch {
@@ -460,7 +460,7 @@ namespace WinEvents {
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                     //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
-                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num);
+                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
                     if (iter_element.Count > 0 
                         && !iter_element[0].ContainsKey("element")
                         && !iter_element[0].ContainsKey("from_element")
@@ -1142,7 +1142,7 @@ namespace WinEvents {
         /// <summary>
         /// 参数迭代的新方法：输入两个op的情况，迭代出更多参数
         /// </summary>
-        List<JObject> extend_param_with2op(JObject param1, JObject param2, JObject uitree1, JObject uitree2, int min_iter_num){
+        List<JObject> extend_param_with2op(JObject param1, JObject param2, JObject uitree1, JObject uitree2, int min_iter_num, int window_record_index, ref int window_tobe_record){
              //数据不全，直接返回
             if (param1 == null || param2 == null || uitree1 == null || uitree2 == null || min_iter_num <= 0) {
                 return new List<JObject>();
@@ -1150,7 +1150,7 @@ namespace WinEvents {
             //构造结果：待完善
             List<JObject> res = new List<JObject>();
             
-            //case1：param含element
+            /// case1：element
             if (param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"] != null && param2["element"] != null
                 && param1["element"]["autoids"] != null && param2["element"]["autoids"] != null)
             {
@@ -1177,9 +1177,11 @@ namespace WinEvents {
                     }
                 }
             }
-            /*
-            else if(param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null
-                && ((JObject)param1["window"]).ContainsKey("handle") && ((JObject)param2["window"]).ContainsKey("handle")) {
+            /// case2: window
+            else if (param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null
+                && ((JObject)param1["window"]).ContainsKey("handle") && ((JObject)param2["window"]).ContainsKey("handle")) 
+            {
+                /*
                 //case1:window1==window2
                 if(param1["window"]["handle"].ToString() == param2["window"]["handle"].ToString()){
                     JObject cur_window = new JObject();
@@ -1189,20 +1191,25 @@ namespace WinEvents {
                         res[i].Add("window",cur_window);
                     }
                 }
+                */
                 //case2:window1!=window2
                 //type:record
-                else{
+                if (param1["window"]["handle"].ToString() != param2["window"]["handle"].ToString())
+                {
+                    Console.WriteLine("Extend Param: window");
                     int cur_window_index =  topwindow_loop1_list.Count - 1;
-                    while(cur_window_index >= 0){ //依次向前找,寻找相同window
-                        if(topwindow_loop1_list[cur_window_index]!= null && ((JObject)topwindow_loop1_list[cur_window_index]).ContainsKey("handle")
-                            && topwindow_loop2_list[cur_window_index]!= null && ((JObject)topwindow_loop2_list[cur_window_index]).ContainsKey("handle")
+                    while (cur_window_index >= 0) { //依次向前找,寻找相同window
+                        if(topwindow_loop1_list[cur_window_index] != null && ((JObject)topwindow_loop1_list[cur_window_index]).ContainsKey("handle")
+                            && topwindow_loop2_list[cur_window_index] != null && ((JObject)topwindow_loop2_list[cur_window_index]).ContainsKey("handle")
                             && param1["window"]["handle"].ToString() == topwindow_loop1_list[cur_window_index]["handle"].ToString() && param2["window"]["handle"].ToString() == topwindow_loop2_list[cur_window_index]["handle"].ToString()){
                             //找到top_window：param1=loop1；param2=loop2，则进行参数迭代
-                            for(int i=0; i<min_iter_num; i++) { 
+                            for (int i=0; i<min_iter_num; i++) {
+                                JObject window = new JObject();
                                 JObject cur_window = new JObject();
-                                cur_window.Add("type","record");
-                                cur_window.Add("index",window_record_index+i);
-                                res[i].Add("window",cur_window);
+                                cur_window.Add("type", "record");
+                                cur_window.Add("index", window_record_index+i);
+                                window.Add("window",cur_window);
+                                res.Add(window);
                             }
                             window_tobe_record = cur_window_index;
                             break;
@@ -1211,15 +1218,13 @@ namespace WinEvents {
                     }
                 }
             }
-            */
-            //todo case2：param含window等
-
+            
             //最终结果
             return res;
         }
 
         public List<JObject> param_element(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
-            Console.WriteLine("param_element");
+            Console.WriteLine("Extend Param: element");
             List<JObject> extended_elements = new List<JObject>();
 
             List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
