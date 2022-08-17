@@ -273,9 +273,15 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Click":
+                                /*
                                 if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
                                     JArray autoids = (JArray)op["param"]["element"]["autoids"];
                                     if_succeed = click(autoids);
+                                }
+                                */
+                                if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element")) {
+                                    JObject element = (JObject)op["param"]["element"];
+                                    if_succeed = click(element);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -406,11 +412,24 @@ namespace WinEvents
 
 
 
-
-
-
+        public bool click(JObject element) {
+            AutomationElement x = null;
+            if (element.ContainsKey("parent")) {
+                x = findElementByParent(element);
+            } else if (element.ContainsKey("autoids")) {
+                x = findElementByAutoIds((JArray)element["autoids"]);
+            }
+            if (x != null) {
+                do_click(x);
+                return true;
+            } else {
+                Console.WriteLine( "element not found: " + element.ToString() );
+            }
+            return false;
+        }
 
         ///复现click
+        ///autoids类型
         ///autoids类型
         public bool click(JArray autoids) {
             if (autoids == null) return false;
@@ -1496,9 +1515,19 @@ namespace WinEvents
                                             parent_autoids[0]["classname"].ToString(), parent_autoids[0]["controltype"].ToString(), 10, false);
             }
 
-            if (x.Count > 0) {
-                Console.WriteLine("found " + x.Count);
-                AutomationElement parent = x[0];
+            List<AutomationElement> x_filtered = new List<AutomationElement>();
+
+            foreach (AutomationElement element in x) {
+                Console.WriteLine("found" + element.Current.Name + " " + element.Current.ClassName);
+                if (element.Current.ClassName == parent_autoids[0]["classname"].ToString()) {
+                    x_filtered.Add(element);
+                }
+            }
+
+
+            if (x_filtered.Count > 0) {
+                Console.WriteLine("found " + x_filtered.Count);
+                AutomationElement parent = x_filtered[0];
                 AutomationElement child = TreeWalker.ControlViewWalker.GetFirstChild(parent);
                 while (child != null && index > 0) {
                     child = TreeWalker.ControlViewWalker.GetNextSibling(child);

@@ -35,7 +35,7 @@ namespace WinEvents {
                 if(element !=null){
                     autoid = element["autoid"].ToString();
                     name = element["name"].ToString();
-                    element["classname"].ToString();
+                    classname = element["classname"].ToString();
                     controltype = element["control_type"].ToString();
                 }
 
