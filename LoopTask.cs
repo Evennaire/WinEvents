@@ -586,10 +586,14 @@ namespace WinEvents {
                     return op_compare_param("element",data1,data2);
                     break;
                 case"Save":
-                    return op_compare_param("window",data1,data2);
+                    //return op_compare_param("window",data1,data2);
+                    return true;
                     break;
                 case"WindowOpen":
                     return op_compare_param("element",data1,data2);
+                    break;
+                case"WindowFocusChange":
+                    return op_compare_param("window", data1, data2);
                     break;
                 case"WindowClose":
                     return true;
@@ -635,8 +639,8 @@ namespace WinEvents {
                 case "window":
                     try {
                         //比较controltype,若controltyp不等则返回false
-                        if (data1["window"] != null && data1["window"]["controltype"] != null && data2["window"] != null && data2["window"]["controltype"] != null) {
-                            if (data1["window"]["controltype"].ToString() != data2["window"]["controltype"].ToString())
+                        if (data1["window"] != null && data1["window"]["process_name"] != null && data2["window"] != null && data2["window"]["process_name"] != null) {
+                            if (data1["window"]["process_name"].ToString() != data2["window"]["process_name"].ToString())
                                 return false;
                             else
                                 return true;
