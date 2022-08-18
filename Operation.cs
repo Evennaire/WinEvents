@@ -168,7 +168,7 @@ namespace WinEvents {
 
             this.insert(op_object);
             check_merge();
-            //check_intended(op_list.Count - 1);
+            check_intended(op_list.Count - 1);
             return;
         }
 
@@ -291,7 +291,7 @@ namespace WinEvents {
                     op_object.Add("focused_element", last_event["focused_element"]);
                     this.insert(op_object);
                 }
-                //check_intended(op_list.Count - 1);
+                check_intended(op_list.Count - 1);
             }
             // 判断topwindow是否变化
             if (last_event != null && current_event["top_window"]!= null && last_event["top_window"]!= null && current_event["top_window"]["handle"] != null 
@@ -453,7 +453,7 @@ namespace WinEvents {
                 }
             }
             check_merge();
-            //check_intended(op_list.Count - 1);
+            check_intended(op_list.Count - 1);
             return;
         }
 
@@ -894,10 +894,8 @@ namespace WinEvents {
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
             if (current_op != null && last_op_1 != null)
-            form.append_info(current_op["type"].ToString() +", "+ last_op_1["type"].ToString());
             if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
                 //Console.WriteLine("merge textinput");
-                form.append_info("merge textinput");
                 // Excel中的特殊情况？
                 //if (current_op["autoids"][0]["name"].ToString() == "编辑项目" 
                 //    && current_op["autoids"][0]["autoid"].ToString() == "")
