@@ -318,11 +318,9 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "WindowOpen":
-                                //string path = op["data"].ToString();
-                                //if_succeed = windowOpen(path);
-                                if (op.ContainsKey("param") && (JObject)op["param"]["element"] != null && (JArray)op["param"]["element"]["autoids"] != null) {
-                                JArray autoids_windowopen = (JArray)op["param"]["element"]["autoids"];
-                                if_succeed = double_click(autoids_windowopen);
+                                if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element")) {
+                                    JObject element = (JObject)op["param"]["element"];
+                                    if_succeed = double_click(element);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 else window_opened = false;
@@ -415,6 +413,7 @@ namespace WinEvents
 
 
         public bool click(JObject element) {
+            if (element == null) return false;
             AutomationElement x = null;
             if (element.ContainsKey("parent")) {
                 x = findElementByParent(element);
@@ -463,6 +462,24 @@ namespace WinEvents
             if (x != null){
                 do_click(x);
                 return true;
+            }
+            return false;
+        }
+
+
+        public bool double_click(JObject element) {
+            if (element == null) return false;
+            AutomationElement x = null;
+            if (element.ContainsKey("parent")) {
+                x = findElementByParent(element);
+            } else if (element.ContainsKey("autoids")) {
+                x = findElementByAutoIds((JArray)element["autoids"]);
+            }
+            if (x != null) {
+                do_double_click(x);
+                return true;
+            } else {
+                Console.WriteLine("element not found: " + element.ToString());
             }
             return false;
         }
