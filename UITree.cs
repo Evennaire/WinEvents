@@ -35,7 +35,7 @@ namespace WinEvents {
                 if(element !=null){
                     autoid = element["autoid"].ToString();
                     name = element["name"].ToString();
-                    element["classname"].ToString();
+                    classname = element["classname"].ToString();
                     controltype = element["control_type"].ToString();
                 }
 
@@ -174,24 +174,6 @@ namespace WinEvents {
         }
 
 
-        public static void highlight(JObject element, JObject root, string color = "red") {
-            try {
-                Color c = Color.Red;
-                if (color == "red") {
-                    c = Color.Red;
-                } else if (color == "blue") {
-                    c = Color.Blue;
-                }
-                IntPtr desktopPtr = GetDC(IntPtr.Zero);
-                Graphics g = Graphics.FromHdc(desktopPtr);
-                Pen b = new Pen(c, 2);
-                g.DrawRectangle(b, new Rectangle((int)element["left"], (int)element["top"], ((int)element["right"] - (int)element["left"]), (int)element["bottom"] - (int)element["top"]));
-
-                g.Dispose();
-                ReleaseDC(IntPtr.Zero, desktopPtr);
-            } catch { }
-        }
-
 
         public static JObject get_parent(JObject element) {
             if(element == null) return null;
@@ -242,6 +224,9 @@ namespace WinEvents {
 
         public static bool equals(JObject ele1, JObject ele2) {
             if (ele1 == null || ele2 == null) return false;
+            if (!ele1.HasValues || !ele2.HasValues) return false;
+            //Console.WriteLine(ele1);
+            //Console.WriteLine(ele2);
             if (ele1["name"].ToString() != ele2["name"].ToString()) {
                 return false;
             }
@@ -257,6 +242,66 @@ namespace WinEvents {
             return true;
         }
 
+        /// <summary>
+        /// 找到从ancestor到descendant的路径（已经是UITree的element）
+        /// </summary>
+        /// <param name="descendant"></param>
+        /// <param name="ancestor"></param>
+        /// <returns></returns>
+        public static JArray get_path(JObject descendant, JObject ancestor) {
+            JArray path = new JArray();
+            JObject child = descendant;
+            while ((!UITree.equals(child, ancestor)) && child != null) {
+                int cnt = 0;
+                var previousSibling = UITree.get_previous_sibling(child);//TreeWalker.ControlViewWalker.GetPreviousSibling(child);
+                while (previousSibling != null) {
+                    previousSibling = UITree.get_previous_sibling(previousSibling);//TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
+                    cnt++;
+                }
+                JObject path_node = new JObject();
+                path_node.Add("index", cnt);
+                path_node.Add("controltype", child["control_type"].ToString());
+                path.Insert(0, path_node);
+                child = UITree.get_parent(child);//TreeWalker.ControlViewWalker.GetParent(child);
+            }
+            return path;
+        }
+
+
+        public static string get_sheet(JObject uitree) {
+            if (uitree["classname"].ToString() != "XLMAIN") return "";
+            var sheet_children = uitree.SelectToken("$.children[?(@.classname == 'XLDESK')].children[?(@.classname == 'ExcelGrid')].children"); 
+            if (sheet_children == null) {
+                return "";
+            }
+            JArray sheets = (JArray)sheet_children;
+            foreach (JObject sheet in sheets) {
+                if (sheet["classname"].ToString() != "ExcelBookTabControl"
+                    && ((JArray)sheet["children"]).Count > 0) {
+                    return sheet["autoid"].ToString();
+                }
+            }
+            return "";
+        }
+
+
+        public static void highlight(JObject element, JObject root, string color = "red") {
+            try {
+                Color c = Color.Red;
+                if (color == "red") {
+                    c = Color.Red;
+                } else if (color == "blue") {
+                    c = Color.Blue;
+                }
+                IntPtr desktopPtr = GetDC(IntPtr.Zero);
+                Graphics g = Graphics.FromHdc(desktopPtr);
+                Pen b = new Pen(c, 2);
+                g.DrawRectangle(b, new Rectangle((int)element["left"], (int)element["top"], ((int)element["right"] - (int)element["left"]), (int)element["bottom"] - (int)element["top"]));
+
+                g.Dispose();
+                ReleaseDC(IntPtr.Zero, desktopPtr);
+            } catch { }
+        }
 
 
         public static string capture_screen(int id=-1) {
@@ -306,24 +351,23 @@ namespace WinEvents {
         /// <param name="bottom"></param>
         /// <returns></returns>
         public static bool is_diff(string diff_path, int left, int right, int top, int bottom) {
+            
             //Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path);
             //CvInvoke.Rectangle(diff_img, new Rectangle(left, top, right-left, bottom-top), new MCvScalar(225, 225, 0), 5, LineType.FourConnected);
             //diff_img.Save(diff_path);
-            
+            //Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path);
             Image<Bgr, Byte> diff_img = new Image<Bgr, byte>(diff_path).PyrDown().PyrDown();
-            left /= 4;
-            right /= 4;
-            top /= 4;
-            bottom /= 4;//TODO:确认元素
-            
-
+            left /= 16;
+            right /= 16;
+            top /= 16;
+            bottom /= 16;//TODO:确认元素
             if (left < 0) left = 0;
             if (top < 0) top = 0;
             if (right > diff_img.Width) right = diff_img.Width;
             if (bottom > diff_img.Height) bottom = diff_img.Height;
-
             //System.Diagnostics.Debug.WriteLine("isdiff value:"+ left.ToString() + " " + top.ToString() + " " + right.ToString() + " " + bottom.ToString());
             double all_cnt = (bottom - top) * (right - left);
+           
             if (all_cnt < 0) return false;
 
             //System.Diagnostics.Debug.WriteLine("all_cnt" + all_cnt.ToString());
@@ -340,10 +384,9 @@ namespace WinEvents {
             // 相同的占超过百分之threshold以上返回相同
             double same = black_cnt / all_cnt;
             double threshold = 0.9;
-            //System.Diagnostics.Debug.Write("same:");
-            //System.Diagnostics.Debug.WriteLine(same);
+            //System.Diagnostics.Debug.Write("same:" + same);
             //Console.WriteLine(black_cnt);
-            //Console.WriteLine(same);
+            //Console.WriteLine("same:" + same);
             if (same > threshold) return false;
 
             return true;
