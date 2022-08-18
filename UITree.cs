@@ -174,24 +174,6 @@ namespace WinEvents {
         }
 
 
-        public static void highlight(JObject element, JObject root, string color = "red") {
-            try {
-                Color c = Color.Red;
-                if (color == "red") {
-                    c = Color.Red;
-                } else if (color == "blue") {
-                    c = Color.Blue;
-                }
-                IntPtr desktopPtr = GetDC(IntPtr.Zero);
-                Graphics g = Graphics.FromHdc(desktopPtr);
-                Pen b = new Pen(c, 2);
-                g.DrawRectangle(b, new Rectangle((int)element["left"], (int)element["top"], ((int)element["right"] - (int)element["left"]), (int)element["bottom"] - (int)element["top"]));
-
-                g.Dispose();
-                ReleaseDC(IntPtr.Zero, desktopPtr);
-            } catch { }
-        }
-
 
         public static JObject get_parent(JObject element) {
             if(element == null) return null;
@@ -260,6 +242,31 @@ namespace WinEvents {
             return true;
         }
 
+        /// <summary>
+        /// 找到从ancestor到descendant的路径（已经是UITree的element）
+        /// </summary>
+        /// <param name="descendant"></param>
+        /// <param name="ancestor"></param>
+        /// <returns></returns>
+        public static JArray get_path(JObject descendant, JObject ancestor) {
+            JArray path = new JArray();
+            JObject child = descendant;
+            while ((!UITree.equals(child, ancestor)) && child != null) {
+                int cnt = 0;
+                var previousSibling = UITree.get_previous_sibling(child);//TreeWalker.ControlViewWalker.GetPreviousSibling(child);
+                while (previousSibling != null) {
+                    previousSibling = UITree.get_previous_sibling(previousSibling);//TreeWalker.ControlViewWalker.GetPreviousSibling(previousSibling);
+                    cnt++;
+                }
+                JObject path_node = new JObject();
+                path_node.Add("index", cnt);
+                path_node.Add("controltype", child["control_type"].ToString());
+                path.Insert(0, path_node);
+                child = UITree.get_parent(child);//TreeWalker.ControlViewWalker.GetParent(child);
+            }
+            return path;
+        }
+
 
         public static string get_sheet(JObject uitree) {
             if (uitree["classname"].ToString() != "XLMAIN") return "";
@@ -275,6 +282,25 @@ namespace WinEvents {
                 }
             }
             return "";
+        }
+
+
+        public static void highlight(JObject element, JObject root, string color = "red") {
+            try {
+                Color c = Color.Red;
+                if (color == "red") {
+                    c = Color.Red;
+                } else if (color == "blue") {
+                    c = Color.Blue;
+                }
+                IntPtr desktopPtr = GetDC(IntPtr.Zero);
+                Graphics g = Graphics.FromHdc(desktopPtr);
+                Pen b = new Pen(c, 2);
+                g.DrawRectangle(b, new Rectangle((int)element["left"], (int)element["top"], ((int)element["right"] - (int)element["left"]), (int)element["bottom"] - (int)element["top"]));
+
+                g.Dispose();
+                ReleaseDC(IntPtr.Zero, desktopPtr);
+            } catch { }
         }
 
 

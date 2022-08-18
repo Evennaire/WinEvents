@@ -362,28 +362,6 @@ namespace WinEvents {
         }
 
 
-        
-
-        private int same_cnt(int start, int loop_end, int end) {
-            /// compare obj: optype_list, opdata_list
-            /// list1: start:loop_end
-            /// list2: loop_end:end
-            int cnt = 0;
-            for (int i = start; i < loop_end; i++) {
-                string target_type = optype_list[i];
-                JObject target_data = opdata_list[i];
-                bool has = false;
-                for (int j = loop_end; j < end; j++) {
-                    if (optype_list[j] == target_type && opdata_list[j] == target_data) {
-                        has = true;
-                        break;
-                    }
-                }
-                if (has) { cnt++; }
-            }
-            return cnt;
-        }
-
         public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
 
             min_iter_num = int.MaxValue;
@@ -1240,6 +1218,8 @@ namespace WinEvents {
             JObject cur_ele2 = new JObject();
             JObject parent1 = new JObject();
             JObject parent2 = new JObject();
+            JArray path1 = new JArray();
+            JArray path2 = new JArray();
             for (int i = 0; i < check_res_list1.Count; i++) {
                 if (check_res_list1[i]["type"].ToString() != "none") {
                     foreach (JObject ele in (JArray)element1["autoids"])
@@ -1254,6 +1234,9 @@ namespace WinEvents {
                         //Console.WriteLine(uitree1);
                     }
                     parent1 = UITree.get_parent(cur_ele1);
+                   
+                    JObject original_ele1 = UITree.tryFindElementByAutoIds((JArray)element1["autoids"], uitree1);
+                    path1 = UITree.get_path(original_ele1, cur_ele1);
                     break;
                 }
             }
@@ -1266,6 +1249,9 @@ namespace WinEvents {
                     cur_ele2 = UITree.tryFindElementByAutoIds(ele2_autoids, uitree2);
                     if (cur_ele2 != null) Console.WriteLine(cur_ele2["name"]); else Console.WriteLine("cur_ele2 is null");
                     parent2 = UITree.get_parent(cur_ele2);
+
+                    JObject original_ele2 = UITree.tryFindElementByAutoIds((JArray)element2["autoids"], uitree2);
+                    path2 = UITree.get_path(original_ele2, cur_ele2);
                     break;
                 }
             }
@@ -1312,6 +1298,7 @@ namespace WinEvents {
                         cur_element.Add("index", iter_time * interval + index_big); //在sibling中的index
                         cur_element.Add("autoids", cur_child_autoids);
                         cur_element.Add("parent", parent_autoids);
+                        cur_element.Add("path", path1);
                         extended_elements.Add(cur_element);
                         iter_time += 1;
                     }

@@ -113,8 +113,10 @@ namespace WinEvents
                     Thread.Sleep(100);
                 }
                 /// 如果上一个操作是WindowOpen，则等待windowOpen后再运行
-                while (!window_opened) {
+                int cnt = 0;
+                while (!window_opened && cnt < 100) { // 最多十秒
                     Thread.Sleep(100);
+                    cnt++;
                 }
 
                 bool if_succeed = false;
@@ -1500,11 +1502,13 @@ namespace WinEvents
             // "index"
             // "autoids"
             // "parent"
-            if (!element_info.ContainsKey("autoids") || !element_info.ContainsKey("parent") || !element_info.ContainsKey("index")) return null;
+            if (!element_info.ContainsKey("autoids") || !element_info.ContainsKey("parent") 
+                || !element_info.ContainsKey("index") || !element_info.ContainsKey("path")) return null;
 
             JArray autoids = element_info["autoids"] as JArray;
             JArray parent_autoids = element_info["parent"] as JArray;
             int index = (Int32)element_info["index"];
+            JArray path = element_info["path"] as JArray;
 
             List<AutomationElement> x = new List<AutomationElement> ();
 
@@ -1533,7 +1537,23 @@ namespace WinEvents
                     child = TreeWalker.ControlViewWalker.GetNextSibling(child);
                     index--;
                 }
-                if (child != null) return child;
+                if (child != null) {
+                    foreach (JObject path_node in path) { /// 根据path往下找
+                        int path_node_index = (Int32)path_node["index"];
+                        string control_type = path_node["controltype"].ToString();
+
+                        child = TreeWalker.ControlViewWalker.GetFirstChild(child);
+                        while (child != null && path_node_index > 0) {
+                            child = TreeWalker.ControlViewWalker.GetNextSibling(child);
+                            path_node_index--;
+                        }
+                        if (child.Current.ControlType.ProgrammaticName != control_type) {
+                            Console.WriteLine("control type error!");
+                            return null;
+                        }
+                    }
+                    return child;
+                }
             }
             return null;
         }
