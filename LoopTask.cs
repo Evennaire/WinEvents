@@ -362,28 +362,6 @@ namespace WinEvents {
         }
 
 
-        
-
-        private int same_cnt(int start, int loop_end, int end) {
-            /// compare obj: optype_list, opdata_list
-            /// list1: start:loop_end
-            /// list2: loop_end:end
-            int cnt = 0;
-            for (int i = start; i < loop_end; i++) {
-                string target_type = optype_list[i];
-                JObject target_data = opdata_list[i];
-                bool has = false;
-                for (int j = loop_end; j < end; j++) {
-                    if (optype_list[j] == target_type && opdata_list[j] == target_data) {
-                        has = true;
-                        break;
-                    }
-                }
-                if (has) { cnt++; }
-            }
-            return cnt;
-        }
-
         public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
 
             min_iter_num = int.MaxValue;
@@ -392,14 +370,17 @@ namespace WinEvents {
 
             textbox.Clear();
             for (int i = 0; i < all_pairs.Count; i++) {
-                Console.WriteLine("第" + i + " / " + (all_pairs.Count-1) + "个操作");
-                textbox.AppendText("第" + i + "个操作: ");
                 int loop1 = all_pairs[i].Item1;
                 int loop2 = all_pairs[i].Item2;
                 string loop1_type = optype_list[loop1];
                 JObject loop1_data = opdata_list[loop1];
                 string loop2_type = optype_list[loop2];
                 JObject loop2_data = opdata_list[loop2];
+
+                Console.WriteLine("第" + i + " / " + (all_pairs.Count - 1) + "个操作: " + loop1_type);
+                textbox.AppendText("第" + i + "个操作: " + loop1_type);
+
+
                 //尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
@@ -416,14 +397,14 @@ namespace WinEvents {
                 try {
                     uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                     uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                    textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
+                    //textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
+                    //textbox.AppendText(Environment.NewLine);
                     if(uitree1 != null)
                         textbox.AppendText("found " + uitree1["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
-                    if(uitree2 != null)
+                    //textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
+                    //textbox.AppendText(Environment.NewLine);
+                    if (uitree2 != null)
                         textbox.AppendText("found " + uitree2["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
                 } catch {
@@ -457,8 +438,7 @@ namespace WinEvents {
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                     //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
-                    JObject parent_element = new JObject();
-                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, ref parent_element);
+                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
                     if (iter_element.Count > 0 
                         && !iter_element[0].ContainsKey("element")
                         && !iter_element[0].ContainsKey("from_element")
@@ -482,8 +462,6 @@ namespace WinEvents {
                     //显示迭代的参数
                     if (iter_element.Count > 0) {
                         textbox.AppendText("found iteration: " + iter_element.Count);
-                        textbox.AppendText(Environment.NewLine);
-                        textbox.AppendText("parent element: "+ parent_element);
                         textbox.AppendText(Environment.NewLine);
                         if (iter_element.Count < min_iter_num) {
                             min_iter_num = iter_element.Count;
@@ -543,7 +521,7 @@ namespace WinEvents {
                 }
                 //进行list/table判断
                 if(cur_uitree != null && cur_loop_data != null && cur_loop_data.ContainsKey("element") && (JObject)cur_loop_data["element"] != null){
-                    List<JObject> check_res_list = check_list_or_table((JObject)cur_loop_data["element"], cur_uitree);
+                    List<JObject> check_res_list = check_list_or_table((JObject)cur_loop_data["element"].DeepClone(), cur_uitree);
                     foreach(JObject check_res in check_res_list){
                         textbox.AppendText("第"+(int)check_res["index"]+"层   类型："+check_res["type"]+",   name："+check_res["name"]+",   controltype："+check_res["controltype"]);
                         textbox.AppendText(Environment.NewLine);
@@ -555,6 +533,7 @@ namespace WinEvents {
                 }
                 textbox.AppendText(Environment.NewLine);
             }
+
         }
 
         ///比较两个操作是否可以被认为“对齐”相等
@@ -585,10 +564,14 @@ namespace WinEvents {
                     return op_compare_param("element",data1,data2);
                     break;
                 case"Save":
-                    return op_compare_param("window",data1,data2);
+                    //return op_compare_param("window",data1,data2);
+                    return true;
                     break;
                 case"WindowOpen":
                     return op_compare_param("element",data1,data2);
+                    break;
+                case"WindowFocusChange":
+                    return op_compare_param("window", data1, data2);
                     break;
                 case"WindowClose":
                     return true;
@@ -634,8 +617,8 @@ namespace WinEvents {
                 case "window":
                     try {
                         //比较controltype,若controltyp不等则返回false
-                        if (data1["window"] != null && data1["window"]["controltype"] != null && data2["window"] != null && data2["window"]["controltype"] != null) {
-                            if (data1["window"]["controltype"].ToString() != data2["window"]["controltype"].ToString())
+                        if (data1["window"] != null && data1["window"]["process_name"] != null && data2["window"] != null && data2["window"]["process_name"] != null) {
+                            if (data1["window"]["process_name"].ToString() != data2["window"]["process_name"].ToString())
                                 return false;
                             else
                                 return true;
@@ -941,6 +924,8 @@ namespace WinEvents {
                     if (iter_params[i].Count > 0) {
                         op["param"] = iter_params[i][iter];
                     } else {
+                        //Console.WriteLine(op["type"]);
+                        //Console.WriteLine(op_list_origin[loop1]["param"]);
                         op["param"] = op_list_origin[loop1]["param"];
                     }
 
@@ -1139,101 +1124,192 @@ namespace WinEvents {
         /// <summary>
         /// 参数迭代的新方法：输入两个op的情况，迭代出更多参数
         /// </summary>
-        List<JObject> extend_param_with2op(JObject param1, JObject param2, JObject uitree1, JObject uitree2, int min_iter_num, ref JObject parent_element){
+        List<JObject> extend_param_with2op(JObject param1, JObject param2, JObject uitree1, JObject uitree2, int min_iter_num, int window_record_index, ref int window_tobe_record){
              //数据不全，直接返回
             if (param1 == null || param2 == null || uitree1 == null || uitree2 == null || min_iter_num <= 0) {
                 return new List<JObject>();
             }
             //构造结果：待完善
             List<JObject> res = new List<JObject>();
-            for(int i=0; i<min_iter_num; i++)
-                res.Add(new JObject());
-            //case1：param含element
-            if(param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"]!=null && param2["element"]!=null
-                && param1["element"]["autoids"]!=null && param2["element"]["autoids"]!=null){
-                List<JObject> check_res_list1 = check_list_or_table((JObject)param1["element"].DeepClone(), uitree1);
-                List<JObject> check_res_list2 = check_list_or_table((JObject)param2["element"].DeepClone(), uitree2);
-                //找两个element的最深可迭代元素，并找到parent
-                JArray ele1_autoids = new JArray();
-                JArray ele2_autoids = new JArray();
-                JObject cur_ele1 = new JObject();
-                JObject cur_ele2 = new JObject();
-                JObject parent1 = new JObject();
-                JObject parent2 = new JObject();
-                for(int i=0; i<check_res_list1.Count; i++){
-                    if(check_res_list1[i]["type"].ToString() != "none"){
-                        foreach(JObject ele in (JArray)param1["element"]["autoids"])
-                            ele1_autoids.Add(ele);
-                        for(int j=0; j<i; j++)
-                            ele1_autoids.RemoveAt(0);
-                        cur_ele1 =  UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
-                        parent1 = UITree.get_parent(cur_ele1);
-                        break;
-                    }
-                }
-                for(int i=0; i<check_res_list2.Count; i++){
-                    if(check_res_list2[i]["type"].ToString() != "none"){
-                        foreach(JObject ele in (JArray)param2["element"]["autoids"])
-                            ele2_autoids.Add(ele);
-                        for(int j=0; j<i; j++)
-                            ele2_autoids.RemoveAt(0);;
-                        cur_ele2 =  UITree.tryFindElementByAutoIds(ele2_autoids, uitree2);
-                        parent2 = UITree.get_parent(cur_ele2);
-                        break;
-                    }
-                }
-                //两个parent相同，才进行参数迭代
-                if(parent1 != null && parent2 != null && UITree.equals(parent1, parent2)){
-                    int index1 = 0; 
-                    int index2 = 0;
-                    bool flag1 = false; //是否在parent中找到cur_ele1，位于index1
-                    bool flag2 = false; //是否在parent中找到cur_ele2，位于index2
-                    JObject cur_child = UITree.get_fisrt_child(parent1);
-                    while(cur_child != null){
-                        if(UITree.equals(cur_ele1, cur_child)) flag1 = true;
-                        if(UITree.equals(cur_ele2, cur_child)) flag2 = true;
-                        if(flag1 && flag2) break;
-                        if(!flag1) index1 += 1;
-                        if(!flag2) index2 += 1;
-                        cur_child = UITree.get_next_sibling(cur_child);
-                    }
-                    //找到cur_ele1/2，才能迭代
-                    if(flag1 && flag2){
-                        //传递parent参数
-                        JArray parent_autoids = UITree.getAutoIds(parent1, uitree1);
-                        parent_element.Add("autoids", parent_autoids); 
-                        //迭代
-                        int index_small = (index1>index2 ? index2 : index1);
-                        int index_big =  (index1<index2 ? index2 : index1);
-                        int interval = index_big - index_small;
-                        cur_child = UITree.get_fisrt_child(parent1);
-                        for(int i=0; i<index_big; i++)
-                             cur_child = UITree.get_next_sibling(cur_child);
-                        //每次向后找interval个
-                        int iter_time = 1;
-                        while (iter_time <= min_iter_num){
-                            for(int j=0; j<interval; j++){
-                                if(cur_child != null)
-                                    cur_child = UITree.get_next_sibling(cur_child);
-                            }
-                            if(cur_child == null) break;
-                            JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
-                            JObject cur_element = new JObject();
-                            cur_element.Add("index",iter_time*interval+index_big); //在sibling中的index
-                            cur_element.Add("autoids",cur_child_autoids);
-                            res[iter_time-1].Add("element",cur_element);
-                            iter_time += 1;
-                        }
+            
+            /// case1：element
+            if (param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"] != null && param2["element"] != null
+                && param1["element"]["autoids"] != null && param2["element"]["autoids"] != null)
+            {
+                var ret = param_element((JObject)param1["element"], (JObject)param2["element"], uitree1, uitree2, min_iter_num);
+                if (ret != null) {
+                    for (int i = 0; i < ret.Count; i++) {
+                        var element = new JObject();
+                        element.Add("element", ret[i]);
+                        res.Add(element);
                     }
                 }
             }
-
-
-            //todo case2：param含window等
-
+            else if (param1.ContainsKey("to_element") && param2.ContainsKey("to_element")
+                  && param1.ContainsKey("from_element") && param2.ContainsKey("from_element"))
+            {
+                var ret_to = param_element((JObject)param1["to_element"], (JObject)param2["to_element"], uitree1, uitree2, min_iter_num);
+                var ret_from = param_element((JObject)param1["from_element"], (JObject)param2["from_element"], uitree1, uitree2, min_iter_num);
+                if (ret_to != null && ret_from != null && ret_to.Count == ret_from.Count) {
+                    for (int i = 0; i < ret_to.Count; i++) {
+                        var element = new JObject();
+                        element.Add("from_element", ret_from[i]);
+                        element.Add("to_element", ret_to[i]);
+                        res.Add(element);
+                    }
+                }
+            }
+            /// case2: window
+            else if (param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null
+                && ((JObject)param1["window"]).ContainsKey("handle") && ((JObject)param2["window"]).ContainsKey("handle")) 
+            {
+                /*
+                //case1:window1==window2
+                if(param1["window"]["handle"].ToString() == param2["window"]["handle"].ToString()){
+                    JObject cur_window = new JObject();
+                    cur_window.Add("type","autoids");
+                    cur_window.Add("autoids",param1["window"]["autoids"]);
+                    for(int i=0; i<min_iter_num; i++) { 
+                        res[i].Add("window",cur_window);
+                    }
+                }
+                */
+                //case2:window1!=window2
+                //type:record
+                if (param1["window"]["handle"].ToString() != param2["window"]["handle"].ToString())
+                {
+                    Console.WriteLine("Extend Param: window");
+                    int cur_window_index =  topwindow_loop1_list.Count - 1;
+                    while (cur_window_index >= 0) { //依次向前找,寻找相同window
+                        if(topwindow_loop1_list[cur_window_index] != null && ((JObject)topwindow_loop1_list[cur_window_index]).ContainsKey("handle")
+                            && topwindow_loop2_list[cur_window_index] != null && ((JObject)topwindow_loop2_list[cur_window_index]).ContainsKey("handle")
+                            && param1["window"]["handle"].ToString() == topwindow_loop1_list[cur_window_index]["handle"].ToString() && param2["window"]["handle"].ToString() == topwindow_loop2_list[cur_window_index]["handle"].ToString()){
+                            //找到top_window：param1=loop1；param2=loop2，则进行参数迭代
+                            for (int i=0; i<min_iter_num; i++) {
+                                JObject window = new JObject();
+                                JObject cur_window = new JObject();
+                                cur_window.Add("type", "record");
+                                cur_window.Add("index", window_record_index+i);
+                                window.Add("window",cur_window);
+                                res.Add(window);
+                            }
+                            window_tobe_record = cur_window_index;
+                            break;
+                        }
+                        cur_window_index -= 1;
+                    }
+                }
+            }
+            
             //最终结果
             return res;
         }
-            
+
+        public List<JObject> param_element(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
+            Console.WriteLine("Extend Param: element");
+            List<JObject> extended_elements = new List<JObject>();
+
+            List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
+            List<JObject> check_res_list2 = check_list_or_table((JObject)element2.DeepClone(), uitree2);
+            //找两个element的最深可迭代元素，并找到parent
+            JArray ele1_autoids = new JArray();
+            JArray ele2_autoids = new JArray();
+            JObject cur_ele1 = new JObject();
+            JObject cur_ele2 = new JObject();
+            JObject parent1 = new JObject();
+            JObject parent2 = new JObject();
+            JArray path1 = new JArray();
+            JArray path2 = new JArray();
+            for (int i = 0; i < check_res_list1.Count; i++) {
+                if (check_res_list1[i]["type"].ToString() != "none") {
+                    foreach (JObject ele in (JArray)element1["autoids"])
+                        ele1_autoids.Add(ele);
+                    for (int j = 0; j < i; j++)
+                        ele1_autoids.RemoveAt(0);
+                    cur_ele1 = UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
+                    if (cur_ele1 != null) Console.WriteLine(cur_ele1["name"]);
+                    else {
+                        Console.WriteLine("cur_ele1 is null");
+                        //Console.WriteLine(ele1_autoids);
+                        //Console.WriteLine(uitree1);
+                    }
+                    parent1 = UITree.get_parent(cur_ele1);
+                   
+                    JObject original_ele1 = UITree.tryFindElementByAutoIds((JArray)element1["autoids"], uitree1);
+                    path1 = UITree.get_path(original_ele1, cur_ele1);
+                    break;
+                }
+            }
+            for (int i = 0; i < check_res_list2.Count; i++) {
+                if (check_res_list2[i]["type"].ToString() != "none") {
+                    foreach (JObject ele in (JArray)element2["autoids"])
+                        ele2_autoids.Add(ele);
+                    for (int j = 0; j < i; j++)
+                        ele2_autoids.RemoveAt(0);
+                    cur_ele2 = UITree.tryFindElementByAutoIds(ele2_autoids, uitree2);
+                    if (cur_ele2 != null) Console.WriteLine(cur_ele2["name"]); else Console.WriteLine("cur_ele2 is null");
+                    parent2 = UITree.get_parent(cur_ele2);
+
+                    JObject original_ele2 = UITree.tryFindElementByAutoIds((JArray)element2["autoids"], uitree2);
+                    path2 = UITree.get_path(original_ele2, cur_ele2);
+                    break;
+                }
+            }
+            if (parent1 != null) Console.WriteLine(parent1["name"]); else Console.WriteLine("parent 1 is null");
+            if (parent2 != null) Console.WriteLine(parent2["name"]); else Console.WriteLine("parent 2 is null");
+            //两个parent相同，才进行参数迭代
+            if (parent1 != null && parent2 != null && UITree.equals(parent1, parent2)) {
+                Console.WriteLine("parent is same");
+                int index1 = 0;
+                int index2 = 0;
+                bool flag1 = false; //是否在parent中找到cur_ele1，位于index1
+                bool flag2 = false; //是否在parent中找到cur_ele2，位于index2
+                JObject cur_child = UITree.get_fisrt_child(parent1);
+                while (cur_child != null) {
+                    if (UITree.equals(cur_ele1, cur_child)) flag1 = true;
+                    if (UITree.equals(cur_ele2, cur_child)) flag2 = true;
+                    if (flag1 && flag2) break;
+                    if (!flag1) index1 += 1;
+                    if (!flag2) index2 += 1;
+                    cur_child = UITree.get_next_sibling(cur_child);
+                }
+                Console.WriteLine("index1 = " + index1 + " index2 = " + index2);
+                //找到cur_ele1/2，才能迭代
+                if (flag1 && flag2) {
+                    //传递parent参数
+                    JArray parent_autoids = UITree.getAutoIds(parent1, uitree1);
+                    //迭代
+                    int index_small = (index1 > index2 ? index2 : index1);
+                    int index_big = (index1 < index2 ? index2 : index1);
+                    int interval = index_big - index_small;
+                    cur_child = UITree.get_fisrt_child(parent1);
+                    for (int i = 0; i < index_big; i++)
+                        cur_child = UITree.get_next_sibling(cur_child);
+                    //每次向后找interval个
+                    int iter_time = 1;
+                    while (iter_time <= min_iter_num) {
+                        for (int j = 0; j < interval; j++) {
+                            if (cur_child != null)
+                                cur_child = UITree.get_next_sibling(cur_child);
+                        }
+                        if (cur_child == null) break;
+                        JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
+                        JObject cur_element = new JObject();
+                        cur_element.Add("index", iter_time * interval + index_big); //在sibling中的index
+                        cur_element.Add("autoids", cur_child_autoids);
+                        cur_element.Add("parent", parent_autoids);
+                        cur_element.Add("path", path1);
+                        extended_elements.Add(cur_element);
+                        iter_time += 1;
+                    }
+                    Console.WriteLine("extended elements: " + extended_elements.Count);
+                    //if (extended_elements.Count == min_iter_num) {
+                    return extended_elements;
+                    //}
+                }
+            }
+            return null;
+        }
+        
     }
 }

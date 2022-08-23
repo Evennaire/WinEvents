@@ -54,10 +54,11 @@ namespace WinEvents
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
 
         //是否记录鼠标中键
-        bool record_middle = false;
+        public bool record_middle = false;
 
-        String load_file_path = "undefined";
-        String uitree_path = "undefined";
+        public string load_file_path = "undefined";
+        public string load_file_name = "undefined";
+        public string uitree_path = "undefined";
 
         Bluetooth bt = null;
         Form2 task_form = null;
@@ -75,6 +76,7 @@ namespace WinEvents
             //nicon.Visible = true;
             //this.Text = String.Empty;
             //this.ControlBox = false;
+            //this.FormBorderStyle = FormBorderStyle.None;
 
         }
 
@@ -82,36 +84,27 @@ namespace WinEvents
         {
             SetProcessDPIAware();
 
-            //TopMost = true;
+            TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
-            bluetooth_start.Enabled = true;
-            bluetooth_stop.Enabled = false;
             this.AutoScaleMode = AutoScaleMode.Dpi;
 
 
-            this.label_load_filename.Text = load_file_path.Split('\\').Last();
+            load_file_name = load_file_path.Split('\\').Last();
             initialize();
 
         }
 
         private void Form1_Paint(object sender, PaintEventArgs e)
         {
-            bluetooth_label.Text = bt.status_info.ToString();
         }
 
         public void call_refresh()
         {
-            if (bluetooth_label.InvokeRequired)
-            { //判断当前线程是否和控件所属线程为同一线程
-                bluetooth_label.Invoke(new Action(call_refresh));  //不为同一线程，则使用委托执行该方法本身
-            }
-            else
-            {
-                bluetooth_label.Text = bt.status_info.ToString();
-            }
         }
 
+
+        /*
         public void append_info(String info)
         {
             if (state.InvokeRequired)
@@ -125,6 +118,7 @@ namespace WinEvents
             }
 
         }
+        */
 
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
@@ -212,7 +206,7 @@ namespace WinEvents
                     String uitree_file = Global.log_dir + "log_" + timestamp + "_uitree.json";
                     load_file_path = op_file;
                     uitree_path = uitree_file;
-                    this.label_load_filename.Text = load_file_path.Split('\\').Last();
+                    load_file_name = load_file_path.Split('\\').Last();
 
                     /// 设置event记录文件
                     
@@ -268,13 +262,6 @@ namespace WinEvents
         {
             if (btnUnInstall.Enabled == true)
             {
-                progressBar_save.Visible = true;
-                progressBar_save.Maximum = 100;
-                progressBar_save.Step = 1;
-                progressBar_save.Value = 20;
-                
-
-
                 hook.Stop();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
@@ -290,7 +277,6 @@ namespace WinEvents
                 json.Flush();
                 streamWriter.Close();
 
-                progressBar_save.Value = 50;
 
                 // 记录UI树
                 //JObject uitree_end = UIElement.DumpUIATree(System.Windows.Automation.AutomationElement.RootElement);
@@ -306,12 +292,8 @@ namespace WinEvents
 
 
 
-
-                progressBar_save.Value = 100;
                 op_list.event_num = event_list.Count;
 
-                progressBar_save.Value = 0;
-                progressBar_save.Visible = false;
 
                 //last_frame = null;
                 event_idx = 0;
@@ -356,13 +338,6 @@ namespace WinEvents
         /// <summary>
         /// 鼠标事件
         /// </summary>
-        void hook_OnRetActivity(object sender, EventArgs e, int timestamp) {
-            Console.WriteLine("!!!!!!!!!!!!!hook_OnRetActivity");
-        }
-
-        /// <summary>
-        /// 鼠标事件
-        /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp)
         {
             if (e.Button != MouseButtons.None)
@@ -373,10 +348,6 @@ namespace WinEvents
                     if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD))
                     {
                         /// 双击事件
-                        state.AppendText("BUTTON:" + e.Button + " Clicks: 2" + " X:" + e.X + " Y:" + e.Y);
-                        state.AppendText(Environment.NewLine);
-                        //event_list.Remove(event_list.Last());
-                        //op_list.remove_last();
                         JObject event_object = new JObject();
                         event_list_add(event_object);
                         double_click(event_object, e, get_timestamp_ms());
@@ -390,8 +361,6 @@ namespace WinEvents
                     else
                     {
                         /// 单击事件
-                        state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
-                        state.AppendText(Environment.NewLine);
                         clickedTime = DateTime.Now;
                         mouseVerticalPosition = e.Y;
                         mouseHorizontalPosition = e.X;
@@ -409,8 +378,6 @@ namespace WinEvents
                 }
                 else if (e.Button == MouseButtons.Right & e.Clicks == 1)
                 { /// 右键按下
-                    state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
-                    state.AppendText(Environment.NewLine);
                     try
                     {
                         JObject event_object = new JObject();
@@ -426,14 +393,10 @@ namespace WinEvents
                     catch { }
                 }
                 else if (e.Button == MouseButtons.Left & e.Clicks == -1)
-                {
-                    state.AppendText("BUTTON:" + e.Button + " Clicks: up" + " X:" + e.X + " Y:" + e.Y);
-                    state.AppendText(Environment.NewLine);
+                {// ?
                 }
                 else if (record_middle && e.Button == MouseButtons.Middle)
                 {
-                    state.AppendText("BUTTON:" + e.Button + " Clicks: 1" + " X:" + e.X + " Y:" + e.Y);
-                    state.AppendText(Environment.NewLine);
                     try
                     {
                         JObject event_object = new JObject();
@@ -458,8 +421,6 @@ namespace WinEvents
                 if (e.Button == MouseButtons.Left & e.Clicks == 1)
                 { /// 左键抬起
                   /// 单击事件
-                    state.AppendText("BUTTON:" + e.Button + " Clicks Up" + " X:" + e.X + " Y:" + e.Y);
-                    state.AppendText(Environment.NewLine);
                     clickedTime = DateTime.Now;
                     mouseVerticalPosition = e.Y;
                     mouseHorizontalPosition = e.X;
@@ -492,8 +453,6 @@ namespace WinEvents
         /// </summary>
         void hook_KeyDown(object sender, KeyEventArgs e)
         {
-            state.AppendText("键盘按下, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
-            state.AppendText(Environment.NewLine);
             bool contains = false;
             foreach (JToken key in down_keys)
             {
@@ -534,8 +493,6 @@ namespace WinEvents
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e)
         {
-            state.AppendText("键盘抬起, " + e.KeyData.ToString() + " 键码:" + e.KeyValue);
-            state.AppendText(Environment.NewLine);
             foreach (JToken key in down_keys)
             {
                 if (key.ToString() == e.KeyData.ToString())
@@ -550,8 +507,6 @@ namespace WinEvents
         /// </summary>
         void hook_KeyPress(object sender, KeyPressEventArgs e)
         {
-            state.AppendText("键盘输入, " + e.KeyChar.ToString());
-            state.AppendText(Environment.NewLine);
         }
 
         /// <summary>
@@ -602,43 +557,16 @@ namespace WinEvents
             */
 
             event_object.Add("context", ui.getContext());
-            AutomationElement topwindow = ui.top_window_test();
-            IntPtr handle = ui.get_handle();
-            JArray autoids = new JArray();
-            string process_name = "";
-            string title = "";
-            string path = "";
-            if (topwindow != null) {
-                    autoids = ui.getAutoIds(topwindow);
-                    
-                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
-                    process_name = p.ProcessName;
-                    title = p.MainWindowTitle;
-                    path = p.MainModule.FileName;
-                    //uitree = DumpUIATree(top_window);
-                }
-            JObject top_window_info = new JObject();
-            top_window_info.Add("autoids",autoids);
-            top_window_info.Add("handle",handle.ToInt64());
-            top_window_info.Add("process_name", process_name);
-            top_window_info.Add("title", title);
-            top_window_info.Add("path", path);
-            top_window_info.Add("changed","false");
 
+            AutomationElement top_window = null;
+            JObject top_window_info = ui.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
+
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                /*
-                string this_frame = UITree.capture_screen(event_object.Value<int>("event_index"));
-                if (last_frame != null) {
-                    UITree.compare_screen(last_frame, this_frame, event_object.Value<int>("event_index").ToString());
-                }
-                last_frame = this_frame;
-                */
-
-                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
             }
         }
 
@@ -686,33 +614,14 @@ namespace WinEvents
             */
 
             event_object.Add("context", ui.getContext());
-            AutomationElement topwindow = ui.top_window_test();
-            IntPtr handle = ui.get_handle();
-            JArray autoids = new JArray();
-            string process_name = "";
-            string title = "";
-            string path = "";
-            if (topwindow != null) {
-                    autoids = ui.getAutoIds(topwindow);
-                    
-                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
-                    process_name = p.ProcessName;
-                    title = p.MainWindowTitle;
-                    path = p.MainModule.FileName;
-                    //uitree = DumpUIATree(top_window);
-                }
-            JObject top_window_info = new JObject();
-            top_window_info.Add("autoids",autoids);
-            top_window_info.Add("handle",handle.ToInt64());
-            top_window_info.Add("process_name", process_name);
-            top_window_info.Add("title", title);
-            top_window_info.Add("path", path);
-            top_window_info.Add("changed","false");
 
+            AutomationElement top_window = null;
+            JObject top_window_info = ui.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
+
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
         }
 
         /// <summary>
@@ -755,30 +664,10 @@ namespace WinEvents
             }
 
             //event_object.Add("context", ui.getContext());
-            AutomationElement topwindow = ui.top_window_test();
-            IntPtr handle = ui.get_handle();
-            JArray autoids = new JArray();
-            string process_name = "";
-            string title = "";
-            string path = "";
-            if (topwindow != null) {
-                    autoids = ui.getAutoIds(topwindow);
-                    
-                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
-                    process_name = p.ProcessName;
-                    title = p.MainWindowTitle;
-                    path = p.MainModule.FileName;
-                    //uitree = DumpUIATree(top_window);
-                }
-            JObject top_window_info = new JObject();
-            top_window_info.Add("autoids",autoids);
-            top_window_info.Add("handle",handle.ToInt64());
-            top_window_info.Add("process_name", process_name);
-            top_window_info.Add("title", title);
-            top_window_info.Add("path", path);
-            top_window_info.Add("changed","false");
-
+            AutomationElement top_window = null;
+            JObject top_window_info = ui.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
+
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
@@ -827,30 +716,11 @@ namespace WinEvents
             }
             */
             event_object.Add("context", ui.getContext());
-            AutomationElement topwindow = ui.top_window_test();
-            IntPtr handle = ui.get_handle();
-            JArray autoids = new JArray();
-            string process_name = "";
-            string title = "";
-            string path = "";
-            if (topwindow != null) {
-                    autoids = ui.getAutoIds(topwindow);
-                    
-                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
-                    process_name = p.ProcessName;
-                    title = p.MainWindowTitle;
-                    path = p.MainModule.FileName;
-                    //uitree = DumpUIATree(top_window);
-                }
-            JObject top_window_info = new JObject();
-            top_window_info.Add("autoids",autoids);
-            top_window_info.Add("handle",handle.ToInt64());
-            top_window_info.Add("process_name", process_name);
-            top_window_info.Add("title", title);
-            top_window_info.Add("path", path);
-            top_window_info.Add("changed","false");
 
+            AutomationElement top_window = null;
+            JObject top_window_info = ui.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
+
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             /// 双击时不记录，因为上一个单击事件已经记录了
@@ -922,30 +792,11 @@ namespace WinEvents
             double exe = ts.TotalMilliseconds;//毫秒
             System.Diagnostics.Debug.WriteLine("excel textedit时间：" + exe.ToString());
             event_object.Add("text_edited", text_edited);
-            AutomationElement topwindow = ui.top_window_test();
-            IntPtr handle = ui.get_handle();
-            JArray autoids = new JArray();
-            string process_name = "";
-            string title = "";
-            string path = "";
-            if (topwindow != null) {
-                    autoids = ui.getAutoIds(topwindow);
-                    
-                    Process p = Process.GetProcessById(topwindow.Current.ProcessId);
-                    process_name = p.ProcessName;
-                    title = p.MainWindowTitle;
-                    path = p.MainModule.FileName;
-                    //uitree = DumpUIATree(top_window);
-                }
-            JObject top_window_info = new JObject();
-            top_window_info.Add("autoids",autoids);
-            top_window_info.Add("handle",handle.ToInt64());
-            top_window_info.Add("process_name", process_name);
-            top_window_info.Add("title", title);
-            top_window_info.Add("path", path);
-            top_window_info.Add("changed","false");
 
+            AutomationElement top_window = null;
+            JObject top_window_info = ui.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
+
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, iskeyboard:true);
@@ -1085,9 +936,9 @@ namespace WinEvents
             return times;
         }
 
-        private void button1_Click(object sender, EventArgs e)
-        {
-            show = new ShowEvent();
+
+        public void replay() {
+            show = new ShowEvent(this);
 
             //以后会加上
             /*if (op_list == null)
@@ -1098,8 +949,7 @@ namespace WinEvents
 
             JArray o = null;
             string jsonfile = load_file_path;
-            if (load_file_path == "undefined")
-            {
+            if (load_file_path == "undefined") {
                 MessageBox.Show("未选择文件!", "错误");
                 return;
             }
@@ -1118,37 +968,24 @@ namespace WinEvents
             */
             //Console.WriteLine(jsonfile);
 
-            using (StreamReader file = File.OpenText(jsonfile))
-            {
-                using (JsonTextReader reader = new JsonTextReader(file))
-                {
+            using (StreamReader file = File.OpenText(jsonfile)) {
+                using (JsonTextReader reader = new JsonTextReader(file)) {
                     o = (JArray)JToken.ReadFrom(reader);
                 }
             }
 
             JArray fail_list = show.showevent(o);
             MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
-
         }
 
-        private void bluetooth_start_Click(object sender, EventArgs e)
+        public void bluetooth_start()
         {
-            if (bluetooth_start.Enabled == true)
-            {
-                bluetooth_start.Enabled = false;
-                bluetooth_stop.Enabled = true;
-                bt.run();
-            }
+            bt.run();
         }
 
-        private void bluetooth_stop_Click(object sender, EventArgs e)
+        public void bluetooth_stop()
         {
-            if (bluetooth_stop.Enabled == true)
-            {
-                bluetooth_stop.Enabled = false;
-                bluetooth_start.Enabled = true;
-                bt.stop();
-            }
+            bt.stop();
         }
 
         public void button_loop_Click(object sender, EventArgs e)
@@ -1158,29 +995,12 @@ namespace WinEvents
                 MessageBox.Show("未选择文件!", "错误");
                 return;
             }
-            task_form = new Form2();
+            task_form = new Form2(this);
             task_form.run(load_file_path, uitree_path);
 
         }
 
-        private void 记录鼠标中键ToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            this.记录鼠标中键ToolStripMenuItem.Checked = !this.记录鼠标中键ToolStripMenuItem.Checked;
-            record_middle = !record_middle;
-            ((ToolStripMenuItem)sender).DropDown.AutoClose = false;
-        }
-
-        private void 加载记录文件ToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            choose_file();
-        }
-
-        private void button_load_Click(object sender, EventArgs e)
-        {
-            choose_file();
-        }
-
-        private void choose_file()
+        public void choose_file()
         {
             OpenFileDialog dialog = new OpenFileDialog();
             dialog.Multiselect = true;      //该值确定是否可以选择多个文件
@@ -1192,20 +1012,19 @@ namespace WinEvents
             if (dialog.ShowDialog() == DialogResult.OK)
             {
                 load_file_path = dialog.FileName;
-                this.label_load_filename.Text = load_file_path.Split('\\').Last();
+                load_file_name = load_file_path.Split('\\').Last();
                 uitree_path = load_file_path.Replace("_op", "_uitree");
                 Console.WriteLine("Load " + load_file_path);
-                
             }
         }
 
-        private void button_openfile_Click(object sender, EventArgs e)
-        {
-            if (load_file_path == "undefined") {
-                MessageBox.Show("未选择文件!", "错误");
-                return;
-            }
-            System.Diagnostics.Process.Start(load_file_path);
+        public void set_replay_text(string op) {
+            textBox_auto.Text = op;
+        }
+
+        // 背景记录
+        private void button_bgrec_Click(object sender, EventArgs e) {
+
         }
     }
 }

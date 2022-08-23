@@ -19,6 +19,7 @@ namespace WinEvents {
         /// <param name="window2"></param>
         /// <returns></returns>
         public static bool compare_window(JObject uitree, JObject top_window) {
+            //Console.WriteLine("compare window");
             //数据不全，返回false
             if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"].ToString() == "[]")
                 return false;
@@ -41,9 +42,14 @@ namespace WinEvents {
                 }
             }
 
-            // todo:判断excel的sheet，sheet不同，window也不同
             
 
+            // todo:判断excel的sheet，sheet不同，window也不同
+            string sheet_name = top_window["sheet"].ToString();
+            string uitree_sheet = UITree.get_sheet(uitree);
+            if ((sheet_name != "" || uitree_sheet != "") && sheet_name != uitree_sheet) {
+                return false;
+            }
 
             //否则返回true
             return true;
