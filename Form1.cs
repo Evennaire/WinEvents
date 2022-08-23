@@ -936,13 +936,9 @@ namespace WinEvents
             return times;
         }
 
-        private void button1_Click(object sender, EventArgs e)
-        {
-            
-        }
 
         public void replay() {
-            show = new ShowEvent();
+            show = new ShowEvent(this);
 
             //以后会加上
             /*if (op_list == null)
@@ -999,24 +995,9 @@ namespace WinEvents
                 MessageBox.Show("未选择文件!", "错误");
                 return;
             }
-            task_form = new Form2();
+            task_form = new Form2(this);
             task_form.run(load_file_path, uitree_path);
 
-        }
-
-        private void 记录鼠标中键ToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            
-        }
-
-        private void 加载记录文件ToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            choose_file();
-        }
-
-        private void button_load_Click(object sender, EventArgs e)
-        {
-            choose_file();
         }
 
         public void choose_file()
@@ -1037,9 +1018,8 @@ namespace WinEvents
             }
         }
 
-        private void button_openfile_Click(object sender, EventArgs e)
-        {
-            
+        public void set_replay_text(string op) {
+            textBox_auto.Text = op;
         }
 
         // 背景记录

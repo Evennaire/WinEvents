@@ -22,6 +22,8 @@ namespace WinEvents
     {
         public Dictionary<int,IntPtr> record_window_dic = new Dictionary<int,IntPtr>();
 
+        Form1 mainForm = null;
+
         [System.Runtime.InteropServices.DllImport("user32")]
         private static extern int mouse_event(int dwFlags, int dx, int dy, int dwData, int dwExtraInfo);
         [DllImport("user32.dll", EntryPoint = "SetCursorPos")]
@@ -63,8 +65,9 @@ namespace WinEvents
         long still_threshold = 0;
         long last_event_timestamp = 0;
         bool window_opened = true;
-        public ShowEvent() {
+        public ShowEvent(Form1 _mainForm) {
             init_listener();
+            mainForm = _mainForm;
         }
 
 
@@ -123,6 +126,7 @@ namespace WinEvents
                 bool if_succeed = false;
                 if (op["type"] != null) {
                     Console.WriteLine("replay " + op["type"]);
+                    mainForm.set_replay_text("Auto: " + op["type"]);
 
 
                     try {
