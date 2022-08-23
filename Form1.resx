@@ -744,7 +744,7 @@
   <data name="btnInstallHook.BackgroundImage" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        vQAADr0BR/uQrQAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAADBrSURBVHhe7d0J
+        vAAADrwBlbxySQAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAADBrSURBVHhe7d0J
         lFxVnfhxkNWZcUFHEEVEHY4KguM4DBCCbCHASAbBDVmCEQz74KBMFBFC2BHBwFFEZIuiDIKMBAaVRVD4
         4wAJhCSsamMaQ3dX3b7vVTWQBJL7/93m19JzvSG113v1vt9zPicZRzC57757X1VXvbcWERERERERERER
         ERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERER
@@ -957,7 +957,7 @@
   <data name="button_auto_pause.BackgroundImage" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        vQAADr0BR/uQrQAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAABYwSURBVHhe7d3J
+        vAAADrwBlbxySQAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAABYwSURBVHhe7d3J
         y7dvXcZxh1LbNCxKE4raWtBgcw5ZKzGpxJJs2oRUVBBFLZsjISLUatGgVKsIqXZlmlHLkEClIsoGQ1wk
         aTglWp9rK+fOz/N4H9fxesHxD1zn+b2f93P/fs/1fQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
         AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -1058,7 +1058,7 @@
   <data name="button_auto_skip.BackgroundImage" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        vQAADr0BR/uQrQAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAABHLSURBVHhe7d3R
+        vAAADrwBlbxySQAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAABHLSURBVHhe7d3R
         r2xnWcDhngqiFCs2BSUtSe3Z3bPXnnNmZu2pHk579qy1d2vJSSoqSRMKbaNQSLD1wmvxihtr0uoVEVri
         rfo/YGLUC6PxTyAlkVoodyYQLKjfalcTxA9pT9c3803f50neiAnsvTKTfO/smd9ZcxMAAAAAAAAAAAAA
         AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -1141,7 +1141,7 @@
   <data name="button_bgrec.BackgroundImage" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        vgAADr4B6kKxwAAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAB2uSURBVHhe7d19
+        vQAADr0BR/uQrQAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAB2uSURBVHhe7d19
         zKx5Wdjx4y6yuwjKglQTkRdNbVRADKXaqsUKiiIiUQSlmLZSV+RFXlPTGBXUGCJiq6EUwb9ARERQQBO1
         IoJvRYvFshaEpUCoCgJCF1joLthev9DTM3vO9ZznmefMNXPd9+/zSb7/4O7OzM+5f3Pd9zMvZwAAAAAA
         AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA

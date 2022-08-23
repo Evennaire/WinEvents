@@ -17,8 +17,10 @@ namespace WinEvents {
     public partial class Form2 : Form {
 
         LoopTask loopTask = null;
-        public Form2() {
+        Form1 mainForm = null;
+        public Form2(Form1 _mainForm) {
             InitializeComponent();
+            mainForm = _mainForm;
         }
 
         public void run(String jsonfile, String uitreefile) {
@@ -80,7 +82,7 @@ namespace WinEvents {
             Console.WriteLine("execute!");
 
             loopTask.build_executable_json();
-            ShowEvent sh = new ShowEvent();
+            ShowEvent sh = new ShowEvent(mainForm);
             JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
             JArray fail_list = sh.showevent(gen_script);
             this.TopMost = true;

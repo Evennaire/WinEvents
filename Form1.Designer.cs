@@ -46,41 +46,41 @@
             // 
             // button_loop
             // 
+            this.button_loop.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.button_loop.AutoEllipsis = true;
             this.button_loop.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop.BackgroundImage")));
             this.button_loop.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_loop.Dock = System.Windows.Forms.DockStyle.Fill;
             this.button_loop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_loop.Location = new System.Drawing.Point(119, 3);
+            this.button_loop.Location = new System.Drawing.Point(130, 10);
             this.button_loop.Name = "button_loop";
-            this.button_loop.Size = new System.Drawing.Size(52, 45);
+            this.button_loop.Size = new System.Drawing.Size(30, 30);
             this.button_loop.TabIndex = 5;
             this.button_loop.UseVisualStyleBackColor = true;
             this.button_loop.Click += new System.EventHandler(this.button_loop_Click);
             // 
             // btnUnInstall
             // 
+            this.btnUnInstall.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.btnUnInstall.AutoEllipsis = true;
             this.btnUnInstall.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnUnInstall.BackgroundImage")));
             this.btnUnInstall.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.btnUnInstall.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnUnInstall.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.btnUnInstall.Location = new System.Drawing.Point(61, 3);
+            this.btnUnInstall.Location = new System.Drawing.Point(72, 10);
             this.btnUnInstall.Name = "btnUnInstall";
-            this.btnUnInstall.Size = new System.Drawing.Size(52, 45);
+            this.btnUnInstall.Size = new System.Drawing.Size(30, 30);
             this.btnUnInstall.TabIndex = 3;
             this.btnUnInstall.UseVisualStyleBackColor = true;
             this.btnUnInstall.Click += new System.EventHandler(this.btnUnInstall_Click);
             // 
             // btnInstallHook
             // 
+            this.btnInstallHook.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.btnInstallHook.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnInstallHook.BackgroundImage")));
             this.btnInstallHook.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.btnInstallHook.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnInstallHook.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.btnInstallHook.Location = new System.Drawing.Point(3, 3);
+            this.btnInstallHook.Location = new System.Drawing.Point(14, 10);
             this.btnInstallHook.Name = "btnInstallHook";
-            this.btnInstallHook.Size = new System.Drawing.Size(52, 45);
+            this.btnInstallHook.Size = new System.Drawing.Size(30, 30);
             this.btnInstallHook.TabIndex = 0;
             this.btnInstallHook.UseVisualStyleBackColor = true;
             this.btnInstallHook.Click += new System.EventHandler(this.btnInstallHook_Click);
@@ -107,10 +107,10 @@
             this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel9.Controls.Add(this.btnInstallHook, 0, 0);
             this.tableLayoutPanel9.Controls.Add(this.btnUnInstall, 1, 0);
             this.tableLayoutPanel9.Controls.Add(this.button_bgrec, 3, 0);
             this.tableLayoutPanel9.Controls.Add(this.button_loop, 2, 0);
+            this.tableLayoutPanel9.Controls.Add(this.btnInstallHook, 0, 0);
             this.tableLayoutPanel9.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel9.Location = new System.Drawing.Point(3, 3);
             this.tableLayoutPanel9.Name = "tableLayoutPanel9";
@@ -121,12 +121,13 @@
             // 
             // button_bgrec
             // 
+            this.button_bgrec.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.button_bgrec.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_bgrec.BackgroundImage")));
             this.button_bgrec.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_bgrec.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.button_bgrec.Location = new System.Drawing.Point(177, 3);
+            this.button_bgrec.DialogResult = System.Windows.Forms.DialogResult.Yes;
+            this.button_bgrec.Location = new System.Drawing.Point(188, 10);
             this.button_bgrec.Name = "button_bgrec";
-            this.button_bgrec.Size = new System.Drawing.Size(53, 45);
+            this.button_bgrec.Size = new System.Drawing.Size(30, 30);
             this.button_bgrec.TabIndex = 6;
             this.button_bgrec.UseVisualStyleBackColor = true;
             this.button_bgrec.Click += new System.EventHandler(this.button_bgrec_Click);
@@ -150,23 +151,23 @@
             // 
             // button_auto_pause
             // 
+            this.button_auto_pause.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.button_auto_pause.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_auto_pause.BackgroundImage")));
             this.button_auto_pause.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_auto_pause.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.button_auto_pause.Location = new System.Drawing.Point(119, 3);
+            this.button_auto_pause.Location = new System.Drawing.Point(130, 9);
             this.button_auto_pause.Name = "button_auto_pause";
-            this.button_auto_pause.Size = new System.Drawing.Size(52, 42);
+            this.button_auto_pause.Size = new System.Drawing.Size(30, 30);
             this.button_auto_pause.TabIndex = 0;
             this.button_auto_pause.UseVisualStyleBackColor = true;
             // 
             // button_auto_skip
             // 
+            this.button_auto_skip.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.button_auto_skip.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_auto_skip.BackgroundImage")));
             this.button_auto_skip.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_auto_skip.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.button_auto_skip.Location = new System.Drawing.Point(177, 3);
+            this.button_auto_skip.Location = new System.Drawing.Point(188, 9);
             this.button_auto_skip.Name = "button_auto_skip";
-            this.button_auto_skip.Size = new System.Drawing.Size(53, 42);
+            this.button_auto_skip.Size = new System.Drawing.Size(30, 30);
             this.button_auto_skip.TabIndex = 1;
             this.button_auto_skip.UseVisualStyleBackColor = true;
             // 
@@ -174,10 +175,11 @@
             // 
             this.textBox_auto.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.textBox_auto.Cursor = System.Windows.Forms.Cursors.Arrow;
-            this.textBox_auto.Location = new System.Drawing.Point(3, 8);
+            this.textBox_auto.Font = new System.Drawing.Font("微软雅黑 Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.textBox_auto.Location = new System.Drawing.Point(3, 12);
             this.textBox_auto.Name = "textBox_auto";
             this.textBox_auto.ReadOnly = true;
-            this.textBox_auto.Size = new System.Drawing.Size(110, 32);
+            this.textBox_auto.Size = new System.Drawing.Size(110, 23);
             this.textBox_auto.TabIndex = 2;
             this.textBox_auto.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
