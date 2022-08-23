@@ -129,17 +129,17 @@ namespace WinEvents
                     mainForm.set_replay_text("Auto: " + op["type"]);
 
 
-                    try {
-                        //调出操作前的的topwindow
-                        if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
-                            //topwindow是桌面，特殊处理
-                            windowFocusChange(true, null);
-                        } else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
-                            //一般情况：topwindow不是桌面时
-                            JArray autoids_top = (JArray)op["top_window"]["autoids"];
-                            bool topwindow_flag = windowFocusChange(false, autoids_top);
-                        }
-                    } catch { }
+                        try {
+                            //调出操作前的的topwindow
+                            if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
+                                //topwindow是桌面，特殊处理
+                                windowFocusChange(true, null);
+                            } else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
+                                //一般情况：topwindow不是桌面时
+                                JArray autoids_top = (JArray)op["top_window"]["autoids"];
+                                bool topwindow_flag = windowFocusChange(false, autoids_top);
+                            }
+                        } catch { }
 
                     ///类型1：生成执行脚本element+explorer类型
                     if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null
@@ -397,11 +397,12 @@ namespace WinEvents
                         }
                     }
 
-                    /// 记录此时(执行完该操作的top_window的handle）
-                    if (op.ContainsKey("param") && op["param"] != null &&((JObject)op["param"]).ContainsKey("record_window")){
-                        record_window_dic.Add((int)op["param"]["record_window"],GetForegroundWindow());
-                    }
-                    Thread.Sleep(200);  //todo
+                        /// 记录此时(执行完该操作的top_window的handle）
+                        if (op.ContainsKey("param") && op["param"] != null &&((JObject)op["param"]).ContainsKey("record_window")){
+                            record_window_dic.Add((int)op["param"]["record_window"],GetForegroundWindow());
+                        }
+                        Thread.Sleep(200);  //todo
+                    
                 }
                 else{
                     fail_list.Add(op["type"]);
