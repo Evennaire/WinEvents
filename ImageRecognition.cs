@@ -6,33 +6,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 
 namespace WinEvents
 {
     public class ImageRecognition
     {
-        //文件夹列表项
-        static JObject merge_rule1 = new JObject {
-            {"type","horizontal"},
-            {"rect1",new JObject{{"min",0.92},{"max",1.87}}},
-            {"rect2",new JObject{{"min",0.06},{"max",1.64}}},
-            {"rect12",new JObject{{"min",0.06},{"max",2.18}}},
-            {"gapx",new JObject{{"min",0.09},{"max",0.63}}},
-            {"gapy",new JObject{{"min",0.81},{"max",1.08}}},
-        };
-         //桌面图标
-        static JObject merge_rule2 = new JObject {
-            {"type","vertical"},
-            {"rect1",new JObject{{"min",0.82},{"max",1.43}}},
-            {"rect2",new JObject{{"min",0.20},{"max",1.57}}},
-            {"rect12",new JObject{{"min",0.49},{"max",3.29}}},
-            {"gapx",new JObject{{"min",0.67},{"max",1.54}}},
-            {"gapy",new JObject{{"min",0.00},{"max",0.11}}},
-        };
-        static JArray merge_rules = new JArray {merge_rule1, merge_rule2};
-
         public ImageRecognition()
         {
 
@@ -49,80 +27,17 @@ namespace WinEvents
         public static int check_list(string image_path, int mouse_x, int mouse_y)
         {
             Point mouse_point = new Point(mouse_x, mouse_y);
+            //1.Bouding Rectangle
             Mat image1 = CvInvoke.Imread(image_path);
-            //1.图像处理，初步找Bouding Rectangle
-            List<Rectangle> rect_list = image2rect(image1);
-
-            //2.规则库合并Bouding Rectangle
-            //遍历规则库
-            for (int k=0; k < merge_rules.Count; k++){
-                List<Rectangle> merged_list = new List<Rectangle>(); //该规则的合并结果
-                for(int i = 0; i < rect_list.Count; i++){
-                    for(int j =0; j<rect_list.Count; j++){
-                        //1.矩形两两检查合并
-                        Rectangle rect1 = rect_list[i];
-                        Rectangle rect2 = rect_list[j];
-                        double cur_rect1 = ((double)rect1.Height)/((double)rect1.Width);
-                        double cur_rect2 = ((double)rect2.Height)/((double)rect2.Width);
-                        double cur_rect12 = ((double)rect1.Width)/((double)rect2.Width);
-                        double error_range = 0.1;
-                        //检查长宽比
-                        if(!check_in_range(cur_rect1, (JObject)merge_rules[k]["rect1"], error_range))
-                            continue;
-                        if(!check_in_range(cur_rect2, (JObject)merge_rules[k]["rect2"], error_range))
-                            continue;
-                        if(!check_in_range(cur_rect12, (JObject)merge_rules[k]["rect12"], error_range))
-                            continue;
-                        //检查间隔
-                        if(merge_rules[k]["type"].ToString() == "horizontal"){
-                            if(rect1.Right <= rect2.Left){
-                                double cur_gapx = ((double)rect2.Left-(double)rect1.Right)/((double)rect1.Width);
-                                double cur_gapy = ((double)rect2.Bottom-(double)rect1.Top)/((double)rect1.Height);
-                                if(check_in_range(cur_gapx, (JObject)merge_rules[k]["gapx"],error_range) && check_in_range(cur_gapy, (JObject)merge_rules[k]["gapy"],error_range)){
-                                    Rectangle new_rect = merge_rect(rect1,rect2);
-                                    merged_list.Add(new_rect);
-                                }
-                            }
-                        }
-                        else if(merge_rules[k]["type"].ToString() == "vertical"){
-                            if(rect1.Bottom <= rect2.Top){
-                                double cur_gapx = ((double)rect2.Right-(double)rect1.Left)/((double)rect1.Width);
-                                double cur_gapy = ((double)rect2.Top-(double)rect1.Bottom)/((double)rect1.Height);
-                                if(check_in_range(cur_gapx, (JObject)merge_rules[k]["gapx"],error_range) && check_in_range(cur_gapy, (JObject)merge_rules[k]["gapy"],error_range)){
-                                    Rectangle new_rect = merge_rect(rect1,rect2);
-                                    merged_list.Add(new_rect);
-                                }
-                            }
-                        }
-                    }
-                }
-                //画图检查
-                Mat merged_dst = image1.Clone();
-                foreach (Rectangle rect in merged_list)
-                {
-                   CvInvoke.Rectangle(merged_dst, rect, new MCvScalar(0, 0, 255), 2);
-                }
-                CvInvoke.Circle(merged_dst, mouse_point, 8, new MCvScalar(0, 0, 255), 8);
-                CvInvoke.Imshow("merged_" +k.ToString(), merged_dst);
-                merged_dst.Save(Global.log_dir + "merged_" +k.ToString()+ ".jpg"); //保存在log里
-
-                //3.针对每个规则，判断list/table
-                int type = check_list_in_this_rule(merged_list, mouse_point, image1, k);
-                Debug.WriteLine("rule:"+k.ToString()+", type:"+type.ToString());
-            }
-            return 0;
-        }
-
-        /// <summary>
-        /// 图像处理，初步找Bouding Rectangle
-        /// </summary>
-        public static List<Rectangle> image2rect(Mat image1)
-        {
             Mat dst = image1.Clone();
             Mat image0 = image1.Clone();
             // 转为灰度
             Mat image2 = new Mat();
             CvInvoke.CvtColor(image0.Clone(), image2, ColorConversion.Bgr2Gray);
+            //图片降噪
+            /*Mat image3 = new Mat();
+            CvInvoke.GaussianBlur(image0.Clone(), image3, new Size(3, 3), 4);
+            CvInvoke.Blur(image3, image3, new Size(3, 3), new Point(-1, -1));*/
             //Canny
             Mat image4 = new Mat();
             CvInvoke.Canny(image0.Clone(), image4, 50, 150);
@@ -131,32 +46,89 @@ namespace WinEvents
             //dilate
             Mat kernel = CvInvoke.GetStructuringElement(ElementShape.Rectangle, new Size(5, 5), new Point(-1, -1));
             CvInvoke.Dilate(image4, image4, kernel, new Point(-1, -1), 1, BorderType.Default, new MCvScalar());  //膨胀连通区域
-            //CvInvoke.Imshow("dilate", image4);
+                                                                                                                 //CvInvoke.Imshow("dilate", image4);
             image4.Save(Global.log_dir + "dilate" + ".jpg");
             //contour
             VectorOfVectorOfPoint contours = new VectorOfVectorOfPoint();
             VectorOfRect hierarchy = new VectorOfRect();
             CvInvoke.FindContours(image4, contours, hierarchy, RetrType.External, ChainApproxMethod.ChainApproxNone);
-            List<Rectangle> rect_list= new List<Rectangle>(); //待合并的长方形队列
+
+            Queue<Rectangle> rect_queue = new Queue<Rectangle>(); //待合并的长方形队列
             for (int i = 0; i < contours.Size; i++)
             {
                 Rectangle rect = CvInvoke.BoundingRectangle(contours[i]);   //外接矩形
-                rect_list.Add(rect);
+                rect_queue.Enqueue(rect);
                 int width = rect.Width;
                 int height = rect.Height;
                 CvInvoke.Rectangle(dst, rect, new MCvScalar(0, 0, 255), 2);
+
+                //3.尝试使用Tesseract OCR
+                /*//创建作图区域
+                Bitmap ori_img = new Bitmap(this_frame);
+                Bitmap rect_img = new Bitmap(width, height);    //截取的图片   
+                Graphics g = Graphics.FromImage(rect_img);
+                g.DrawImage(ori_img, 0, 0, rect, GraphicsUnit.Pixel);
+                //ocr识别
+                var ocr = new TesseractEngine(Application.StartupPath, "chi_sim", EngineMode.Default);
+                BitmapToPixConverter b2p = new BitmapToPixConverter();
+                Pix rect_pix = b2p.Convert(rect_img);
+                var res_page = ocr.Process(rect_pix);
+                Debug.WriteLine("OCR:"+i.ToString());
+                Debug.WriteLine(res_page.GetText().Trim());
+                rect_pix.Dispose();
+                res_page.Dispose();*/
+
             }
+            CvInvoke.Circle(dst, mouse_point, 8, new MCvScalar(0, 0, 255), 8);
             CvInvoke.Imshow("bounding rectangle", dst);
             dst.Save(Global.log_dir + "BoundingRectangle" + ".jpg"); //保存在log里
-            return rect_list;
-        }
 
+            //2.尝试合并Bouding Rectangle
+            List<Rectangle> merged_list = new List<Rectangle>();
+            while (rect_queue.Count > 0)
+            {    //队不为空时
+                 //能合并，删除两个元素，新元素入队
+                Rectangle cur_rect = rect_queue.Dequeue();
+                bool if_merge = false;
+                for (int i = 0; i < merged_list.Count; i++)
+                {
+                    if (check_merge_rect(cur_rect, merged_list[i]))
+                    {
+                        Rectangle new_rect = merge_rect(cur_rect, merged_list[i]);
+                        rect_queue.Enqueue(new_rect);
+                        merged_list.RemoveAt(i);
+                        if_merge = true;
+                        break;
+                    }
+                }
+                //不能和现有元素合并，就插入merged_list
+                if (!if_merge)
+                {
+                    merged_list.Add(cur_rect);
+                }
+            }
+            //画图
+            Mat merged_dst = image1.Clone();
+            foreach (Rectangle rect in merged_list)
+            {
+                if (rect.Width > 20 && rect.Height > 10)
+                {
+                    CvInvoke.Rectangle(merged_dst, rect, new MCvScalar(0, 0, 255), 2);
+                }
+            }
+            CvInvoke.Circle(merged_dst, mouse_point, 8, new MCvScalar(0, 0, 255), 8);
+            CvInvoke.Imshow("merged bounding rectangle", merged_dst);
+            merged_dst.Save(Global.log_dir + "MergedBoundingRectangle" + ".jpg"); //保存在log里
 
-        
-        /// <summary>
-        /// 针对第rule_order个规则合并的所有矩形，判断是否为list/table
-        /// </summary>
-        public static int check_list_in_this_rule(List<Rectangle> merged_list, Point mouse_point, Mat original_image, int rule_order){
+            //3.尝试使用百度OCR
+            /*var API_KEY = "bLPa9uaZsBjZ2V75WMHkaf5w";
+            var SECRET_KEY = "1sx4baO3ZjBzb8MVYSyUMOdiBv35SDXG";
+            var client = new Ocr(API_KEY, SECRET_KEY);
+            var baidu_image = File.ReadAllBytes(this_frame);
+            var result = client.GeneralBasic(baidu_image);  
+            Debug.WriteLine(result);*/
+
+            //4. 尝试判断list/table
             //找到鼠标所在的最小矩形
             Rectangle mouse_rect = new Rectangle(0, 0, 0, 0);
             bool found = false;
@@ -187,7 +159,7 @@ namespace WinEvents
                         y_sibling_list.Add(rect);
                 }
                 //画出sibling（暂时用于测试）
-                Mat xy_dst = original_image.Clone();
+                Mat xy_dst = image1.Clone();
                 foreach (Rectangle rect in x_sibling_list)
                 {
                     CvInvoke.Rectangle(xy_dst, rect, new MCvScalar(255, 0, 0), 2);
@@ -197,8 +169,8 @@ namespace WinEvents
                     CvInvoke.Rectangle(xy_dst, rect, new MCvScalar(0, 255, 0), 2);
                 }
                 CvInvoke.Circle(xy_dst, mouse_point, 8, new MCvScalar(0, 0, 255), 8);
-                CvInvoke.Imshow("sibling_" + rule_order.ToString(), xy_dst);
-                xy_dst.Save(Global.log_dir + "sibling_" + rule_order.ToString() + ".jpg");
+                CvInvoke.Imshow("sibling_list", xy_dst);
+                xy_dst.Save(Global.log_dir + "sibling_list" + ".jpg");
                 //根据个数判断list/table
                 if (x_sibling_list.Count >= 3 && y_sibling_list.Count >= 3)
                     return 3;
@@ -215,7 +187,6 @@ namespace WinEvents
             }
             return 0;
         }
-
 
         /// <summary>
         /// 检查两个矩形是否x轴有c程度的重合
@@ -282,17 +253,6 @@ namespace WinEvents
             //否则不可以合并
             return false;
         }
-
-        /// <summary>
-        /// 某个比值是否近似在规定范围内(误差为error_range)
-        /// </summary>
-        public static bool check_in_range(double value, JObject range, double error_range){
-            double approx_max = (1.0+error_range) * (double)range["max"];
-            double approx_min = (1.0-error_range) * (double)range["min"];
-            return (approx_min<=value && value<=approx_max);
-        }
-
-
 
         // <summary>
         /// 合并两个矩形
