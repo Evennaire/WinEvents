@@ -571,7 +571,19 @@ namespace WinEvents
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
+<<<<<<< HEAD
                 UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
+=======
+                /*
+                string this_frame = UITree.capture_screen(event_object.Value<int>("event_index"));
+                if (last_frame != null) {
+                    UITree.compare_screen(last_frame, this_frame, event_object.Value<int>("event_index").ToString());
+                }
+                last_frame = this_frame;
+                */
+
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, e.X, e.Y);
+>>>>>>> 21fc680c22685785c32f5e069cef4d9970469357
             }
         }
 
@@ -626,7 +638,11 @@ namespace WinEvents
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+<<<<<<< HEAD
             UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
+=======
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, e.X, e.Y);
+>>>>>>> 21fc680c22685785c32f5e069cef4d9970469357
         }
 
         /// <summary>

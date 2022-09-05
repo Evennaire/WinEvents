@@ -17,6 +17,17 @@ using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Collections.Generic;
 
+using Emgu.CV;
+using Emgu.Util;
+using Emgu.CV.Util;
+using Emgu.CV.Structure;
+using Emgu.CV.CvEnum;
+using System.Drawing;
+
+using Tesseract;
+using Baidu.Aip.Ocr;
+
+
 namespace WinEvents {
     public delegate void Entrust(JObject o);
     public class UIElement {
@@ -322,7 +333,7 @@ namespace WinEvents {
             }
 
             
-            UIElement.highlight(element);
+            //UIElement.highlight(element);
             return element;
         }
 
@@ -665,19 +676,31 @@ namespace WinEvents {
 
 
 
-
+        //尝试；暂时用于测试
+        static int numbers = 0;
 
         // dump with cache request and multi thread
 
-
         static int last_top_window = int.MinValue;
+<<<<<<< HEAD
         public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
+=======
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, int mouse_x, int mouse_y, bool iskeyboard=false) {
+>>>>>>> 21fc680c22685785c32f5e069cef4d9970469357
             //System.Diagnostics.Debug.WriteLine("-------------------修改后版本--------------------");
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
             watch.Start();//开始或继续测量运行时间。
             alltime.Start();
             string this_frame = UITree.capture_screen(event_idx);
+
+            ///尝试：打开录制的图片并进行参数迭代
+            if(numbers < 1){
+                int type = ImageRecognition.check_list(this_frame,mouse_x,mouse_y);
+                Debug.WriteLine(type,"type");
+            }
+            numbers ++;
+
 
             IntPtr handle = GetForegroundWindow();
             while (true) {
@@ -846,6 +869,8 @@ namespace WinEvents {
             double at = tt.TotalMilliseconds;
             System.Diagnostics.Debug.WriteLine("总执行时间：" + at.ToString());
         }
+
+       
 
         /// <summary>
         /// 全部重新遍历
