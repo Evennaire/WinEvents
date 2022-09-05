@@ -170,22 +170,23 @@
             this.button_auto_skip.Size = new System.Drawing.Size(30, 30);
             this.button_auto_skip.TabIndex = 1;
             this.button_auto_skip.UseVisualStyleBackColor = true;
+            this.button_auto_skip.Click += new System.EventHandler(this.button_auto_skip_Click);
             // 
             // textBox_auto
             // 
             this.textBox_auto.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.textBox_auto.Cursor = System.Windows.Forms.Cursors.Arrow;
             this.textBox_auto.Font = new System.Drawing.Font("微软雅黑 Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBox_auto.Location = new System.Drawing.Point(3, 12);
+            this.textBox_auto.Location = new System.Drawing.Point(3, 10);
             this.textBox_auto.Name = "textBox_auto";
             this.textBox_auto.ReadOnly = true;
-            this.textBox_auto.Size = new System.Drawing.Size(110, 23);
+            this.textBox_auto.Size = new System.Drawing.Size(110, 27);
             this.textBox_auto.TabIndex = 2;
             this.textBox_auto.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // Form1
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(15F, 31F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
             this.BackColor = System.Drawing.SystemColors.Control;
