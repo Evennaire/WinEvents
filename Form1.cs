@@ -1034,7 +1034,7 @@ namespace WinEvents
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
             // Load image and preprosses
-            int height = 640;
+            /*int height = 640;
             int width = 640;
             Image img = Image.FromFile(Global.log_dir + "test.jpg");
             Image resized_image = FixedSize(img, height, width);
@@ -1087,9 +1087,9 @@ namespace WinEvents
             }
 
             //尝试调用运行结果
-            /*foreach (var p in predictions) {
+            foreach (var p in predictions) {
                 Debug.WriteLine("#"+ p.Box.Ymin+" , "+p.Box.Ymax+" , "+p.Box.Xmin+" , "+p.Box.Xmax+" , "+p.Label+" , "+p.Confidence);
-            }*/
+            }
 
             //draw result
             Font font = new Font("Arial", 22f, FontStyle.Regular);
@@ -1111,153 +1111,8 @@ namespace WinEvents
                 }
 
                 img.Save(Global.log_dir + "output.jpg");
-            }
+            }*/
 
-        }
-
-        ///  convert an image into grayscale
-        public Bitmap MakeGrayscale(Bitmap original)
-        {
-            // You need to create a new bitmap with size the same as image original, 
-            // then create a color matrix and convert a color image to grayscale with C#.
-            Bitmap newBmp = new Bitmap(original.Width, original.Height);
-            Graphics g = Graphics.FromImage(newBmp);
-            ColorMatrix colorMatrix = new ColorMatrix(
-               new float[][]
-               {
-                   new float[] {.3f, .3f, .3f, 0, 0},
-                   new float[] {.59f, .59f, .59f, 0, 0},
-                   new float[] {.11f, .11f, .11f, 0, 0},
-                   new float[] {0, 0, 0, 1, 0},
-                   new float[] {0, 0, 0, 0, 1}
-               });
-            ImageAttributes img = new ImageAttributes();
-            img.SetColorMatrix(colorMatrix);
-            g.DrawImage(original, new Rectangle(0, 0, original.Width, original.Height), 0, 0, original.Width, original.Height, GraphicsUnit.Pixel, img);
-            g.Dispose();
-            return newBmp;
-        }
-
-
-        public class Box {
-            public Box(float xMin, float yMin, float xMax, float yMax) {
-                Xmin = xMin;
-                Ymin = yMin;
-                Xmax = xMax;
-                Ymax = yMax;
-            }
-            public float Xmin { set; get; }
-            public float Xmax { set; get; }
-            public float Ymin { set; get; }
-            public float Ymax { set; get; }
-        }
-
-        public class Prediction {
-            public Box Box { set; get; }
-            public string Label { set; get; }
-            public float Confidence { set; get; }
-        }
-
-        public static class LabelMap {
-            static LabelMap() {
-                Labels = new string[]
-                {
-                    "item",
-                };
-            }
-            public static string[] Labels { set; get; }
-        }
-
-        public Tensor<float> ConvertImageToFloatTensor(Bitmap image) {
-            // Create the Tensor with the appropiate dimensions  for the NN
-            Tensor<float> data = new DenseTensor<float>(new[] { 1, 3, image.Width, image.Height });
-
-            // Iterate over the bitmap width and height and copy each pixel
-            for (int x = 0; x < image.Width; x++) {
-                for (int y = 0; y < image.Height; y++) {
-                    Color color = image.GetPixel(x, y);
-
-                    data[0, 0, y, x] = color.R / (float)255.0;
-                    data[0, 1, y, x] = color.G / (float)255.0;
-                    data[0, 2, y, x] = color.B / (float)255.0;
-                }
-            }
-
-            return data;
-        }
-
-
-        static Image FixedSize(Image imgPhoto, int Width, int Height) {
-            int sourceWidth = imgPhoto.Width;
-            int sourceHeight = imgPhoto.Height;
-            int sourceX = 0;
-            int sourceY = 0;
-            int destX = 0;
-            int destY = 0;
-
-            float nPercent = 0;
-            float nPercentW = 0;
-            float nPercentH = 0;
-
-            nPercentW = ((float)Width / (float)sourceWidth);
-            nPercentH = ((float)Height / (float)sourceHeight);
-            if (nPercentH < nPercentW) {
-                nPercent = nPercentH;
-                destX = System.Convert.ToInt16((Width -
-                              (sourceWidth * nPercent)) / 2);
-            } else {
-                nPercent = nPercentW;
-                destY = System.Convert.ToInt16((Height -
-                              (sourceHeight * nPercent)) / 2);
-            }
-
-            int destWidth = (int)(sourceWidth * nPercent);
-            int destHeight = (int)(sourceHeight * nPercent);
-
-            Bitmap bmPhoto = new Bitmap(Width, Height,
-                              PixelFormat.Format24bppRgb);
-            bmPhoto.SetResolution(imgPhoto.HorizontalResolution,
-                             imgPhoto.VerticalResolution);
-
-            Graphics grPhoto = Graphics.FromImage(bmPhoto);
-            grPhoto.Clear(Color.White);
-            grPhoto.InterpolationMode =
-                    InterpolationMode.HighQualityBicubic;
-
-            grPhoto.DrawImage(imgPhoto,
-                new Rectangle(destX, destY, destWidth, destHeight),
-                new Rectangle(sourceX, sourceY, sourceWidth, sourceHeight),
-                GraphicsUnit.Pixel);
-
-            grPhoto.Dispose();
-            return bmPhoto;
-        }
-
-
-        /// <summary>
-        /// Rescale coords from img1_shape (640x640) to img0_shape (original)
-        /// </summary>
-        public Box scale_coords(Box origBox, float origWidth, float origHeight, float newWidth, float newHeight) {
-            float Xmin_new = 0;
-            float Ymin_new = 0;
-            float Xmax_new = 0;
-            float Ymax_new = 0;
-            if (origHeight < origWidth) {
-                float scale = origWidth / newWidth;
-                float pad = (newHeight - origHeight / scale) / 2;
-                Ymin_new = (origBox.Ymin - pad) * scale;
-                Ymax_new = (origBox.Ymax - pad) * scale;
-                Xmin_new = origBox.Xmin * scale;
-                Xmax_new = origBox.Xmax * scale;
-            } else {
-                float scale = origHeight / newHeight;
-                float pad = (newWidth - origWidth / scale) / 2;
-                Xmin_new = (origBox.Xmin - pad) * scale;
-                Xmax_new = (origBox.Xmax - pad) * scale;
-                Ymin_new = origBox.Ymin;
-                Ymax_new = origBox.Ymax;
-            }
-            return new Box(Xmin_new, Ymin_new, Xmax_new, Ymax_new);
         }
     }
 }
