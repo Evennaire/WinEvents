@@ -571,7 +571,7 @@ namespace WinEvents
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
             }
         }
 
@@ -626,7 +626,7 @@ namespace WinEvents
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
         }
 
         /// <summary>
@@ -1036,10 +1036,12 @@ namespace WinEvents
             // Load image and preprosses
             int height = 640;
             int width = 640;
-            Image img = Image.FromFile("test.jpg");
+            Image img = Image.FromFile(Global.log_dir + "test.jpg");
             Image resized_image = FixedSize(img, height, width);
-            //resized_image.Save("resized.jpg");
-            Bitmap bitmap = (Bitmap)resized_image;
+            resized_image.Save(Global.log_dir +"resized.jpg");
+
+            Bitmap bitmap = MakeGrayscale((Bitmap)resized_image);
+            bitmap.Save(Global.log_dir +"grayscale.jpg", System.Drawing.Imaging.ImageFormat.Bmp);  
             Tensor<float> input = ConvertImageToFloatTensor(bitmap);
             var inputs = new List<NamedOnnxValue>
             {
@@ -1047,7 +1049,7 @@ namespace WinEvents
             };
 
             // load model and inference
-            string modelFilePath = "best.onnx";
+            string modelFilePath = "../../best.onnx";
             var session = new InferenceSession(modelFilePath);
             IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
 
@@ -1084,6 +1086,12 @@ namespace WinEvents
                 }
             }
 
+            //尝试调用运行结果
+            /*foreach (var p in predictions) {
+                Debug.WriteLine("#"+ p.Box.Ymin+" , "+p.Box.Ymax+" , "+p.Box.Xmin+" , "+p.Box.Xmax+" , "+p.Label+" , "+p.Confidence);
+            }*/
+
+            //draw result
             Font font = new Font("Arial", 22f, FontStyle.Regular);
             using (var g = Graphics.FromImage(img)) {
                 Console.WriteLine("begin drawing");
@@ -1102,11 +1110,33 @@ namespace WinEvents
 
                 }
 
-                img.Save("output.jpg");
+                img.Save(Global.log_dir + "output.jpg");
             }
 
         }
 
+        ///  convert an image into grayscale
+        public Bitmap MakeGrayscale(Bitmap original)
+        {
+            // You need to create a new bitmap with size the same as image original, 
+            // then create a color matrix and convert a color image to grayscale with C#.
+            Bitmap newBmp = new Bitmap(original.Width, original.Height);
+            Graphics g = Graphics.FromImage(newBmp);
+            ColorMatrix colorMatrix = new ColorMatrix(
+               new float[][]
+               {
+                   new float[] {.3f, .3f, .3f, 0, 0},
+                   new float[] {.59f, .59f, .59f, 0, 0},
+                   new float[] {.11f, .11f, .11f, 0, 0},
+                   new float[] {0, 0, 0, 1, 0},
+                   new float[] {0, 0, 0, 0, 1}
+               });
+            ImageAttributes img = new ImageAttributes();
+            img.SetColorMatrix(colorMatrix);
+            g.DrawImage(original, new Rectangle(0, 0, original.Width, original.Height), 0, 0, original.Width, original.Height, GraphicsUnit.Pixel, img);
+            g.Dispose();
+            return newBmp;
+        }
 
 
         public class Box {

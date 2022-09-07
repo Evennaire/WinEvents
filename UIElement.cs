@@ -24,8 +24,6 @@ using Emgu.CV.Structure;
 using Emgu.CV.CvEnum;
 using System.Drawing;
 
-using Tesseract;
-using Baidu.Aip.Ocr;
 
 
 namespace WinEvents {
@@ -682,12 +680,7 @@ namespace WinEvents {
         // dump with cache request and multi thread
 
         static int last_top_window = int.MinValue;
-<<<<<<< HEAD
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
-=======
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, int mouse_x, int mouse_y, bool iskeyboard=false) {
->>>>>>> 21fc680c22685785c32f5e069cef4d9970469357
-            //System.Diagnostics.Debug.WriteLine("-------------------修改后版本--------------------");
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, int mouse_x, int mouse_y, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
             watch.Start();//开始或继续测量运行时间。
