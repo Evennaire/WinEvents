@@ -12,6 +12,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Diagnostics;
+using Sunny.UI;
 
 namespace WinEvents {
     public partial class Form2 : Form {
@@ -21,6 +22,21 @@ namespace WinEvents {
         public Form2(Form1 _mainForm) {
             InitializeComponent();
             mainForm = _mainForm;
+
+            UIMultiSelect test = new UIMultiSelect(5);
+            uiFlowLayoutPanel1.Add(test.panel);
+            List<string> s0 = new List<string>();
+            List<string> s1 = new List<string>();
+            s0.Add("a");
+            s0.Add("b");
+            s1.Add("a");
+            s1.Add("b");
+            UIMultiSelect test2 = new UIMultiSelect(4, s0, s1);
+            uiFlowLayoutPanel1.Add(test2.panel);
+        }
+        private void panel_Click(object sender, System.EventArgs e)
+        {
+            System.Diagnostics.Debug.WriteLine("-----panel click-----");
         }
 
         public void run(String jsonfile, String uitreefile) {
@@ -62,7 +78,7 @@ namespace WinEvents {
 
             bool res = loopTask.extract_loop();
             if (res) {
-                loopTask.show_loop(textbox_task, picturebox_canvas);
+                //loopTask.show_loop(textbox_task, picturebox_canvas);
                 
             } else {
                 // 抽取循环失败
@@ -149,7 +165,7 @@ namespace WinEvents {
         }
 
         private void on_resize(object sender, EventArgs e) {
-            picturebox_canvas.Invalidate();
+            //picturebox_canvas.Invalidate();
         }
     }
 }
