@@ -384,13 +384,14 @@ namespace WinEvents
         /// 返回k，k从0开始。 如果不匹配，返回-1
         /// </summary>
         public static int check_element_in_list(Rectangle key_rect, List<Rectangle> rect_list, string screen_cap1, string screen_cap2){
+            //方法1.优先使用图像识别法
             Image img1 = Image.FromFile(screen_cap1);
             Image img2 = Image.FromFile(screen_cap2);
             SIFT siftCPU = new SIFT();
             Image key_rect_img = cutImage(img1, key_rect.Location, key_rect.Width, key_rect.Height);
             Image<Bgr, Byte> key_rect_img1 = ((Bitmap)key_rect_img).ToImage<Bgr, Byte>();
             Image<Gray, Byte> grey1 = key_rect_img1.Convert<Gray, Byte>(); //比较对象1
-            grey1.Save(Global.log_dir + "test_grey1.jpg");
+            //grey1.Save(Global.log_dir + "test_grey1.jpg");
             VectorOfKeyPoint modelKeyPoints1 = new VectorOfKeyPoint();
             MKeyPoint[] mKeyPoints_get = siftCPU.Detect(grey1, null); //
             modelKeyPoints1.Push(mKeyPoints_get); //
@@ -401,7 +402,7 @@ namespace WinEvents
                 Image rect_img1 = cutImage(img2, ((Rectangle)rect_list[index]).Location, ((Rectangle)rect_list[index]).Width, ((Rectangle)rect_list[index]).Height);
                 Image<Bgr, Byte> rect_img2 = ((Bitmap)rect_img1).ToImage<Bgr, Byte>();
                 Image<Gray, Byte> grey2 = rect_img2.Convert<Gray, Byte>(); //比较对象2
-                grey2.Save(Global.log_dir + "test_grey2_"+ index.ToString() +".jpg");
+                //grey2.Save(Global.log_dir + "test_grey2_"+ index.ToString() +".jpg");
                 VectorOfKeyPoint modelKeyPoints2 = new VectorOfKeyPoint();
                 MKeyPoint[] mPoints2_get = siftCPU.Detect(grey2, null);
                 modelKeyPoints2.Push(mPoints2_get);
@@ -427,7 +428,7 @@ namespace WinEvents
                         good_match.Add(tmp);
                         double length = (double)good_match.Count;
                         evaluation=(length*100)/ modelKeyPoints2.Length;
-                        Debug.WriteLine("evaluation: "+evaluation.ToString());
+                        //Debug.WriteLine("evaluation: "+evaluation.ToString());
                         if (evaluation > 2.3){  //threshold:2.3
                             return index; 
                         }
@@ -435,6 +436,20 @@ namespace WinEvents
                 }
                 //继续找下一个元素是否匹配
             }
+
+            //方法2.直接看bounding box是否近似重合
+             int delta = 15;
+             for(int index=0; index<rect_list.Count; index++){
+                int top = (int)rect_list[index].Top;
+                int bottom = (int)rect_list[index].Bottom;
+                int left = (int)rect_list[index].Left;
+                int right = (int)rect_list[index].Right;
+                if(top-delta < key_rect.Top && key_rect.Top < top+delta && bottom-delta < key_rect.Bottom && key_rect.Bottom < bottom+delta
+                    && left-delta < key_rect.Left && key_rect.Left < left+delta && right-delta < key_rect.Right && key_rect.Right < right+delta){
+                    return index;
+                }
+             }
+
             //没有相同元素，返回-1
             return -1;
         }

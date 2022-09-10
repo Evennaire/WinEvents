@@ -545,7 +545,7 @@ namespace WinEvents {
                                 int interval = index_big - index_small;
                                 textbox.AppendText("竖直方向迭代:");
                                 textbox.AppendText(Environment.NewLine);
-                                for(int j=1; j<=min_iter_num && index_small+interval*j < merged_x_sibling.Count; j++){
+                                for(int j=1; j<=min_iter_num && index_big+interval*j < merged_x_sibling.Count; j++){
                                     int cur_index = index_big+interval*j;
                                     textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
                                     textbox.AppendText(Environment.NewLine);
@@ -586,7 +586,7 @@ namespace WinEvents {
                                 int interval = index_big - index_small;
                                 textbox.AppendText("水平方向迭代:");
                                 textbox.AppendText(Environment.NewLine);
-                                for(int j=1; j<=min_iter_num && index_small+interval*j < merged_y_sibling.Count; j++){
+                                for(int j=1; j<=min_iter_num && index_big+interval*j < merged_y_sibling.Count; j++){
                                     int cur_index = index_big+interval*j;
                                     textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
                                     textbox.AppendText(Environment.NewLine);
