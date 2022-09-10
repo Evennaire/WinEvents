@@ -1033,86 +1033,16 @@ namespace WinEvents
         }
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
-            // Load image and preprosses
-            /*int height = 640;
-            int width = 640;
-            Image img = Image.FromFile(Global.log_dir + "test.jpg");
-            Image resized_image = FixedSize(img, height, width);
-            resized_image.Save(Global.log_dir +"resized.jpg");
-
-            Bitmap bitmap = MakeGrayscale((Bitmap)resized_image);
-            bitmap.Save(Global.log_dir +"grayscale.jpg", System.Drawing.Imaging.ImageFormat.Bmp);  
-            Tensor<float> input = ConvertImageToFloatTensor(bitmap);
-            var inputs = new List<NamedOnnxValue>
-            {
-                NamedOnnxValue.CreateFromTensor("images", input)
-            };
-
-            // load model and inference
-            string modelFilePath = "../../best.onnx";
-            var session = new InferenceSession(modelFilePath);
-            IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
-
-            // process result
-            var resultsArray = results.ToArray();
-            var res = resultsArray[0].AsEnumerable<float>().ToArray();
-            int res_len = 7;
-            int box_num = res.Length / res_len;
-
-            List<float> boxes = new List<float>();
-            List<int> labels = new List<int>();
-            List<float> confidences = new List<float>();
-
-            for (int i = 0; i < box_num; i++) {
-                boxes.Add(res[i * res_len + 1]);
-                boxes.Add(res[i * res_len + 2]);
-                boxes.Add(res[i * res_len + 3]);
-                boxes.Add(res[i * res_len + 4]);
-                labels.Add((int)res[i * res_len + 5]);
-                confidences.Add(res[i * res_len + 6]);
-            }
-
-
-            var predictions = new List<Prediction>();
-            var minConfidence = 0.0f;
-            for (int i = 0; i < boxes.Count - 4; i += 4) {
-                var index = i / 4;
-                if (confidences[index] >= minConfidence) {
-                    predictions.Add(new Prediction {
-                        Box = scale_coords(new Box(boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3]), img.Width, img.Height, width, height),
-                        Label = LabelMap.Labels[labels[index]],
-                        Confidence = confidences[index]
-                    });
-                }
-            }
-
-            //尝试调用运行结果
-            foreach (var p in predictions) {
-                Debug.WriteLine("#"+ p.Box.Ymin+" , "+p.Box.Ymax+" , "+p.Box.Xmin+" , "+p.Box.Xmax+" , "+p.Label+" , "+p.Confidence);
-            }
-
-            //draw result
-            Font font = new Font("Arial", 22f, FontStyle.Regular);
-            using (var g = Graphics.FromImage(img)) {
-                Console.WriteLine("begin drawing");
-                foreach (var p in predictions) {
-                    
-                    int top = (int)(p.Box.Ymin); //* img.Height);
-                    int left = (int)(p.Box.Xmin); // * img.Width);
-                    int bottom = (int)(p.Box.Ymax); // * img.Height);
-                    int right = (int)(p.Box.Xmax); // * img.Width);
-                    Console.WriteLine(top + ", " + left);
-                    //绘制目标位置
-                    g.DrawRectangle(new System.Drawing.Pen(Color.Red, 3),
-                        new System.Drawing.Rectangle(left, top, right - left, bottom - top));
-                    //绘制目标分类与置信分值
-                    g.DrawString($"{p.Label}, {p.Confidence:0.00}", font, new SolidBrush(Color.Black), new PointF(p.Box.Xmin, p.Box.Ymin));
-
-                }
-
-                img.Save(Global.log_dir + "output.jpg");
-            }*/
-
+            
+            //暂时测试局部图像匹配
+            /*Image img1 = Image.FromFile(Global.log_dir + "test1.jpg");
+            Image img2 = Image.FromFile(Global.log_dir + "test2.jpg");
+            Rectangle rect1 = new Rectangle(0,0,img1.Width-1,img1.Height-1);
+            Rectangle rect2 = new Rectangle(0,0,img2.Width-1,img2.Height-1);
+            List<Rectangle> rect_list = new List<Rectangle>();
+            rect_list.Add(rect2);
+            int res = ImageRecognition.check_element_in_list(rect1, rect_list, Global.log_dir + "test1.jpg", Global.log_dir + "test2.jpg");
+            Debug.WriteLine(res, "res");*/
         }
     }
 }

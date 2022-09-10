@@ -128,6 +128,9 @@
     <PackageReference Include="Emgu.CV">
       <Version>4.5.5.4823</Version>
     </PackageReference>
+    <PackageReference Include="Emgu.CV.Bitmap">
+      <Version>4.5.5.4823</Version>
+    </PackageReference>
     <PackageReference Include="Emgu.CV.runtime.windows">
       <Version>4.5.5.4823</Version>
     </PackageReference>

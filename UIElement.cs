@@ -673,10 +673,6 @@ namespace WinEvents {
         }
 
 
-
-        //尝试；暂时用于测试
-        static int numbers = 0;
-
         // dump with cache request and multi thread
 
         static int last_top_window = int.MinValue;
@@ -686,14 +682,6 @@ namespace WinEvents {
             watch.Start();//开始或继续测量运行时间。
             alltime.Start();
             string this_frame = UITree.capture_screen(event_idx);
-
-            ///尝试：打开录制的图片并进行参数迭代
-            if(numbers < 1){
-                int type = ImageRecognition.check_list(this_frame,mouse_x,mouse_y);
-                Debug.WriteLine(type,"type");
-            }
-            numbers ++;
-
 
             IntPtr handle = GetForegroundWindow();
             while (true) {
@@ -1045,7 +1033,8 @@ namespace WinEvents {
                 obj.Add("name", element.Current.Name);
                 obj.Add("classname", element.Current.ClassName);
                 obj.Add("autoid", element.Current.AutomationId);
-                obj.Add("control_type", element.Current.ControlType.ProgrammaticName);
+                if(element.Current.ControlType != null)
+                    obj.Add("control_type", element.Current.ControlType.ProgrammaticName);
                 obj.Add("left", element.Current.BoundingRectangle.Left);
                 obj.Add("right", element.Current.BoundingRectangle.Right);
                 obj.Add("top", element.Current.BoundingRectangle.Top);

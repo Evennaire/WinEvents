@@ -1,8 +1,4 @@
-﻿//using Emgu.CV;
-//using Emgu.CV.CvEnum;
-//using Emgu.CV.Structure;
-//using Emgu.CV.Util;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -11,7 +7,12 @@ using Microsoft.ML.OnnxRuntime;
 using System.Drawing.Imaging;
 using System.Drawing.Drawing2D;
 using Microsoft.ML.OnnxRuntime.Tensors;
-
+using Emgu.CV;
+using Emgu.CV.Structure;
+using Emgu.CV.CvEnum;
+using Emgu.CV.Features2D;
+using Emgu.CV.Util;
+using Emgu.CV.Cuda;
 
 namespace WinEvents
 {
@@ -30,8 +31,11 @@ namespace WinEvents
         /// <param name="mouse_x">鼠标坐标</param>
         /// <param name="mouse_y">鼠标坐标</param>
         /// <returns>0-none 1-横向list 2-纵向list 3-table</returns>
-        public static int check_list(string image_path, int mouse_x, int mouse_y)
+        public static int check_list(string image_path, int mouse_x, int mouse_y, ref List<Rectangle> x_sibling_list, 
+            ref List<Rectangle> y_sibling_list, ref int index_x, ref int index_y)
         {
+            string[] strArray = image_path.Split('_');
+            string path_suffix = strArray[strArray.Length-1];  //"n.jpg"
             //1.找bounding rectangle
             // Load image and preprosses
             int height = 640;
@@ -102,7 +106,7 @@ namespace WinEvents
 
                 }
 
-                img.Save(Global.log_dir + "output.jpg");
+                //img.Save(Global.log_dir + "cap_bounding_" + path_suffix);
             }
 
             //2.尝试判断list/table
@@ -120,8 +124,8 @@ namespace WinEvents
             if (found)
             {
                 //找所有x/y方向sibling
-                List<Rectangle> x_sibling_list = new List<Rectangle>();
-                List<Rectangle> y_sibling_list = new List<Rectangle>();
+                //List<Rectangle> x_sibling_list = new List<Rectangle>();
+                //List<Rectangle> y_sibling_list = new List<Rectangle>();
                 foreach (var p in predictions) {
                     Rectangle rect = Rectangle.FromLTRB((int)p.Box.Xmin, (int)p.Box.Ymin, (int)p.Box.Xmax, (int)p.Box.Ymax);
                     //垂直方向（x方向重叠）的sibling
@@ -144,8 +148,10 @@ namespace WinEvents
                 {
                     return x.Left.CompareTo(y.Left);
                 });
-                int index_x = x_sibling_list.IndexOf(mouse_rect);
-                int index_y = y_sibling_list.IndexOf(mouse_rect);
+                index_x = x_sibling_list.IndexOf(mouse_rect);
+                index_y = y_sibling_list.IndexOf(mouse_rect);
+                //Debug.WriteLine(index_x ,"index_x ");
+                //Debug.WriteLine(index_y ,"index_y ");
                 //画出sibling（暂时用于测试）
                 using (var g = Graphics.FromImage(img)) {
                     foreach (Rectangle rect in x_sibling_list){
@@ -159,7 +165,7 @@ namespace WinEvents
                     g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), mouse_rect);
                     //标记list的index
                     g.DrawString("vertical:"+index_x.ToString()+" , horizontal:"+index_y.ToString(), font, new SolidBrush(Color.Yellow), new PointF(mouse_rect.Right,mouse_rect.Top));
-                    img.Save(Global.log_dir + "sibling_list.jpg");
+                    img.Save(Global.log_dir + "cap_sibling_" + path_suffix);
                 }
                 //根据个数判断list/table
                 if (x_sibling_list.Count >= 3 && y_sibling_list.Count >= 3)
@@ -372,6 +378,104 @@ namespace WinEvents
             return new Box(Xmin_new, Ymin_new, Xmax_new, Ymax_new);
         }
 
+
+        /// <summary>
+        /// 判断screen_cap1中的key_rect部分，与screen_cap_2中rect_list的第k项匹配
+        /// 返回k，k从0开始。 如果不匹配，返回-1
+        /// </summary>
+        public static int check_element_in_list(Rectangle key_rect, List<Rectangle> rect_list, string screen_cap1, string screen_cap2){
+            Image img1 = Image.FromFile(screen_cap1);
+            Image img2 = Image.FromFile(screen_cap2);
+            SIFT siftCPU = new SIFT();
+            Image key_rect_img = cutImage(img1, key_rect.Location, key_rect.Width, key_rect.Height);
+            Image<Bgr, Byte> key_rect_img1 = ((Bitmap)key_rect_img).ToImage<Bgr, Byte>();
+            Image<Gray, Byte> grey1 = key_rect_img1.Convert<Gray, Byte>(); //比较对象1
+            grey1.Save(Global.log_dir + "test_grey1.jpg");
+            VectorOfKeyPoint modelKeyPoints1 = new VectorOfKeyPoint();
+            MKeyPoint[] mKeyPoints_get = siftCPU.Detect(grey1, null); //
+            modelKeyPoints1.Push(mKeyPoints_get); //
+            Mat descriptors1 = new Mat();
+            siftCPU.DetectAndCompute(grey1, null, modelKeyPoints1, descriptors1, false);
+            //逐个查找是否有相同元素
+            for(int index=0; index<rect_list.Count; index++){
+                Image rect_img1 = cutImage(img2, ((Rectangle)rect_list[index]).Location, ((Rectangle)rect_list[index]).Width, ((Rectangle)rect_list[index]).Height);
+                Image<Bgr, Byte> rect_img2 = ((Bitmap)rect_img1).ToImage<Bgr, Byte>();
+                Image<Gray, Byte> grey2 = rect_img2.Convert<Gray, Byte>(); //比较对象2
+                grey2.Save(Global.log_dir + "test_grey2_"+ index.ToString() +".jpg");
+                VectorOfKeyPoint modelKeyPoints2 = new VectorOfKeyPoint();
+                MKeyPoint[] mPoints2_get = siftCPU.Detect(grey2, null);
+                modelKeyPoints2.Push(mPoints2_get);
+                Mat descriptors2 = new Mat(); 
+                siftCPU.DetectAndCompute(grey2, null, modelKeyPoints2, descriptors2, false);
+                BFMatcher bf = new BFMatcher(DistanceType.L2Sqr);  //todo
+                VectorOfVectorOfDMatch matches = new VectorOfVectorOfDMatch();
+                bf.KnnMatch(descriptors2,descriptors1,matches,2);
+                //过滤相似/相近的点
+                //double uniqueness_threshold = 0.8;
+                //Mat mask = new Mat(matches.Size, 1, DepthType.Cv8U, 1);
+                //mask.SetTo(new MCvScalar(255));
+                //Features2DToolbox.VoteForUniqueness(matches, uniqueness_threshold, mask);
+                //计算similarity
+                List<VectorOfDMatch> good_match = new List<VectorOfDMatch>();
+                double evaluation = 0;
+                for(int i=0; i<matches.Size; i++){
+                    if(matches[i].Size >= 2 && matches[i][0].Distance < 0.75 * matches[i][1].Distance){
+                        VectorOfDMatch tmp= new VectorOfDMatch();
+                        MDMatch[] mDMatch = new MDMatch[3];
+                        mDMatch[0] = matches[i][0];
+                        tmp.Push(mDMatch);
+                        good_match.Add(tmp);
+                        double length = (double)good_match.Count;
+                        evaluation=(length*100)/ modelKeyPoints2.Length;
+                        Debug.WriteLine("evaluation: "+evaluation.ToString());
+                        if (evaluation > 2.3){  //threshold:2.3
+                            return index; 
+                        }
+                    }
+                }
+                //继续找下一个元素是否匹配
+            }
+            //没有相同元素，返回-1
+            return -1;
+        }
+
+        /// <summary>
+        /// 截取图片区域，返回所截取的图片
+        /// </summary>
+        private static Image cutImage(Image SrcImage, Point pos, int cutWidth, int cutHeight)
+        {
+            Image cutedImage = null;
+            //先初始化一个位图对象，来存储截取后的图像
+            Bitmap bmpDest = new Bitmap(cutWidth, cutHeight, PixelFormat.Format32bppRgb);
+            Graphics g = Graphics.FromImage(bmpDest);
+            //矩形定义,将要在被截取的图像上要截取的图像区域的左顶点位置和截取的大小
+            Rectangle rectSource = new Rectangle(pos.X, pos.Y, cutWidth, cutHeight);
+            //矩形定义,将要把 截取的图像区域 绘制到初始化的位图的位置和大小
+            //rectDest说明，将把截取的区域，从位图左顶点开始绘制，绘制截取的区域原来大小
+            Rectangle rectDest = new Rectangle(0, 0, cutWidth, cutHeight);
+            //第一个参数就是加载你要截取的图像对象，第二个和第三个参数及如上所说定义截取和绘制图像过程中的相关属性，第四个属性定义了属性值所使用的度量单位
+            g.DrawImage(SrcImage, rectDest, rectSource, GraphicsUnit.Pixel);
+            //在GUI上显示被截取的图像
+            cutedImage = (Image)bmpDest;
+            g.Dispose();
+            return cutedImage;
+        }
+
+        /// <summary>
+        /// 提取出公共sibling的列表
+        /// </summary>
+        public static List<Rectangle> merge_sibling_list(List<Rectangle> sibling_list1,List<Rectangle> sibling_list2,string screen_cap1, string screen_cap2)
+        {
+            List<Rectangle> merged_sibling_list = new List<Rectangle>();
+            //只需遍历list1
+            foreach(Rectangle rect in sibling_list1){
+                int index = check_element_in_list(rect, sibling_list2, screen_cap1, screen_cap2);
+                if(index != -1){
+                    merged_sibling_list.Add(rect);
+                }
+            }
+            return merged_sibling_list;
+        }
 
     }
 }
