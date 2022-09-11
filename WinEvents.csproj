@@ -88,6 +88,7 @@
     <Compile Include="UIElement.cs" />
     <Compile Include="UITree.cs" />
     <Compile Include="WebSocket.cs" />
+    <Compile Include="ImageRecognition.cs" />
     <EmbeddedResource Include="Form1.resx">
       <DependentUpon>Form1.cs</DependentUpon>
     </EmbeddedResource>
@@ -125,6 +126,9 @@
       <Version>3.5.0</Version>
     </PackageReference>
     <PackageReference Include="Emgu.CV">
+      <Version>4.5.5.4823</Version>
+    </PackageReference>
+    <PackageReference Include="Emgu.CV.Bitmap">
       <Version>4.5.5.4823</Version>
     </PackageReference>
     <PackageReference Include="Emgu.CV.runtime.windows">

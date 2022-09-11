@@ -507,6 +507,10 @@ namespace WinEvents {
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                    if(((JObject)current_op["data"]).ContainsKey("x"))
+                        op_object.Add("x", current_op["data"]["x"]);
+                    if(((JObject)current_op["data"]).ContainsKey("y"))
+                        op_object.Add("y", current_op["data"]["y"]);
                     //操作的参数
                     JObject param = new JObject();
                      if(last_op_1["focused_element"]!=null)
@@ -551,6 +555,10 @@ namespace WinEvents {
                     op_object.Add("top_window", current_op["data"]["top_window"]);
                     op_object.Add("context", current_op["data"]["context"]);
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                    if(((JObject)current_op["data"]).ContainsKey("x"))
+                        op_object.Add("x", current_op["data"]["x"]);
+                    if(((JObject)current_op["data"]).ContainsKey("y"))
+                        op_object.Add("y", current_op["data"]["y"]);
                      //操作的参数
                     JObject param = new JObject();
                      if(last_op_1["focused_element"]!=null)
@@ -580,6 +588,10 @@ namespace WinEvents {
                         op_object.Add("data", current_op["data"]["context"]);     //打开后的窗口
                         op_object.Add("top_window", last_op_1["top_window"]);
                         op_object.Add("context", last_op_1["context"]);
+                        if(((JObject)last_op_1).ContainsKey("x"))
+                            op_object.Add("x", last_op_1["x"]);
+                        if(((JObject)last_op_1).ContainsKey("y"))
+                            op_object.Add("y", last_op_1["y"]);
                         JObject param = new JObject();
                          //操作的参数
                         for (int i=0; i< ((JArray)current_op["data"]["context"]["windows_list"]).Count; i++){
@@ -633,6 +645,10 @@ namespace WinEvents {
 
                             op_object.Add("context", last_op_1["data"]["context"]);
                             op_object.Add("focused_element", last_op_1["data"]["focused_element"]);
+                            if(((JObject)last_op_1["data"]).ContainsKey("x"))
+                                op_object.Add("x", last_op_1["data"]["x"]);
+                            if(((JObject)last_op_1["data"]).ContainsKey("y"))
+                                op_object.Add("y", last_op_1["data"]["y"]);
                              //操作的参数
                             JObject param = new JObject();
                             param.Add("window",current_op["data"]["top_window"]);
@@ -655,6 +671,10 @@ namespace WinEvents {
                             op_object["top_window"]["changed"] = "false";
                             op_object.Add("context", last_op_1["context"]);
                             op_object.Add("focused_element", last_op_1["focused_element"]);
+                            if(((JObject)last_op_1).ContainsKey("x"))
+                                op_object.Add("x", last_op_1["x"]);
+                            if(((JObject)last_op_1).ContainsKey("y"))
+                                op_object.Add("y", last_op_1["y"]);
                              //操作的参数
                             JObject param = new JObject();
                             param.Add("window",current_op["data"]["top_window"]);
@@ -686,6 +706,10 @@ namespace WinEvents {
                         op_object["data"]["top_window"]["changed"] = "false";
                         op_object.Add("context", last_op_1["data"]["context"]);
                         op_object.Add("focused_element", last_op_1["data"]["focused_element"]);
+                        if(((JObject)last_op_1["data"]).ContainsKey("x"))
+                            op_object.Add("x", last_op_1["data"]["x"]);
+                        if(((JObject)last_op_1["data"]).ContainsKey("y"))
+                            op_object.Add("y", last_op_1["data"]["y"]);
                         //操作的参数
                         JObject param = new JObject();
                         param.Add("window",current_op["top_window"]);
@@ -706,6 +730,10 @@ namespace WinEvents {
                         op_object["top_window"]["changed"] = "false";
                         op_object.Add("context", last_op_1["context"]);
                         op_object.Add("focused_element", last_op_1["focused_element"]);
+                        if(((JObject)last_op_1).ContainsKey("x"))
+                            op_object.Add("x", last_op_1["x"]);
+                        if(((JObject)last_op_1).ContainsKey("y"))
+                            op_object.Add("y", last_op_1["y"]);
                          //操作的参数
                         JObject param = new JObject();
                         param.Add("window",current_op["top_window"]);
@@ -746,6 +774,10 @@ namespace WinEvents {
                                 op_object.Add("data", current_op["top_window"]["autoids"]);     //切换后的窗口
                                  op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
                                  op_object.Add("context", this_event["context"]);
+                                 if(((JObject)this_event).ContainsKey("x"))
+                                    op_object.Add("x", this_event["x"]);
+                                 if(((JObject)this_event).ContainsKey("y"))
+                                    op_object.Add("y", this_event["y"]);
                                   //操作的参数
                                 JObject param = new JObject();
                                 param.Add("window",current_op["top_window"]);
@@ -768,6 +800,10 @@ namespace WinEvents {
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);     //切换后的窗口
                                  op_object.Add("top_window", this_event["top_window"]);  //切换前的窗口
                                  op_object.Add("context", this_event["context"]);
+                                if(((JObject)this_event).ContainsKey("x"))
+                                    op_object.Add("x", this_event["x"]);
+                                 if(((JObject)this_event).ContainsKey("y"))
+                                    op_object.Add("y", this_event["y"]);
                                  //操作的参数
                                  JObject param = new JObject();
                                  param.Add("window",current_op["data"]["top_window"]);
@@ -802,6 +838,10 @@ namespace WinEvents {
                             op_object.Add("top_window", current_op["data"]["top_window"]);
                             op_object.Add("context", current_op["data"]["context"]);
                             op_object.Add("focused_element", current_op["data"]["focused_element"]);
+                            if(((JObject)current_op["data"]).ContainsKey("x"))
+                                op_object.Add("x", current_op["data"]["x"]);
+                            if(((JObject)current_op["data"]).ContainsKey("y"))
+                                op_object.Add("y", current_op["data"]["y"]);
                             op_list.Remove(current_op);
                             this.insert(op_object);
                             return true;
@@ -832,8 +872,10 @@ namespace WinEvents {
                             op_object.Add("top_window", current_op["data"]["top_window"]);
                             op_object.Add("context", current_op["data"]["context"]);
                             op_object.Add("focused_element", current_op["data"]["focused_element"]);
-                            op_object.Add("x", current_op["data"]["x"]);
-                            op_object.Add("y", current_op["data"]["y"]);
+                            if(((JObject)current_op["data"]).ContainsKey("x"))
+                                op_object.Add("x", current_op["data"]["x"]);
+                            if(((JObject)current_op["data"]).ContainsKey("y"))
+                                op_object.Add("y", current_op["data"]["y"]);
 
                             op_list.Remove(current_op);
                             //操作的参数
@@ -877,6 +919,10 @@ namespace WinEvents {
                     op_object.Add("focused_element", current_op["data"]["focused_element"]);
                     if(((JObject)current_op["data"]).ContainsKey("operation"))
                          op_object.Add("operation", current_op["data"]["operation"]);
+                    if(((JObject)current_op["data"]).ContainsKey("x"))
+                        op_object.Add("x", current_op["data"]["x"]);
+                    if(((JObject)current_op["data"]).ContainsKey("y"))
+                        op_object.Add("y", current_op["data"]["y"]);
                     //操作的参数
                     JObject param = new JObject();
                     if(current_op["data"]["element"]!=null)
@@ -953,6 +999,10 @@ namespace WinEvents {
                 } 
                 else
                     op_object.Add("data", new JObject());
+                if(((JObject)current_op["data"]).ContainsKey("x"))
+                    op_object.Add("x", current_op["data"]["x"]);
+                if(((JObject)current_op["data"]).ContainsKey("y"))
+                    op_object.Add("y", current_op["data"]["y"]);
                 //操作的参数
                 JObject param = new JObject();
                 if(current_op["data"]["element"]!=null)
@@ -990,6 +1040,10 @@ namespace WinEvents {
                 } 
                 else
                     op_object.Add("data", new JObject());
+                if(((JObject)current_op["data"]).ContainsKey("x"))
+                    op_object.Add("x", current_op["data"]["x"]);
+                if(((JObject)current_op["data"]).ContainsKey("y"))
+                    op_object.Add("y", current_op["data"]["y"]);
                 op_list.Remove(current_op);
                 this.insert(op_object);
             }
@@ -1040,6 +1094,10 @@ namespace WinEvents {
                             op_object.Add("data", path);
                         } else
                             op_object.Add("data", new JObject());
+                        if(((JObject)current_op["data"]).ContainsKey("x"))
+                            op_object.Add("x", current_op["data"]["x"]);
+                        if(((JObject)current_op["data"]).ContainsKey("y"))
+                            op_object.Add("y", current_op["data"]["y"]);
                         //操作的参数
                         JObject param = new JObject();
                         param.Add("from_element",last_op_1["element"]);

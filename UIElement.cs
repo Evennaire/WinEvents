@@ -17,6 +17,15 @@ using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Collections.Generic;
 
+using Emgu.CV;
+using Emgu.Util;
+using Emgu.CV.Util;
+using Emgu.CV.Structure;
+using Emgu.CV.CvEnum;
+using System.Drawing;
+
+
+
 namespace WinEvents {
     public delegate void Entrust(JObject o);
     public class UIElement {
@@ -322,7 +331,7 @@ namespace WinEvents {
             }
 
             
-            UIElement.highlight(element);
+            //UIElement.highlight(element);
             return element;
         }
 
@@ -664,15 +673,10 @@ namespace WinEvents {
         }
 
 
-
-
-
         // dump with cache request and multi thread
 
-
         static int last_top_window = int.MinValue;
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
-            //System.Diagnostics.Debug.WriteLine("-------------------修改后版本--------------------");
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, int mouse_x, int mouse_y, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
             watch.Start();//开始或继续测量运行时间。
@@ -846,6 +850,8 @@ namespace WinEvents {
             double at = tt.TotalMilliseconds;
             System.Diagnostics.Debug.WriteLine("总执行时间：" + at.ToString());
         }
+
+       
 
         /// <summary>
         /// 全部重新遍历
@@ -1027,7 +1033,8 @@ namespace WinEvents {
                 obj.Add("name", element.Current.Name);
                 obj.Add("classname", element.Current.ClassName);
                 obj.Add("autoid", element.Current.AutomationId);
-                obj.Add("control_type", element.Current.ControlType.ProgrammaticName);
+                if(element.Current.ControlType != null)
+                    obj.Add("control_type", element.Current.ControlType.ProgrammaticName);
                 obj.Add("left", element.Current.BoundingRectangle.Left);
                 obj.Add("right", element.Current.BoundingRectangle.Right);
                 obj.Add("top", element.Current.BoundingRectangle.Top);

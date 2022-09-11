@@ -230,7 +230,29 @@ namespace WinEvents
                                 break;
                         }
                     }
-                    ///类型3：生成执行脚本window类型
+                    ///类型3：生成执行脚本element+图像处理类型
+                    else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null 
+                        && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "image"){
+                        int mouse_x = (int)op["param"]["element"]["x"];
+                        int mouse_y = (int)op["param"]["element"]["y"];
+                        switch (op["type"].ToString()){
+                            case "Click":
+                                do_click(mouse_x, mouse_y);
+                                break;
+                            case "DoubleClick":
+                                do_double_click(mouse_x, mouse_y);
+                                break;
+                            case "RightClick":
+                                do_rightclick(mouse_x, mouse_y);
+                                break;
+                            case "WindowOpen":
+                                do_double_click(mouse_x, mouse_y);
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                    ///类型4：生成执行脚本window类型
                     else if(op.ContainsKey("param") && op["param"]["window"] != null && ((JObject)op["param"]["window"]).ContainsKey("type"))
                     {
                          switch (op["type"].ToString()){
@@ -257,7 +279,7 @@ namespace WinEvents
                                 break;
                          }
                     }
-                    ///类型 4 & 5
+                    ///类型 5 & 6
                     else{
                         ///类型4：生成执行脚本element+autoids类型
                         if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "autoids"){
@@ -403,6 +425,7 @@ namespace WinEvents
                         }
                         Thread.Sleep(200);  //todo
                     
+
                 }
                 else{
                     fail_list.Add(op["type"]);
@@ -569,7 +592,14 @@ namespace WinEvents
             }
             return;
         }
-
+         ///复现click一次：按照坐标
+        public void do_click(int dx, int dy) {
+            SetCursorPos(dx, dy);
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
 
         public bool multiselect(JObject from_element, JObject to_element) {
             AutomationElement from = null;
@@ -654,6 +684,18 @@ namespace WinEvents
         public void do_double_click(AutomationElement element) {
             int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
             int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
+            SetCursorPos(dx, dy);
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            //Thread.Sleep(50);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
+
+        ///复现double click：按照坐标
+        public void do_double_click(int dx, int dy) {
             SetCursorPos(dx, dy);
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
@@ -1220,6 +1262,15 @@ namespace WinEvents
         {
             int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
             int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
+            return;
+        }
+
+        ///复现rightclick一次 : 按照坐标
+        public void do_rightclick(int dx, int dy)
+        {
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
