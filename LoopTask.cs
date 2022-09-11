@@ -484,7 +484,6 @@ namespace WinEvents {
                 else{
                     textbox.AppendText("uitree not found or data not enough");
                     textbox.AppendText(Environment.NewLine);
-                    iter_params.Add(new List<JObject>());
                     topwindow_loop1_list.Add(loop1_topwindow);
                     topwindow_loop2_list.Add(loop2_topwindow);
                     //找到截图路径
@@ -540,16 +539,41 @@ namespace WinEvents {
                                 textbox.AppendText("合并后的竖直列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
                                 textbox.AppendText(Environment.NewLine);
                                 //进行参数迭代
+                                List<JObject> iter_element =new List<JObject>();
                                 int index_small = (new_index_1 > new_index_2 ? new_index_2 : new_index_1);
                                 int index_big = (new_index_1 < new_index_2 ? new_index_2 : new_index_1);
                                 int interval = index_big - index_small;
                                 textbox.AppendText("竖直方向迭代:");
                                 textbox.AppendText(Environment.NewLine);
-                                for(int j=1; j<=min_iter_num && index_big+interval*j < merged_x_sibling.Count; j++){
+                                for(int j=1; j<=min_iter_num; j++){
                                     int cur_index = index_big+interval*j;
-                                    textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
-                                    textbox.AppendText(Environment.NewLine);
+                                    //iter_time在范围内
+                                    if(cur_index < merged_x_sibling.Count){
+                                        textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        cur_ele.Add("type","image");
+                                        cur_ele.Add("index",cur_index);
+                                        cur_ele.Add("x", (merged_x_sibling[cur_index].Left+merged_x_sibling[cur_index].Right)/2);
+                                        cur_ele.Add("y", (merged_x_sibling[cur_index].Top+merged_x_sibling[cur_index].Bottom)/2);
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                    //iter_time超出范围
+                                    else{
+                                        textbox.AppendText("index " + j.ToString() + " overflow");
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
                                 }
+                                iter_params.Add(iter_element);
+
                                 //画出sibling（暂时用于测试）
                                 Image img = Image.FromFile(screen_cap_1);
                                 using (var g = Graphics.FromImage(img)) {
@@ -581,16 +605,41 @@ namespace WinEvents {
                                 textbox.AppendText("合并后的水平列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
                                 textbox.AppendText(Environment.NewLine);
                                 //进行参数迭代
+                                List<JObject> iter_element =new List<JObject>();
                                 int index_small = (new_index_1 > new_index_2 ? new_index_2 : new_index_1);
                                 int index_big = (new_index_1 < new_index_2 ? new_index_2 : new_index_1);
                                 int interval = index_big - index_small;
                                 textbox.AppendText("水平方向迭代:");
                                 textbox.AppendText(Environment.NewLine);
-                                for(int j=1; j<=min_iter_num && index_big+interval*j < merged_y_sibling.Count; j++){
+                                for(int j=1; j<=min_iter_num; j++){
                                     int cur_index = index_big+interval*j;
-                                    textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
-                                    textbox.AppendText(Environment.NewLine);
+                                    //iter_time在范围内
+                                    if(cur_index < merged_y_sibling.Count){
+                                        textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        cur_ele.Add("type","image");
+                                        cur_ele.Add("index",cur_index);
+                                        cur_ele.Add("x", (merged_y_sibling[cur_index].Left+merged_y_sibling[cur_index].Right)/2);
+                                        cur_ele.Add("y", (merged_y_sibling[cur_index].Top+merged_y_sibling[cur_index].Bottom)/2);
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                    //iter_time超出范围
+                                    else{
+                                        textbox.AppendText("index " + j.ToString() + " overflow");
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
                                 }
+                                iter_params.Add(iter_element);
+
                                 //画出sibling（暂时用于测试）
                                 Image img = Image.FromFile(screen_cap_1);
                                 using (var g = Graphics.FromImage(img)) {
