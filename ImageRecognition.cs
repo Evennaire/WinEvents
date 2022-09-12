@@ -457,7 +457,7 @@ namespace WinEvents
         /// <summary>
         /// 截取图片区域，返回所截取的图片
         /// </summary>
-        private static Image cutImage(Image SrcImage, Point pos, int cutWidth, int cutHeight)
+        public static Image cutImage(Image SrcImage, Point pos, int cutWidth, int cutHeight)
         {
             Image cutedImage = null;
             //先初始化一个位图对象，来存储截取后的图像

@@ -555,8 +555,11 @@ namespace WinEvents {
                                         var cur_ele = new JObject();
                                         cur_ele.Add("type","image");
                                         cur_ele.Add("index",cur_index);
-                                        cur_ele.Add("x", (merged_x_sibling[cur_index].Left+merged_x_sibling[cur_index].Right)/2);
-                                        cur_ele.Add("y", (merged_x_sibling[cur_index].Top+merged_x_sibling[cur_index].Bottom)/2);
+                                        cur_ele.Add("image_path",screen_cap_1);
+                                        cur_ele.Add("top", merged_x_sibling[cur_index].Top);
+                                        cur_ele.Add("bottom", merged_x_sibling[cur_index].Bottom);
+                                        cur_ele.Add("left", merged_x_sibling[cur_index].Left);
+                                        cur_ele.Add("right", merged_x_sibling[cur_index].Right);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
                                         iter_element.Add(element);
@@ -621,8 +624,11 @@ namespace WinEvents {
                                         var cur_ele = new JObject();
                                         cur_ele.Add("type","image");
                                         cur_ele.Add("index",cur_index);
-                                        cur_ele.Add("x", (merged_y_sibling[cur_index].Left+merged_y_sibling[cur_index].Right)/2);
-                                        cur_ele.Add("y", (merged_y_sibling[cur_index].Top+merged_y_sibling[cur_index].Bottom)/2);
+                                        cur_ele.Add("image_path",screen_cap_1);
+                                        cur_ele.Add("top", merged_y_sibling[cur_index].Top);
+                                        cur_ele.Add("bottom", merged_y_sibling[cur_index].Bottom);
+                                        cur_ele.Add("left", merged_y_sibling[cur_index].Left);
+                                        cur_ele.Add("right", merged_y_sibling[cur_index].Right);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
                                         iter_element.Add(element);
