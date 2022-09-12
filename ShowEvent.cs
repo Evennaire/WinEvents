@@ -15,6 +15,14 @@ using System.Windows.Automation.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Runtime.InteropServices;
+using System.Drawing;
+
+using Emgu.CV;
+using Emgu.CV.Structure;
+using Emgu.CV.CvEnum;
+using Emgu.CV.Features2D;
+using Emgu.CV.Util;
+using Emgu.CV.Cuda;
 
 namespace WinEvents
 {
@@ -233,20 +241,24 @@ namespace WinEvents
                     ///类型3：生成执行脚本element+图像处理类型
                     else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null 
                         && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "image"){
-                        int mouse_x = (int)op["param"]["element"]["x"];
-                        int mouse_y = (int)op["param"]["element"]["y"];
+                        string template_path = op["param"]["element"]["image_path"].ToString();
+                        int top = (int)op["param"]["element"]["top"];
+                        int bottom = (int)op["param"]["element"]["bottom"];
+                        int left = (int)op["param"]["element"]["left"];
+                        int right = (int)op["param"]["element"]["right"];
+                        Rectangle template_rect = Rectangle.FromLTRB(left,top,right,bottom);
                         switch (op["type"].ToString()){
                             case "Click":
-                                do_click(mouse_x, mouse_y);
+                                click(template_path, template_rect);
                                 break;
                             case "DoubleClick":
-                                do_double_click(mouse_x, mouse_y);
+                                double_click(template_path, template_rect);
                                 break;
                             case "RightClick":
-                                do_rightclick(mouse_x, mouse_y);
+                                rightClick(template_path, template_rect);
                                 break;
                             case "WindowOpen":
-                                do_double_click(mouse_x, mouse_y);
+                                double_click(template_path, template_rect);
                                 break;
                             default:
                                 break;
@@ -456,7 +468,6 @@ namespace WinEvents
 
         ///复现click
         ///autoids类型
-        ///autoids类型
         public bool click(JArray autoids) {
             if (autoids == null) return false;
             AutomationElement x = findElementByAutoIds(autoids);
@@ -466,6 +477,20 @@ namespace WinEvents
                 return true;
             }
             return false;
+        }
+        ///复现click
+        ///image类型
+        public bool click(string template_path, Rectangle template_rect) {
+            Rectangle rect = findElementByImage(template_path, template_rect);
+            //图像匹配方法寻找元素
+            if(rect != null){
+                do_click((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
+            }
+            //若找不到元素，直接点击原始坐标
+            else{
+                do_click((template_rect.Left+template_rect.Right)/2, (template_rect.Top+template_rect.Bottom)/2);
+            }
+            return true;
         }
         ///复现click
         ///explorer类型
@@ -520,6 +545,20 @@ namespace WinEvents
                 return true;
             }
             return false;
+        }
+        ///复现click
+        ///image类型
+        public bool double_click(string template_path, Rectangle template_rect) {
+            Rectangle rect = findElementByImage(template_path, template_rect);
+            //图像匹配方法寻找元素
+            if(rect != null){
+                do_double_click((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
+            }
+            //若找不到元素，直接点击原始坐标
+            else{
+                do_double_click((template_rect.Left+template_rect.Right)/2, (template_rect.Top+template_rect.Bottom)/2);
+            }
+            return true;
         }
         ///复现double click
         ///explorer类型
@@ -882,6 +921,34 @@ namespace WinEvents
             
         }
 
+        ///通过image matching方式查找目标元素
+        public Rectangle findElementByImage(string template_path, Rectangle template_rect) {
+            //进行当前页面的截图操作
+            string path1 = UITree.capture_screen();
+            Image img1 = Image.FromFile(path1);
+            Image img_template_whole = Image.FromFile(template_path);
+            Image img_template1 = ImageRecognition.cutImage(img_template_whole, template_rect.Location, template_rect.Width, template_rect.Height);
+            Image<Bgr, Byte> img = ((Bitmap)img1).ToImage<Bgr, Byte>();
+            Image<Bgr, Byte> img_template = ((Bitmap)img_template1).ToImage<Bgr, Byte>();
+            double Threshold = 0.8; //set it to a decimal value between 0 and 1.00, 1.00 meaning that the images must be identical
+            Image<Gray, float> Matches = img.MatchTemplate(img_template, TemplateMatchingType.CcoeffNormed);
+            for (int y = 0; y < Matches.Data.GetLength(0); y++){
+                for (int x = 0; x < Matches.Data.GetLength(1); x++){
+                    if (Matches.Data[y, x, 0] >= Threshold) {  //Check if its a valid match
+                        //img_template found within img
+                        Rectangle key_rect = new Rectangle(x,y,img_template1.Size.Width,img_template1.Size.Height);
+                        /*using (var g = Graphics.FromImage(img1)) {   
+                            g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), key_rect);    
+                            img1.Save(Global.log_dir + "template_matching.jpg");
+                        }*/
+                        return key_rect;
+                    }
+                }
+            }
+            //找不到匹配度高的
+            return new Rectangle();
+        }
+
         ///通过explorer方式查找目标元素
         public AutomationElement findElementByExplorer(string control_type, string suffix, int order) {
             AutomationElement x = FindTopWindow();
@@ -1232,6 +1299,20 @@ namespace WinEvents
             }
             return false;
          }
+        ///复现click
+        ///image类型
+        public bool rightClick(string template_path, Rectangle template_rect) {
+            Rectangle rect = findElementByImage(template_path, template_rect);
+            //图像匹配方法寻找元素
+            if(rect != null){
+                do_rightclick((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
+            }
+            //若找不到元素，直接点击原始坐标
+            else{
+                do_rightclick((template_rect.Left+template_rect.Right)/2, (template_rect.Top+template_rect.Bottom)/2);
+            }
+            return true;
+        }
         ///复现RightClick
         ///explorer类型
         bool right_click(string control_type, string suffix, int order){

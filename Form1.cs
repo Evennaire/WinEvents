@@ -1034,15 +1034,6 @@ namespace WinEvents
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
             
-            //暂时测试局部图像匹配
-            /*Image img1 = Image.FromFile(Global.log_dir + "test1.jpg");
-            Image img2 = Image.FromFile(Global.log_dir + "test2.jpg");
-            Rectangle rect1 = new Rectangle(0,0,img1.Width-1,img1.Height-1);
-            Rectangle rect2 = new Rectangle(0,0,img2.Width-1,img2.Height-1);
-            List<Rectangle> rect_list = new List<Rectangle>();
-            rect_list.Add(rect2);
-            int res = ImageRecognition.check_element_in_list(rect1, rect_list, Global.log_dir + "test1.jpg", Global.log_dir + "test2.jpg");
-            Debug.WriteLine(res, "res");*/
         }
     }
 }
