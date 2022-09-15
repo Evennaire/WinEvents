@@ -23,22 +23,43 @@ namespace WinEvents {
             InitializeComponent();
             mainForm = _mainForm;
 
-            UIMultiSelect test = new UIMultiSelect(5);
-            uiFlowLayoutPanel1.Add(test.panel);
             List<string> s0 = new List<string>();
             List<string> s1 = new List<string>();
+            List<string> s2 = new List<string>();
+
             s0.Add("a");
             s0.Add("b");
-            s1.Add("a");
-            s1.Add("b");
-            UIMultiSelect test2 = new UIMultiSelect(4, s0, s1);
-            uiFlowLayoutPanel1.Add(test2.panel);
-        }
-        private void panel_Click(object sender, System.EventArgs e)
-        {
-            System.Diagnostics.Debug.WriteLine("-----panel click-----");
-        }
+            s1.Add("c");
+            s1.Add("d");
+            s2.Add("e");
+            s2.Add("f");
+            List<List<string>> s = new List<List<string>>();
+            s.Add(s0);
+            
 
+            List<string> t = new List<string>();
+            t.Add("from");
+            t.Add("to");
+            t.Add("text");
+            //UIBase test3 = new UIBase("copy", 4, 3, t, s);
+            List<string> c_t = new List<string>();
+            c_t.Add("autoid");
+            UIBase testClick = new UIBase("click", 4, 1, c_t, s);
+            s.Add(s1);
+            UIBase testCopy = new UIBase("copy", 4, 2, t, s);
+
+            s.Add(s2);
+            UIBase testMultiselect = new UIBase("multiselect", 4, 3, t, s);
+            UIBase testMultiselect2 = new UIBase("multiselect", 4, 3, t, s);
+
+            uiFlowLayoutPanel1.Add(testClick);
+            uiFlowLayoutPanel1.Add(testMultiselect);
+            uiFlowLayoutPanel1.Add(testCopy);
+            uiFlowLayoutPanel1.Add(testMultiselect2);
+
+
+
+        }
         public void run(String jsonfile, String uitreefile) {
             /*
             /// 复现最新的json文件
@@ -82,7 +103,7 @@ namespace WinEvents {
                 
             } else {
                 // 抽取循环失败
-                textbox_task.AppendText("Loop failed!");
+                //textbox_task.AppendText("Loop failed!");
             }
             /*
             webBrowser.DocumentText =
@@ -166,6 +187,16 @@ namespace WinEvents {
 
         private void on_resize(object sender, EventArgs e) {
             //picturebox_canvas.Invalidate();
+        }
+
+        private void tableLayoutPanel3_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void uiFlowLayoutPanel1_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }
