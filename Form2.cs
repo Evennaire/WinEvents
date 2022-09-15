@@ -52,10 +52,10 @@ namespace WinEvents {
             UIBase testMultiselect = new UIBase("multiselect", 4, 3, t, s);
             UIBase testMultiselect2 = new UIBase("multiselect", 4, 3, t, s);
 
-            uiFlowLayoutPanel1.Add(testClick);
-            uiFlowLayoutPanel1.Add(testMultiselect);
-            uiFlowLayoutPanel1.Add(testCopy);
-            uiFlowLayoutPanel1.Add(testMultiselect2);
+            //uiFlowLayoutPanel1.Add(testClick);
+            //uiFlowLayoutPanel1.Add(testMultiselect);
+            //uiFlowLayoutPanel1.Add(testCopy);
+            //uiFlowLayoutPanel1.Add(testMultiselect2);
 
 
 
@@ -84,6 +84,75 @@ namespace WinEvents {
                 //}
             }
 
+            for(int i = 0; i < op_list_from_file.Count; i++)
+            {
+                string type = op_list_from_file[i]["type"].ToString();
+                List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
+                List<List<string>> data = new List<List<string>>();
+                switch (type)
+                {
+                    case "Paste":
+                        title.Add("To");
+                        title.Add("Content");
+                        List<string> to = new List<string>();
+                        List<string> content = new List<string>();
+                        to.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                        content.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
+                        data.Add(to);
+                        data.Add(content);
+                        break;
+                    case "Copy":
+                        title.Add("From");
+                        title.Add("Content");
+                        List<string> from = new List<string>();
+                        List<string> content0 = new List<string>();
+                        from.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                        content0.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
+                        data.Add(from);
+                        data.Add(content0);
+                        break;
+                    case "WindowOpen":
+                    case "WindowClose":
+                    case "Click":
+                    case "DoubleClick":
+                    case "Save":
+                        title.Add("AutoID");
+                        List<string> autoid = new List<string>();
+                        autoid.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                        data.Add(autoid);
+                        break;
+                    case "WindowFocusChange":
+                        title.Add("TopWindow");
+                        List<string> topwindow = new List<string>();
+                        topwindow.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                        data.Add(topwindow);
+                        break;
+                    case "TextInput":
+                        title.Add("AutoID");
+                        title.Add("Text");
+                        List<string> autoid1 = new List<string>();
+                        List<string> text = new List<string>();
+                        autoid1.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                        text.Add(op_list_from_file[i]["data"].ToString());
+                        data.Add(autoid1);
+                        data.Add(text);
+                        break;
+                    case "MultiSelect":
+                    case "Drag":
+                        title.Add("From");
+                        title.Add("To");
+                        List<string> from1 = new List<string>();
+                        List<string> to1 = new List<string>();
+                        from1.Add(op_list_from_file[i]["from_element"]["autoids"][0]["name"].ToString());
+                        to1.Add(op_list_from_file[i]["to_element"]["autoids"][0]["name"].ToString());
+                        data.Add(from1);
+                        data.Add(to1);
+                        break;
+                }
+                UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data);
+                uiFlowLayoutPanel1.Add(op_temp);
+            }
+            //System.Diagnostics.Debug.WriteLine(op_list_from_file.ToString());
             JArray uitree_from_file = null;
             using (StreamReader file = File.OpenText(uitreefile)) {
                 string raw = file.ReadToEnd();

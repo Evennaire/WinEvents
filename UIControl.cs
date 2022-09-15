@@ -360,24 +360,28 @@ namespace WinEvents
         void init_title(string operation, int list_num)
         {
             UILabel name1 = new Sunny.UI.UILabel();
-            if (operation == "click")
+            if (operation == "Click")
                 name1.Text = "点击";
-            else if (operation == "copy")
+            else if (operation == "Copy")
                 name1.Text = "复制";
-            else if (operation == "paste")
+            else if (operation == "Paste")
                 name1.Text = "粘贴";
-            else if (operation == "focuschange")
+            else if (operation == "DoubleClick")
+                name1.Text = "双击";
+            else if (operation == "WindowFocusChange")
                 name1.Text = "切换焦点";
-            else if (operation == "windowopen")
+            else if (operation == "WindowOpen")
                 name1.Text = "打开窗口";
-            else if (operation == "windowclose")
+            else if (operation == "WindowClose")
                 name1.Text = "关闭窗口";
-            else if (operation == "textinput")
+            else if (operation == "TextInput")
                 name1.Text = "文本输入";
-            else if (operation == "multiselect")
+            else if (operation == "MultiSelect")
                 name1.Text = "多选";
-            else if (operation == "drag")
+            else if (operation == "Drag")
                 name1.Text = "拖拽";
+            else if (operation == "Save")
+                name1.Text = "保存";
             else
                 name1.Text = "事件";
             name1.Width = (w - 20) / 3;
