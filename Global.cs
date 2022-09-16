@@ -13,6 +13,9 @@ namespace WinEvents {
         static public bool cv_speedup = true;
 
 
+        static public int single_mode = 2;
+
+
 
         static public void write_json(string file_path, JToken json) {
             StreamWriter streamWriter = File.CreateText(file_path);

@@ -92,6 +92,120 @@ namespace WinEvents {
         }
 
 
+        public bool extract_loop_single() {
+            /// 1.生成op+data列表
+            optype_list = new List<string>();
+            opdata_list = new List<JObject>();
+            optopwindow_list = new List<JObject>();
+            for (int i = 0; i < op_list_origin.Count; i++) {
+                JObject op_obj = (JObject)op_list_origin[i];
+                /// 提取op类型
+                string op_name = op_obj["type"].ToString();
+                if (op_obj.ContainsKey("operation")) {
+                    op_name = op_obj["operation"].ToString();
+                }
+                /// 提取op data
+                JObject data;
+                if (op_obj.ContainsKey("param")) {
+                    data = (JObject)op_obj["param"];
+                } else {
+                    data = new JObject();
+                }
+
+                /// 提取topwindow
+                JObject top_window;
+                if (op_obj.ContainsKey("top_window")) {
+                    top_window = (JObject)op_obj["top_window"];
+                } else {
+                    top_window = new JObject();
+                }
+
+                /// 记录
+                optype_list.Add(op_name);
+                opdata_list.Add(data);
+                optopwindow_list.Add(top_window);
+                Console.WriteLine(i.ToString() + " " + op_name);
+            }
+
+            return true;
+        }
+
+        public void show_loop_single(TextBox textbox) {
+            int window_record_index = 0;
+            for (int i = 0; i < optype_list.Count; i++) {
+                int loop1 = i;
+                string loop1_type = optype_list[loop1];
+                JObject loop1_data = opdata_list[loop1];
+
+                Console.WriteLine("第" + i + " / " + (optype_list.Count - 1) + "个操作: " + loop1_type);
+                textbox.AppendText("第" + i + "个操作: " + loop1_type);
+                textbox.AppendText(Environment.NewLine);
+
+                //尽量使用下一个操作记录的top_window
+                JObject loop1_topwindow;
+                if (loop1_type != "WindowOpen" && loop1 < optype_list.Count - 1)
+                    loop1_topwindow = optopwindow_list[loop1 + 1];
+                else
+                    loop1_topwindow = optopwindow_list[loop1];
+                JObject uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+                if (uitree1 != null) {
+                    textbox.AppendText("found tree 1:" + uitree1["name"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                } else {
+                    textbox.AppendText("tree 1 not found");
+                    textbox.AppendText(Environment.NewLine);
+                }
+                textbox.AppendText(loop1_type);
+                textbox.AppendText(Environment.NewLine);
+
+                if (if_data_enough(loop1_data, uitree1)) { 
+                    textbox.AppendText("uitree data enough");
+                    textbox.AppendText(Environment.NewLine);
+
+                    int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
+                    //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
+                    List<JObject> iter_element = extend_param_with1op(loop1_data, uitree1, min_iter_num, window_record_index, ref window_tobe_record);
+                    if (iter_element.Count > 0 
+                        && !iter_element[0].ContainsKey("element")
+                        && !iter_element[0].ContainsKey("from_element")
+                        && !iter_element[0].ContainsKey("window") 
+                        && !iter_element[0].ContainsKey("text")) 
+                    {
+                        iter_element.Clear();
+                    }
+                    iter_params.Add(iter_element);
+                    topwindow_loop1_list.Add(loop1_topwindow);
+                    //参数列表记录对需要record window的操作进行标记
+                    if(window_tobe_record != -1){ 
+                        for(int j=0; j<min_iter_num; j++){
+                            iter_params[window_tobe_record][j].Add("record_window",window_record_index+j);
+                        }
+                        window_record_index += min_iter_num;
+                        textbox.AppendText("try record window "+(window_tobe_record).ToString());
+                        textbox.AppendText(Environment.NewLine);
+                    }
+                    //显示迭代的参数
+                    if (iter_element.Count > 0) {
+                        textbox.AppendText("found iteration: " + iter_element.Count);
+                        textbox.AppendText(Environment.NewLine);
+                        if (iter_element.Count < min_iter_num) {
+                            min_iter_num = iter_element.Count;
+                        }
+                        foreach (JObject iter in iter_element) {
+                            if (iter != null) {
+                                textbox.AppendText("found one of iteration" + iter);
+                                textbox.AppendText(Environment.NewLine);
+                            }
+                        }
+                    }
+                } else {
+                    iter_params.Add(new List<JObject>());
+                }
+                textbox.AppendText(Environment.NewLine);
+            }
+        }
+
+
         public bool extract_loop() {
 
             /// 1.生成op+data列表，统计各op出现次数
@@ -115,14 +229,6 @@ namespace WinEvents {
 
                 /// 提取op data
                 JObject data;
-                /*
-                if (op_obj.ContainsKey("data") && op_obj["data"].ToString() != "") {
-                    data = op_obj["data"].ToString();
-                } else if (op_obj.ContainsKey("element") && ((JObject)op_obj["element"]).ContainsKey("text")) {
-                    data = ((JObject)op_obj["element"])["text"].ToString();
-                }
-                */
-
                 if (op_obj.ContainsKey("param")) {
                     data = (JObject)op_obj["param"];
                 } else {
@@ -362,10 +468,9 @@ namespace WinEvents {
         }
 
 
-        public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
+        public void show_loop(TextBox textbox) {
 
             min_iter_num = int.MaxValue;
-            min_iter_num = 8; //用于测试，之后改
             int window_record_index = 0;
 
             textbox.Clear();
@@ -729,6 +834,7 @@ namespace WinEvents {
 
             //uitree找不到元素，返回false
             JArray autoids = (JArray)key_ele["autoids"];
+            if (autoids == null) return false;
             autoids.RemoveAt(autoids.Count-1);
             if(UITree.tryFindElementByAutoIds(autoids, uitree) == null)
                 return false;
@@ -1109,44 +1215,6 @@ namespace WinEvents {
             return element;
         }
 
-
-        public void build_executable_json() {
-            Console.WriteLine("build json");
-            op_list_extend = new JArray();
-            //bool first_op = true;
-            /// 每次迭代
-            for (int iter = 0; iter < min_iter_num; iter++) {
-                Console.WriteLine("iter="+iter);
-                /// 每个操作
-                for (int i = 0; i < all_pairs.Count; i++) {
-                    int loop1 = all_pairs[i].Item1;
-                    int loop2 = all_pairs[i].Item2;
-
-                    JObject op = new JObject();
-                    op["type"] = optype_list[loop1];
-                    //if (first_op) {
-                    op["top_window"] = op_list_origin[loop1]["top_window"];
-                    //    first_op = false;
-                    //}
-                    
-
-                    if (iter_params[i].Count > 0) {
-                        op["param"] = iter_params[i][iter];
-                    } else {
-                        //Console.WriteLine(op["type"]);
-                        //Console.WriteLine(op_list_origin[loop1]["param"]);
-                        op["param"] = op_list_origin[loop1]["param"];
-                    }
-
-                    op_list_extend.Add(op);
-                }
-            }
-
-            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
-
-
-        }
-
         /// <summary>
         /// 判断element每一级是否为list/table
         /// </summary>
@@ -1330,6 +1398,76 @@ namespace WinEvents {
         }*/
 
 
+
+
+
+
+
+
+
+
+
+        List<JObject> extend_param_with1op(JObject param1, JObject uitree1, int min_iter_num, int window_record_index, ref int window_tobe_record) {
+            if (param1 == null || uitree1 == null || min_iter_num <= 0) {
+                return new List<JObject>();
+            }
+            //构造结果：待完善
+            List<JObject> res = new List<JObject>();
+
+            /// case1：element
+            if (param1.ContainsKey("element") && param1["element"] != null 
+                && param1["element"]["autoids"] != null) {
+                var ret = param_element((JObject)param1["element"], uitree1, min_iter_num);
+                if (ret != null) {
+                    for (int i = 0; i < ret.Count; i++) {
+                        var element = new JObject();
+                        element.Add("element", ret[i]);
+                        res.Add(element);
+                    }
+                }
+            } else if (param1.ContainsKey("to_element")
+                    && param1.ContainsKey("from_element") ) {
+                var ret_to = param_element((JObject)param1["to_element"], uitree1, min_iter_num);
+                var ret_from = param_element((JObject)param1["from_element"], uitree1, min_iter_num);
+                if (ret_to != null && ret_from != null && ret_to.Count == ret_from.Count) {
+                    for (int i = 0; i < ret_to.Count; i++) {
+                        var element = new JObject();
+                        element.Add("from_element", ret_from[i]);
+                        element.Add("to_element", ret_to[i]);
+                        res.Add(element);
+                    }
+                }
+            }
+            /// case2: window
+            else if (param1.ContainsKey("window") && param1["window"] != null 
+                && ((JObject)param1["window"]).ContainsKey("handle") ) {
+                Console.WriteLine("Extend Param: window");
+                int cur_window_index = topwindow_loop1_list.Count - 1;
+                while (cur_window_index >= 0) { //依次向前找,寻找相同window
+                    if (topwindow_loop1_list[cur_window_index] != null && ((JObject)topwindow_loop1_list[cur_window_index]).ContainsKey("handle")
+                        && param1["window"]["handle"].ToString() == topwindow_loop1_list[cur_window_index]["handle"].ToString()) {
+                        //找到top_window：param1=loop1则进行参数迭代
+                        for (int i = 0; i < min_iter_num; i++) {
+                            JObject window = new JObject();
+                            JObject cur_window = new JObject();
+                            cur_window.Add("type", "record");
+                            cur_window.Add("index", window_record_index + i);
+                            window.Add("window", cur_window);
+                            res.Add(window);
+                        }
+                        window_tobe_record = cur_window_index;
+                        break;
+                    }
+                    cur_window_index -= 1;
+                }
+            }
+
+            //最终结果
+            return res;
+        }
+
+
+
         /// <summary>
         /// 参数迭代的新方法：输入两个op的情况，迭代出更多参数
         /// </summary>
@@ -1412,6 +1550,83 @@ namespace WinEvents {
             
             //最终结果
             return res;
+        }
+
+        public List<JObject> param_element(JObject element1, JObject uitree1, int min_iter_num) {
+            Console.WriteLine("Extend Param: element");
+            List<JObject> extended_elements = new List<JObject>();
+            List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
+            //找两个element的最深可迭代元素，并找到parent
+            JArray ele1_autoids = new JArray();
+            JObject cur_ele1 = new JObject();
+            JObject parent1 = new JObject();
+            JArray path1 = new JArray();
+            for (int i = 0; i < check_res_list1.Count; i++) {
+                if (check_res_list1[i]["type"].ToString() != "none") {
+                    foreach (JObject ele in (JArray)element1["autoids"])
+                        ele1_autoids.Add(ele);
+                    for (int j = 0; j < i; j++)
+                        ele1_autoids.RemoveAt(0);
+                    cur_ele1 = UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
+                    if (cur_ele1 != null) Console.WriteLine(cur_ele1["name"]);
+                    else {
+                        Console.WriteLine("cur_ele1 is null");
+                        //Console.WriteLine(ele1_autoids);
+                        //Console.WriteLine(uitree1);
+                    }
+                    parent1 = UITree.get_parent(cur_ele1);
+
+                    JObject original_ele1 = UITree.tryFindElementByAutoIds((JArray)element1["autoids"], uitree1);
+                    path1 = UITree.get_path(original_ele1, cur_ele1);
+                    break;
+                }
+            }
+            if (parent1 != null) Console.WriteLine(parent1["name"]); else Console.WriteLine("parent 1 is null");
+            // 找到parent，进行参数迭代
+            if (parent1 != null) {
+                int index1 = 0;
+                bool flag1 = false; //是否在parent中找到cur_ele1，位于index1
+                JObject cur_child = UITree.get_fisrt_child(parent1);
+                while (cur_child != null) {
+                    if (UITree.equals(cur_ele1, cur_child)) flag1 = true;
+                    if (flag1) break;
+                    if (!flag1) index1 += 1;
+                    cur_child = UITree.get_next_sibling(cur_child);
+                }
+                Console.WriteLine("index1 = " + index1);
+                //找到cur_ele1，才能迭代
+                if (flag1) {
+                    //传递parent参数
+                    JArray parent_autoids = UITree.getAutoIds(parent1, uitree1);
+                    //迭代
+                    int interval = 1;
+                    cur_child = UITree.get_fisrt_child(parent1);
+                    for (int i = 0; i < index1; i++)
+                        cur_child = UITree.get_next_sibling(cur_child);
+                    //每次向后找interval个
+                    int iter_time = 1;
+                    while (iter_time <= min_iter_num) {
+                        for (int j = 0; j < interval; j++) {
+                            if (cur_child != null)
+                                cur_child = UITree.get_next_sibling(cur_child);
+                        }
+                        if (cur_child == null) break;
+                        JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
+                        JObject cur_element = new JObject();
+                        cur_element.Add("index", iter_time * interval + index1); //在sibling中的index
+                        cur_element.Add("autoids", cur_child_autoids);
+                        cur_element.Add("parent", parent_autoids);
+                        cur_element.Add("path", path1);
+                        extended_elements.Add(cur_element);
+                        iter_time += 1;
+                    }
+                    Console.WriteLine("extended elements: " + extended_elements.Count);
+                    //if (extended_elements.Count == min_iter_num) {
+                    return extended_elements;
+                    //}
+                }
+            }
+            return null;
         }
 
         public List<JObject> param_element(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
@@ -1519,6 +1734,53 @@ namespace WinEvents {
             }
             return null;
         }
-        
+
+        public void build_executable_json_single() {
+            Console.WriteLine("build json");
+            op_list_extend = new JArray();
+            /// 每次迭代
+            for (int iter = 0; iter < min_iter_num; iter++) {
+                Console.WriteLine("iter=" + iter);
+                /// 每个操作
+                for (int i = 0; i < optype_list.Count; i++) {
+                    int loop1 = i;
+                    JObject op = new JObject();
+                    op["type"] = optype_list[loop1];
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    if (iter_params[i].Count > 0) {
+                        op["param"] = iter_params[i][iter];
+                    } else {
+                        op["param"] = op_list_origin[loop1]["param"];
+                    }
+                    op_list_extend.Add(op);
+                }
+            }
+            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+        }
+
+        public void build_executable_json() {
+            Console.WriteLine("build json");
+            op_list_extend = new JArray();
+            /// 每次迭代
+            for (int iter = 0; iter < min_iter_num; iter++) {
+                Console.WriteLine("iter=" + iter);
+                /// 每个操作
+                for (int i = 0; i < all_pairs.Count; i++) {
+                    int loop1 = all_pairs[i].Item1;
+                    int loop2 = all_pairs[i].Item2;
+                    JObject op = new JObject();
+                    op["type"] = optype_list[loop1];
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    if (iter_params[i].Count > 0) {
+                        op["param"] = iter_params[i][iter];
+                    } else {
+                        op["param"] = op_list_origin[loop1]["param"];
+                    }
+                    op_list_extend.Add(op);
+                }
+            }
+            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+        }
+
     }
 }

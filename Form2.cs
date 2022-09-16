@@ -40,21 +40,34 @@ namespace WinEvents {
 
             loopTask = new LoopTask(op_list_from_file, uitree_from_file);
 
-            bool res = loopTask.extract_loop();
-            if (res) {
-                loopTask.show_loop(textbox_task, picturebox_canvas);
-                
+            if (Global.single_mode == 1) {
+                bool res = loopTask.extract_loop_single();
+                if (res) {
+                    loopTask.show_loop_single(textbox_task);
+                } else {
+                    textbox_task.AppendText("Loop failed!");
+                }
             } else {
-                // 抽取循环失败
-                textbox_task.AppendText("Loop failed!");
+                bool res = loopTask.extract_loop();
+                if (res) {
+                    loopTask.show_loop(textbox_task);
+                } else {
+                    textbox_task.AppendText("Loop failed!");
+                }
             }
+
+            
             this.ShowDialog();
         }
 
         public void button_yes_Click(object sender, EventArgs e) {
             Console.WriteLine("execute!");
             this.Close();
-            loopTask.build_executable_json();
+            if (Global.single_mode == 1) {
+                loopTask.build_executable_json_single();
+            } else {
+                loopTask.build_executable_json();
+            }
             mainForm.execute_script();
         }
 
@@ -70,47 +83,73 @@ namespace WinEvents {
             int x = ((PictureBox)sender).Width / 2;
             int y = 20;
 
-            if (loopTask.all_pairs == null) return;
+            if (Global.single_mode == 1) {
 
-            for (int i = 0; i < loopTask.all_pairs.Count; i++) {
-                int loop1 = loopTask.all_pairs[i].Item1;
-                int loop2 = loopTask.all_pairs[i].Item2;
-                string loop1_type = loopTask.optype_list[loop1];
-                JObject loop1_data = loopTask.opdata_list[loop1];
-                string loop2_type = loopTask.optype_list[loop2];
-                JObject loop2_data = loopTask.opdata_list[loop2];
+                for (int i = 0; i < loopTask.optype_list.Count; i++) {
+                    int loop1 = i;
+                    string loop1_type = loopTask.optype_list[loop1];
+                    JObject loop1_data = loopTask.opdata_list[loop1];
+
+                    g.DrawEllipse(redPen, new Rectangle(new Point(x, y), new Size(10, 10)));
+                    Font drawFont = new Font("Microsoft YaHei", 10);
+                    SolidBrush drawBrush = new SolidBrush(Color.Black);
+                    StringFormat drawFormat = new StringFormat();
+                    drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
+                    e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
 
 
-                g.DrawEllipse(redPen, new Rectangle(new Point(x, y), new Size(10, 10)));
-                Font drawFont = new Font("Microsoft YaHei", 10);
-                SolidBrush drawBrush = new SolidBrush(Color.Black);
-                StringFormat drawFormat = new StringFormat();
-                drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
-                e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
-
-                //ListBox listBox = new ListBox();
-                //listBox.Parent = (PictureBox)sender;
-                //listBox.Location = new System.Drawing.Point(x + 50, y);
-
-                
-
-                if (!loopTask.data_compare(loop1_data, loop2_data)) {
-
-                } else {
-
+                    StringFormat paramFormat = new StringFormat();
+                    paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
+                    if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
+                        e.Graphics.DrawString("found param: " + loopTask.iter_params[i].Count, drawFont, drawBrush, x + 25, y, paramFormat);
+                    }
+                    y += 40;
                 }
 
 
-                StringFormat paramFormat = new StringFormat();
-                paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
-                if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
-                    e.Graphics.DrawString("found param: "+loopTask.iter_params[i].Count, drawFont, drawBrush, x+25, y, paramFormat);
+            } else 
+            {
+                if (loopTask.all_pairs == null) return;
+
+                for (int i = 0; i < loopTask.all_pairs.Count; i++) {
+                    int loop1 = loopTask.all_pairs[i].Item1;
+                    int loop2 = loopTask.all_pairs[i].Item2;
+                    string loop1_type = loopTask.optype_list[loop1];
+                    JObject loop1_data = loopTask.opdata_list[loop1];
+                    string loop2_type = loopTask.optype_list[loop2];
+                    JObject loop2_data = loopTask.opdata_list[loop2];
+
+
+                    g.DrawEllipse(redPen, new Rectangle(new Point(x, y), new Size(10, 10)));
+                    Font drawFont = new Font("Microsoft YaHei", 10);
+                    SolidBrush drawBrush = new SolidBrush(Color.Black);
+                    StringFormat drawFormat = new StringFormat();
+                    drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
+                    e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
+
+                    //ListBox listBox = new ListBox();
+                    //listBox.Parent = (PictureBox)sender;
+                    //listBox.Location = new System.Drawing.Point(x + 50, y);
+
+
+
+                    if (!loopTask.data_compare(loop1_data, loop2_data)) {
+
+                    } else {
+
+                    }
+
+
+                    StringFormat paramFormat = new StringFormat();
+                    paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
+                    if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
+                        e.Graphics.DrawString("found param: " + loopTask.iter_params[i].Count, drawFont, drawBrush, x + 25, y, paramFormat);
+                    }
+
+
+                    y += 40;
                 }
-
-
-                y += 40;
             }
-            //g.Dispose();
             
 
         }
