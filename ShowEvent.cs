@@ -73,6 +73,10 @@ namespace WinEvents
         long still_threshold = 0;
         long last_event_timestamp = 0;
         bool window_opened = true;
+        public bool pause = false;
+        public bool next = false;
+        public bool resume = false;
+        bool first_op = true;
         public ShowEvent(Form1 _mainForm) {
             init_listener();
             mainForm = _mainForm;
@@ -109,9 +113,6 @@ namespace WinEvents
             last_event_timestamp = ts;
         }
 
-
-
-
         ///主函数
         ///返回复现失败的操作list
         public JArray showevent(JArray list) {
@@ -135,19 +136,40 @@ namespace WinEvents
                 if (op["type"] != null) {
                     Console.WriteLine("replay " + op["type"]);
                     mainForm.set_replay_text("Auto: " + op["type"]);
-
-
-                        try {
-                            //调出操作前的的topwindow
-                            if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
-                                //topwindow是桌面，特殊处理
-                                windowFocusChange(true, null);
-                            } else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
-                                //一般情况：topwindow不是桌面时
-                                JArray autoids_top = (JArray)op["top_window"]["autoids"];
-                                bool topwindow_flag = windowFocusChange(false, autoids_top);
+                    Thread.Sleep(300);
+                    if (pause) {
+                        while (!resume) {
+                            Thread.Sleep(100);
+                            Console.WriteLine("!resume");
+                            if (next) {
+                                break;
                             }
-                        } catch { }
+                        }
+                        if (next) {
+                            next = false;
+                            continue;
+                        }
+                        resume = false;
+                        pause = false;
+                        first_op = true;
+                    }
+
+                    Console.WriteLine("continue " + op["type"]);
+                    Thread.Sleep(10);
+
+                    try {
+                        //调出操作前的的topwindow
+                        if (first_op && op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
+                            //topwindow是桌面，特殊处理
+                            windowFocusChange(true, null);
+                            first_op = false;
+                        } else if (first_op && op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
+                            //一般情况：topwindow不是桌面时
+                            JArray autoids_top = (JArray)op["top_window"]["autoids"];
+                            bool topwindow_flag = windowFocusChange(false, autoids_top);
+                            first_op = false;
+                        }
+                    } catch { }
 
                     ///类型1：生成执行脚本element+explorer类型
                     if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null
@@ -461,7 +483,7 @@ namespace WinEvents
                 do_click(x);
                 return true;
             } else {
-                Console.WriteLine( "element not found: " + element.ToString() );
+                Console.WriteLine("element not found: " + element.ToString());
             }
             return false;
         }
@@ -1682,7 +1704,7 @@ namespace WinEvents
             // "parent"
             if (!element_info.ContainsKey("autoids") || !element_info.ContainsKey("parent") 
                 || !element_info.ContainsKey("index") || !element_info.ContainsKey("path")) return null;
-
+            
             JArray autoids = element_info["autoids"] as JArray;
             JArray parent_autoids = element_info["parent"] as JArray;
             int index = (Int32)element_info["index"];
@@ -1695,6 +1717,8 @@ namespace WinEvents
             if (current_window != null && parent_autoids[parent_autoids.Count - 1]["classname"].ToString() == current_window.Current.ClassName) {
                 x = FindTreeViewDescendants(current_window, 0, parent_autoids[0]["name"].ToString(), parent_autoids[0]["autoid"].ToString(),
                                             parent_autoids[0]["classname"].ToString(), parent_autoids[0]["controltype"].ToString(), 10, false);
+            } else {
+                Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
             }
 
             List<AutomationElement> x_filtered = new List<AutomationElement>();

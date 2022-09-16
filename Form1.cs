@@ -32,6 +32,7 @@ namespace WinEvents
         internal static extern bool SetProcessDPIAware();
 
         GlobalHook hook = null;
+        GlobalHook hook_auto_control = null;
         UIElement ui = null;
         JsonWriter json = null;
         StreamWriter streamWriter = null;
@@ -51,7 +52,6 @@ namespace WinEvents
 
         JArray down_keys = new JArray();
 
-        ShowEvent show = null;
         //判断左键
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
@@ -71,6 +71,9 @@ namespace WinEvents
         //string last_frame = null;
         AutomationElement element_for_textedit;
         JArray autoid_for_textedit;
+
+        // execute
+        ShowEvent script = null;
 
 
         public Form1()
@@ -92,6 +95,8 @@ namespace WinEvents
             TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
+            //button_auto_pause.Enabled = false;
+            //button_auto_resume.Enabled = false;
             this.AutoScaleMode = AutoScaleMode.Dpi;
 
 
@@ -170,6 +175,10 @@ namespace WinEvents
                 hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
                 hook.OnMouseUp += new MyMouseEventHandler(hook_MouseUp);
                 
+            }
+            if (hook_auto_control == null) {
+                hook_auto_control = new GlobalHook();
+                hook_auto_control.KeyUp += new KeyEventHandler(Form1_KeyUp);
             }
             // 初始化UI工具
             if (ui == null)
@@ -506,6 +515,8 @@ namespace WinEvents
                     break;
                 }
             }
+
+
         }
         /// <summary>
         /// 键盘输入
@@ -943,7 +954,7 @@ namespace WinEvents
 
 
         public void replay() {
-            show = new ShowEvent(this);
+            script = new ShowEvent(this);
 
             //以后会加上
             /*if (op_list == null)
@@ -979,8 +990,9 @@ namespace WinEvents
                 }
             }
 
-            JArray fail_list = show.showevent(o);
+            JArray fail_list = script.showevent(o);
             MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
+            script = null;
         }
 
         public void bluetooth_start()
@@ -1024,7 +1036,12 @@ namespace WinEvents
         }
 
         public void set_replay_text(string op) {
-            textBox_auto.Text = op;
+            if (textBox_auto.InvokeRequired) { //判断当前线程是否和控件所属线程为同一线程
+                textBox_auto.Invoke(new Action<String>(set_replay_text), op);  //不为同一线程，则使用委托执行该方法本身
+            } else {
+                textBox_auto.Text = op;
+            }
+            
         }
 
         // 背景记录
@@ -1032,8 +1049,84 @@ namespace WinEvents
 
         }
 
-        private void button_auto_skip_Click(object sender, EventArgs e) {
-            
+
+        public void execute_script() {
+            button_auto_pause.Enabled = true;
+            hook_auto_control.Start();
+            Thread thread = new Thread(execute_script_run);
+            thread.Start();
         }
+
+        private void execute_script_run() {
+            script = new ShowEvent(this);
+            JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
+            JArray fail_list = script.showevent(gen_script);
+            MessageBox.Show("已为您执行完毕！", "Loop Helper");
+            script = null;
+            hook_auto_control.Stop();
+        }
+
+
+        private void button_auto_pause_Click(object sender, EventArgs e) {
+            if (button_auto_pause.Enabled) {
+                if (script != null) {
+                    button_auto_pause.Enabled = false;
+                    script.pause = true;
+                    button_auto_resume.Enabled = true;
+                }
+            }
+        }
+
+        private void button_auto_skip_Click(object sender, EventArgs e) {
+            if (script != null) {
+                if (script.pause) {
+                    script.next = true;
+                }
+            }
+        }
+
+        private void button_auto_resume_Click(object sender, EventArgs e) {
+            if (button_auto_resume.Enabled) {
+                if (script != null) {
+                    button_auto_resume.Enabled = false;
+                    script.resume = true;
+                    button_auto_pause.Enabled = true;
+                }
+            }
+        }
+
+        private void Form1_KeyUp(object sender, KeyEventArgs e) {
+            if (script != null) {
+                if (e.KeyCode == Keys.Escape) {
+                    if (button_auto_pause.Enabled) {
+                        button_auto_pause.Enabled = false;
+                        script.pause = true;
+                        button_auto_resume.Enabled = true;
+                    } else if (button_auto_resume.Enabled) {
+                        button_auto_resume.Enabled = false;
+                        script.resume = true;
+                        button_auto_pause.Enabled = true;
+                    }
+
+                } else if (e.KeyCode == Keys.Right) {
+                    if (script.pause) {
+                        script.next = true;
+                    }
+                }
+            }
+        }
+
+        
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)//取消方向键对控件的焦点的控件，用自己自定义的函数处理各个方向键的处理函数
+        {
+            switch (keyData) {
+                case Keys.Escape:
+                    return true;
+                case Keys.Right:
+                    return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+        
     }
 }

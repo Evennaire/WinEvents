@@ -662,6 +662,7 @@ namespace WinEvents {
                     }
                     else{
                         Debug.WriteLine("missing mouse x/y info");
+                        iter_params.Add(new List<JObject>());
                     }
                 }
                 textbox.AppendText(Environment.NewLine);
@@ -718,7 +719,7 @@ namespace WinEvents {
         /// 判断uitree数据是否可以支持参数迭代
         /// </summary>
         public static bool if_data_enough(JObject loop_data, JObject uitree){
-            if(loop_data == null || uitree == null) return false;
+            if(loop_data == null || loop_data.Count == 0 ||  uitree == null) return false;
             //找到考察的元素
             JObject key_ele = new JObject();
             if (loop_data.ContainsKey("element"))
@@ -1112,7 +1113,7 @@ namespace WinEvents {
         public void build_executable_json() {
             Console.WriteLine("build json");
             op_list_extend = new JArray();
-            bool first_op = true;
+            //bool first_op = true;
             /// 每次迭代
             for (int iter = 0; iter < min_iter_num; iter++) {
                 Console.WriteLine("iter="+iter);
@@ -1123,10 +1124,10 @@ namespace WinEvents {
 
                     JObject op = new JObject();
                     op["type"] = optype_list[loop1];
-                    if (first_op) {
-                        op["top_window"] = op_list_origin[loop1]["top_window"];
-                        first_op = false;
-                    }
+                    //if (first_op) {
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    //    first_op = false;
+                    //}
                     
 
                     if (iter_params[i].Count > 0) {

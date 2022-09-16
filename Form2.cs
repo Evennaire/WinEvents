@@ -24,37 +24,17 @@ namespace WinEvents {
         }
 
         public void run(String jsonfile, String uitreefile) {
-            /*
-            /// 复现最新的json文件
-            
-            string jsonfile = "";
-            foreach (string subdir in Directory.GetFiles("./log/")) {
-                DirectoryInfo fi1 = new DirectoryInfo(subdir);
-                DateTime created = fi1.LastWriteTime;
-                if (subdir.EndsWith("_op.json") && subdir.CompareTo(jsonfile) > 0) {// created > lastHigh) {
-                    jsonfile = subdir;
-                }
-            }
-            */
-            //Console.WriteLine(jsonfile);
             JArray op_list_from_file = null;
             using (StreamReader file = File.OpenText(jsonfile)) {
                 string raw = file.ReadToEnd();
                 //raw = Regex.Replace(raw, @"[\u202A-\u202C]+", string.Empty);
                 op_list_from_file = JArray.Parse(raw);
-                //using (JsonTextReader reader = new JsonTextReader(file)) {
-                //    op_list_from_file = (JArray)JToken.ReadFrom(reader);
-                //}
             }
-
             JArray uitree_from_file = null;
             using (StreamReader file = File.OpenText(uitreefile)) {
                 string raw = file.ReadToEnd();
                 //raw = Regex.Replace(raw, @"[\u202A-\u202C]+", string.Empty);
                 uitree_from_file = JArray.Parse(raw);
-                //using (JsonTextReader reader = new JsonTextReader(file)) {
-                //    op_list_from_file = (JArray)JToken.ReadFrom(reader);
-                //}
             }
 
 
@@ -68,27 +48,14 @@ namespace WinEvents {
                 // 抽取循环失败
                 textbox_task.AppendText("Loop failed!");
             }
-            /*
-            webBrowser.DocumentText =
-              "<html><body><br><br><br>Please enter your name:<br/>" +
-              "<input type='text' name='userName'/><br/>" +
-              "<a href='http://www.microsoft.com'>continue</a>" +
-              "</body></html>";
-            */
             this.ShowDialog();
         }
 
         public void button_yes_Click(object sender, EventArgs e) {
             Console.WriteLine("execute!");
-
-            loopTask.build_executable_json();
-            ShowEvent sh = new ShowEvent(mainForm);
-            JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
-            JArray fail_list = sh.showevent(gen_script);
-            this.TopMost = true;
-            MessageBox.Show("已为您执行完毕！", "Loop Helper");
             this.Close();
-
+            loopTask.build_executable_json();
+            mainForm.execute_script();
         }
 
         public void button_no_Click(object sender, EventArgs e) {
