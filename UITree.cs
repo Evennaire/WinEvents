@@ -168,7 +168,6 @@ namespace WinEvents {
                     return res;
                 }
                 elementNode = get_next_sibling(elementNode);
-
             }
             return null;
         }
