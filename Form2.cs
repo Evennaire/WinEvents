@@ -85,8 +85,8 @@ namespace WinEvents {
 
             if (Global.single_mode == 1) {
 
-                for (int i = 0; i < loopTask.optype_list.Count; i++) {
-                    int loop1 = i;
+                for (int i = 0; i < loopTask.ops_single.Count; i++) {
+                    int loop1 = loopTask.ops_single[i];
                     string loop1_type = loopTask.optype_list[loop1];
                     JObject loop1_data = loopTask.opdata_list[loop1];
 

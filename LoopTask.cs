@@ -21,6 +21,7 @@ namespace WinEvents {
         int end;
         int right_len;
         public List<Tuple<int, int>> all_pairs = null;
+        public List<int> ops_single = null;
         public List<List<JObject>> iter_params = new List<List<JObject>>();
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
@@ -126,18 +127,22 @@ namespace WinEvents {
                 optopwindow_list.Add(top_window);
                 Console.WriteLine(i.ToString() + " " + op_name);
             }
-
+            ops_single = new List<int>();
+            // todo: 提取有效操作
+            for (int i = 0; i < optype_list.Count; i++) {
+                ops_single.Add(i);
+            }
             return true;
         }
 
         public void show_loop_single(TextBox textbox) {
             int window_record_index = 0;
-            for (int i = 0; i < optype_list.Count; i++) {
-                int loop1 = i;
+            for (int i = 0; i < ops_single.Count; i++) {
+                int loop1 = ops_single[i];
                 string loop1_type = optype_list[loop1];
                 JObject loop1_data = opdata_list[loop1];
 
-                Console.WriteLine("第" + i + " / " + (optype_list.Count - 1) + "个操作: " + loop1_type);
+                Console.WriteLine("第" + i + " / " + (ops_single.Count - 1) + "个操作: " + loop1_type);
                 textbox.AppendText("第" + i + "个操作: " + loop1_type);
                 textbox.AppendText(Environment.NewLine);
 
@@ -841,6 +846,7 @@ namespace WinEvents {
             
             //查看element的每一层在uitree中是否可迭代
             List<JObject> check_res_list = check_list_or_table((JObject)key_ele.DeepClone(), uitree);
+            if (check_res_list == null) return false;
             for (int i = 0; i < check_res_list.Count; i++) {
                 //存在一层为list/table，返回true
                 if (check_res_list[i]["type"].ToString() != "none") 
@@ -1742,8 +1748,8 @@ namespace WinEvents {
             for (int iter = 0; iter < min_iter_num; iter++) {
                 Console.WriteLine("iter=" + iter);
                 /// 每个操作
-                for (int i = 0; i < optype_list.Count; i++) {
-                    int loop1 = i;
+                for (int i = 0; i < ops_single.Count; i++) {
+                    int loop1 = ops_single[i];
                     JObject op = new JObject();
                     op["type"] = optype_list[loop1];
                     op["top_window"] = op_list_origin[loop1]["top_window"];
