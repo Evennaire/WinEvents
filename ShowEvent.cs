@@ -881,6 +881,8 @@ namespace WinEvents
         ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids) {
             //Console.WriteLine("try find element by autoids " + autoids);
+            if (autoids.Count() == 0) return null;
+
             List<AutomationElement> xs = new List<AutomationElement>();
 
             /// 如果当前topwindow类型相同，则跳过window步骤

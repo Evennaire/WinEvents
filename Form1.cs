@@ -66,6 +66,7 @@ namespace WinEvents
         public string uitree_path = "undefined";
 
         Bluetooth bt = null;
+        Extension extension = null;
         Form2 task_form = null;
 
         //string last_frame = null;
@@ -102,6 +103,10 @@ namespace WinEvents
 
             load_file_name = load_file_path.Split('\\').Last();
             initialize();
+
+
+            extension = new Extension();
+            extension.start();
 
         }
 
@@ -160,6 +165,9 @@ namespace WinEvents
             if (bt != null)
             {
                 bt.stop();
+            }
+            if (extension != null) {
+                extension.stop();
             }
         }
 

@@ -479,6 +479,8 @@ namespace WinEvents {
                 }
             }
 
+            //todo: data is empty?
+            Console.WriteLine(current_op["data"]);
             // 修复上一个param里element为等待加载的情况（替换成当前event的focused_element）
             if (last_op_1 != null &&
                 last_op_1.ContainsKey("param") &&
@@ -487,7 +489,9 @@ namespace WinEvents {
                 ((JObject)last_op_1["param"]["element"]).ContainsKey("autoids") &&
                 last_op_1["param"]["element"]["autoids"].Count() > 0 &&
                 (last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
-                last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) {
+                last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow") &&
+                current_op.ContainsKey("data") && ((JObject)current_op["data"]).ContainsKey("focused_element"))
+            {
                 last_op_1["param"]["element"] = current_op["data"]["focused_element"];
             }
 
