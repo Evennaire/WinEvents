@@ -18,6 +18,8 @@ namespace WinEvents {
 
         LoopTask loopTask = null;
         Form1 mainForm = null;
+        bool loop_ready = false;
+
         public Form2(Form1 _mainForm) {
             InitializeComponent();
             mainForm = _mainForm;
@@ -44,14 +46,18 @@ namespace WinEvents {
                 bool res = loopTask.extract_loop_single();
                 if (res) {
                     loopTask.show_loop_single();
+                    loop_ready = true;
                 } else {
+                    loop_ready = false;
                     textbox_task.AppendText("Loop failed!");
                 }
             } else {
                 bool res = loopTask.extract_loop();
                 if (res) {
                     loopTask.show_loop(textbox_task);
+                    loop_ready = true;
                 } else {
+                    loop_ready = false;
                     textbox_task.AppendText("Loop failed!");
                 }
             }
@@ -61,6 +67,11 @@ namespace WinEvents {
         }
 
         public void button_yes_Click(object sender, EventArgs e) {
+            if (!loop_ready) {
+                MessageBox.Show("未找到循环，无法执行");
+                this.Close();
+                return;
+            }
             Console.WriteLine("execute!");
             this.Close();
             if (Global.single_mode == 1) {
