@@ -66,6 +66,7 @@ namespace WinEvents
         public string uitree_path = "undefined";
 
         Bluetooth bt = null;
+        Extension extension = null;
         Form2 task_form = null;
 
         //string last_frame = null;
@@ -104,8 +105,8 @@ namespace WinEvents
             initialize();
 
 
-            Extension ext = new Extension();
-            ext.run();
+            extension = new Extension();
+            extension.start();
 
         }
 
@@ -164,6 +165,9 @@ namespace WinEvents
             if (bt != null)
             {
                 bt.stop();
+            }
+            if (extension != null) {
+                extension.stop();
             }
         }
 

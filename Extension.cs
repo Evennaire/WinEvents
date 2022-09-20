@@ -10,7 +10,7 @@ namespace WinEvents {
     internal class Extension {
         private static HttpListener _listener;
 
-        public void run() {
+        public void start() {
             _listener = new HttpListener();
             _listener.Prefixes.Add("http://localhost:60024/");
             _listener.Start();
@@ -47,6 +47,12 @@ namespace WinEvents {
 
             _listener.BeginGetContext(new AsyncCallback(ProcessRequest), null);
         }
+
+        public void stop() {
+            _listener.Stop();
+        }
+
+
 
     }
 }

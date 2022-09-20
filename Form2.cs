@@ -43,7 +43,7 @@ namespace WinEvents {
             if (Global.single_mode == 1) {
                 bool res = loopTask.extract_loop_single();
                 if (res) {
-                    loopTask.show_loop_single(textbox_task);
+                    loopTask.show_loop_single();
                 } else {
                     textbox_task.AppendText("Loop failed!");
                 }

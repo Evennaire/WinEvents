@@ -194,7 +194,7 @@ namespace WinEvents {
         }
 
         private void CloseMenuItem_Click(object sender, EventArgs e) {
-            if (MessageBox.Show("您真的要退出吗？", 
+            /*if (MessageBox.Show("您真的要退出吗？", 
                                 "退出程序", 
                                 MessageBoxButtons.YesNo, 
                                 MessageBoxIcon.Exclamation,
@@ -202,7 +202,9 @@ namespace WinEvents {
                                 == DialogResult.Yes) {
                 TrayIcon.Visible = false;
                 Application.Exit();
-            }
+            }*/
+            TrayIcon.Visible = false;
+            Application.Exit();
         }
 
         private void OnApplicationExit(object sender, EventArgs e) {
