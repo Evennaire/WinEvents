@@ -1,7 +1,32 @@
+
+
+var listener = "http://localhost:60024/";
+
+function getCommand(){
+    var postData = { 
+        "action": "getCommand" 
+    };
+    console.log("postData!");
+    $.post( listener, postData, function(response){
+        //Parse response and do whatever c# wants
+    });
+}
+
+function send(data){
+    var postData = {
+        "action" : "send",
+        "data": data
+    };
+    console.log("postData " + data);
+    $.post(listener, postData);
+}
+
+
 document.addEventListener('DOMContentLoaded', 
 	function(event){
 		var btn = document.getElementById("btn")
 		btn.onclick = function() {
+            send("test");
 			sendMessageToContentScript(
 				{ action: 'hello' },
 				function(response){

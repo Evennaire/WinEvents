@@ -12,28 +12,5 @@ chrome.contextMenus.onClicked.addListener(function(info, tab) {
 	}
 });
 
-var listener = "http://localhost:60024/";
 
-function getCommand(){
-
-    var postData = { 
-        "action": "getCommand" 
-    };
-    console.log("postData!");
-    $.post( listener, postData, function(response){
-        //Parse response and do whatever c# wants
-    });
-}
-
-function send(data){
-
-    var postData = {
-        "action" : "send",
-        "data": data
-    };
-
-    $.post(listener, postData);
-}
-
-
-setInterval(getCommand, 1000);
+// setInterval(getCommand, 1000);

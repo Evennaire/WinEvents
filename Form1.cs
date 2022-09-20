@@ -103,6 +103,10 @@ namespace WinEvents
             load_file_name = load_file_path.Split('\\').Last();
             initialize();
 
+
+            Extension ext = new Extension();
+            ext.run();
+
         }
 
         private void Form1_Paint(object sender, PaintEventArgs e)
