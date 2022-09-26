@@ -49,16 +49,16 @@ namespace WinEvents {
                     loop_ready = true;
                 } else {
                     loop_ready = false;
-                    textbox_task.AppendText("Loop failed!");
+                    Console.WriteLine("Loop failed!");
                 }
             } else {
                 bool res = loopTask.extract_loop();
                 if (res) {
-                    loopTask.show_loop(textbox_task);
+                    loopTask.show_loop();
                     loop_ready = true;
                 } else {
                     loop_ready = false;
-                    textbox_task.AppendText("Loop failed!");
+                    Console.WriteLine("Loop failed!");
                 }
             }
 

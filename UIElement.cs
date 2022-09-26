@@ -33,6 +33,11 @@ namespace WinEvents {
         //public IUIAutomationElement element = null;
         public AutomationElement focused_window = null;
         public static Dictionary<string, int> uiname = new Dictionary<string, int>();
+        Form1 mainForm = null;
+
+        public UIElement(Form1 _mainForm = null) {
+            mainForm = _mainForm;
+        }
 
         /// <summary>
         /// 获取元素的父级窗口
@@ -316,6 +321,35 @@ namespace WinEvents {
         /// </summary>
         public AutomationElement getElementFromCursor(int x, int y)
         {
+            /*
+            if (mainForm != null) {
+                AutomationElement top_window = null;
+                IntPtr handle = GetForegroundWindow();
+                while (true) {
+                    IntPtr parent = GetParent(handle);
+                    if (parent != IntPtr.Zero) {
+                        handle = parent;
+                    } else break;
+                }
+
+                if (handle != null && handle != IntPtr.Zero) {
+                    try {
+                        top_window = AutomationElement.FromHandle(handle);
+                    } catch { }
+
+                    if (top_window != null) {
+                        var name = top_window.Current.Name;
+                        Console.WriteLine("################get extension cursor " + name);
+                        int top_window_x = (Int32)top_window.Current.BoundingRectangle.X;
+                        int top_window_y = (Int32)top_window.Current.BoundingRectangle.Y;
+                        mainForm.extension.get_element_from_cursor(x - top_window_x, y - top_window_y, top_window_x, top_window_y);
+                    }
+
+                }
+                
+            }
+            */
+
             CursorPoint cp = new CursorPoint(x, y);
             GetPhysicalCursorPos(ref cp);
             System.Windows.Point point = new System.Windows.Point(cp.X, cp.Y);
@@ -788,11 +822,12 @@ namespace WinEvents {
             }
             */
 
+
             for (int i = uitree_arr.Count - 1; i >= 0; i--) {
                 var this_ui_tree = uitree_arr[i];
                 if (((JObject)this_ui_tree["uitree"]).Property("name") != null) {
                     string this_sheet = UITree.get_sheet((JObject)this_ui_tree["uitree"]);
-                    if (((JObject)this_ui_tree["uitree"])["name"].ToString() == top_window.Current.Name
+                    if (((JObject)this_ui_tree["uitree"])["name"].ToString() == top_window.Current.Name // todo: element not available exception
                         && this_sheet == sheet){
                         index_ref = this_ui_tree.Value<int>("event_index");
                         last_uitree = this_ui_tree.Value<JObject>("uitree");

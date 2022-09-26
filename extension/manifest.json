@@ -20,7 +20,8 @@
 		"service_worker": "background.js"
 	},
 	"permissions": [
-		"contextMenus"
+		"contextMenus",
+		"nativeMessaging"
 	],
 	"content_scripts": [
 		{
@@ -33,7 +34,9 @@
 			],
 			"js": [
 				"contentScript.js"
-			]
+			],
+			"run_at": "document_end" 
 		}
 	]
+	
 }

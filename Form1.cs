@@ -66,7 +66,7 @@ namespace WinEvents
         public string uitree_path = "undefined";
 
         Bluetooth bt = null;
-        Extension extension = null;
+        public Extension extension = null;
         Form2 task_form = null;
 
         //string last_frame = null;
@@ -191,7 +191,7 @@ namespace WinEvents
             // 初始化UI工具
             if (ui == null)
             {
-                ui = new UIElement();
+                ui = new UIElement(this);
             }
 
             if (bt == null)
