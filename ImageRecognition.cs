@@ -57,21 +57,23 @@ namespace WinEvents
 
             // process result
             var resultsArray = results.ToArray();
-            var res = resultsArray[0].AsEnumerable<float>().ToArray();
-            int res_len = 7;
-            int box_num = res.Length / res_len;
+            var res = resultsArray[0].AsEnumerable<float>().ToArray();  //confidence
+            var res1 = resultsArray[1].AsEnumerable<Int64>().ToArray(); //label
+            var res2 = resultsArray[2].AsEnumerable<float>().ToArray(); //box
+            int res_len = 4;
+            int box_num = res2.Length / res_len;
 
             List<float> boxes = new List<float>();
             List<int> labels = new List<int>();
             List<float> confidences = new List<float>();
 
             for (int i = 0; i < box_num; i++) {
-                boxes.Add(res[i * res_len + 1]);
-                boxes.Add(res[i * res_len + 2]);
-                boxes.Add(res[i * res_len + 3]);
-                boxes.Add(res[i * res_len + 4]);
-                labels.Add((int)res[i * res_len + 5]);
-                confidences.Add(res[i * res_len + 6]);
+                boxes.Add(res2[i * res_len + 0]);
+                boxes.Add(res2[i * res_len + 1]);
+                boxes.Add(res2[i * res_len + 2]);
+                boxes.Add(res2[i * res_len + 3]);
+                confidences.Add(res[i]);
+                labels.Add((int)res1[i]);
             }
 
             var predictions = new List<Prediction>();
@@ -80,7 +82,7 @@ namespace WinEvents
                 var index = i / 4;
                 if (confidences[index] >= minConfidence) {
                     predictions.Add(new Prediction {
-                        Box = scale_coords(new Box(boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3]), img.Width, img.Height, width, height),
+                        Box = scale_coords(new Box(boxes[i+0], boxes[i+1], boxes[i+2], boxes[i+3]), img.Width, img.Height, width, height),
                         Label = LabelMap.Labels[labels[index]],
                         Confidence = confidences[index]
                     });
@@ -102,7 +104,7 @@ namespace WinEvents
                     g.DrawRectangle(new System.Drawing.Pen(Color.Red, 3),
                         new System.Drawing.Rectangle(left, top, right - left, bottom - top));
                     //绘制目标分类与置信分值
-                    g.DrawString($"{p.Label}, {p.Confidence:0.00}", font, new SolidBrush(Color.Black), new PointF(p.Box.Xmin, p.Box.Ymin));
+                    //g.DrawString($"{p.Label}, {p.Confidence:0.00}", font, new SolidBrush(Color.Black), new PointF(p.Box.Xmin, p.Box.Ymin));
 
                 }
 
@@ -150,8 +152,6 @@ namespace WinEvents
                 });
                 index_x = x_sibling_list.IndexOf(mouse_rect);
                 index_y = y_sibling_list.IndexOf(mouse_rect);
-                //Debug.WriteLine(index_x ,"index_x ");
-                //Debug.WriteLine(index_y ,"index_y ");
                 //画出sibling（暂时用于测试）
                 using (var g = Graphics.FromImage(img)) {
                     foreach (Rectangle rect in x_sibling_list){
