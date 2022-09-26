@@ -13,14 +13,24 @@ using System.IO;
 
 namespace WinEvents {
     internal class WebSocket {
+        public delegate void Receive(string message);
+        public event Receive on_receive;
+
         List<IWebSocketConnection> allSockets = new List<IWebSocketConnection>();
         Thread serverThread = null;
         public string status_info = "服务未开启";
         readonly Form1 form = null;
         WebSocketServer server = null;
 
-        public WebSocket(Form1 _form) {
+
+        public WebSocket(Form1 _form = null) {
             form = _form;
+        }
+
+        private void refresh_ui() {
+            if (form != null) {
+                form.call_refresh();
+            }
         }
 
         public void run() {
@@ -30,7 +40,7 @@ namespace WinEvents {
 
         public void stop() {
             status_info = "服务未开启";
-            form.call_refresh();
+            refresh_ui();
             if (server != null) {
                 server.ListenerSocket.Close();
                 server = null;
@@ -42,7 +52,8 @@ namespace WinEvents {
         }
 
         void setup_server() {
-            string address = "localhost";
+            string address = "127.0.0.1";
+            /*
             string name = Dns.GetHostName();
             IPAddress[] ipadrlist = Dns.GetHostAddresses(name);
             foreach (IPAddress ipadr in ipadrlist) {
@@ -51,35 +62,36 @@ namespace WinEvents {
                     address = ipadr.ToString();
                 }
             }
+            */
 
             FleckLog.Level = LogLevel.Debug;
 
             server = new WebSocketServer("ws://" + address + ":50000");
             status_info = "服务已启动，正在等待连接";
-            form.call_refresh();
+            refresh_ui();
             server.Start(socket => {
                 socket.OnOpen = () => {
                     Console.WriteLine("Open!");
                     allSockets.Add(socket);
-                    status_info = "已连接";
-                    form.call_refresh();
+                    status_info = "新client已连接";
+                    refresh_ui();
                 };
                 socket.OnClose = () => {
                     Console.WriteLine("Close!");
                     allSockets.Remove(socket);
                     status_info = "对方连接已断开";
-                    form.call_refresh();
+                    refresh_ui();
                 };
                 socket.OnMessage = message => {
-                    Console.WriteLine(message);
-                    if (message == "get file") {
-                        send_file("D:/research/比率的差异显著性检验.docx");
+                    if (on_receive != null) {
+                        on_receive(message);
                     } else {
-                        allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+                        receive(message);
                     }
-                    
                 };
-                // todo: 接受文件
+
+
+                /// 接受文件
                 socket.OnBinary = file => {
                     string path = ("./test.txt");
                     //创建一个文件流
@@ -93,12 +105,19 @@ namespace WinEvents {
                     Console.WriteLine("Error!");
                     allSockets.Remove(socket);
                     status_info = "连接出错";
-                    form.call_refresh();
+                    refresh_ui();
                 };
             });
 
         }
 
+        public void receive(string message) {
+            Console.WriteLine(message);
+            allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+        }
+        public void send(string message) {
+            allSockets.ToList().ForEach(s => s.Send(message));
+        }
 
 
         void send_file(String file_path) {

@@ -480,7 +480,7 @@ namespace WinEvents {
             }
 
             //todo: data is empty?
-            Console.WriteLine(current_op["data"]);
+            //Console.WriteLine(current_op["data"]);
             // 修复上一个param里element为等待加载的情况（替换成当前event的focused_element）
             if (last_op_1 != null &&
                 last_op_1.ContainsKey("param") &&
