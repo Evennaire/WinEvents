@@ -32,6 +32,7 @@ namespace WinEvents
         internal static extern bool SetProcessDPIAware();
 
         GlobalHook hook = null;
+        GlobalHook hook_auto_control = null;
         UIElement ui = null;
         JsonWriter json = null;
         StreamWriter streamWriter = null;
@@ -51,7 +52,6 @@ namespace WinEvents
 
         JArray down_keys = new JArray();
 
-        ShowEvent show = null;
         //判断左键
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
@@ -66,11 +66,15 @@ namespace WinEvents
         public string uitree_path = "undefined";
 
         Bluetooth bt = null;
+        Extension extension = null;
         Form2 task_form = null;
 
         //string last_frame = null;
         AutomationElement element_for_textedit;
         JArray autoid_for_textedit;
+
+        // execute
+        ShowEvent script = null;
 
 
         public Form1()
@@ -92,11 +96,17 @@ namespace WinEvents
             TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
+            //button_auto_pause.Enabled = false;
+            //button_auto_resume.Enabled = false;
             this.AutoScaleMode = AutoScaleMode.Dpi;
 
 
             load_file_name = load_file_path.Split('\\').Last();
             initialize();
+
+
+            extension = new Extension();
+            extension.start();
 
         }
 
@@ -156,6 +166,9 @@ namespace WinEvents
             {
                 bt.stop();
             }
+            if (extension != null) {
+                extension.stop();
+            }
         }
 
         private void initialize()
@@ -170,6 +183,10 @@ namespace WinEvents
                 hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
                 hook.OnMouseUp += new MyMouseEventHandler(hook_MouseUp);
                 
+            }
+            if (hook_auto_control == null) {
+                hook_auto_control = new GlobalHook();
+                hook_auto_control.KeyUp += new KeyEventHandler(Form1_KeyUp);
             }
             // 初始化UI工具
             if (ui == null)
@@ -506,6 +523,8 @@ namespace WinEvents
                     break;
                 }
             }
+
+
         }
         /// <summary>
         /// 键盘输入
@@ -571,7 +590,7 @@ namespace WinEvents
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
             }
         }
 
@@ -626,7 +645,7 @@ namespace WinEvents
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), top_window, sheet: top_window_info["sheet"].ToString());
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
         }
 
         /// <summary>
@@ -943,7 +962,7 @@ namespace WinEvents
 
 
         public void replay() {
-            show = new ShowEvent(this);
+            script = new ShowEvent(this);
 
             //以后会加上
             /*if (op_list == null)
@@ -979,8 +998,9 @@ namespace WinEvents
                 }
             }
 
-            JArray fail_list = show.showevent(o);
+            JArray fail_list = script.showevent(o);
             MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
+            script = null;
         }
 
         public void bluetooth_start()
@@ -1024,7 +1044,12 @@ namespace WinEvents
         }
 
         public void set_replay_text(string op) {
-            textBox_auto.Text = op;
+            if (textBox_auto.InvokeRequired) { //判断当前线程是否和控件所属线程为同一线程
+                textBox_auto.Invoke(new Action<String>(set_replay_text), op);  //不为同一线程，则使用委托执行该方法本身
+            } else {
+                textBox_auto.Text = op;
+            }
+            
         }
 
         // 背景记录
@@ -1032,202 +1057,84 @@ namespace WinEvents
 
         }
 
+
+        public void execute_script() {
+            button_auto_pause.Enabled = true;
+            hook_auto_control.Start();
+            Thread thread = new Thread(execute_script_run);
+            thread.Start();
+        }
+
+        private void execute_script_run() {
+            script = new ShowEvent(this);
+            JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
+            JArray fail_list = script.showevent(gen_script);
+            MessageBox.Show("已为您执行完毕！", "Loop Helper");
+            script = null;
+            hook_auto_control.Stop();
+        }
+
+
+        private void button_auto_pause_Click(object sender, EventArgs e) {
+            if (button_auto_pause.Enabled) {
+                if (script != null) {
+                    button_auto_pause.Enabled = false;
+                    script.pause = true;
+                    button_auto_resume.Enabled = true;
+                }
+            }
+        }
+
         private void button_auto_skip_Click(object sender, EventArgs e) {
-            // Load image and preprosses
-            int height = 640;
-            int width = 640;
-            Image img = Image.FromFile("test.jpg");
-            Image resized_image = FixedSize(img, height, width);
-            //resized_image.Save("resized.jpg");
-            Bitmap bitmap = (Bitmap)resized_image;
-            Tensor<float> input = ConvertImageToFloatTensor(bitmap);
-            var inputs = new List<NamedOnnxValue>
-            {
-                NamedOnnxValue.CreateFromTensor("images", input)
-            };
-
-            // load model and inference
-            string modelFilePath = "best.onnx";
-            var session = new InferenceSession(modelFilePath);
-            IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
-
-            // process result
-            var resultsArray = results.ToArray();
-            var res = resultsArray[0].AsEnumerable<float>().ToArray();
-            int res_len = 7;
-            int box_num = res.Length / res_len;
-
-            List<float> boxes = new List<float>();
-            List<int> labels = new List<int>();
-            List<float> confidences = new List<float>();
-
-            for (int i = 0; i < box_num; i++) {
-                boxes.Add(res[i * res_len + 1]);
-                boxes.Add(res[i * res_len + 2]);
-                boxes.Add(res[i * res_len + 3]);
-                boxes.Add(res[i * res_len + 4]);
-                labels.Add((int)res[i * res_len + 5]);
-                confidences.Add(res[i * res_len + 6]);
-            }
-
-
-            var predictions = new List<Prediction>();
-            var minConfidence = 0.0f;
-            for (int i = 0; i < boxes.Count - 4; i += 4) {
-                var index = i / 4;
-                if (confidences[index] >= minConfidence) {
-                    predictions.Add(new Prediction {
-                        Box = scale_coords(new Box(boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3]), img.Width, img.Height, width, height),
-                        Label = LabelMap.Labels[labels[index]],
-                        Confidence = confidences[index]
-                    });
+            if (script != null) {
+                if (script.pause) {
+                    script.next = true;
                 }
             }
-
-            Font font = new Font("Arial", 22f, FontStyle.Regular);
-            using (var g = Graphics.FromImage(img)) {
-                Console.WriteLine("begin drawing");
-                foreach (var p in predictions) {
-                    
-                    int top = (int)(p.Box.Ymin); //* img.Height);
-                    int left = (int)(p.Box.Xmin); // * img.Width);
-                    int bottom = (int)(p.Box.Ymax); // * img.Height);
-                    int right = (int)(p.Box.Xmax); // * img.Width);
-                    Console.WriteLine(top + ", " + left);
-                    //绘制目标位置
-                    g.DrawRectangle(new System.Drawing.Pen(Color.Red, 3),
-                        new System.Drawing.Rectangle(left, top, right - left, bottom - top));
-                    //绘制目标分类与置信分值
-                    g.DrawString($"{p.Label}, {p.Confidence:0.00}", font, new SolidBrush(Color.Black), new PointF(p.Box.Xmin, p.Box.Ymin));
-
-                }
-
-                img.Save("output.jpg");
-            }
-
         }
 
-
-
-        public class Box {
-            public Box(float xMin, float yMin, float xMax, float yMax) {
-                Xmin = xMin;
-                Ymin = yMin;
-                Xmax = xMax;
-                Ymax = yMax;
-            }
-            public float Xmin { set; get; }
-            public float Xmax { set; get; }
-            public float Ymin { set; get; }
-            public float Ymax { set; get; }
-        }
-
-        public class Prediction {
-            public Box Box { set; get; }
-            public string Label { set; get; }
-            public float Confidence { set; get; }
-        }
-
-        public static class LabelMap {
-            static LabelMap() {
-                Labels = new string[]
-                {
-                    "item",
-                };
-            }
-            public static string[] Labels { set; get; }
-        }
-
-        public Tensor<float> ConvertImageToFloatTensor(Bitmap image) {
-            // Create the Tensor with the appropiate dimensions  for the NN
-            Tensor<float> data = new DenseTensor<float>(new[] { 1, 3, image.Width, image.Height });
-
-            // Iterate over the bitmap width and height and copy each pixel
-            for (int x = 0; x < image.Width; x++) {
-                for (int y = 0; y < image.Height; y++) {
-                    Color color = image.GetPixel(x, y);
-
-                    data[0, 0, y, x] = color.R / (float)255.0;
-                    data[0, 1, y, x] = color.G / (float)255.0;
-                    data[0, 2, y, x] = color.B / (float)255.0;
+        private void button_auto_resume_Click(object sender, EventArgs e) {
+            if (button_auto_resume.Enabled) {
+                if (script != null) {
+                    button_auto_resume.Enabled = false;
+                    script.resume = true;
+                    button_auto_pause.Enabled = true;
                 }
             }
-
-            return data;
         }
 
+        private void Form1_KeyUp(object sender, KeyEventArgs e) {
+            if (script != null) {
+                if (e.KeyCode == Keys.Escape) {
+                    if (button_auto_pause.Enabled) {
+                        button_auto_pause.Enabled = false;
+                        script.pause = true;
+                        button_auto_resume.Enabled = true;
+                    } else if (button_auto_resume.Enabled) {
+                        button_auto_resume.Enabled = false;
+                        script.resume = true;
+                        button_auto_pause.Enabled = true;
+                    }
 
-        static Image FixedSize(Image imgPhoto, int Width, int Height) {
-            int sourceWidth = imgPhoto.Width;
-            int sourceHeight = imgPhoto.Height;
-            int sourceX = 0;
-            int sourceY = 0;
-            int destX = 0;
-            int destY = 0;
-
-            float nPercent = 0;
-            float nPercentW = 0;
-            float nPercentH = 0;
-
-            nPercentW = ((float)Width / (float)sourceWidth);
-            nPercentH = ((float)Height / (float)sourceHeight);
-            if (nPercentH < nPercentW) {
-                nPercent = nPercentH;
-                destX = System.Convert.ToInt16((Width -
-                              (sourceWidth * nPercent)) / 2);
-            } else {
-                nPercent = nPercentW;
-                destY = System.Convert.ToInt16((Height -
-                              (sourceHeight * nPercent)) / 2);
+                } else if (e.KeyCode == Keys.Right) {
+                    if (script.pause) {
+                        script.next = true;
+                    }
+                }
             }
-
-            int destWidth = (int)(sourceWidth * nPercent);
-            int destHeight = (int)(sourceHeight * nPercent);
-
-            Bitmap bmPhoto = new Bitmap(Width, Height,
-                              PixelFormat.Format24bppRgb);
-            bmPhoto.SetResolution(imgPhoto.HorizontalResolution,
-                             imgPhoto.VerticalResolution);
-
-            Graphics grPhoto = Graphics.FromImage(bmPhoto);
-            grPhoto.Clear(Color.White);
-            grPhoto.InterpolationMode =
-                    InterpolationMode.HighQualityBicubic;
-
-            grPhoto.DrawImage(imgPhoto,
-                new Rectangle(destX, destY, destWidth, destHeight),
-                new Rectangle(sourceX, sourceY, sourceWidth, sourceHeight),
-                GraphicsUnit.Pixel);
-
-            grPhoto.Dispose();
-            return bmPhoto;
         }
 
-
-        /// <summary>
-        /// Rescale coords from img1_shape (640x640) to img0_shape (original)
-        /// </summary>
-        public Box scale_coords(Box origBox, float origWidth, float origHeight, float newWidth, float newHeight) {
-            float Xmin_new = 0;
-            float Ymin_new = 0;
-            float Xmax_new = 0;
-            float Ymax_new = 0;
-            if (origHeight < origWidth) {
-                float scale = origWidth / newWidth;
-                float pad = (newHeight - origHeight / scale) / 2;
-                Ymin_new = (origBox.Ymin - pad) * scale;
-                Ymax_new = (origBox.Ymax - pad) * scale;
-                Xmin_new = origBox.Xmin * scale;
-                Xmax_new = origBox.Xmax * scale;
-            } else {
-                float scale = origHeight / newHeight;
-                float pad = (newWidth - origWidth / scale) / 2;
-                Xmin_new = (origBox.Xmin - pad) * scale;
-                Xmax_new = (origBox.Xmax - pad) * scale;
-                Ymin_new = origBox.Ymin;
-                Ymax_new = origBox.Ymax;
+        
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)//取消方向键对控件的焦点的控件，用自己自定义的函数处理各个方向键的处理函数
+        {
+            switch (keyData) {
+                case Keys.Escape:
+                    return true;
+                case Keys.Right:
+                    return true;
             }
-            return new Box(Xmin_new, Ymin_new, Xmax_new, Ymax_new);
+            return base.ProcessCmdKey(ref msg, keyData);
         }
+        
     }
 }

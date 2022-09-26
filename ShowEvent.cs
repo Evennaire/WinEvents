@@ -15,6 +15,14 @@ using System.Windows.Automation.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Runtime.InteropServices;
+using System.Drawing;
+
+using Emgu.CV;
+using Emgu.CV.Structure;
+using Emgu.CV.CvEnum;
+using Emgu.CV.Features2D;
+using Emgu.CV.Util;
+using Emgu.CV.Cuda;
 
 namespace WinEvents
 {
@@ -65,6 +73,10 @@ namespace WinEvents
         long still_threshold = 0;
         long last_event_timestamp = 0;
         bool window_opened = true;
+        public bool pause = false;
+        public bool next = false;
+        public bool resume = false;
+        bool first_op = true;
         public ShowEvent(Form1 _mainForm) {
             init_listener();
             mainForm = _mainForm;
@@ -101,9 +113,6 @@ namespace WinEvents
             last_event_timestamp = ts;
         }
 
-
-
-
         ///主函数
         ///返回复现失败的操作list
         public JArray showevent(JArray list) {
@@ -127,19 +136,40 @@ namespace WinEvents
                 if (op["type"] != null) {
                     Console.WriteLine("replay " + op["type"]);
                     mainForm.set_replay_text("Auto: " + op["type"]);
-
-
-                        try {
-                            //调出操作前的的topwindow
-                            if (op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
-                                //topwindow是桌面，特殊处理
-                                windowFocusChange(true, null);
-                            } else if (op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
-                                //一般情况：topwindow不是桌面时
-                                JArray autoids_top = (JArray)op["top_window"]["autoids"];
-                                bool topwindow_flag = windowFocusChange(false, autoids_top);
+                    Thread.Sleep(300);
+                    if (pause) {
+                        while (!resume) {
+                            Thread.Sleep(100);
+                            Console.WriteLine("!resume");
+                            if (next) {
+                                break;
                             }
-                        } catch { }
+                        }
+                        if (next) {
+                            next = false;
+                            continue;
+                        }
+                        resume = false;
+                        pause = false;
+                        first_op = true;
+                    }
+
+                    Console.WriteLine("continue " + op["type"]);
+                    Thread.Sleep(10);
+
+                    try {
+                        //调出操作前的的topwindow
+                        if (first_op && op.ContainsKey("element") && op["element"] != null && op["element"]["path"] != null && op["element"]["path"].ToString() == "Desktop") {
+                            //topwindow是桌面，特殊处理
+                            windowFocusChange(true, null);
+                            first_op = false;
+                        } else if (first_op && op.ContainsKey("top_window") && op["top_window"] != null && (JArray)op["top_window"]["autoids"] != null) {
+                            //一般情况：topwindow不是桌面时
+                            JArray autoids_top = (JArray)op["top_window"]["autoids"];
+                            bool topwindow_flag = windowFocusChange(false, autoids_top);
+                            first_op = false;
+                        }
+                    } catch { }
 
                     ///类型1：生成执行脚本element+explorer类型
                     if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null
@@ -230,7 +260,33 @@ namespace WinEvents
                                 break;
                         }
                     }
-                    ///类型3：生成执行脚本window类型
+                    ///类型3：生成执行脚本element+图像处理类型
+                    else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null 
+                        && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "image"){
+                        string template_path = op["param"]["element"]["image_path"].ToString();
+                        int top = (int)op["param"]["element"]["top"];
+                        int bottom = (int)op["param"]["element"]["bottom"];
+                        int left = (int)op["param"]["element"]["left"];
+                        int right = (int)op["param"]["element"]["right"];
+                        Rectangle template_rect = Rectangle.FromLTRB(left,top,right,bottom);
+                        switch (op["type"].ToString()){
+                            case "Click":
+                                click(template_path, template_rect);
+                                break;
+                            case "DoubleClick":
+                                double_click(template_path, template_rect);
+                                break;
+                            case "RightClick":
+                                rightClick(template_path, template_rect);
+                                break;
+                            case "WindowOpen":
+                                double_click(template_path, template_rect);
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                    ///类型4：生成执行脚本window类型
                     else if(op.ContainsKey("param") && op["param"]["window"] != null && ((JObject)op["param"]["window"]).ContainsKey("type"))
                     {
                          switch (op["type"].ToString()){
@@ -257,7 +313,7 @@ namespace WinEvents
                                 break;
                          }
                     }
-                    ///类型 4 & 5
+                    ///类型 5 & 6
                     else{
                         ///类型4：生成执行脚本element+autoids类型
                         if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "autoids"){
@@ -403,6 +459,7 @@ namespace WinEvents
                         }
                         Thread.Sleep(200);  //todo
                     
+
                 }
                 else{
                     fail_list.Add(op["type"]);
@@ -426,13 +483,12 @@ namespace WinEvents
                 do_click(x);
                 return true;
             } else {
-                Console.WriteLine( "element not found: " + element.ToString() );
+                Console.WriteLine("element not found: " + element.ToString());
             }
             return false;
         }
 
         ///复现click
-        ///autoids类型
         ///autoids类型
         public bool click(JArray autoids) {
             if (autoids == null) return false;
@@ -443,6 +499,20 @@ namespace WinEvents
                 return true;
             }
             return false;
+        }
+        ///复现click
+        ///image类型
+        public bool click(string template_path, Rectangle template_rect) {
+            Rectangle rect = findElementByImage(template_path, template_rect);
+            //图像匹配方法寻找元素
+            if(rect != null){
+                do_click((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
+            }
+            //若找不到元素，直接点击原始坐标
+            else{
+                do_click((template_rect.Left+template_rect.Right)/2, (template_rect.Top+template_rect.Bottom)/2);
+            }
+            return true;
         }
         ///复现click
         ///explorer类型
@@ -497,6 +567,20 @@ namespace WinEvents
                 return true;
             }
             return false;
+        }
+        ///复现click
+        ///image类型
+        public bool double_click(string template_path, Rectangle template_rect) {
+            Rectangle rect = findElementByImage(template_path, template_rect);
+            //图像匹配方法寻找元素
+            if(rect != null){
+                do_double_click((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
+            }
+            //若找不到元素，直接点击原始坐标
+            else{
+                do_double_click((template_rect.Left+template_rect.Right)/2, (template_rect.Top+template_rect.Bottom)/2);
+            }
+            return true;
         }
         ///复现double click
         ///explorer类型
@@ -569,7 +653,14 @@ namespace WinEvents
             }
             return;
         }
-
+         ///复现click一次：按照坐标
+        public void do_click(int dx, int dy) {
+            SetCursorPos(dx, dy);
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
 
         public bool multiselect(JObject from_element, JObject to_element) {
             AutomationElement from = null;
@@ -654,6 +745,18 @@ namespace WinEvents
         public void do_double_click(AutomationElement element) {
             int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
             int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
+            SetCursorPos(dx, dy);
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            //Thread.Sleep(50);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
+
+        ///复现double click：按照坐标
+        public void do_double_click(int dx, int dy) {
             SetCursorPos(dx, dy);
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
@@ -778,6 +881,8 @@ namespace WinEvents
         ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids) {
             //Console.WriteLine("try find element by autoids " + autoids);
+            if (autoids.Count() == 0) return null;
+
             List<AutomationElement> xs = new List<AutomationElement>();
 
             /// 如果当前topwindow类型相同，则跳过window步骤
@@ -838,6 +943,34 @@ namespace WinEvents
             }
             return null;
             
+        }
+
+        ///通过image matching方式查找目标元素
+        public Rectangle findElementByImage(string template_path, Rectangle template_rect) {
+            //进行当前页面的截图操作
+            string path1 = UITree.capture_screen();
+            Image img1 = Image.FromFile(path1);
+            Image img_template_whole = Image.FromFile(template_path);
+            Image img_template1 = ImageRecognition.cutImage(img_template_whole, template_rect.Location, template_rect.Width, template_rect.Height);
+            Image<Bgr, Byte> img = ((Bitmap)img1).ToImage<Bgr, Byte>();
+            Image<Bgr, Byte> img_template = ((Bitmap)img_template1).ToImage<Bgr, Byte>();
+            double Threshold = 0.8; //set it to a decimal value between 0 and 1.00, 1.00 meaning that the images must be identical
+            Image<Gray, float> Matches = img.MatchTemplate(img_template, TemplateMatchingType.CcoeffNormed);
+            for (int y = 0; y < Matches.Data.GetLength(0); y++){
+                for (int x = 0; x < Matches.Data.GetLength(1); x++){
+                    if (Matches.Data[y, x, 0] >= Threshold) {  //Check if its a valid match
+                        //img_template found within img
+                        Rectangle key_rect = new Rectangle(x,y,img_template1.Size.Width,img_template1.Size.Height);
+                        /*using (var g = Graphics.FromImage(img1)) {   
+                            g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), key_rect);    
+                            img1.Save(Global.log_dir + "template_matching.jpg");
+                        }*/
+                        return key_rect;
+                    }
+                }
+            }
+            //找不到匹配度高的
+            return new Rectangle();
         }
 
         ///通过explorer方式查找目标元素
@@ -1190,6 +1323,20 @@ namespace WinEvents
             }
             return false;
          }
+        ///复现click
+        ///image类型
+        public bool rightClick(string template_path, Rectangle template_rect) {
+            Rectangle rect = findElementByImage(template_path, template_rect);
+            //图像匹配方法寻找元素
+            if(rect != null){
+                do_rightclick((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
+            }
+            //若找不到元素，直接点击原始坐标
+            else{
+                do_rightclick((template_rect.Left+template_rect.Right)/2, (template_rect.Top+template_rect.Bottom)/2);
+            }
+            return true;
+        }
         ///复现RightClick
         ///explorer类型
         bool right_click(string control_type, string suffix, int order){
@@ -1220,6 +1367,15 @@ namespace WinEvents
         {
             int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
             int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
+            return;
+        }
+
+        ///复现rightclick一次 : 按照坐标
+        public void do_rightclick(int dx, int dy)
+        {
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
@@ -1550,7 +1706,7 @@ namespace WinEvents
             // "parent"
             if (!element_info.ContainsKey("autoids") || !element_info.ContainsKey("parent") 
                 || !element_info.ContainsKey("index") || !element_info.ContainsKey("path")) return null;
-
+            
             JArray autoids = element_info["autoids"] as JArray;
             JArray parent_autoids = element_info["parent"] as JArray;
             int index = (Int32)element_info["index"];
@@ -1563,6 +1719,8 @@ namespace WinEvents
             if (current_window != null && parent_autoids[parent_autoids.Count - 1]["classname"].ToString() == current_window.Current.ClassName) {
                 x = FindTreeViewDescendants(current_window, 0, parent_autoids[0]["name"].ToString(), parent_autoids[0]["autoid"].ToString(),
                                             parent_autoids[0]["classname"].ToString(), parent_autoids[0]["controltype"].ToString(), 10, false);
+            } else {
+                Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
             }
 
             List<AutomationElement> x_filtered = new List<AutomationElement>();

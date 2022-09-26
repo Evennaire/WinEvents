@@ -168,7 +168,6 @@ namespace WinEvents {
                     return res;
                 }
                 elementNode = get_next_sibling(elementNode);
-
             }
             return null;
         }
@@ -310,15 +309,19 @@ namespace WinEvents {
             int iWidth = r.Width;
             int iHeight = r.Height;
 
-            Image img = new Bitmap(iWidth, iHeight);
-            Graphics g = Graphics.FromImage(img);
-            g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
-            g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
-
-
             string id_str; if (id == -1) id_str = Guid.NewGuid().ToString(); else id_str = id.ToString();
             string path = Global.log_dir + Global.screenshot_prefix + id_str + Global.screenshot_suffix;
-            img.Save(path);
+
+            using (Bitmap img = new Bitmap(iWidth, iHeight)) {
+                Graphics g = Graphics.FromImage(img);
+                g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
+                g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
+
+                Console.WriteLine(path);
+                img.Save(path);
+            }
+                
+            
             return path;
         }
 

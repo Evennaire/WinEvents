@@ -112,6 +112,7 @@
     <Compile Include="UIElement.cs" />
     <Compile Include="UITree.cs" />
     <Compile Include="WebSocket.cs" />
+    <Compile Include="ImageRecognition.cs" />
     <EmbeddedResource Include="Form1.resx">
       <DependentUpon>Form1.cs</DependentUpon>
     </EmbeddedResource>

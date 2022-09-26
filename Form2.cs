@@ -19,9 +19,14 @@ namespace WinEvents {
 
         LoopTask loopTask = null;
         Form1 mainForm = null;
+<<<<<<< HEAD
 
         List<UIBase> control_list = new List<UIBase>();
         int panel_index = -1;
+=======
+        bool loop_ready = false;
+
+>>>>>>> master
         public Form2(Form1 _mainForm) {
             InitializeComponent();
             mainForm = _mainForm;
@@ -64,44 +69,29 @@ namespace WinEvents {
 
         }
         public void run(String jsonfile, String uitreefile) {
-            /*
-            /// 复现最新的json文件
-            
-            string jsonfile = "";
-            foreach (string subdir in Directory.GetFiles("./log/")) {
-                DirectoryInfo fi1 = new DirectoryInfo(subdir);
-                DateTime created = fi1.LastWriteTime;
-                if (subdir.EndsWith("_op.json") && subdir.CompareTo(jsonfile) > 0) {// created > lastHigh) {
-                    jsonfile = subdir;
-                }
-            }
-            */
-            //Console.WriteLine(jsonfile);
             JArray op_list_from_file = null;
             using (StreamReader file = File.OpenText(jsonfile)) {
                 string raw = file.ReadToEnd();
                 //raw = Regex.Replace(raw, @"[\u202A-\u202C]+", string.Empty);
                 op_list_from_file = JArray.Parse(raw);
-                //using (JsonTextReader reader = new JsonTextReader(file)) {
-                //    op_list_from_file = (JArray)JToken.ReadFrom(reader);
-                //}
             }
+<<<<<<< HEAD
 
             
             //System.Diagnostics.Debug.WriteLine(op_list_from_file.ToString());
+=======
+>>>>>>> master
             JArray uitree_from_file = null;
             using (StreamReader file = File.OpenText(uitreefile)) {
                 string raw = file.ReadToEnd();
                 //raw = Regex.Replace(raw, @"[\u202A-\u202C]+", string.Empty);
                 uitree_from_file = JArray.Parse(raw);
-                //using (JsonTextReader reader = new JsonTextReader(file)) {
-                //    op_list_from_file = (JArray)JToken.ReadFrom(reader);
-                //}
             }
 
 
             loopTask = new LoopTask(op_list_from_file, uitree_from_file);
 
+<<<<<<< HEAD
             bool res = loopTask.extract_loop();
             List<bool> is_loop_used = new List<bool>();
             for(int i = 0; i < op_list_from_file.Count; i++)
@@ -325,14 +315,29 @@ namespace WinEvents {
             else {
                 // 抽取循环失败
                 //textbox_task.AppendText("Loop failed!");
+=======
+            if (Global.single_mode == 1) {
+                bool res = loopTask.extract_loop_single();
+                if (res) {
+                    loopTask.show_loop_single();
+                    loop_ready = true;
+                } else {
+                    loop_ready = false;
+                    textbox_task.AppendText("Loop failed!");
+                }
+            } else {
+                bool res = loopTask.extract_loop();
+                if (res) {
+                    loopTask.show_loop(textbox_task);
+                    loop_ready = true;
+                } else {
+                    loop_ready = false;
+                    textbox_task.AppendText("Loop failed!");
+                }
+>>>>>>> master
             }
-            /*
-            webBrowser.DocumentText =
-              "<html><body><br><br><br>Please enter your name:<br/>" +
-              "<input type='text' name='userName'/><br/>" +
-              "<a href='http://www.microsoft.com'>continue</a>" +
-              "</body></html>";
-            */
+
+            
             this.ShowDialog();
         }
 
@@ -422,18 +427,28 @@ namespace WinEvents {
             }
         }
         public void button_yes_Click(object sender, EventArgs e) {
+<<<<<<< HEAD
             //panel_up(panel_index);
             /*
+=======
+            if (!loop_ready) {
+                MessageBox.Show("未找到循环，无法执行");
+                this.Close();
+                return;
+            }
+>>>>>>> master
             Console.WriteLine("execute!");
-
-            loopTask.build_executable_json();
-            ShowEvent sh = new ShowEvent(mainForm);
-            JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
-            JArray fail_list = sh.showevent(gen_script);
-            this.TopMost = true;
-            MessageBox.Show("已为您执行完毕！", "Loop Helper");
             this.Close();
+<<<<<<< HEAD
             */
+=======
+            if (Global.single_mode == 1) {
+                loopTask.build_executable_json_single();
+            } else {
+                loopTask.build_executable_json();
+            }
+            mainForm.execute_script();
+>>>>>>> master
         }
 
         public void button_no_Click(object sender, EventArgs e) {
@@ -448,47 +463,73 @@ namespace WinEvents {
             int x = ((PictureBox)sender).Width / 2;
             int y = 20;
 
-            if (loopTask.all_pairs == null) return;
+            if (Global.single_mode == 1) {
 
-            for (int i = 0; i < loopTask.all_pairs.Count; i++) {
-                int loop1 = loopTask.all_pairs[i].Item1;
-                int loop2 = loopTask.all_pairs[i].Item2;
-                string loop1_type = loopTask.optype_list[loop1];
-                JObject loop1_data = loopTask.opdata_list[loop1];
-                string loop2_type = loopTask.optype_list[loop2];
-                JObject loop2_data = loopTask.opdata_list[loop2];
+                for (int i = 0; i < loopTask.ops_single.Count; i++) {
+                    int loop1 = loopTask.ops_single[i];
+                    string loop1_type = loopTask.optype_list[loop1];
+                    JObject loop1_data = loopTask.opdata_list[loop1];
+
+                    g.DrawEllipse(redPen, new Rectangle(new Point(x, y), new Size(10, 10)));
+                    Font drawFont = new Font("Microsoft YaHei", 10);
+                    SolidBrush drawBrush = new SolidBrush(Color.Black);
+                    StringFormat drawFormat = new StringFormat();
+                    drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
+                    e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
 
 
-                g.DrawEllipse(redPen, new Rectangle(new Point(x, y), new Size(10, 10)));
-                Font drawFont = new Font("Microsoft YaHei", 10);
-                SolidBrush drawBrush = new SolidBrush(Color.Black);
-                StringFormat drawFormat = new StringFormat();
-                drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
-                e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
-
-                //ListBox listBox = new ListBox();
-                //listBox.Parent = (PictureBox)sender;
-                //listBox.Location = new System.Drawing.Point(x + 50, y);
-
-                
-
-                if (!loopTask.data_compare(loop1_data, loop2_data)) {
-
-                } else {
-
+                    StringFormat paramFormat = new StringFormat();
+                    paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
+                    if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
+                        e.Graphics.DrawString("found param: " + loopTask.iter_params[i].Count, drawFont, drawBrush, x + 25, y, paramFormat);
+                    }
+                    y += 40;
                 }
 
 
-                StringFormat paramFormat = new StringFormat();
-                paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
-                if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
-                    e.Graphics.DrawString("found param: "+loopTask.iter_params[i].Count, drawFont, drawBrush, x+25, y, paramFormat);
+            } else 
+            {
+                if (loopTask.all_pairs == null) return;
+
+                for (int i = 0; i < loopTask.all_pairs.Count; i++) {
+                    int loop1 = loopTask.all_pairs[i].Item1;
+                    int loop2 = loopTask.all_pairs[i].Item2;
+                    string loop1_type = loopTask.optype_list[loop1];
+                    JObject loop1_data = loopTask.opdata_list[loop1];
+                    string loop2_type = loopTask.optype_list[loop2];
+                    JObject loop2_data = loopTask.opdata_list[loop2];
+
+
+                    g.DrawEllipse(redPen, new Rectangle(new Point(x, y), new Size(10, 10)));
+                    Font drawFont = new Font("Microsoft YaHei", 10);
+                    SolidBrush drawBrush = new SolidBrush(Color.Black);
+                    StringFormat drawFormat = new StringFormat();
+                    drawFormat.FormatFlags = StringFormatFlags.DirectionRightToLeft;
+                    e.Graphics.DrawString(loop1_type, drawFont, drawBrush, x, y, drawFormat);
+
+                    //ListBox listBox = new ListBox();
+                    //listBox.Parent = (PictureBox)sender;
+                    //listBox.Location = new System.Drawing.Point(x + 50, y);
+
+
+
+                    if (!loopTask.data_compare(loop1_data, loop2_data)) {
+
+                    } else {
+
+                    }
+
+
+                    StringFormat paramFormat = new StringFormat();
+                    paramFormat.FormatFlags = StringFormatFlags.DisplayFormatControl;
+                    if (loopTask.iter_params[i] != null && loopTask.iter_params[i].Count > 0) {
+                        e.Graphics.DrawString("found param: " + loopTask.iter_params[i].Count, drawFont, drawBrush, x + 25, y, paramFormat);
+                    }
+
+
+                    y += 40;
                 }
-
-
-                y += 40;
             }
-            //g.Dispose();
             
 
         }

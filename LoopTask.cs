@@ -21,6 +21,7 @@ namespace WinEvents {
         int end;
         int right_len;
         public List<Tuple<int, int>> all_pairs = null;
+        public List<int> ops_single = null;
         public List<List<JObject>> iter_params = new List<List<JObject>>();
         int min_iter_num = int.MaxValue;
         JArray op_list_origin = null;
@@ -92,6 +93,243 @@ namespace WinEvents {
         }
 
 
+        public bool extract_loop_single() {
+            /// 1.生成op+data列表
+            optype_list = new List<string>();
+            opdata_list = new List<JObject>();
+            optopwindow_list = new List<JObject>();
+            for (int i = 0; i < op_list_origin.Count; i++) {
+                JObject op_obj = (JObject)op_list_origin[i];
+                /// 提取op类型
+                string op_name = op_obj["type"].ToString();
+                if (op_obj.ContainsKey("operation")) {
+                    op_name = op_obj["operation"].ToString();
+                }
+                /// 提取op data
+                JObject data;
+                if (op_obj.ContainsKey("param")) {
+                    data = (JObject)op_obj["param"];
+                } else {
+                    data = new JObject();
+                }
+
+                /// 提取topwindow
+                JObject top_window;
+                if (op_obj.ContainsKey("top_window")) {
+                    top_window = (JObject)op_obj["top_window"];
+                } else {
+                    top_window = new JObject();
+                }
+
+                /// 记录
+                optype_list.Add(op_name);
+                opdata_list.Add(data);
+                optopwindow_list.Add(top_window);
+                Console.WriteLine(i.ToString() + " " + op_name);
+            }
+            ops_single = new List<int>();
+            // todo: 提取有效操作
+            for (int i = 1; i < optype_list.Count - 1; i++) {
+                ops_single.Add(i);
+            }
+            return true;
+        }
+
+        public void show_loop_single() {
+            int window_record_index = 0;
+            for (int i = 0; i < ops_single.Count; i++) {
+                int loop1 = ops_single[i];
+                string loop1_type = optype_list[loop1];
+                JObject loop1_data = opdata_list[loop1];
+
+                Console.WriteLine("第" + i + " / " + (ops_single.Count - 1) + "个操作: " + loop1_type);
+
+                //尽量使用下一个操作记录的top_window
+                JObject loop1_topwindow;
+                if (loop1_type != "WindowOpen" && loop1 < optype_list.Count - 1)
+                    loop1_topwindow = optopwindow_list[loop1 + 1];
+                else
+                    loop1_topwindow = optopwindow_list[loop1];
+                JObject uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+                if (uitree1 != null) {
+                    Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
+                } else {
+                    Console.WriteLine("tree 1 not found");
+                }
+
+                if (if_data_enough(loop1_data, uitree1)) {
+                    Console.WriteLine("uitree data enough");
+
+                    int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
+                    //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
+                    List<JObject> iter_element = extend_param_with1op(loop1_data, uitree1, min_iter_num, window_record_index, ref window_tobe_record);
+                    if (iter_element.Count > 0
+                        && !iter_element[0].ContainsKey("element")
+                        && !iter_element[0].ContainsKey("from_element")
+                        && !iter_element[0].ContainsKey("window")
+                        && !iter_element[0].ContainsKey("text")) {
+                        iter_element.Clear();
+                    }
+                    iter_params.Add(iter_element);
+                    topwindow_loop1_list.Add(loop1_topwindow);
+                    //参数列表记录对需要record window的操作进行标记
+                    if (window_tobe_record != -1) {
+                        for (int j = 0; j < min_iter_num; j++) {
+                            iter_params[window_tobe_record][j].Add("record_window", window_record_index + j);
+                        }
+                        window_record_index += min_iter_num;
+                        Console.WriteLine("try record window " + (window_tobe_record).ToString());
+                    }
+                    //显示迭代的参数
+                    if (iter_element.Count > 0) {
+                        Console.WriteLine("found iteration: " + iter_element.Count);
+                        if (iter_element.Count < min_iter_num) {
+                            min_iter_num = iter_element.Count;
+                        }
+                        foreach (JObject iter in iter_element) {
+                            if (iter != null) {
+                                Console.WriteLine("found one of iteration" + iter);
+                            }
+                        }
+                    }
+                } else {
+                    Console.WriteLine("uitree not found or data not enough");
+                    topwindow_loop1_list.Add(loop1_topwindow);
+                    //找到截图路径
+                    string screen_cap_1 = Global.log_dir + "cap_" + op_list_origin[loop1]["event_index"].ToString() + ".jpg";
+                    //判断list/table并保存
+                    if (((JObject)op_list_origin[loop1]).ContainsKey("x")) {
+                        List<Rectangle> loop1_x_sibling = new List<Rectangle>();
+                        List<Rectangle> loop1_y_sibling = new List<Rectangle>();
+                        int loop1_index_x = 0;
+                        int loop1_index_y = 0;
+                        //分别判断两个元素是否在list中
+                        int type1 = ImageRecognition.check_list(screen_cap_1, (int)op_list_origin[loop1]["x"], (int)op_list_origin[loop1]["y"],
+                                    ref loop1_x_sibling, ref loop1_y_sibling, ref loop1_index_x, ref loop1_index_y);
+                        Console.WriteLine("type1 = " + type1);
+                        if (type1 == 1)
+                            Console.WriteLine("image1 :  " + "horizontal list, " + loop1_index_y.ToString() + " of " + loop1_y_sibling.Count.ToString());
+                        else if (type1 == 2)
+                            Console.WriteLine("image1 :  " + "vertical list, " + loop1_index_x.ToString() + " of " + loop1_x_sibling.Count.ToString());
+                        else if (type1 == 3)
+                            Console.WriteLine("image1 :  " + "table, " + loop1_index_y.ToString() + " of " + loop1_y_sibling.Count.ToString() + " & " + loop1_index_x.ToString() + " of " + loop1_x_sibling.Count.ToString());
+                        //进行参数迭代
+                        //迭代竖直方向x_sibling
+                        if ((type1 == 2 || type1 == 3)) {
+                            if (true) {
+                                int index_1 = ImageRecognition.check_element_in_list(loop1_x_sibling[loop1_index_x], loop1_x_sibling, screen_cap_1, screen_cap_1);
+                                Console.WriteLine("竖直列表中，index1=" + index_1.ToString());
+                                //进行参数迭代
+                                List<JObject> iter_element = new List<JObject>();
+                                int interval = 1;
+                                Console.WriteLine("竖直方向迭代:");
+                                for (int j = 1; j <= min_iter_num; j++) {
+                                    int cur_index = index_1 + interval * j;
+                                    //iter_time在范围内
+                                    if (cur_index < loop1_x_sibling.Count) {
+                                        Console.WriteLine("index " + j.ToString() + " = " + cur_index.ToString());
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        cur_ele.Add("type", "image");
+                                        cur_ele.Add("index", cur_index);
+                                        cur_ele.Add("image_path", screen_cap_1);
+                                        cur_ele.Add("top", loop1_x_sibling[cur_index].Top);
+                                        cur_ele.Add("bottom", loop1_x_sibling[cur_index].Bottom);
+                                        cur_ele.Add("left", loop1_x_sibling[cur_index].Left);
+                                        cur_ele.Add("right", loop1_x_sibling[cur_index].Right);
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                    //iter_time超出范围
+                                    else {
+                                        min_iter_num = j - 1;
+                                        break;
+                                        Console.WriteLine("index " + j.ToString() + " overflow");
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                }
+                                iter_params.Add(iter_element);
+
+                                //画出sibling（暂时用于测试）
+                                Image img = Image.FromFile(screen_cap_1);
+                                using (var g = Graphics.FromImage(img)) {
+                                    foreach (Rectangle rect in loop1_x_sibling) {
+                                        g.DrawRectangle(new System.Drawing.Pen(Color.Blue, 3), rect);
+                                    }
+                                    g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop1_x_sibling[loop1_index_x]);
+                                    img.Save(Global.log_dir + "merged_x_sibling_" + i.ToString() + ".jpg");
+                                }
+                            }
+                        } else if (type1 == 1 || type1 == 3)
+                        //迭代水平方向y_sibling
+                        {
+                            if (true) {
+                                //找到新list中的index1和index2
+                                int index_1 = ImageRecognition.check_element_in_list(loop1_y_sibling[loop1_index_y], loop1_y_sibling, screen_cap_1, screen_cap_1);
+                                Console.WriteLine("水平列表中，index1=" + index_1.ToString());
+                                //进行参数迭代
+                                List<JObject> iter_element = new List<JObject>();
+                                int interval = 1;
+                                Console.WriteLine("水平方向迭代:");
+                                for (int j = 1; j <= min_iter_num; j++) {
+                                    int cur_index = index_1 + interval * j;
+                                    //iter_time在范围内
+                                    if (cur_index < loop1_y_sibling.Count) {
+                                        Console.WriteLine("index " + j.ToString() + " = " + cur_index.ToString());
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        cur_ele.Add("type", "image");
+                                        cur_ele.Add("index", cur_index);
+                                        cur_ele.Add("image_path", screen_cap_1);
+                                        cur_ele.Add("top", loop1_y_sibling[cur_index].Top);
+                                        cur_ele.Add("bottom", loop1_y_sibling[cur_index].Bottom);
+                                        cur_ele.Add("left", loop1_y_sibling[cur_index].Left);
+                                        cur_ele.Add("right", loop1_y_sibling[cur_index].Right);
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                    //iter_time超出范围
+                                    else {
+                                        min_iter_num = j - 1;
+                                        break;
+                                        Console.WriteLine("index " + j.ToString() + " overflow");
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                }
+                                iter_params.Add(iter_element);
+
+                                //画出sibling（暂时用于测试）
+                                Image img = Image.FromFile(screen_cap_1);
+                                using (var g = Graphics.FromImage(img)) {
+                                    foreach (Rectangle rect in loop1_y_sibling) {
+                                        g.DrawRectangle(new System.Drawing.Pen(Color.Blue, 3), rect);
+                                    }
+                                    g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop1_y_sibling[loop1_index_y]);
+                                    img.Save(Global.log_dir + "merged_y_sibling_" + i.ToString() + ".jpg");
+                                }
+                            }
+                        } else {
+                            iter_params.Add(new List<JObject>());
+                        }
+
+                    } else {
+                        iter_params.Add(new List<JObject>());
+                    }
+                }
+            }
+        }
+
+
         public bool extract_loop() {
 
             /// 1.生成op+data列表，统计各op出现次数
@@ -115,14 +353,6 @@ namespace WinEvents {
 
                 /// 提取op data
                 JObject data;
-                /*
-                if (op_obj.ContainsKey("data") && op_obj["data"].ToString() != "") {
-                    data = op_obj["data"].ToString();
-                } else if (op_obj.ContainsKey("element") && ((JObject)op_obj["element"]).ContainsKey("text")) {
-                    data = ((JObject)op_obj["element"])["text"].ToString();
-                }
-                */
-
                 if (op_obj.ContainsKey("param")) {
                     data = (JObject)op_obj["param"];
                 } else {
@@ -362,10 +592,9 @@ namespace WinEvents {
         }
 
 
-        public void show_loop(TextBox textbox, PictureBox picturebox_canvas) {
+        public void show_loop(TextBox textbox) {
 
             min_iter_num = int.MaxValue;
-            min_iter_num = 8; //用于测试，之后改
             int window_record_index = 0;
 
             textbox.Clear();
@@ -379,7 +608,7 @@ namespace WinEvents {
 
                 Console.WriteLine("第" + i + " / " + (all_pairs.Count - 1) + "个操作: " + loop1_type);
                 textbox.AppendText("第" + i + "个操作: " + loop1_type);
-
+                textbox.AppendText(Environment.NewLine);
 
                 //尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
@@ -394,27 +623,16 @@ namespace WinEvents {
                     loop2_topwindow = optopwindow_list[loop2];
                 JObject uitree1;
                 JObject uitree2;
-                try {
-                    uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
-                    uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                    //textbox.AppendText("try find " + loop1_topwindow["autoids"][0]["name"].ToString());
-                    //textbox.AppendText(Environment.NewLine);
-                    if(uitree1 != null)
-                        textbox.AppendText("found " + uitree1["name"].ToString());
+                uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+                uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
+                if(uitree1 != null) { 
+                    textbox.AppendText("found tree 1:" + uitree1["name"].ToString());
                     textbox.AppendText(Environment.NewLine);
-                    //textbox.AppendText("try find " + loop2_topwindow["autoids"][0]["name"].ToString());
-                    //textbox.AppendText(Environment.NewLine);
-                    if (uitree2 != null)
-                        textbox.AppendText("found " + uitree2["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
-                } catch {
-                    uitree1 = null;
-                    uitree2 = null;
-                    Console.WriteLine("uitree not found");
                 }
-                
-
-
+                if(uitree2 != null) { 
+                    textbox.AppendText("found tree 2:" + uitree2["name"].ToString());
+                    textbox.AppendText(Environment.NewLine);
+                }
                 if (loop1_type != loop2_type) {
                     textbox.AppendText("type1 = " + loop1_type);
                     textbox.AppendText(Environment.NewLine);
@@ -424,68 +642,270 @@ namespace WinEvents {
                     textbox.AppendText(loop1_type);
                     textbox.AppendText(Environment.NewLine);
                 }
-                
-                if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
-                    //textbox.AppendText("data1 = " + loop1_data);
-                    //textbox.AppendText(Environment.NewLine);
-                    //textbox.AppendText("data2 = " + loop2_data);
-                    //textbox.AppendText(Environment.NewLine);
+                //todo 改回来
+                //1.uitree记录处理法
+                if(if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) { 
+                    textbox.AppendText("uitree data enough");
+                    textbox.AppendText(Environment.NewLine);
+                    if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
+                        //textbox.AppendText("data1 = " + loop1_data);
+                        //textbox.AppendText(Environment.NewLine);
+                        //textbox.AppendText("data2 = " + loop2_data);
+                        //textbox.AppendText(Environment.NewLine);
 
-                    //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
-                    //Debug.WriteLine(loop1_data,"loop1_data");
-                    //Debug.WriteLine(loop2_data,"loop2_data");
-                    //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
-                    //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
-                    int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
-                    //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
-                    //TODO：向iter_element加入event_index
-                    List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
-                    if (iter_element.Count > 0 
-                        && !iter_element[0].ContainsKey("element")
-                        && !iter_element[0].ContainsKey("from_element")
-                        && !iter_element[0].ContainsKey("window") 
-                        && !iter_element[0].ContainsKey("text")) 
-                    {
-                        iter_element.Clear();
+                        //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
+                        //Debug.WriteLine(loop1_data,"loop1_data");
+                        //Debug.WriteLine(loop2_data,"loop2_data");
+                        //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
+                        //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
+                        int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
+                        //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
+                        List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
+                        if (iter_element.Count > 0 
+                            && !iter_element[0].ContainsKey("element")
+                            && !iter_element[0].ContainsKey("from_element")
+                            && !iter_element[0].ContainsKey("window") 
+                            && !iter_element[0].ContainsKey("text")) 
+                        {
+                            iter_element.Clear();
+                        }
+                        iter_params.Add(iter_element);
+                        topwindow_loop1_list.Add(loop1_topwindow);
+                        topwindow_loop2_list.Add(loop2_topwindow);
+                        //参数列表记录对需要record window的操作进行标记
+                        if(window_tobe_record != -1){ 
+                            for(int j=0; j<min_iter_num; j++){
+                                iter_params[window_tobe_record][j].Add("record_window",window_record_index+j);
+                            }
+                            window_record_index += min_iter_num;
+                            textbox.AppendText("try record window "+(window_tobe_record).ToString());
+                            textbox.AppendText(Environment.NewLine);
+                        }
+                        //显示迭代的参数
+                        if (iter_element.Count > 0) {
+                            textbox.AppendText("found iteration: " + iter_element.Count);
+                            textbox.AppendText(Environment.NewLine);
+                            if (iter_element.Count < min_iter_num) {
+                                min_iter_num = iter_element.Count;
+                            }
+                            foreach (JObject iter in iter_element) {
+                                if (iter != null) {
+                                    textbox.AppendText("found one of iteration" + iter);
+                                    textbox.AppendText(Environment.NewLine);
+                                }
+                                //todo找到实际元素
+                                /*var element = UITree.tryFindElementByAutoIds(iter, uitree1);
+                                if (element != null) {
+                                    UITree.highlight(element, uitree1);
+                                    textbox.AppendText("found one of iteration" + iter);
+                                    textbox.AppendText(Environment.NewLine);
+                                }*/
+                            
+                            }
+                        }
+
+                    } else {
+                        textbox.AppendText("same data = " + loop1_data);
+                        textbox.AppendText(Environment.NewLine);
                     }
-                    iter_params.Add(iter_element);
+                }
+                //2.图像处理法
+                else{
+                    textbox.AppendText("uitree not found or data not enough");
+                    textbox.AppendText(Environment.NewLine);
                     topwindow_loop1_list.Add(loop1_topwindow);
                     topwindow_loop2_list.Add(loop2_topwindow);
-                    //参数列表记录对需要record window的操作进行标记
-                    if(window_tobe_record != -1){ 
-                        for(int j=0; j<min_iter_num; j++){
-                            iter_params[window_tobe_record][j].Add("record_window",window_record_index+j);
-                        }
-                        window_record_index += min_iter_num;
-                        textbox.AppendText("try record window "+(window_tobe_record).ToString());
+                    //找到截图路径
+                    string screen_cap_1 = Global.log_dir+"cap_"+op_list_origin[loop1]["event_index"].ToString()+".jpg";
+                    string screen_cap_2= Global.log_dir+"cap_"+op_list_origin[loop2]["event_index"].ToString()+".jpg";
+                    //判断list/table并保存
+                    if(((JObject)op_list_origin[loop1]).ContainsKey("x") && ((JObject)op_list_origin[loop2]).ContainsKey("x")){
+                        List<Rectangle> loop1_x_sibling = new List<Rectangle>();
+                        List<Rectangle> loop1_y_sibling = new List<Rectangle>();
+                        List<Rectangle> loop2_x_sibling = new List<Rectangle>();
+                        List<Rectangle> loop2_y_sibling = new List<Rectangle>();
+                        int loop1_index_x = 0; 
+                        int loop1_index_y = 0; 
+                        int loop2_index_x = 0; 
+                        int loop2_index_y = 0; 
+                        //分别判断两个元素是否在list中
+                        int type1 = ImageRecognition.check_list(screen_cap_1,(int)op_list_origin[loop1]["x"], (int)op_list_origin[loop1]["y"], 
+                                    ref loop1_x_sibling, ref loop1_y_sibling, ref loop1_index_x, ref loop1_index_y);
+                        int type2 = ImageRecognition.check_list(screen_cap_2, (int)op_list_origin[loop2]["x"], (int)op_list_origin[loop2]["y"], 
+                                    ref loop2_x_sibling, ref loop2_y_sibling, ref loop2_index_x, ref loop2_index_y);
+                        Console.WriteLine("type1 = " + type1 + " type2 = " + type2);
+                        if (type1 == 1)
+                            textbox.AppendText("image1 :  " + "horizontal list, " + loop1_index_y.ToString()+" of "+ loop1_y_sibling.Count.ToString());
+                        else if(type1 == 2)
+                            textbox.AppendText("image1 :  " + "vertical list, "+ loop1_index_x.ToString()+" of "+ loop1_x_sibling.Count.ToString());
+                        else if(type1 == 3)
+                            textbox.AppendText("image1 :  " + "table, "+ loop1_index_y.ToString()+" of "+ loop1_y_sibling.Count.ToString() +" & "+ loop1_index_x.ToString()+" of "+ loop1_x_sibling.Count.ToString());
                         textbox.AppendText(Environment.NewLine);
-                    }
-                    //显示迭代的参数
-                    if (iter_element.Count > 0) {
-                        textbox.AppendText("found iteration: " + iter_element.Count);
+                        if(type2 == 1)
+                            textbox.AppendText("image2 :  " + "horizontal list, " + loop2_index_y.ToString()+" of "+ loop2_y_sibling.Count.ToString());
+                        else if(type2 == 2)
+                            textbox.AppendText("image2 :  " + "vertical list, "+ loop2_index_x.ToString()+" of "+ loop2_x_sibling.Count.ToString());
+                        else if(type2== 3)
+                            textbox.AppendText("image2 :  " + "table, "+ loop2_index_y.ToString()+" of "+ loop2_y_sibling.Count.ToString() +" & "+ loop2_index_x.ToString()+" of "+ loop2_x_sibling.Count.ToString());
                         textbox.AppendText(Environment.NewLine);
-                        if (iter_element.Count < min_iter_num) {
-                            min_iter_num = iter_element.Count;
-                        }
-                        foreach (JObject iter in iter_element) {
-                            if (iter != null) {
-                                textbox.AppendText("found one of iteration" + iter);
+                        //进行参数迭代
+                        //迭代竖直方向x_sibling
+                        if((type1 == 2 || type1 == 3) && (type2 == 2 || type2 == 3)){
+                            //当两个元素都在对方的list里
+                            int check1 = ImageRecognition.check_element_in_list(loop1_x_sibling[loop1_index_x], loop2_x_sibling, screen_cap_1, screen_cap_2);
+                            if(check1 == -1) textbox.AppendText("ele1不在第2次操作的竖直列表中");
+                            else textbox.AppendText("ele1在第2次操作的竖直列表中："+ check1.ToString());
+                            textbox.AppendText(Environment.NewLine);
+                            int check2 = ImageRecognition.check_element_in_list(loop2_x_sibling[loop2_index_x], loop1_x_sibling, screen_cap_2, screen_cap_1);
+                            if(check2 == -1) textbox.AppendText("ele2不在第1次操作的竖直列表中");
+                            else textbox.AppendText("ele2在第1次操作的竖直列表中："+ check2.ToString());
+                            if (check1 != -1 && check2 != -1){
+                                //寻找公共sibling list
+                                List<Rectangle> merged_x_sibling = ImageRecognition.merge_sibling_list(loop1_x_sibling,loop2_x_sibling,screen_cap_1, screen_cap_2);
+                                //找到新list中的index1和index2
+                                int new_index_1 =  ImageRecognition.check_element_in_list(loop1_x_sibling[loop1_index_x], merged_x_sibling, screen_cap_1, screen_cap_1);
+                                int new_index_2 =  ImageRecognition.check_element_in_list(loop2_x_sibling[loop2_index_x], merged_x_sibling, screen_cap_2, screen_cap_1);
                                 textbox.AppendText(Environment.NewLine);
-                            }
-                            //todo找到实际元素
-                            /*var element = UITree.tryFindElementByAutoIds(iter, uitree1);
-                            if (element != null) {
-                                UITree.highlight(element, uitree1);
-                                textbox.AppendText("found one of iteration" + iter);
+                                textbox.AppendText("合并后的竖直列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
                                 textbox.AppendText(Environment.NewLine);
-                            }*/
-                            
-                        }
-                    }
+                                //进行参数迭代
+                                List<JObject> iter_element =new List<JObject>();
+                                int index_small = (new_index_1 > new_index_2 ? new_index_2 : new_index_1);
+                                int index_big = (new_index_1 < new_index_2 ? new_index_2 : new_index_1);
+                                int interval = index_big - index_small;
+                                textbox.AppendText("竖直方向迭代:");
+                                textbox.AppendText(Environment.NewLine);
+                                for(int j=1; j<=min_iter_num; j++){
+                                    int cur_index = index_big+interval*j;
+                                    //iter_time在范围内
+                                    if(cur_index < merged_x_sibling.Count){
+                                        textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        cur_ele.Add("type","image");
+                                        cur_ele.Add("index",cur_index);
+                                        cur_ele.Add("image_path",screen_cap_1);
+                                        cur_ele.Add("top", merged_x_sibling[cur_index].Top);
+                                        cur_ele.Add("bottom", merged_x_sibling[cur_index].Bottom);
+                                        cur_ele.Add("left", merged_x_sibling[cur_index].Left);
+                                        cur_ele.Add("right", merged_x_sibling[cur_index].Right);
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                    //iter_time超出范围
+                                    else{
+                                        min_iter_num = j - 1;
+                                        break;
+                                        textbox.AppendText("index " + j.ToString() + " overflow");
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                }
+                                iter_params.Add(iter_element);
+                                
 
-                } else {
-                    textbox.AppendText("same data = " + loop1_data);
-                    textbox.AppendText(Environment.NewLine);
+                                //画出sibling（暂时用于测试）
+                                Image img = Image.FromFile(screen_cap_1);
+                                using (var g = Graphics.FromImage(img)) {
+                                    foreach (Rectangle rect in merged_x_sibling){
+                                            g.DrawRectangle(new System.Drawing.Pen(Color.Blue, 3), rect);
+                                    }
+                                    g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop1_x_sibling[loop1_index_x]);
+                                    g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop2_x_sibling[loop2_index_x]);
+                                    img.Save(Global.log_dir + "merged_x_sibling_"+i.ToString()+".jpg");
+                                }
+                            } else {
+                                iter_params.Add(new List<JObject>());
+                            }
+                        } else if((type1 == 1 || type1 == 3) && (type2 == 1 || type2 == 3))
+                            //迭代水平方向y_sibling
+                        {
+                            int check1 = ImageRecognition.check_element_in_list(loop1_y_sibling[loop1_index_y], loop2_y_sibling, screen_cap_1, screen_cap_2);
+                            if(check1 == -1)  textbox.AppendText("ele1不在第2次操作的水平列表中");
+                            else textbox.AppendText("ele1在第2次操作的水平列表中："+ check1.ToString());
+                            textbox.AppendText(Environment.NewLine);
+                            int check2 = ImageRecognition.check_element_in_list(loop2_y_sibling[loop2_index_y], loop1_y_sibling, screen_cap_2, screen_cap_1);
+                            if(check2 == -1)  textbox.AppendText("ele2不在第1次操作的水平列表中");
+                            else textbox.AppendText("ele2在第1次操作的水平列表中："+ check2.ToString());
+                            if (check1 != -1 && check2 != -1){
+                                //寻找公共sibling list
+                                List<Rectangle> merged_y_sibling = ImageRecognition.merge_sibling_list(loop1_y_sibling,loop2_y_sibling,screen_cap_1, screen_cap_2);
+                                    //找到新list中的index1和index2
+                                int new_index_1 =  ImageRecognition.check_element_in_list(loop1_y_sibling[loop1_index_y], merged_y_sibling, screen_cap_1, screen_cap_1);
+                                int new_index_2 =  ImageRecognition.check_element_in_list(loop2_y_sibling[loop2_index_y], merged_y_sibling, screen_cap_2, screen_cap_1);
+                                textbox.AppendText(Environment.NewLine);
+                                textbox.AppendText("合并后的水平列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
+                                textbox.AppendText(Environment.NewLine);
+                                //进行参数迭代
+                                List<JObject> iter_element =new List<JObject>();
+                                int index_small = (new_index_1 > new_index_2 ? new_index_2 : new_index_1);
+                                int index_big = (new_index_1 < new_index_2 ? new_index_2 : new_index_1);
+                                int interval = index_big - index_small;
+                                textbox.AppendText("水平方向迭代:");
+                                textbox.AppendText(Environment.NewLine);
+                                for(int j=1; j<=min_iter_num; j++){
+                                    int cur_index = index_big+interval*j;
+                                    //iter_time在范围内
+                                    if(cur_index < merged_y_sibling.Count){
+                                        textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        cur_ele.Add("type","image");
+                                        cur_ele.Add("index",cur_index);
+                                        cur_ele.Add("image_path",screen_cap_1);
+                                        cur_ele.Add("top", merged_y_sibling[cur_index].Top);
+                                        cur_ele.Add("bottom", merged_y_sibling[cur_index].Bottom);
+                                        cur_ele.Add("left", merged_y_sibling[cur_index].Left);
+                                        cur_ele.Add("right", merged_y_sibling[cur_index].Right);
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                    //iter_time超出范围
+                                    else{
+                                        min_iter_num = j - 1;
+                                        break;
+                                        textbox.AppendText("index " + j.ToString() + " overflow");
+                                        textbox.AppendText(Environment.NewLine);
+                                        //记录新参数
+                                        var cur_ele = new JObject();
+                                        var element = new JObject();
+                                        element.Add("element", cur_ele);
+                                        iter_element.Add(element);
+                                    }
+                                }
+                                iter_params.Add(iter_element);
+
+                                //画出sibling（暂时用于测试）
+                                Image img = Image.FromFile(screen_cap_1);
+                                using (var g = Graphics.FromImage(img)) {
+                                    foreach (Rectangle rect in merged_y_sibling){
+                                            g.DrawRectangle(new System.Drawing.Pen(Color.Blue, 3), rect);
+                                    }
+                                    g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop1_y_sibling[loop1_index_y]);
+                                    g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop2_y_sibling[loop2_index_y]);
+                                    img.Save(Global.log_dir + "merged_y_sibling_"+i.ToString()+".jpg");
+                                }
+                            } else {
+                            iter_params.Add(new List<JObject>());
+                            }
+                        } else {
+                            Console.WriteLine("无法迭代");
+                            iter_params.Add(new List<JObject>());
+                        }
+                        
+                    }
+                    else{
+                        Debug.WriteLine("missing mouse x/y info");
+                        iter_params.Add(new List<JObject>());
+                    }
                 }
                 textbox.AppendText(Environment.NewLine);
                 
@@ -536,6 +956,38 @@ namespace WinEvents {
             }
 
         }
+
+        /// <summary>
+        /// 判断uitree数据是否可以支持参数迭代
+        /// </summary>
+        public static bool if_data_enough(JObject loop_data, JObject uitree){
+            if(loop_data == null || loop_data.Count == 0 ||  uitree == null) return false;
+            //找到考察的元素
+            JObject key_ele = new JObject();
+            if (loop_data.ContainsKey("element"))
+                 key_ele = (JObject)loop_data["element"];
+            else if (loop_data.ContainsKey("from_element"))
+                 key_ele = (JObject)loop_data["from_element"];
+
+            //uitree找不到元素，返回false
+            JArray autoids = (JArray)key_ele["autoids"];
+            if (autoids == null) return false;
+            autoids.RemoveAt(autoids.Count-1);
+            if(UITree.tryFindElementByAutoIds(autoids, uitree) == null)
+                return false;
+            
+            //查看element的每一层在uitree中是否可迭代
+            List<JObject> check_res_list = check_list_or_table((JObject)key_ele.DeepClone(), uitree);
+            if (check_res_list == null) return false;
+            for (int i = 0; i < check_res_list.Count; i++) {
+                //存在一层为list/table，返回true
+                if (check_res_list[i]["type"].ToString() != "none") 
+                    return true;
+            }
+            //每一层都不为list/table，返回false
+            return false;
+        }
+
 
         ///比较两个操作是否可以被认为“对齐”相等
         ///<param> 操作1类型、操作2类型，操作1参数，操作2参数 </param>
@@ -901,51 +1353,13 @@ namespace WinEvents {
             return element;
         }
 
-
-        public void build_executable_json() {
-            Console.WriteLine("build json");
-            op_list_extend = new JArray();
-            bool first_op = true;
-            /// 每次迭代
-            for (int iter = 0; iter < min_iter_num; iter++) {
-                Console.WriteLine("iter="+iter);
-                /// 每个操作
-                for (int i = 0; i < all_pairs.Count; i++) {
-                    int loop1 = all_pairs[i].Item1;
-                    int loop2 = all_pairs[i].Item2;
-
-                    JObject op = new JObject();
-                    op["type"] = optype_list[loop1];
-                    if (first_op) {
-                        op["top_window"] = op_list_origin[loop1]["top_window"];
-                        first_op = false;
-                    }
-                    
-
-                    if (iter_params[i].Count > 0) {
-                        op["param"] = iter_params[i][iter];
-                    } else {
-                        //Console.WriteLine(op["type"]);
-                        //Console.WriteLine(op_list_origin[loop1]["param"]);
-                        op["param"] = op_list_origin[loop1]["param"];
-                    }
-
-                    op_list_extend.Add(op);
-                }
-            }
-
-            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
-
-
-        }
-
         /// <summary>
         /// 判断element每一级是否为list/table
         /// </summary>
         /// <param name="element">元素</param>
         /// <param name="uitree">该元素所在的uitree</param>
         /// <returns>一个list，每个分别是{index:最深层为0 , name:该层元素名，controltype: , type:"list/table/none"}</returns>
-        public List<JObject> check_list_or_table(JObject element, JObject uitree){
+        public static List<JObject> check_list_or_table(JObject element, JObject uitree){
             if(element == null || element["autoids"] == null || ((JArray)element["autoids"]).Count <= 0 || uitree == null) return null;
             List<JObject> check_res_list = new List<JObject>();
             JArray remain_autoids = (JArray)element["autoids"];
@@ -1078,7 +1492,7 @@ namespace WinEvents {
         /// <summary>
         /// 判断两个list是否在同样的位置，存在这样的等差子数列：>=3个且包含第ele_index个元素
         /// </summary>
-         public bool check_arithmetic_progression(List<double> double_list1, List<double> double_list2, int ele_index){
+         public static bool check_arithmetic_progression(List<double> double_list1, List<double> double_list2, int ele_index){
             if(double_list1 == null || double_list1.Count < 3 || double_list2 == null || double_list2.Count < 3)
                 return false;
             //case1:与前两个元素形成等差
@@ -1120,6 +1534,76 @@ namespace WinEvents {
             if(count >= 3) return true;
             return false;
         }*/
+
+
+
+
+
+
+
+
+
+
+
+        List<JObject> extend_param_with1op(JObject param1, JObject uitree1, int min_iter_num, int window_record_index, ref int window_tobe_record) {
+            if (param1 == null || uitree1 == null || min_iter_num <= 0) {
+                return new List<JObject>();
+            }
+            //构造结果：待完善
+            List<JObject> res = new List<JObject>();
+
+            /// case1：element
+            if (param1.ContainsKey("element") && param1["element"] != null 
+                && param1["element"]["autoids"] != null) {
+                var ret = param_element((JObject)param1["element"], uitree1, min_iter_num);
+                if (ret != null) {
+                    for (int i = 0; i < ret.Count; i++) {
+                        var element = new JObject();
+                        element.Add("element", ret[i]);
+                        res.Add(element);
+                    }
+                }
+            } else if (param1.ContainsKey("to_element")
+                    && param1.ContainsKey("from_element") ) {
+                var ret_to = param_element((JObject)param1["to_element"], uitree1, min_iter_num);
+                var ret_from = param_element((JObject)param1["from_element"], uitree1, min_iter_num);
+                if (ret_to != null && ret_from != null && ret_to.Count == ret_from.Count) {
+                    for (int i = 0; i < ret_to.Count; i++) {
+                        var element = new JObject();
+                        element.Add("from_element", ret_from[i]);
+                        element.Add("to_element", ret_to[i]);
+                        res.Add(element);
+                    }
+                }
+            }
+            /// case2: window
+            else if (param1.ContainsKey("window") && param1["window"] != null 
+                && ((JObject)param1["window"]).ContainsKey("handle") ) {
+                Console.WriteLine("Extend Param: window");
+                int cur_window_index = topwindow_loop1_list.Count - 1;
+                while (cur_window_index >= 0) { //依次向前找,寻找相同window
+                    if (topwindow_loop1_list[cur_window_index] != null && ((JObject)topwindow_loop1_list[cur_window_index]).ContainsKey("handle")
+                        && param1["window"]["handle"].ToString() == topwindow_loop1_list[cur_window_index]["handle"].ToString()) {
+                        //找到top_window：param1=loop1则进行参数迭代
+                        for (int i = 0; i < min_iter_num; i++) {
+                            JObject window = new JObject();
+                            JObject cur_window = new JObject();
+                            cur_window.Add("type", "record");
+                            cur_window.Add("index", window_record_index + i);
+                            window.Add("window", cur_window);
+                            res.Add(window);
+                        }
+                        window_tobe_record = cur_window_index;
+                        break;
+                    }
+                    cur_window_index -= 1;
+                }
+            }
+
+            //最终结果
+            return res;
+        }
+
 
 
         /// <summary>
@@ -1204,6 +1688,83 @@ namespace WinEvents {
             
             //最终结果
             return res;
+        }
+
+        public List<JObject> param_element(JObject element1, JObject uitree1, int min_iter_num) {
+            Console.WriteLine("Extend Param: element");
+            List<JObject> extended_elements = new List<JObject>();
+            List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
+            //找两个element的最深可迭代元素，并找到parent
+            JArray ele1_autoids = new JArray();
+            JObject cur_ele1 = new JObject();
+            JObject parent1 = new JObject();
+            JArray path1 = new JArray();
+            for (int i = 0; i < check_res_list1.Count; i++) {
+                if (check_res_list1[i]["type"].ToString() != "none") {
+                    foreach (JObject ele in (JArray)element1["autoids"])
+                        ele1_autoids.Add(ele);
+                    for (int j = 0; j < i; j++)
+                        ele1_autoids.RemoveAt(0);
+                    cur_ele1 = UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
+                    if (cur_ele1 != null) Console.WriteLine(cur_ele1["name"]);
+                    else {
+                        Console.WriteLine("cur_ele1 is null");
+                        //Console.WriteLine(ele1_autoids);
+                        //Console.WriteLine(uitree1);
+                    }
+                    parent1 = UITree.get_parent(cur_ele1);
+
+                    JObject original_ele1 = UITree.tryFindElementByAutoIds((JArray)element1["autoids"], uitree1);
+                    path1 = UITree.get_path(original_ele1, cur_ele1);
+                    break;
+                }
+            }
+            if (parent1 != null) Console.WriteLine(parent1["name"]); else Console.WriteLine("parent 1 is null");
+            // 找到parent，进行参数迭代
+            if (parent1 != null) {
+                int index1 = 0;
+                bool flag1 = false; //是否在parent中找到cur_ele1，位于index1
+                JObject cur_child = UITree.get_fisrt_child(parent1);
+                while (cur_child != null) {
+                    if (UITree.equals(cur_ele1, cur_child)) flag1 = true;
+                    if (flag1) break;
+                    if (!flag1) index1 += 1;
+                    cur_child = UITree.get_next_sibling(cur_child);
+                }
+                Console.WriteLine("index1 = " + index1);
+                //找到cur_ele1，才能迭代
+                if (flag1) {
+                    //传递parent参数
+                    JArray parent_autoids = UITree.getAutoIds(parent1, uitree1);
+                    //迭代
+                    int interval = 1;
+                    cur_child = UITree.get_fisrt_child(parent1);
+                    for (int i = 0; i < index1; i++)
+                        cur_child = UITree.get_next_sibling(cur_child);
+                    //每次向后找interval个
+                    int iter_time = 1;
+                    while (iter_time <= min_iter_num) {
+                        for (int j = 0; j < interval; j++) {
+                            if (cur_child != null)
+                                cur_child = UITree.get_next_sibling(cur_child);
+                        }
+                        if (cur_child == null) break;
+                        JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
+                        JObject cur_element = new JObject();
+                        cur_element.Add("index", iter_time * interval + index1); //在sibling中的index
+                        cur_element.Add("autoids", cur_child_autoids);
+                        cur_element.Add("parent", parent_autoids);
+                        cur_element.Add("path", path1);
+                        extended_elements.Add(cur_element);
+                        iter_time += 1;
+                    }
+                    Console.WriteLine("extended elements: " + extended_elements.Count);
+                    //if (extended_elements.Count == min_iter_num) {
+                    return extended_elements;
+                    //}
+                }
+            }
+            return null;
         }
 
         public List<JObject> param_element(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
@@ -1311,6 +1872,53 @@ namespace WinEvents {
             }
             return null;
         }
-        
+
+        public void build_executable_json_single() {
+            Console.WriteLine("build json");
+            op_list_extend = new JArray();
+            /// 每次迭代
+            for (int iter = 0; iter < min_iter_num; iter++) {
+                Console.WriteLine("iter=" + iter);
+                /// 每个操作
+                for (int i = 0; i < ops_single.Count; i++) {
+                    int loop1 = ops_single[i];
+                    JObject op = new JObject();
+                    op["type"] = optype_list[loop1];
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    if (iter_params[i].Count > 0) {
+                        op["param"] = iter_params[i][iter];
+                    } else {
+                        op["param"] = op_list_origin[loop1]["param"];
+                    }
+                    op_list_extend.Add(op);
+                }
+            }
+            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+        }
+
+        public void build_executable_json() {
+            Console.WriteLine("build json");
+            op_list_extend = new JArray();
+            /// 每次迭代
+            for (int iter = 0; iter < min_iter_num; iter++) {
+                Console.WriteLine("iter=" + iter);
+                /// 每个操作
+                for (int i = 0; i < all_pairs.Count; i++) {
+                    int loop1 = all_pairs[i].Item1;
+                    int loop2 = all_pairs[i].Item2;
+                    JObject op = new JObject();
+                    op["type"] = optype_list[loop1];
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    if (iter_params[i].Count > 0) {
+                        op["param"] = iter_params[i][iter];
+                    } else {
+                        op["param"] = op_list_origin[loop1]["param"];
+                    }
+                    op_list_extend.Add(op);
+                }
+            }
+            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+        }
+
     }
 }
