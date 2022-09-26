@@ -438,6 +438,7 @@ namespace WinEvents {
                     //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                     int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                     //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
+                    //TODO：向iter_element加入event_index
                     List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
                     if (iter_element.Count > 0 
                         && !iter_element[0].ContainsKey("element")

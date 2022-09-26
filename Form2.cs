@@ -19,6 +19,9 @@ namespace WinEvents {
 
         LoopTask loopTask = null;
         Form1 mainForm = null;
+
+        List<UIBase> control_list = new List<UIBase>();
+        int panel_index = -1;
         public Form2(Form1 _mainForm) {
             InitializeComponent();
             mainForm = _mainForm;
@@ -84,74 +87,7 @@ namespace WinEvents {
                 //}
             }
 
-            for(int i = 0; i < op_list_from_file.Count; i++)
-            {
-                string type = op_list_from_file[i]["type"].ToString();
-                List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
-                List<List<string>> data = new List<List<string>>();
-                switch (type)
-                {
-                    case "Paste":
-                        title.Add("To");
-                        title.Add("Content");
-                        List<string> to = new List<string>();
-                        List<string> content = new List<string>();
-                        to.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
-                        content.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
-                        data.Add(to);
-                        data.Add(content);
-                        break;
-                    case "Copy":
-                        title.Add("From");
-                        title.Add("Content");
-                        List<string> from = new List<string>();
-                        List<string> content0 = new List<string>();
-                        from.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
-                        content0.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
-                        data.Add(from);
-                        data.Add(content0);
-                        break;
-                    case "WindowOpen":
-                    case "WindowClose":
-                    case "Click":
-                    case "DoubleClick":
-                    case "Save":
-                        title.Add("AutoID");
-                        List<string> autoid = new List<string>();
-                        autoid.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
-                        data.Add(autoid);
-                        break;
-                    case "WindowFocusChange":
-                        title.Add("TopWindow");
-                        List<string> topwindow = new List<string>();
-                        topwindow.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
-                        data.Add(topwindow);
-                        break;
-                    case "TextInput":
-                        title.Add("AutoID");
-                        title.Add("Text");
-                        List<string> autoid1 = new List<string>();
-                        List<string> text = new List<string>();
-                        autoid1.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
-                        text.Add(op_list_from_file[i]["data"].ToString());
-                        data.Add(autoid1);
-                        data.Add(text);
-                        break;
-                    case "MultiSelect":
-                    case "Drag":
-                        title.Add("From");
-                        title.Add("To");
-                        List<string> from1 = new List<string>();
-                        List<string> to1 = new List<string>();
-                        from1.Add(op_list_from_file[i]["from_element"]["autoids"][0]["name"].ToString());
-                        to1.Add(op_list_from_file[i]["to_element"]["autoids"][0]["name"].ToString());
-                        data.Add(from1);
-                        data.Add(to1);
-                        break;
-                }
-                UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data);
-                uiFlowLayoutPanel1.Add(op_temp);
-            }
+            
             //System.Diagnostics.Debug.WriteLine(op_list_from_file.ToString());
             JArray uitree_from_file = null;
             using (StreamReader file = File.OpenText(uitreefile)) {
@@ -167,10 +103,226 @@ namespace WinEvents {
             loopTask = new LoopTask(op_list_from_file, uitree_from_file);
 
             bool res = loopTask.extract_loop();
+            List<bool> is_loop_used = new List<bool>();
+            for(int i = 0; i < op_list_from_file.Count; i++)
+            {
+                is_loop_used.Add(true);
+            }
+            if (!res)
+            {
+                //初步对接数据
+                for (int i = 0; i < op_list_from_file.Count; i++)
+                {
+                    string type = op_list_from_file[i]["type"].ToString();
+                    List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
+                    List<List<string>> data = new List<List<string>>();
+                    switch (type)
+                    {
+                        case "Paste":
+                            title.Add("To");
+                            title.Add("Content");
+                            List<string> to = new List<string>();
+                            List<string> content = new List<string>();
+                            to.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            content.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
+                            data.Add(to);
+                            data.Add(content);
+                            break;
+                        case "Copy":
+                            title.Add("From");
+                            title.Add("Content");
+                            List<string> from = new List<string>();
+                            List<string> content0 = new List<string>();
+                            from.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            content0.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
+                            data.Add(from);
+                            data.Add(content0);
+                            break;
+                        case "WindowOpen":
+                        case "WindowClose":
+                        case "Click":
+                        case "DoubleClick":
+                        case "Save":
+                            title.Add("AutoID");
+                            List<string> autoid = new List<string>();
+                            autoid.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            data.Add(autoid);
+                            break;
+                        case "WindowFocusChange":
+                            title.Add("TopWindow");
+                            List<string> topwindow = new List<string>();
+                            topwindow.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            data.Add(topwindow);
+                            break;
+                        case "TextInput":
+                            title.Add("AutoID");
+                            title.Add("Text");
+                            List<string> autoid1 = new List<string>();
+                            List<string> text = new List<string>();
+                            autoid1.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            text.Add(op_list_from_file[i]["data"].ToString());
+                            data.Add(autoid1);
+                            data.Add(text);
+                            break;
+                        case "MultiSelect":
+                        case "Drag":
+                            title.Add("From");
+                            title.Add("To");
+                            List<string> from1 = new List<string>();
+                            List<string> to1 = new List<string>();
+                            from1.Add(op_list_from_file[i]["from_element"]["autoids"][0]["name"].ToString());
+                            to1.Add(op_list_from_file[i]["to_element"]["autoids"][0]["name"].ToString());
+                            data.Add(from1);
+                            data.Add(to1);
+                            break;
+                    }
+                    UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i);
+                    op_temp.Click += new System.EventHandler(this.panel_Click);
+                    op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
+                    op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
+
+
+                    control_list.Add(op_temp);
+                    uiFlowLayoutPanel1.Add(op_temp);
+                }
+            }
+            else
+            {
+                //获取的数据
+                System.Diagnostics.Debug.WriteLine("Loop:");
+                for (int i = 0; i < op_list_from_file.Count; i++)
+                {
+                    if (!is_loop_used[i])
+                    {
+                        System.Diagnostics.Debug.WriteLine("is loop used: " + i.ToString());
+                        continue;
+                    }
+                    int pair_index = -1;
+                    for (int j = 0; j < loopTask.all_pairs.Count; j++)
+                    {
+                        if((int)loopTask.all_pairs[j].Item1 == i)
+                        {
+                            pair_index = (int)loopTask.all_pairs[j].Item2;
+                            is_loop_used[pair_index] = false;
+                            break;
+                        }
+                    }
+                    string type = op_list_from_file[i]["type"].ToString();
+                    List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
+                    List<List<string>> data = new List<List<string>>();
+                    switch (type)
+                    {
+                        case "Paste":
+                            title.Add("To");
+                            title.Add("Content");
+                            List<string> to = new List<string>();
+                            List<string> content = new List<string>();
+                            to.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            content.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
+                            if(pair_index != -1)
+                            {
+                                to.Add(op_list_from_file[pair_index]["top_window"]["autoids"][0]["name"].ToString());
+                                content.Add(op_list_from_file[pair_index]["focused_element"]["text"].ToString());
+                            }
+                            data.Add(to);
+                            data.Add(content);
+                            break;
+                        case "Copy":
+                            title.Add("From");
+                            title.Add("Content");
+                            List<string> from = new List<string>();
+                            List<string> content0 = new List<string>();
+                            from.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            content0.Add(op_list_from_file[i]["focused_element"]["text"].ToString());
+                            if (pair_index != -1)
+                            {
+                                from.Add(op_list_from_file[pair_index]["top_window"]["autoids"][0]["name"].ToString());
+                                content0.Add(op_list_from_file[pair_index]["focused_element"]["text"].ToString());
+                            }
+                            data.Add(from);
+                            data.Add(content0);
+                            break;
+                        case "WindowOpen":
+                        case "WindowClose":
+                        case "Click":
+                        case "DoubleClick":
+                        case "Save":
+                            title.Add("AutoID");
+                            List<string> autoid = new List<string>();
+                            autoid.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            if (pair_index != -1)
+                            {
+                                autoid.Add(op_list_from_file[pair_index]["top_window"]["autoids"][0]["name"].ToString());
+                            }
+                            data.Add(autoid);
+                            break;
+                        case "WindowFocusChange":
+                            title.Add("TopWindow");
+                            List<string> topwindow = new List<string>();
+                            topwindow.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            if (pair_index != -1)
+                            {
+                                topwindow.Add(op_list_from_file[pair_index]["top_window"]["autoids"][0]["name"].ToString());
+                            }
+                            data.Add(topwindow);
+                            break;
+                        case "TextInput":
+                            title.Add("AutoID");
+                            title.Add("Text");
+                            List<string> autoid1 = new List<string>();
+                            List<string> text = new List<string>();
+                            autoid1.Add(op_list_from_file[i]["top_window"]["autoids"][0]["name"].ToString());
+                            text.Add(op_list_from_file[i]["data"].ToString());
+                            if (pair_index != -1)
+                            {
+                                autoid1.Add(op_list_from_file[pair_index]["top_window"]["autoids"][0]["name"].ToString());
+                                text.Add(op_list_from_file[pair_index]["focused_element"]["text"].ToString());
+                            }
+                            data.Add(autoid1);
+                            data.Add(text);
+                            break;
+                        case "MultiSelect":
+                        case "Drag":
+                            title.Add("From");
+                            title.Add("To");
+                            List<string> from1 = new List<string>();
+                            List<string> to1 = new List<string>();
+                            from1.Add(op_list_from_file[i]["from_element"]["autoids"][0]["name"].ToString());
+                            to1.Add(op_list_from_file[i]["to_element"]["autoids"][0]["name"].ToString());
+                            if (pair_index != -1)
+                            {
+                                from1.Add(op_list_from_file[pair_index]["top_window"]["autoids"][0]["name"].ToString());
+                                to1.Add(op_list_from_file[pair_index]["focused_element"]["text"].ToString());
+                            }
+                            data.Add(from1);
+                            data.Add(to1);
+                            break;
+                    }
+                    UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i);
+                    op_temp.Click += new System.EventHandler(this.panel_Click);
+                    op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
+                    op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
+
+
+                    control_list.Add(op_temp);
+                    uiFlowLayoutPanel1.Add(op_temp);
+                }
+
+                for (int j = 0; j < loopTask.all_pairs.Count; j++)
+                {
+                    System.Diagnostics.Debug.WriteLine(loopTask.all_pairs[j].ToString()); 
+                }
+                System.Diagnostics.Debug.WriteLine("End Loop");
+            }
+            //System.Diagnostics.Debug.WriteLine();
+
+            
+
             if (res) {
                 //loopTask.show_loop(textbox_task, picturebox_canvas);
-                
-            } else {
+                //loopTask.show_loop(textBox1, pictureBox2);
+            }
+            else {
                 // 抽取循环失败
                 //textbox_task.AppendText("Loop failed!");
             }
@@ -184,7 +336,94 @@ namespace WinEvents {
             this.ShowDialog();
         }
 
+        public void panel_Click(object sender, System.EventArgs e)
+        {
+            for(int i = 0; i < control_list.Count; i++)
+            {
+                if (sender.Equals(control_list[i].control_up_btn) || sender.Equals(control_list[i].control_down_btn))
+                {
+                    panel_index = i;
+                }
+            }
+            //System.Diagnostics.Debug.WriteLine(e.ToString());
+            //System.Diagnostics.Debug.WriteLine("test");
+
+        }
+
+        public void panel_up(object sender, System.EventArgs e)
+        {
+            for (int i = 0; i < control_list.Count; i++)
+            {
+                if (control_list[i].click_index != -1)
+                {
+                    //System.Diagnostics.Debug.WriteLine("click_index" + i.ToString());
+                    control_list[i].change_panel_color(control_list[i].click_index);
+                    control_list[i].click_index = -1;
+                }
+                if (sender.Equals(control_list[i].control_up_btn) || sender.Equals(control_list[i].control_down_btn))
+                {
+                    panel_index = i;
+                }
+            }
+            if (panel_index > 0)
+            {
+                //control_list[panel_index].Top = control_list[panel_index - 1].Top;
+                //control_list[panel_index - 1].Top = control_list[panel_index].Bottom + 10;
+                UIBase t = control_list[panel_index];
+                control_list.RemoveAt(panel_index);
+                control_list.Insert(panel_index - 1, t);
+                panel_index -= 1;
+
+                for(int j = 0; j < control_list.Count; j++)
+                {
+                    uiFlowLayoutPanel1.RemoveControl(control_list[j]);
+                }
+                for(int j = 0; j < control_list.Count; j++)
+                {
+                    //System.Diagnostics.Debug.WriteLine(control_list[j].title_text[0]);
+                    uiFlowLayoutPanel1.AddControl(control_list[j]);
+                }
+            }
+        }
+
+        public void panel_down(object sender, System.EventArgs e)
+        {
+            //移动前去除被点击状态
+            for (int i = 0; i < control_list.Count; i++)
+            {
+                if(control_list[i].click_index != -1)
+                {
+                    //System.Diagnostics.Debug.WriteLine("click_index" + i.ToString());
+                    control_list[i].change_panel_color(control_list[i].click_index);
+                    control_list[i].click_index = -1;
+                }
+                if (sender.Equals(control_list[i].control_up_btn) || sender.Equals(control_list[i].control_down_btn))
+                {
+                    panel_index = i;
+                }
+            }
+            panel_index += 1;
+            if(panel_index < control_list.Count)
+            {
+                UIBase t = control_list[panel_index];
+                control_list.RemoveAt(panel_index);
+                control_list.Insert(panel_index - 1, t);
+                panel_index -= 1;
+
+                for (int j = 0; j < control_list.Count; j++)
+                {
+                    uiFlowLayoutPanel1.RemoveControl(control_list[j]);
+                }
+                for (int j = 0; j < control_list.Count; j++)
+                {
+                    //System.Diagnostics.Debug.WriteLine(control_list[j].title_text[0]);
+                    uiFlowLayoutPanel1.AddControl(control_list[j]);
+                }
+            }
+        }
         public void button_yes_Click(object sender, EventArgs e) {
+            //panel_up(panel_index);
+            /*
             Console.WriteLine("execute!");
 
             loopTask.build_executable_json();
@@ -194,11 +433,11 @@ namespace WinEvents {
             this.TopMost = true;
             MessageBox.Show("已为您执行完毕！", "Loop Helper");
             this.Close();
-
+            */
         }
 
         public void button_no_Click(object sender, EventArgs e) {
-            this.Close();
+            //this.Close();
         }
 
         private void picturebox_canvas_Paint(object sender, PaintEventArgs e) {
@@ -264,6 +503,16 @@ namespace WinEvents {
         }
 
         private void uiFlowLayoutPanel1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void tableLayoutPanel1_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void pictureBox2_Click(object sender, EventArgs e)
         {
 
         }

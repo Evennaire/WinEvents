@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Drawing;
 using Sunny.UI;
 
 namespace WinEvents
@@ -129,7 +130,7 @@ namespace WinEvents
 
         private void add_Click(object sender, System.EventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("add multiselect");
+            //System.Diagnostics.Debug.WriteLine("add multiselect");
             num += 1;
             h = 5 * num + 5 + 40 * num;
             panel.Height = h;
@@ -162,7 +163,7 @@ namespace WinEvents
 
         private void del_Click(object sender, System.EventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("del multiselect");
+            //System.Diagnostics.Debug.WriteLine("del multiselect");
             if (num > 2 && click_index >= 0)
             {
                 for(int i = click_index; i < from.Count - 1; i++)
@@ -252,7 +253,7 @@ namespace WinEvents
                 change_panel_color(click_index);
             }
         }
-        private void change_panel_color(int index)
+        public void change_panel_color(int index)
         {
             System.Drawing.Color tem_color = from[index].ForeColor;
             from[index].ForeColor = from[index].BackColor;
@@ -263,6 +264,7 @@ namespace WinEvents
         }
     }
 
+    //TODO：size 自适应大小
     class UIBase: UIPanel
     {
         public int h, w, num, count = 0, list_num;
@@ -271,16 +273,21 @@ namespace WinEvents
         public List<UILabel> title = new List<UILabel>();
         public List<string> title_text = new List<string>();
         public int click_index;
+        //改成img
         UIButton add_btn, del_btn, up_btn, down_btn;
+        //与上面btn区分
+        public UIButton control_up_btn, control_down_btn;
 
-        public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 620)
+        public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 620, int ui_index = -1)
         {
+            //this.ShowText = false;
+            //this.Text = ui_index.ToString();
             click_index = -1;
             num = _num > 2 ? _num : 2;
             h = 5 + 45 * num;
             //基础宽度200*3，20为留的间隙
-            w = 600 + 20;
-            this.Width = w;
+            w = _w;
+            this.Width = _w + 50;
             this.Height = h;
             this.list_num = list_num;
 
@@ -355,8 +362,23 @@ namespace WinEvents
             this.Controls.Add(down_btn);
             down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             down_btn.Left = 19 + (w - 20) / 3 + del_btn.Width + add_btn.Width + up_btn.Width;
+
+            control_up_btn = new Sunny.UI.UIButton();
+            control_down_btn = new Sunny.UI.UIButton();
+            control_up_btn.Text = "↑";
+            control_down_btn.Text = "↓";
+            control_up_btn.Width = 40;
+            control_down_btn.Width = 40;
+            control_up_btn.Height = (this.Height - 15) / 2;
+            control_down_btn.Height = (this.Height - 15) / 2;
+            this.Controls.Add(control_up_btn);
+            this.Controls.Add(control_down_btn);
+            control_up_btn.Left = w + 5;
+            control_down_btn.Left = w + 5;
+            control_up_btn.Top = 5;
+            control_down_btn.Top = 10 + control_up_btn.Height;
         }
-        
+
         void init_title(string operation, int list_num)
         {
             UILabel name1 = new Sunny.UI.UILabel();
@@ -392,6 +414,9 @@ namespace WinEvents
             name2.Height = (h - 5) / num - 5;
             name1.ForeColor = System.Drawing.Color.Blue;
             name2.ForeColor = System.Drawing.Color.Blue;
+            //name1.BackColor = System.Drawing.Color.LightBlue;
+            //name2.BackColor = System.Drawing.Color.LightBlue;
+
             this.Controls.Add(name1);
             this.Controls.Add(name2);
             name1.Top = 5;
@@ -408,6 +433,7 @@ namespace WinEvents
                     text1.Text = title_text[i];
                 text1.Width = (w - name2.Width - 10) / list_num - 5;
                 text1.Height = (h - 5) / num - 5;
+                text1.BackColor = System.Drawing.Color.LightBlue;
                 this.Controls.Add(text1);
                 text1.Top = 5;
                 text1.Left = name1.Width + 10 + i*(text1.Width +5);
@@ -415,6 +441,8 @@ namespace WinEvents
 
             
         }
+        
+        //TODO: 同名bug
         public void panel_Click(object sender, System.EventArgs e)
         {
             string text = sender.ToString();//Sunny.UI.UILabel, Text: A1
@@ -455,7 +483,7 @@ namespace WinEvents
             }
         }
         
-        private void change_panel_color(int index)
+        public void change_panel_color(int index)
         {
             //System.Diagnostics.Debug.WriteLine(index);
            
@@ -467,9 +495,10 @@ namespace WinEvents
             }
         }
 
-        private void add_Click(object sender, System.EventArgs e)
+        public void add_Click(object sender, System.EventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("add multiselect");
+            
+            //System.Diagnostics.Debug.WriteLine("add multiselect");
             num += 1;
             h = 5 * num + 5 + 40 * num;
             this.Height = h;
@@ -477,8 +506,11 @@ namespace WinEvents
             del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            control_up_btn.Height = (this.Height - 15) / 2;
+            control_down_btn.Height = (this.Height - 15) / 2;
+            control_down_btn.Top = 10 + control_up_btn.Height;
 
-            for(int i = 0; i < list_num; i++)
+            for (int i = 0; i < list_num; i++)
             {
                 UILabel t = new Sunny.UI.UILabel();
                 t.Text = "text" + i.ToString() + ": " + count.ToString();
@@ -493,6 +525,36 @@ namespace WinEvents
             }
         }
 
+        public void add_img(string addr = "icon.ico")
+        {
+            Image img = Image.FromFile(addr);
+            panels[0][0].Image = img;
+            num += 1;
+            h = 5 * num + 5 + 40 * num;
+            this.Height = h;
+            add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            control_up_btn.Height = (this.Height - 15) / 2;
+            control_down_btn.Height = (this.Height - 15) / 2;
+            control_down_btn.Top = 10 + control_up_btn.Height;
+
+            for (int i = 0; i < list_num; i++)
+            {
+                UILabel t = new Sunny.UI.UILabel();
+                //t.Text = "text" + i.ToString() + ": " + count.ToString();
+                count += 1;
+                t.Height = (h - 5) / num - 5;
+                t.Width = (w - 10 - (w - 20) / 3) / list_num - 5;
+                panels[i].Add(t);
+                panels[i][panels[i].Count - 1].Click += new System.EventHandler(this.panel_Click);
+                this.Controls.Add(panels[i][panels[i].Count - 1]);
+                panels[i][panels[i].Count - 1].Top = 5 + (panels[i].Count) * (panels[i][panels[i].Count - 1].Height + 5);
+                panels[i][panels[i].Count - 1].Left = 10 + (w - 20) / 3 + i * (t.Width + 5);
+            }
+        }
+         
         private void del_Click(object sender, System.EventArgs e)
         {
             System.Diagnostics.Debug.WriteLine("del multiselect");
@@ -520,6 +582,9 @@ namespace WinEvents
                 del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
                 up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
                 down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+                control_up_btn.Height = (this.Height - 15) / 2;
+                control_down_btn.Height = (this.Height - 15) / 2;
+                control_down_btn.Top = 10 + control_up_btn.Height;
             }
         }
 
@@ -554,6 +619,14 @@ namespace WinEvents
                 change_panel_color(click_index - 1);
                 change_panel_color(click_index);
             }
+        }
+    }
+
+    class UIList : UIPanel
+    {
+        public UIList(int width = 628, int height = 600)
+        {
+
         }
     }
 }
