@@ -317,7 +317,7 @@ namespace WinEvents {
                 g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
                 g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
 
-                Console.WriteLine(path);
+                //Console.WriteLine(path);
                 img.Save(path);
             }
                 

@@ -1,25 +1,74 @@
 //chrome.tabs.executeScript(tabId, {file:"contentScript.js"});
 
-chrome.runtime.onInstalled.addListener(() => {
-	chrome.contextMenus.create({
-		id: "some-command",
-		title: "some title",
-		contexts: ["all"]
-	});
+// chrome.runtime.onInstalled.addListener(() => {
+// 	chrome.contextMenus.create({
+// 		id: "some-command",
+// 		title: "some title",
+// 		contexts: ["all"]
+// 	});
+// });
+
+// chrome.contextMenus.onClicked.addListener(
+//     function(info, tab) {
+// 	    if (info.menuItemId == "some-command") {
+// 		console.log("yay!");
+// 	    }
+//     }
+// );
+
+/// newTab
+chrome.tabs.onCreated.addListener(function(tab) {
+    timestamp_ms = new Date().getTime()
+    var message = {}
+	message["type_from_chrome"] = "newTab"
+    message["timestamp_ms"] = timestamp_ms
+    message["tab_id"] = tab.id
+    message["tab_url"] = tab.url
+    message["tab_title"] = tab.title
+	send(message)
+
+    console.log('new tab ' + tab.id + " " + tab.url + " " + tab.title)
 });
 
-chrome.contextMenus.onClicked.addListener(function(info, tab) {
-	if (info.menuItemId == "some-command") {
-		console.log("yay!");
-	}
+/// updateTab
+chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
+    timestamp_ms = new Date().getTime()
+
+    if (changeInfo.url) {
+        var message = {}
+        message["type_from_chrome"] = "updateTab"
+        message["timestamp_ms"] = timestamp_ms
+        message["tab_id"] = tab.id
+        message["tab_url"] = changeInfo.url
+        message["tab_title"] = changeInfo.title
+        send(message)
+
+        console.log('update tab' + tab.id + " " + tab.url + " " + tab.title + " " + changeInfo.url)
+    }
 });
+
+/// closeTab
+chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
+    timestamp_ms = new Date().getTime()
+    var message = {}
+    message["type_from_chrome"] = "closeTab"
+    message["timestamp_ms"] = timestamp_ms
+    message["tab_id"] = tabId
+    message["tab_url"] = null
+    message["tab_title"] = null
+    send(message)
+    
+    console.log('close tab ' + tabId)
+});
+
+
+
 
 
 
 var connection = new WebSocket('ws://127.0.0.1:50000');
 connection.onopen = function(){
     console.log("connected!")
-    //send("test from extension backgound")
 }
 connection.onmessage = function(result){
     console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
@@ -31,6 +80,7 @@ connection.onerror = function(error){
 
 cnt = 0
 function send(data) {
+    console.log("send to winform from bg")
     if (connection.readyState > 1) {
         console.log("reconnect "+ connection.readyState)
         connection = new WebSocket('ws://127.0.0.1:50000');
@@ -50,6 +100,7 @@ function waitForSocketConnection(socket, callback) {
         function () {
             if (socket.readyState === 1) {
                 console.log("Connection is made")
+                cnt = 0
                 if (callback != null){
                     callback();
                 }

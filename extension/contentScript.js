@@ -155,23 +155,33 @@ function sendmsg(type, inputs, url){
 
 //
 function record_action(e) {
+  console.log("new action " + e.type + " value: " + e.target.value);
+
 	timestamp_ms = new Date().getTime()
 	element_info = get_element_info(e.target)
+  focused_element_info = get_element_focused()
 
 	var message = {}
-	message["type"] = e.type
+	message["type_from_chrome"] = e.type
+  message["data"] = e.target.value
 	message["timestamp_ms"] = timestamp_ms
 	message["element"] = element_info
+  message["focused_element"] = focused_element_info
 
+  if (e.type != "input") {
+    dom_tree = get_dom()
+    message["uitree"] = dom_tree
+  }
+  
+  console.log("send from contentscript")
 	chrome.runtime.sendMessage(
 		{type: "send", message: message}, 
 		
 		function(response) {
-			console.log('收到来自后台的回复：' + response);
+			//console.log('收到来自后台的回复：' + response);
 		}
 	)
-
-	get_html()
+	//get_html()
 }
 
 
@@ -187,6 +197,14 @@ function get_element_info(element){
 	})
 
 	text = element.textContent || element.innerText
+  /// 过滤冗余text
+  if (nodeName == "BODY" || 
+      nodeName == "HTML" ||
+      nodeName == "STYLE" ||
+      nodeName == "HEAD" ||
+      nodeName == "SCRIPT") {
+    text = ""
+  }
 	element_info["text"] = text
 
 	var bbox = element.getBoundingClientRect() // 相对于浏览器的位置
@@ -202,7 +220,17 @@ function get_element_info(element){
 /// 事件监听
 document.addEventListener("click", record_action, true)
 // document.addEventListener("focusin", record_action, true)
-// document.addEventListener("copy", record_action, true)
+document.addEventListener("input", record_action, true)
+
+// clipboard
+document.addEventListener("copy", record_action, true)
+document.addEventListener("paste", record_action, true)
+document.addEventListener("cut", record_action, true)
+
+//document.addEventListener("change", record_action, true)
+//document.addEventListener("drag", record_action, true)
+document.addEventListener("drop", record_action, true)
+
 
 
 
@@ -221,5 +249,28 @@ function get_html() {
 	//console.log(html)
 }
 
-function get_root_element() {
+
+
+
+function get_dom() {
+  t1 = new Date().getTime()
+  var root = document.documentElement
+  var dom_tree = {}
+  get_dom_recursive(root, dom_tree)
+
+  t_interval = new Date().getTime() - t1
+  console.log("===========get dom cost ms: " + t_interval)
+  return dom_tree
+}
+  
+function get_dom_recursive(root, dom_tree) {
+  dom_tree["root_info"] = get_element_info(root)
+  dom_tree["children"] = []
+  for (var i = 0; i < root.children.length; i++) {
+    var child = root.children[i]
+
+    var child_info = {}
+    get_dom_recursive(child, child_info)
+    dom_tree["children"].push(child_info)
+  }
 }

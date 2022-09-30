@@ -64,7 +64,7 @@ namespace WinEvents {
             }
             */
 
-            FleckLog.Level = LogLevel.Debug;
+            FleckLog.Level = LogLevel.Error;
 
             server = new WebSocketServer("ws://" + address + ":50000");
             status_info = "服务已启动，正在等待连接";

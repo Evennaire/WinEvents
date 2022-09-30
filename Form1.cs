@@ -105,7 +105,7 @@ namespace WinEvents
             initialize();
 
 
-            extension = new Extension();
+            extension = new Extension(this);
             extension.start();
 
         }
@@ -313,10 +313,10 @@ namespace WinEvents
                 ui_streamWriter.Close();
 
 
-
-                op_list.event_num = event_list.Count;
-
-
+                if (op_list != null) {
+                    op_list.event_num = event_list.Count;
+                }
+                
                 //last_frame = null;
                 event_idx = 0;
 
@@ -330,10 +330,12 @@ namespace WinEvents
 
 
         // leftclick, rightclick, doubleclick, middleclick, key
-        void event_list_add(JObject event_obj)
+        public void event_list_add(JObject event_obj)
         {
-            event_obj.Add("event_index", event_idx++);
-            event_list.Add(event_obj);
+            if (event_list != null) {
+                event_obj.Add("event_index", event_idx++);
+                event_list.Add(event_obj);
+            }
 
             /*
             if (event_list.Count > buffer_len + safe_len) {
@@ -590,7 +592,7 @@ namespace WinEvents
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, top_window_info: top_window_info);
             }
         }
 
@@ -645,7 +647,7 @@ namespace WinEvents
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, top_window_info: top_window_info);
         }
 
         /// <summary>
@@ -1075,6 +1077,13 @@ namespace WinEvents
         }
 
 
+
+
+        /// <summary>
+        /// 鼠标点击按钮控制自动执行流程（暂停，继续，跳过）
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
         private void button_auto_pause_Click(object sender, EventArgs e) {
             if (button_auto_pause.Enabled) {
                 if (script != null) {
@@ -1103,6 +1112,11 @@ namespace WinEvents
             }
         }
 
+        /// <summary>
+        /// 键盘控制自动执行流程（暂停，继续，跳过）
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
             if (script != null) {
                 if (e.KeyCode == Keys.Escape) {

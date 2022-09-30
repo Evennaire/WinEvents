@@ -11,6 +11,11 @@ using System.Windows.Automation;
 namespace WinEvents {
     public class Extension {
         WebSocket ws = null;
+
+        Form1 mainForm = null;
+        public Extension(Form1 _mainForm) {
+            mainForm = _mainForm;
+        }
         public void start() {
             if (ws == null) {
                 ws = new WebSocket();
@@ -30,14 +35,37 @@ namespace WinEvents {
 
             try {
                 var jsonObject = JObject.Parse(message);
-                Console.WriteLine(jsonObject.ToString());
+                
+                /// 输出
+                JObject tmp = new JObject(jsonObject);
+                tmp.Remove("uitree");
+                tmp.Remove("focused_element");
+                Console.WriteLine(tmp.ToString());
 
                 /// 测试object
                 if (jsonObject.ContainsKey("left")) {
                     UITree.highlight(jsonObject, null);
                 }
 
+                if (mainForm != null) {
+                    JObject new_event = new JObject(jsonObject);
+                    mainForm.event_list_add(new_event);
+                    new_event.Add("type", "chrome");
+                    new_event.Remove("uitree");
 
+
+                    // 记录uitree (DOM Tree)
+                    if (mainForm.ui_list != null && jsonObject.ContainsKey("uitree")) {
+                        JObject uitree_item = new JObject();
+                        uitree_item.Add("type", "chrome");
+                        uitree_item.Add("event_index", new_event["event_index"]);
+                        uitree_item.Add("uitree", jsonObject["uitree"]);
+                        mainForm.ui_list.Add(uitree_item);
+                    }
+
+                    new_event.Add("uncomplete", 0);
+
+                }
 
             } catch { }
             

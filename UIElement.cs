@@ -710,13 +710,14 @@ namespace WinEvents {
         // dump with cache request and multi thread
 
         static int last_top_window = int.MinValue;
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx, int mouse_x, int mouse_y, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, int mouse_x, int mouse_y, AutomationElement top_window, bool iskeyboard=false, JObject top_window_info = null) {
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
             watch.Start();//开始或继续测量运行时间。
             alltime.Start();
             string this_frame = UITree.capture_screen(event_idx);
 
+            /*
             IntPtr handle = GetForegroundWindow();
             while (true) {
                 IntPtr parent = GetParent(handle);
@@ -724,6 +725,7 @@ namespace WinEvents {
                     handle = parent;
                 } else break;
             }
+            */
 
             //AutomationElement top_window = null;
             watch.Stop();
@@ -793,6 +795,10 @@ namespace WinEvents {
             //TODO:topwindow怎么替代cacherequest替代
             */
             if (top_window == null) return;
+            // 浏览器不记录uitree
+            if (top_window_info != null && top_window_info["process_name"].ToString() == "chrome") {
+                return;
+            }
             
 
 
@@ -821,7 +827,10 @@ namespace WinEvents {
                 System.Diagnostics.Debug.WriteLine("未找到上一个topwindow对应的uitree");
             }
             */
-
+            string sheet = "";
+            if (top_window_info != null && top_window_info.ContainsKey("sheet")) {
+                sheet = top_window_info["sheet"].ToString();
+            }
 
             for (int i = uitree_arr.Count - 1; i >= 0; i--) {
                 var this_ui_tree = uitree_arr[i];
@@ -836,7 +845,7 @@ namespace WinEvents {
                     }
                 }
             }
-            Console.WriteLine(index_ref);
+            //Console.WriteLine(index_ref);
             
             watch.Stop();
             ts = watch.Elapsed; //获取当前测量得出的总运行时间。

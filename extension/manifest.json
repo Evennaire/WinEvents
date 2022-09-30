@@ -21,7 +21,8 @@
 	},
 	"permissions": [
 		"contextMenus",
-		"nativeMessaging"
+		"nativeMessaging",
+		"tabs"
 	],
 	"content_scripts": [
 		{
