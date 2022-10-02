@@ -275,10 +275,11 @@ namespace WinEvents
         public int click_index;
         //改成img
         UIButton add_btn, del_btn, up_btn, down_btn;
+        UILabel name1, name2;
         //与上面btn区分
         public UIButton control_up_btn, control_down_btn;
 
-        public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 620, int ui_index = -1)
+        public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 420, int ui_index = -1)
         {
             //this.ShowText = false;
             //this.Text = ui_index.ToString();
@@ -320,7 +321,7 @@ namespace WinEvents
             }
             
             del_btn = new Sunny.UI.UIButton();
-            del_btn.Text = "Del";
+            del_btn.Text = "删除";
             del_btn.Height = (h - 5) / num - 5;
             del_btn.Width = (w - 20) / 6;
             del_btn.Click += new System.EventHandler(this.del_Click);
@@ -331,7 +332,7 @@ namespace WinEvents
             del_btn.Left = 10 + (w - 20) / 3;
 
             add_btn = new Sunny.UI.UIButton();
-            add_btn.Text = "Add";
+            add_btn.Text = "添加";
             add_btn.Height = (h - 5) / num - 5;
             add_btn.Width = (w - 20) / 6;
             add_btn.Click += new System.EventHandler(this.add_Click);
@@ -342,7 +343,7 @@ namespace WinEvents
             add_btn.Left = 13 + (w - 20) / 3 + del_btn.Width;
 
             up_btn = new Sunny.UI.UIButton();
-            up_btn.Text = "Up";
+            up_btn.Text = "该行上移";
             up_btn.Height = (h - 5) / num - 5;
             up_btn.Width = (w - 20) / 6;
             up_btn.Click += new System.EventHandler(this.up_panel);
@@ -353,7 +354,7 @@ namespace WinEvents
             up_btn.Left = 16 + (w - 20) / 3 + del_btn.Width + add_btn.Width;
 
             down_btn = new Sunny.UI.UIButton();
-            down_btn.Text = "Down";
+            down_btn.Text = "该行下移";
             down_btn.Height = (h - 5) / num - 5;
             down_btn.Width = (w - 20) / 6;
             down_btn.Click += new System.EventHandler(this.down_panel);
@@ -381,7 +382,7 @@ namespace WinEvents
 
         void init_title(string operation, int list_num)
         {
-            UILabel name1 = new Sunny.UI.UILabel();
+            name1 = new Sunny.UI.UILabel();
             if (operation == "Click")
                 name1.Text = "点击";
             else if (operation == "Copy")
@@ -408,7 +409,7 @@ namespace WinEvents
                 name1.Text = "事件";
             name1.Width = (w - 20) / 3;
             name1.Height = (h - 5) / num - 5;
-            UILabel name2 = new Sunny.UI.UILabel();
+            name2 = new Sunny.UI.UILabel();
             name2.Text = operation;
             name2.Width = (w - 20) / 3;
             name2.Height = (h - 5) / num - 5;
@@ -418,7 +419,7 @@ namespace WinEvents
             //name2.BackColor = System.Drawing.Color.LightBlue;
 
             this.Controls.Add(name1);
-            this.Controls.Add(name2);
+            //this.Controls.Add(name2);
             name1.Top = 5;
             name1.Left = 5;
             name2.Left = 5;
@@ -435,6 +436,7 @@ namespace WinEvents
                 text1.Height = (h - 5) / num - 5;
                 text1.BackColor = System.Drawing.Color.LightBlue;
                 this.Controls.Add(text1);
+                title.Add(text1);
                 text1.Top = 5;
                 text1.Left = name1.Width + 10 + i*(text1.Width +5);
             }
@@ -445,21 +447,14 @@ namespace WinEvents
         //TODO: 同名bug
         public void panel_Click(object sender, System.EventArgs e)
         {
-            string text = sender.ToString();//Sunny.UI.UILabel, Text: A1
-            while (text[0].ToString() != ":")
-            {
-                text = text.RemoveLeft(1);
-            }
-            text = text.RemoveLeft(1).Trim();
-
             int index = -1;
             for (int i = 0; i < list_num; i++)
             {
                 for (int j = 0; j < panels[0].Count; j++)
                 {
                     //出现相同元素的判定方式
-                    if (panels[i][j].Text.ToString() == text)
-                    {
+                    //sender.Equals(control_list[i].control_up_btn)
+                    if (sender.Equals(panels[i][j])){
                         index = j;
                         break;
                     }
@@ -618,6 +613,44 @@ namespace WinEvents
                 click_index += 1;
                 change_panel_color(click_index - 1);
                 change_panel_color(click_index);
+            }
+        }
+    
+        public void resize(int width)
+        {
+            this.Width = width;
+            int w = width - 50;
+
+            for(int i = 0; i < title.Count; i++)
+            {
+                title[i].Width = (w - name1.Width - 10) / list_num - 5;
+                title[i].Left = name1.Width + 10 + i * (title[i].Width + 5);
+            }
+
+            name1.Width = (w - 20) / 3;
+
+            del_btn.Width = (w - 20) / 6;
+            del_btn.Left = 10 + (w - 20) / 3;
+
+            add_btn.Width = (w - 20) / 6;
+            add_btn.Left = 13 + (w - 20) / 3 + del_btn.Width;
+
+            up_btn.Width = (w - 20) / 6;
+            up_btn.Left = 16 + (w - 20) / 3 + del_btn.Width + add_btn.Width;
+
+            down_btn.Width = (w - 20) / 6;
+            down_btn.Left = 19 + (w - 20) / 3 + del_btn.Width + add_btn.Width + up_btn.Width;
+
+            control_up_btn.Left = w + 5;
+            control_down_btn.Left = w + 5;
+
+            for (int i = 0; i < panels.Count; i++)
+            {
+                for (int j = 0; j < panels[0].Count; j++)
+                {
+                    panels[i][j].Width = (w - 10 - (w - 20) / 3) / list_num - 5;
+                    panels[i][j].Left = 10 + (w - 20) / 3 + i * (panels[i][j].Width + 5);
+                }
             }
         }
     }

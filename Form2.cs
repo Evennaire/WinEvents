@@ -27,43 +27,7 @@ namespace WinEvents {
         public Form2(Form1 _mainForm) {
             InitializeComponent();
             mainForm = _mainForm;
-
-            List<string> s0 = new List<string>();
-            List<string> s1 = new List<string>();
-            List<string> s2 = new List<string>();
-
-            s0.Add("a");
-            s0.Add("b");
-            s1.Add("c");
-            s1.Add("d");
-            s2.Add("e");
-            s2.Add("f");
-            List<List<string>> s = new List<List<string>>();
-            s.Add(s0);
-            
-
-            List<string> t = new List<string>();
-            t.Add("from");
-            t.Add("to");
-            t.Add("text");
-            //UIBase test3 = new UIBase("copy", 4, 3, t, s);
-            List<string> c_t = new List<string>();
-            c_t.Add("autoid");
-            UIBase testClick = new UIBase("click", 4, 1, c_t, s);
-            s.Add(s1);
-            UIBase testCopy = new UIBase("copy", 4, 2, t, s);
-
-            s.Add(s2);
-            UIBase testMultiselect = new UIBase("multiselect", 4, 3, t, s);
-            UIBase testMultiselect2 = new UIBase("multiselect", 4, 3, t, s);
-
-            //uiFlowLayoutPanel1.Add(testClick);
-            //uiFlowLayoutPanel1.Add(testMultiselect);
-            //uiFlowLayoutPanel1.Add(testCopy);
-            //uiFlowLayoutPanel1.Add(testMultiselect2);
-
-
-
+            this.Resize += new EventHandler(Form2_SizeChanged);
         }
         public void run(String jsonfile, String uitreefile) {
             JArray op_list_from_file = null;
@@ -82,8 +46,49 @@ namespace WinEvents {
 
 
             loopTask = new LoopTask(op_list_from_file, uitree_from_file);
+            System.Diagnostics.Debug.WriteLine("looptask:");
+            for (int i = 0; i < loopTask.iter_params.Count; i++)
+            {
+                System.Diagnostics.Debug.WriteLine(loopTask.iter_params[i].ToString());
+                for(int j = 0; j < loopTask.iter_params[i].Count; j++)
+                {
+                    System.Diagnostics.Debug.WriteLine(loopTask.iter_params[i][j].ToString());
 
+                }
+            }
+            /*
+  if (Global.single_mode == 1)
+  {
+      res = loopTask.extract_loop_single();
+      if (res)
+      {
+          loopTask.show_loop_single();
+          loop_ready = true;
+      }
+      else
+      {
+          loop_ready = false;
+          textbox_task.AppendText("Loop failed!");
+      }
+  }
+  else
+  {
+      res = loopTask.extract_loop();
+      if (res)
+      {
+          loopTask.show_loop(textbox_task);
+          loop_ready = true;
+      }
+      else
+      {
+          loop_ready = false;
+          textbox_task.AppendText("Loop failed!");
+      }
+  }
+  */
             bool res = loopTask.extract_loop();
+
+
             List<bool> is_loop_used = new List<bool>();
             for(int i = 0; i < op_list_from_file.Count; i++)
             {
@@ -91,36 +96,7 @@ namespace WinEvents {
             }
             if (!res)
             {
-                /*
-                if (Global.single_mode == 1)
-                {
-                    res = loopTask.extract_loop_single();
-                    if (res)
-                    {
-                        loopTask.show_loop_single();
-                        loop_ready = true;
-                    }
-                    else
-                    {
-                        loop_ready = false;
-                        textbox_task.AppendText("Loop failed!");
-                    }
-                }
-                else
-                {
-                    res = loopTask.extract_loop();
-                    if (res)
-                    {
-                        loopTask.show_loop(textbox_task);
-                        loop_ready = true;
-                    }
-                    else
-                    {
-                        loop_ready = false;
-                        textbox_task.AppendText("Loop failed!");
-                    }
-                }
-                */
+  
                     //初步对接数据
                     for (int i = 0; i < op_list_from_file.Count; i++)
                 {
@@ -187,7 +163,7 @@ namespace WinEvents {
                             data.Add(to1);
                             break;
                     }
-                    UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i);
+                    UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, uiFlowLayoutPanel1.Width - 60, i);
                     op_temp.Click += new System.EventHandler(this.panel_Click);
                     op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
                     op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
@@ -416,6 +392,21 @@ namespace WinEvents {
                 }
             }
         }
+
+        private void Form2_SizeChanged(object sender, EventArgs e)
+        {
+            //System.Diagnostics.Debug.WriteLine("size change");
+            for(int i = 0; i < control_list.Count; i++)
+            {
+                uiFlowLayoutPanel1.RemoveControl(control_list[i]);
+            }
+            for (int i = 0; i < control_list.Count; i++)
+            {
+                control_list[i].resize(uiFlowLayoutPanel1.Width - 10);
+                uiFlowLayoutPanel1.AddControl(control_list[i]);
+            }
+        }
+
         public void button_yes_Click(object sender, EventArgs e) {
             if (Global.single_mode == 1) {
                 loopTask.build_executable_json_single();

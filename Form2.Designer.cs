@@ -111,6 +111,7 @@ namespace WinEvents {
             // 
             // uiFlowLayoutPanel1
             // 
+            this.uiFlowLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.uiFlowLayoutPanel1.Font = new System.Drawing.Font("微软雅黑", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.uiFlowLayoutPanel1.Location = new System.Drawing.Point(4, 5);
             this.uiFlowLayoutPanel1.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
