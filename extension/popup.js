@@ -1,4 +1,5 @@
 
+var bg = chrome.extension.getBackgroundPage();
 
 var listener = "http://localhost:60024/";
 
@@ -26,11 +27,12 @@ document.addEventListener('DOMContentLoaded',
 	function(event){
 		var btn = document.getElementById("btn")
 		btn.onclick = function() {
-            send("test");
+			
+            //send("test");
 			sendMessageToContentScript(
 				{ action: 'hello' },
 				function(response){
-					alert(response.results);
+					//alert(response.results);
 				}
 			);
 		}

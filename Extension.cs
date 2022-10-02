@@ -5,54 +5,62 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.IO;
+using Newtonsoft.Json.Linq;
+using System.Windows.Automation;
 
 namespace WinEvents {
-    internal class Extension {
-        private static HttpListener _listener;
-
+    public class Extension {
+        WebSocket ws = null;
         public void start() {
-            _listener = new HttpListener();
-            _listener.Prefixes.Add("http://localhost:60024/");
-            _listener.Start();
-            _listener.BeginGetContext(new AsyncCallback(ProcessRequest), null);
-
-            Console.ReadLine();
-        }
-
-        static void ProcessRequest(IAsyncResult result) {
-            HttpListenerContext context = _listener.EndGetContext(result);
-            HttpListenerRequest request = context.Request;
-
-            // receive
-            string postData;
-            using (var reader = new StreamReader(request.InputStream, request.ContentEncoding)) {
-                postData = reader.ReadToEnd();
-                //use your favourite json parser here
-                Console.WriteLine(postData);
+            if (ws == null) {
+                ws = new WebSocket();
             }
-
-            // send
-            string responseString = "This could be json to be parsed by the extension";
-
-            HttpListenerResponse response = context.Response;
-            response.ContentType = "text/html";
-
-            byte[] buffer = System.Text.Encoding.UTF8.GetBytes(responseString);
-            response.ContentLength64 = buffer.Length;
-            Stream output = response.OutputStream;
-
-            output.Write(buffer, 0, buffer.Length);
-            output.Close();
-
-
-            _listener.BeginGetContext(new AsyncCallback(ProcessRequest), null);
+            ws.on_receive += new WebSocket.Receive(receive);
+            ws.run();
         }
 
         public void stop() {
-            _listener.Stop();
+            if (ws != null) {
+                ws.stop();
+            }
         }
 
+        public void receive(string message) {
+            Console.WriteLine("received: " + message);
 
+            try {
+                var jsonObject = JObject.Parse(message);
+                Console.WriteLine(jsonObject.ToString());
+
+                /// 测试object
+                if (jsonObject.ContainsKey("left")) {
+                    UITree.highlight(jsonObject, null);
+                }
+
+
+
+            } catch { }
+            
+
+
+            // if type = add event?
+
+        }
+
+        public void send(string message) {
+            ws.send(message);
+        }
+
+        public void get_element_from_cursor(int x, int y, int top_x, int top_y) {
+            JObject request = new JObject();
+            request["type"] = "get";
+            request["cmd"] = "getElementFromCursor";
+            request["x"] = x;
+            request["y"] = y;
+            request["top_x"] = top_x;
+            request["top_y"] = top_y;
+            send(request.ToString());
+        }
 
     }
 }

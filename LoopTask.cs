@@ -592,12 +592,11 @@ namespace WinEvents {
         }
 
 
-        public void show_loop(TextBox textbox) {
+        public void show_loop() {
 
             min_iter_num = int.MaxValue;
             int window_record_index = 0;
 
-            textbox.Clear();
             for (int i = 0; i < all_pairs.Count; i++) {
                 int loop1 = all_pairs[i].Item1;
                 int loop2 = all_pairs[i].Item2;
@@ -607,8 +606,6 @@ namespace WinEvents {
                 JObject loop2_data = opdata_list[loop2];
 
                 Console.WriteLine("第" + i + " / " + (all_pairs.Count - 1) + "个操作: " + loop1_type);
-                textbox.AppendText("第" + i + "个操作: " + loop1_type);
-                textbox.AppendText(Environment.NewLine);
 
                 //尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
@@ -625,35 +622,25 @@ namespace WinEvents {
                 JObject uitree2;
                 uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                 uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                if(uitree1 != null) { 
-                    textbox.AppendText("found tree 1:" + uitree1["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
+                if(uitree1 != null) {
+                    Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
                 }
-                if(uitree2 != null) { 
-                    textbox.AppendText("found tree 2:" + uitree2["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
+                if(uitree2 != null) {
+                    Console.WriteLine("found tree 2:" + uitree2["name"].ToString());
                 }
                 if (loop1_type != loop2_type) {
-                    textbox.AppendText("type1 = " + loop1_type);
-                    textbox.AppendText(Environment.NewLine);
-                    textbox.AppendText("type2 = " + loop2_type);
-                    textbox.AppendText(Environment.NewLine);
+                    Console.WriteLine("type1 = " + loop1_type);
+                    Console.WriteLine("type2 = " + loop2_type);
                 } else {
-                    textbox.AppendText(loop1_type);
-                    textbox.AppendText(Environment.NewLine);
+                    Console.WriteLine(loop1_type);
                 }
                 //todo 改回来
                 //1.uitree记录处理法
-                if(if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) { 
-                    textbox.AppendText("uitree data enough");
-                    textbox.AppendText(Environment.NewLine);
+                if(if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
+                    Console.WriteLine("uitree data enough");
                     if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
-                        //textbox.AppendText("data1 = " + loop1_data);
-                        //textbox.AppendText(Environment.NewLine);
-                        //textbox.AppendText("data2 = " + loop2_data);
-                        //textbox.AppendText(Environment.NewLine);
 
-                        //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, textbox);
+                        //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num);
                         //Debug.WriteLine(loop1_data,"loop1_data");
                         //Debug.WriteLine(loop2_data,"loop2_data");
                         //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
@@ -678,41 +665,35 @@ namespace WinEvents {
                                 iter_params[window_tobe_record][j].Add("record_window",window_record_index+j);
                             }
                             window_record_index += min_iter_num;
-                            textbox.AppendText("try record window "+(window_tobe_record).ToString());
-                            textbox.AppendText(Environment.NewLine);
+                            Console.WriteLine("try record window "+(window_tobe_record).ToString());
                         }
                         //显示迭代的参数
                         if (iter_element.Count > 0) {
-                            textbox.AppendText("found iteration: " + iter_element.Count);
-                            textbox.AppendText(Environment.NewLine);
+                            Console.WriteLine("found iteration: " + iter_element.Count);
                             if (iter_element.Count < min_iter_num) {
                                 min_iter_num = iter_element.Count;
                             }
                             foreach (JObject iter in iter_element) {
                                 if (iter != null) {
-                                    textbox.AppendText("found one of iteration" + iter);
-                                    textbox.AppendText(Environment.NewLine);
+                                    Console.WriteLine("found one of iteration" + iter);
                                 }
                                 //todo找到实际元素
                                 /*var element = UITree.tryFindElementByAutoIds(iter, uitree1);
                                 if (element != null) {
                                     UITree.highlight(element, uitree1);
-                                    textbox.AppendText("found one of iteration" + iter);
-                                    textbox.AppendText(Environment.NewLine);
+                                    Console.WriteLine("found one of iteration" + iter);
                                 }*/
-                            
+
                             }
                         }
 
                     } else {
-                        textbox.AppendText("same data = " + loop1_data);
-                        textbox.AppendText(Environment.NewLine);
+                        Console.WriteLine("same data = " + loop1_data);
                     }
                 }
                 //2.图像处理法
                 else{
-                    textbox.AppendText("uitree not found or data not enough");
-                    textbox.AppendText(Environment.NewLine);
+                    Console.WriteLine("uitree not found or data not enough");
                     topwindow_loop1_list.Add(loop1_topwindow);
                     topwindow_loop2_list.Add(loop2_topwindow);
                     //找到截图路径
@@ -735,52 +716,45 @@ namespace WinEvents {
                                     ref loop2_x_sibling, ref loop2_y_sibling, ref loop2_index_x, ref loop2_index_y);
                         Console.WriteLine("type1 = " + type1 + " type2 = " + type2);
                         if (type1 == 1)
-                            textbox.AppendText("image1 :  " + "horizontal list, " + loop1_index_y.ToString()+" of "+ loop1_y_sibling.Count.ToString());
+                            Console.WriteLine("image1 :  " + "horizontal list, " + loop1_index_y.ToString()+" of "+ loop1_y_sibling.Count.ToString());
                         else if(type1 == 2)
-                            textbox.AppendText("image1 :  " + "vertical list, "+ loop1_index_x.ToString()+" of "+ loop1_x_sibling.Count.ToString());
+                            Console.WriteLine("image1 :  " + "vertical list, "+ loop1_index_x.ToString()+" of "+ loop1_x_sibling.Count.ToString());
                         else if(type1 == 3)
-                            textbox.AppendText("image1 :  " + "table, "+ loop1_index_y.ToString()+" of "+ loop1_y_sibling.Count.ToString() +" & "+ loop1_index_x.ToString()+" of "+ loop1_x_sibling.Count.ToString());
-                        textbox.AppendText(Environment.NewLine);
+                            Console.WriteLine("image1 :  " + "table, "+ loop1_index_y.ToString()+" of "+ loop1_y_sibling.Count.ToString() +" & "+ loop1_index_x.ToString()+" of "+ loop1_x_sibling.Count.ToString());
                         if(type2 == 1)
-                            textbox.AppendText("image2 :  " + "horizontal list, " + loop2_index_y.ToString()+" of "+ loop2_y_sibling.Count.ToString());
+                            Console.WriteLine("image2 :  " + "horizontal list, " + loop2_index_y.ToString()+" of "+ loop2_y_sibling.Count.ToString());
                         else if(type2 == 2)
-                            textbox.AppendText("image2 :  " + "vertical list, "+ loop2_index_x.ToString()+" of "+ loop2_x_sibling.Count.ToString());
+                            Console.WriteLine("image2 :  " + "vertical list, "+ loop2_index_x.ToString()+" of "+ loop2_x_sibling.Count.ToString());
                         else if(type2== 3)
-                            textbox.AppendText("image2 :  " + "table, "+ loop2_index_y.ToString()+" of "+ loop2_y_sibling.Count.ToString() +" & "+ loop2_index_x.ToString()+" of "+ loop2_x_sibling.Count.ToString());
-                        textbox.AppendText(Environment.NewLine);
+                            Console.WriteLine("image2 :  " + "table, "+ loop2_index_y.ToString()+" of "+ loop2_y_sibling.Count.ToString() +" & "+ loop2_index_x.ToString()+" of "+ loop2_x_sibling.Count.ToString());
                         //进行参数迭代
                         //迭代竖直方向x_sibling
                         if((type1 == 2 || type1 == 3) && (type2 == 2 || type2 == 3)){
                             //当两个元素都在对方的list里
                             int check1 = ImageRecognition.check_element_in_list(loop1_x_sibling[loop1_index_x], loop2_x_sibling, screen_cap_1, screen_cap_2);
-                            if(check1 == -1) textbox.AppendText("ele1不在第2次操作的竖直列表中");
-                            else textbox.AppendText("ele1在第2次操作的竖直列表中："+ check1.ToString());
-                            textbox.AppendText(Environment.NewLine);
+                            if(check1 == -1) Console.WriteLine("ele1不在第2次操作的竖直列表中");
+                            else Console.WriteLine("ele1在第2次操作的竖直列表中："+ check1.ToString());
                             int check2 = ImageRecognition.check_element_in_list(loop2_x_sibling[loop2_index_x], loop1_x_sibling, screen_cap_2, screen_cap_1);
-                            if(check2 == -1) textbox.AppendText("ele2不在第1次操作的竖直列表中");
-                            else textbox.AppendText("ele2在第1次操作的竖直列表中："+ check2.ToString());
+                            if(check2 == -1) Console.WriteLine("ele2不在第1次操作的竖直列表中");
+                            else Console.WriteLine("ele2在第1次操作的竖直列表中："+ check2.ToString());
                             if (check1 != -1 && check2 != -1){
                                 //寻找公共sibling list
                                 List<Rectangle> merged_x_sibling = ImageRecognition.merge_sibling_list(loop1_x_sibling,loop2_x_sibling,screen_cap_1, screen_cap_2);
                                 //找到新list中的index1和index2
                                 int new_index_1 =  ImageRecognition.check_element_in_list(loop1_x_sibling[loop1_index_x], merged_x_sibling, screen_cap_1, screen_cap_1);
                                 int new_index_2 =  ImageRecognition.check_element_in_list(loop2_x_sibling[loop2_index_x], merged_x_sibling, screen_cap_2, screen_cap_1);
-                                textbox.AppendText(Environment.NewLine);
-                                textbox.AppendText("合并后的竖直列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
-                                textbox.AppendText(Environment.NewLine);
+                                Console.WriteLine("合并后的竖直列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
                                 //进行参数迭代
                                 List<JObject> iter_element =new List<JObject>();
                                 int index_small = (new_index_1 > new_index_2 ? new_index_2 : new_index_1);
                                 int index_big = (new_index_1 < new_index_2 ? new_index_2 : new_index_1);
                                 int interval = index_big - index_small;
-                                textbox.AppendText("竖直方向迭代:");
-                                textbox.AppendText(Environment.NewLine);
+                                Console.WriteLine("竖直方向迭代:");
                                 for(int j=1; j<=min_iter_num; j++){
                                     int cur_index = index_big+interval*j;
                                     //iter_time在范围内
                                     if(cur_index < merged_x_sibling.Count){
-                                        textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
-                                        textbox.AppendText(Environment.NewLine);
+                                        Console.WriteLine("index " + j.ToString() + " = " + cur_index.ToString());
                                         //记录新参数
                                         var cur_ele = new JObject();
                                         cur_ele.Add("type","image");
@@ -798,8 +772,7 @@ namespace WinEvents {
                                     else{
                                         min_iter_num = j - 1;
                                         break;
-                                        textbox.AppendText("index " + j.ToString() + " overflow");
-                                        textbox.AppendText(Environment.NewLine);
+                                        Console.WriteLine("index " + j.ToString() + " overflow");
                                         //记录新参数
                                         var cur_ele = new JObject();
                                         var element = new JObject();
@@ -827,34 +800,29 @@ namespace WinEvents {
                             //迭代水平方向y_sibling
                         {
                             int check1 = ImageRecognition.check_element_in_list(loop1_y_sibling[loop1_index_y], loop2_y_sibling, screen_cap_1, screen_cap_2);
-                            if(check1 == -1)  textbox.AppendText("ele1不在第2次操作的水平列表中");
-                            else textbox.AppendText("ele1在第2次操作的水平列表中："+ check1.ToString());
-                            textbox.AppendText(Environment.NewLine);
+                            if(check1 == -1) Console.WriteLine("ele1不在第2次操作的水平列表中");
+                            else Console.WriteLine("ele1在第2次操作的水平列表中："+ check1.ToString());
                             int check2 = ImageRecognition.check_element_in_list(loop2_y_sibling[loop2_index_y], loop1_y_sibling, screen_cap_2, screen_cap_1);
-                            if(check2 == -1)  textbox.AppendText("ele2不在第1次操作的水平列表中");
-                            else textbox.AppendText("ele2在第1次操作的水平列表中："+ check2.ToString());
+                            if(check2 == -1) Console.WriteLine("ele2不在第1次操作的水平列表中");
+                            else Console.WriteLine("ele2在第1次操作的水平列表中："+ check2.ToString());
                             if (check1 != -1 && check2 != -1){
                                 //寻找公共sibling list
                                 List<Rectangle> merged_y_sibling = ImageRecognition.merge_sibling_list(loop1_y_sibling,loop2_y_sibling,screen_cap_1, screen_cap_2);
                                     //找到新list中的index1和index2
                                 int new_index_1 =  ImageRecognition.check_element_in_list(loop1_y_sibling[loop1_index_y], merged_y_sibling, screen_cap_1, screen_cap_1);
                                 int new_index_2 =  ImageRecognition.check_element_in_list(loop2_y_sibling[loop2_index_y], merged_y_sibling, screen_cap_2, screen_cap_1);
-                                textbox.AppendText(Environment.NewLine);
-                                textbox.AppendText("合并后的水平列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
-                                textbox.AppendText(Environment.NewLine);
+                                Console.WriteLine("合并后的水平列表中，index1="+new_index_1.ToString()+", index2="+ new_index_2.ToString());
                                 //进行参数迭代
                                 List<JObject> iter_element =new List<JObject>();
                                 int index_small = (new_index_1 > new_index_2 ? new_index_2 : new_index_1);
                                 int index_big = (new_index_1 < new_index_2 ? new_index_2 : new_index_1);
                                 int interval = index_big - index_small;
-                                textbox.AppendText("水平方向迭代:");
-                                textbox.AppendText(Environment.NewLine);
+                                Console.WriteLine("水平方向迭代:");
                                 for(int j=1; j<=min_iter_num; j++){
                                     int cur_index = index_big+interval*j;
                                     //iter_time在范围内
                                     if(cur_index < merged_y_sibling.Count){
-                                        textbox.AppendText("index " + j.ToString() + " = " + cur_index.ToString());
-                                        textbox.AppendText(Environment.NewLine);
+                                        Console.WriteLine("index " + j.ToString() + " = " + cur_index.ToString());
                                         //记录新参数
                                         var cur_ele = new JObject();
                                         cur_ele.Add("type","image");
@@ -872,8 +840,7 @@ namespace WinEvents {
                                     else{
                                         min_iter_num = j - 1;
                                         break;
-                                        textbox.AppendText("index " + j.ToString() + " overflow");
-                                        textbox.AppendText(Environment.NewLine);
+                                        Console.WriteLine("index " + j.ToString() + " overflow");
                                         //记录新参数
                                         var cur_ele = new JObject();
                                         var element = new JObject();
@@ -907,20 +874,16 @@ namespace WinEvents {
                         iter_params.Add(new List<JObject>());
                     }
                 }
-                textbox.AppendText(Environment.NewLine);
                 
             }
 
             ///新思路：对于每个操作的element判断是否为list/table
-            textbox.AppendText(Environment.NewLine);
-            textbox.AppendText("## 判断是否为list/table");
-            textbox.AppendText(Environment.NewLine);
+            Console.WriteLine("## 判断是否为list/table");
             for (int i = 0; i < optype_list.Count; i++) {
                 //获得第i个操作的element和uitree信息
                 string cur_loop_type = optype_list[i];
                 JObject cur_loop_data = opdata_list[i];
-                textbox.AppendText("第" + i + "个操作: "+cur_loop_type);
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("第" + i + "个操作: "+cur_loop_type);
                 JObject cur_loop_topwindow;
                 if(cur_loop_type != "WindowOpen" && i < optype_list.Count-1)
                     cur_loop_topwindow = optopwindow_list[i+1];
@@ -929,30 +892,24 @@ namespace WinEvents {
                 JObject cur_uitree;
                 try {
                     cur_uitree = get_uitree((JObject)op_list_origin[i], cur_loop_topwindow);
-                    textbox.AppendText("try find " + cur_loop_topwindow["autoids"][0]["name"].ToString());
-                    textbox.AppendText(Environment.NewLine);
-                    if(cur_uitree != null) { 
-                        textbox.AppendText("found " + cur_uitree["name"].ToString());
-                        textbox.AppendText(Environment.NewLine);
+                    Console.WriteLine("try find " + cur_loop_topwindow["autoids"][0]["name"].ToString());
+                    if(cur_uitree != null) {
+                        Console.WriteLine("found " + cur_uitree["name"].ToString());
                     }
                 } catch {
                     cur_uitree = null;
-                    textbox.AppendText("uitree not found");
-                    textbox.AppendText(Environment.NewLine);
+                    Console.WriteLine("uitree not found");
                 }
                 //进行list/table判断
                 if(cur_uitree != null && cur_loop_data != null && cur_loop_data.ContainsKey("element") && (JObject)cur_loop_data["element"] != null){
                     List<JObject> check_res_list = check_list_or_table((JObject)cur_loop_data["element"].DeepClone(), cur_uitree);
                     foreach(JObject check_res in check_res_list){
-                        textbox.AppendText("第"+(int)check_res["index"]+"层   类型："+check_res["type"]+",   name："+check_res["name"]+",   controltype："+check_res["controltype"]);
-                        textbox.AppendText(Environment.NewLine);
+                        Console.WriteLine("第"+(int)check_res["index"]+"层   类型："+check_res["type"]+",   name："+check_res["name"]+",   controltype："+check_res["controltype"]);
                     }
                 }
                 else{
-                    textbox.AppendText("data uncompleted");
-                    textbox.AppendText(Environment.NewLine);
+                    Console.WriteLine("data uncompleted");
                 }
-                textbox.AppendText(Environment.NewLine);
             }
 
         }
@@ -1105,7 +1062,7 @@ namespace WinEvents {
             return false;
         }
 
-        private List<JArray> gen_iter(JObject data1, JObject data2 , JObject uitree1, JObject uitree2, int min_iter_num, TextBox textbox) {
+        private List<JArray> gen_iter(JObject data1, JObject data2 , JObject uitree1, JObject uitree2, int min_iter_num) {
             Console.WriteLine("iter generating");
             //Console.WriteLine(data1.ToString());
             //Console.WriteLine(data2.ToString());
@@ -1125,47 +1082,33 @@ namespace WinEvents {
             var ele2 = UITree.tryFindElementByAutoIds(element_autoid2, uitree2);
 
             if (uitree1 != null && uitree1["name"] != null) {
-                textbox.AppendText(uitree1["name"].ToString());
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine(uitree1["name"].ToString());
             } else {
-                textbox.AppendText("null uitree1");
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("null uitree1");
             }
 
             if (uitree2 != null && uitree2["name"] != null) {
-                textbox.AppendText(uitree2["name"].ToString());
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine(uitree2["name"].ToString());
             } else {
-                textbox.AppendText("null uitree1");
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("null uitree1");
             }
 
             
 
             if (ele1 == null) {
-                Console.WriteLine(element_autoid1);
-                textbox.AppendText("not found ele1");
-                textbox.AppendText(Environment.NewLine);
-                textbox.AppendText(element_autoid1.ToString());
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("not found ele1");
+                Console.WriteLine(element_autoid1.ToString());
             } else {
-                textbox.AppendText("found ele1");
-                textbox.AppendText(Environment.NewLine);
-                textbox.AppendText(element_autoid1.ToString());
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("found ele1");
+                Console.WriteLine(element_autoid1.ToString());
                 UITree.highlight(ele1, uitree1, "blue");
             }
             if (ele2 == null) {
-                Console.WriteLine(element_autoid2);
-                textbox.AppendText("not found ele2");
-                textbox.AppendText(Environment.NewLine);
-                textbox.AppendText(element_autoid2.ToString());
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("not found ele2");
+                Console.WriteLine(element_autoid2.ToString());
             } else {
-                textbox.AppendText("found ele2");
-                textbox.AppendText(Environment.NewLine);
-                textbox.AppendText(element_autoid2.ToString());
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("found ele2");
+                Console.WriteLine(element_autoid2.ToString());
                 UITree.highlight(ele2, uitree2, "blue");
             }
 
@@ -1194,15 +1137,13 @@ namespace WinEvents {
                 }
 
                 if (parent1 == null || parent2 == null || !UITree.equals(parent1, parent2)) {
-                    textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: failed");
-                    textbox.AppendText(Environment.NewLine);
+                    Console.WriteLine("!!!!!!!!!!!!!!!!!!!DCA: failed");
                     return gen;
                 }
-                  
+
                 // 获取DCA的其它子元素
                 //ui.highlight(parent1);
-                textbox.AppendText("!!!!!!!!!!!!!!!!!!!DCA: " + parent1["name"]);
-                textbox.AppendText(Environment.NewLine);
+                Console.WriteLine("!!!!!!!!!!!!!!!!!!!DCA: " + parent1["name"]);
 
                 var path1 = get_path(ele1, parent1);
                 var path2 = get_path(ele2, parent2);
@@ -1224,8 +1165,7 @@ namespace WinEvents {
                     
                     if (element != null && element != ele1 && element != ele2) {
                         gen.Add(UITree.getAutoIds(element, uitree1));
-                        textbox.AppendText(element.ToString());
-                        textbox.AppendText(Environment.NewLine);
+                        Console.WriteLine(element.ToString());
                         cnt++;
                         //ui.highlight(element);
                     }
