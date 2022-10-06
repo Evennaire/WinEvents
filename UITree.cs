@@ -268,7 +268,7 @@ namespace WinEvents {
 
 
         public static string get_sheet(JObject uitree) {
-            if (uitree["classname"].ToString() != "XLMAIN") return "";
+            if (uitree.ContainsKey("classname") && uitree["classname"].ToString() != "XLMAIN") return "";
             var sheet_children = uitree.SelectToken("$.children[?(@.classname == 'XLDESK')].children[?(@.classname == 'ExcelGrid')].children"); 
             if (sheet_children == null) {
                 return "";

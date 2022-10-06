@@ -36,6 +36,7 @@ namespace WinEvents {
         public void run() {
             serverThread = new Thread(new ThreadStart(setup_server));
             serverThread.Start();
+            serverThread.Priority = ThreadPriority.Highest;
         }
 
         public void stop() {

@@ -152,7 +152,7 @@ namespace WinEvents {
         /// </summary>
         /// <param name="element"></param>
         /// <returns></returns>
-        public JArray getAutoIds(AutomationElement element)
+        public static JArray getAutoIds(AutomationElement element)
         {
             //TryGetCurrentProperty; while? if-break
             JArray autoids = new JArray();
@@ -477,7 +477,7 @@ namespace WinEvents {
         [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow(); 
 
-        public JObject get_top_window(ref AutomationElement top_window)
+        public static JObject get_top_window(ref AutomationElement top_window)
         {
             IntPtr handle = GetForegroundWindow();
             while (true) {
@@ -796,7 +796,7 @@ namespace WinEvents {
             */
             if (top_window == null) return;
             // 浏览器不记录uitree
-            if (top_window_info != null && top_window_info["process_name"].ToString() == "chrome") {
+            if (top_window_info != null && (top_window_info["process_name"].ToString() == "chrome" || top_window_info["title"].ToString() == "PCHelper")) {
                 return;
             }
             
@@ -906,7 +906,7 @@ namespace WinEvents {
         /// <param name="event_idx"></param>
         public static void record_uitree_run(AutomationElement top_window, List<JObject> uitree_arr, int event_idx) {
             JObject uitree = new JObject();
-            Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            Console.WriteLine("record uitree " + top_window.Current.Name + " RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             //System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             try {
                 dump_element_info(top_window, ref uitree);

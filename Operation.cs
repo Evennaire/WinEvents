@@ -108,14 +108,14 @@ namespace WinEvents {
         }
 
         /// <summary>
-        /// 根据Opreation的timestamp插入到合适的位置
+        /// 根据new opreation的timestamp插入到合适的位置，返回前一个operation
         /// </summary>
         /// <param name="new_op"></param>
         /// <returns></returns>
-        public bool insert(JObject new_op) {
+        public JObject insert(JObject new_op) {
             if (op_list.Count == 0) {
                 op_list.Add(new_op);
-                return true;
+                return null;
             }
 
 
@@ -125,10 +125,15 @@ namespace WinEvents {
             }
             if (i+1 >= 0) {
                 op_list.Insert(i + 1, new_op);
-                return true;
+                if (i >= 0) {
+                    return (JObject)op_list[i];
+                } else {
+                    return null;
+                }
+                
             }
 
-            return false;
+            return null;
         }
 
         public void new_event(List<JObject> event_list, int tail) {
@@ -154,7 +159,6 @@ namespace WinEvents {
                     {
                         ((JObject)op_object["data"]["top_window"])["changed"]="true";
                     }
-                    
 
                 //判断窗口数量是否变化
                 if(current_event["context"]!=null && current_event["context"]["windows_cnt"]!=null && last_event["context"]!=null && last_event["context"]["windows_cnt"] != null) { 
@@ -168,7 +172,6 @@ namespace WinEvents {
             } else {
                 ((JObject)op_object["data"]["top_window"])["changed"] = "true";
             }
-
 
             this.insert(op_object);
             check_merge();
@@ -558,9 +561,23 @@ namespace WinEvents {
                 op_object.Add("param", param);
             }
 
-           
 
-            this.insert(op_object);
+
+            JObject last_op = this.insert(op_object);
+
+
+            /// 插入WindowFocusChange（切换到Chrome）
+            //JObject last_op = (JObject)inserted_op.Previous;
+            if ((last_op == null || !last_op.ContainsKey("src") || last_op["src"].ToString() != "chrome")) {
+                JObject new_op = new JObject();
+                new_op.Add("type", Operation.WindowFocusChange.ToString());
+                new_op.Add("timestamp_ms", (long)op_object["timestamp_ms"] - 1);
+                new_op.Add("lastop", last_op);
+                new_op.Add("thisop", op_object);
+                this.insert(new_op);
+            }
+
+
             check_merge();
             return;
         }
@@ -578,6 +595,17 @@ namespace WinEvents {
                 last_op_1 = op_list[op_list.Count - 2];
             //JObject last_op_2 = (JObject)op_list.Last.Previous.Previous;
 
+            
+            /// chrome：切换到别的页面，增加WindowFocusChange
+            if ((!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome") &&
+                last_op_1 != null && last_op_1.ContainsKey("src") && last_op_1["src"].ToString() == "chrome") {
+                JObject new_op = new JObject();
+                new_op.Add("type", Operation.WindowFocusChange.ToString());
+                new_op.Add("timestamp_ms", (long)current_op["timestamp_ms"] - 1); 
+                new_op.Add("lastop", last_op_1);
+                new_op.Add("thisop", current_op);
+                this.insert(new_op);
+            }
 
             /// 补充上一个TextInput的内容
             if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && current_op["type"].ToString() != Operation.TextInput.ToString()) {
@@ -1224,8 +1252,9 @@ namespace WinEvents {
                 //}
             }
 
-            /// 来自chrome的operation替代前面时间戳与其相近的操作
+            /// 来自chrome的operation
             if (current_op.ContainsKey("src") && current_op["src"].ToString() == "chrome") {
+                /// 替代前面时间戳与其相近的操作
                 long current_ts_ms = (long)current_op["timestamp_ms"];
                 int i = op_list.Count - 2;
                 while (i >= 0) {
@@ -1239,7 +1268,18 @@ namespace WinEvents {
                     i--;
                 }
 
+
+
+                /// 合并TextInput（在前面已经合并过）
+                /// 合并UpdateTab
+                if (current_op["type"].ToString() == Operation.UpdateTab.ToString() &&
+                    last_op_1 != null && last_op_1["type"].ToString() == Operation.UpdateTab.ToString() //&&
+                    //current_op["tab_id"].ToString() == last_op_1["tab_id"].ToString()
+                    ) {
+                    op_list.Remove(last_op_1);
+                }
             }
+
             
             return true;
         }
@@ -1342,7 +1382,7 @@ namespace WinEvents {
                 this.insert(op_object);
             }
             */
-            if(current_op["data"] != null && current_op["data"].ToString() != "")
+            if (current_op["data"] != null && current_op["data"].ToString() != "")
             {
                 for(int i = op_index - 1; i >= 0; i--)
                 {

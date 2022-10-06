@@ -16,6 +16,25 @@
 //     }
 // );
 
+
+// var port = chrome.runtime.connectNative('com.even.pchelper');
+// port.onMessage.addListener(function(msg) {
+//   console.log("Received " + msg);
+// });
+// port.onDisconnect.addListener(function() {
+//   console.log("Disconnected");
+// });
+// port.postMessage({ text: "Hello, pchelper" });
+
+
+
+chrome.runtime.sendNativeMessage('com.even.pchelper',
+  { text: "Hello" },
+  function(response) {
+    console.log("Received " + response);
+  });
+
+
 /// newTab
 chrome.tabs.onCreated.addListener(function(tab) {
     timestamp_ms = new Date().getTime()
@@ -156,40 +175,4 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse)
 });
 
 
-
-
-// // native messaging
-
-// var port = null;   
-// chrome.runtime.onMessage.addListener(  
-//   function(request, sender, sendResponse) {  
-//      if (request.type == "launch"){  
-//         connectToNativeHost(request.message);  
-//     }  
-//     return true;  
-// });  
-  
-  
-// //onNativeDisconnect  
-// function onDisconnected()  
-// {  
-//     console.log(chrome.runtime.lastError);  
-//     console.log('disconnected from native app.');  
-//     port = null;  
-// }  
-  
-// function onNativeMessage(message) {  
-//     console.log('recieved message from native app: ' + JSON.stringify(message));  
-// }  
-  
-// //connect to native host and get the communicatetion port  
-// function connectToNativeHost(msg)  
-// {  
-//     var nativeHostName = "com.dhcc.lisprint";   
-//     port = chrome.runtime.connectNative(nativeHostName); 
-//     console.log(port)
-//     port.onMessage.addListener(onNativeMessage);  
-//     port.onDisconnect.addListener(onDisconnected);  
-//     port.postMessage({message: msg});     
-//  } 
 

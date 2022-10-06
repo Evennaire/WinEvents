@@ -366,6 +366,13 @@ namespace WinEvents
         {
             if (e.Button != MouseButtons.None)
             { /// 点击/滚轮（非移动事件）
+                
+                AutomationElement top_window = null;
+                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                if (top_window_info["process_name"].ToString() == "chrome") {
+                    return;
+                }
+                
                 //fillLastBitOfTextInput();
                 if (e.Button == MouseButtons.Left & e.Clicks == 1)
                 { /// 左键按下
@@ -442,6 +449,13 @@ namespace WinEvents
             if (e.Button != MouseButtons.None)
             { /// 点击/滚轮（非移动事件）
                 //fillLastBitOfTextInput();
+
+                AutomationElement top_window = null;
+                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                if (top_window_info["process_name"].ToString() == "chrome") {
+                    return;
+                }
+
                 if (e.Button == MouseButtons.Left & e.Clicks == 1)
                 { /// 左键抬起
                   /// 单击事件
@@ -489,6 +503,12 @@ namespace WinEvents
             if (!contains)
             {
                 down_keys.Add(e.KeyData.ToString());
+            }
+
+            AutomationElement top_window = null;
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
+            if (top_window_info["process_name"].ToString() == "chrome") {
+                return;
             }
 
             JObject event_object = new JObject();
@@ -585,7 +605,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
@@ -642,7 +662,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
@@ -691,7 +711,7 @@ namespace WinEvents
 
             //event_object.Add("context", ui.getContext());
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
@@ -744,7 +764,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
@@ -820,7 +840,7 @@ namespace WinEvents
             event_object.Add("text_edited", text_edited);
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());

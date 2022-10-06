@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using System.IO;
 using Newtonsoft.Json.Linq;
 using System.Windows.Automation;
+using System.Threading;
+using Newtonsoft.Json;
 
 namespace WinEvents {
     public class Extension {
@@ -34,6 +36,7 @@ namespace WinEvents {
             Console.WriteLine("received: " + message);
 
             try {
+
                 var jsonObject = JObject.Parse(message);
                 
                 /// 输出
@@ -67,7 +70,9 @@ namespace WinEvents {
 
                 }
 
-            } catch { }
+            } catch(Exception e) {
+                Console.WriteLine(e.ToString());
+            }
             
 
 
