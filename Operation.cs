@@ -572,9 +572,14 @@ namespace WinEvents {
                 JObject new_op = new JObject();
                 new_op.Add("type", Operation.WindowFocusChange.ToString());
                 new_op.Add("timestamp_ms", (long)op_object["timestamp_ms"] - 1);
-                new_op.Add("lastop", last_op);
-                new_op.Add("thisop", op_object);
                 this.insert(new_op);
+            }
+
+            /// 如果前一个是paste，去掉当前textinput
+            if (op_object["type"].ToString() == Operation.TextInput.ToString() &&
+                last_op != null && last_op.ContainsKey("src") && last_op["src"].ToString() == "chrome" && 
+                last_op["type"].ToString() == Operation.Paste.ToString()) {
+                op_list.Remove(op_object);
             }
 
 
@@ -602,8 +607,6 @@ namespace WinEvents {
                 JObject new_op = new JObject();
                 new_op.Add("type", Operation.WindowFocusChange.ToString());
                 new_op.Add("timestamp_ms", (long)current_op["timestamp_ms"] - 1); 
-                new_op.Add("lastop", last_op_1);
-                new_op.Add("thisop", current_op);
                 this.insert(new_op);
             }
 

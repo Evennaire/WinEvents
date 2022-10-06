@@ -17,54 +17,60 @@
 // );
 
 
-// var port = chrome.runtime.connectNative('com.even.pchelper');
-// port.onMessage.addListener(function(msg) {
-//   console.log("Received " + msg);
-// });
-// port.onDisconnect.addListener(function() {
-//   console.log("Disconnected");
-// });
-// port.postMessage({ text: "Hello, pchelper" });
-
-
-
-chrome.runtime.sendNativeMessage('com.even.pchelper',
-  { text: "Hello" },
-  function(response) {
-    console.log("Received " + response);
-  });
-
 
 /// newTab
 chrome.tabs.onCreated.addListener(function(tab) {
     timestamp_ms = new Date().getTime()
-    var message = {}
-	message["type_from_chrome"] = "newTab"
-    message["timestamp_ms"] = timestamp_ms
-    message["tab_id"] = tab.id
-    message["tab_url"] = tab.url
-    message["tab_title"] = tab.title
-	send(message)
+    //console.log('new tab ' + timestamp_ms + " " +  tab.id + " " + tab.url + " " + tab.title + " " + tab.pendingUrl)
+    if ((tab.pendingUrl) == 'chrome://newtab/') {
+        var message = {}
+        message["type_from_chrome"] = "newTab"
+        message["timestamp_ms"] = timestamp_ms
+        message["tab_id"] = tab.id
+        message["tab_url"] = tab.pendingUrl
+        message["tab_title"] = tab.title
+        send(message)
+    }
 
-    console.log('new tab ' + tab.id + " " + tab.url + " " + tab.title)
+    //console.log('new tab ' + tab.id + " " + tab.url + " " + tab.title)
 });
 
 /// updateTab
-chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
+chrome.webNavigation.onCommitted.addListener(function(details) {
     timestamp_ms = new Date().getTime()
-
-    if (changeInfo.url) {
+    //console.log("navigation " + details.transitionType)
+    if (details.transitionType == "auto_bookmark" ||
+        details.transitionType == "generated" ||
+        (details.transitionType == "typed" && details.url != "chrome://new-tab-page/"))
+    {
         var message = {}
         message["type_from_chrome"] = "updateTab"
         message["timestamp_ms"] = timestamp_ms
-        message["tab_id"] = tab.id
-        message["tab_url"] = changeInfo.url
-        message["tab_title"] = changeInfo.title
+        message["tab_id"] = details.tabId
+        message["tab_url"] = details.url
         send(message)
 
-        console.log('update tab' + tab.id + " " + tab.url + " " + tab.title + " " + changeInfo.url)
+        //console.log("++++++++++++++++++++++ navigation " + timestamp_ms + " " + details.transitionType + details.url)
     }
-});
+    
+})
+
+/// updateTab
+// chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
+//     timestamp_ms = new Date().getTime()
+
+//     if (changeInfo.url) {
+//         var message = {}
+//         message["type_from_chrome"] = "updateTab"
+//         message["timestamp_ms"] = timestamp_ms
+//         message["tab_id"] = tab.id
+//         message["tab_url"] = changeInfo.url
+//         message["tab_title"] = changeInfo.title
+//         send(message)
+
+//         //console.log('update tab' + tab.id + " " + tab.url + " " + tab.title + " " + changeInfo.url)
+//     }
+// });
 
 /// closeTab
 chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
@@ -77,11 +83,8 @@ chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
     message["tab_title"] = null
     send(message)
     
-    console.log('close tab ' + tabId)
+    //console.log('close tab ' + tabId)
 });
-
-
-
 
 
 
@@ -99,7 +102,6 @@ connection.onerror = function(error){
 
 cnt = 0
 function send(data) {
-    console.log("send to winform from bg")
     if (connection.readyState > 1) {
         console.log("reconnect "+ connection.readyState)
         connection = new WebSocket('ws://127.0.0.1:50000');
