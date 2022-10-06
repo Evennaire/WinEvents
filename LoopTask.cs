@@ -188,7 +188,7 @@ namespace WinEvents {
                         }
                         foreach (JObject iter in iter_element) {
                             if (iter != null) {
-                                Console.WriteLine("found one of iteration" + iter);
+                                //Console.WriteLine("found one of iteration" + iter);
                             }
                         }
                     }
@@ -675,7 +675,7 @@ namespace WinEvents {
                             }
                             foreach (JObject iter in iter_element) {
                                 if (iter != null) {
-                                    Console.WriteLine("found one of iteration" + iter);
+                                    //Console.WriteLine("found one of iteration" + iter);
                                 }
                                 //todo找到实际元素
                                 /*var element = UITree.tryFindElementByAutoIds(iter, uitree1);
@@ -876,7 +876,7 @@ namespace WinEvents {
                 }
                 
             }
-
+            /*
             ///新思路：对于每个操作的element判断是否为list/table
             Console.WriteLine("## 判断是否为list/table");
             for (int i = 0; i < optype_list.Count; i++) {
@@ -911,7 +911,7 @@ namespace WinEvents {
                     Console.WriteLine("data uncompleted");
                 }
             }
-
+            */
         }
 
         /// <summary>

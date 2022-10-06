@@ -572,6 +572,14 @@ namespace WinEvents {
                 JObject new_op = new JObject();
                 new_op.Add("type", Operation.WindowFocusChange.ToString());
                 new_op.Add("timestamp_ms", (long)op_object["timestamp_ms"] - 1);
+                new_op.Add("event_index", op_object["event_index"]);
+
+                AutomationElement top_window = null;
+                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                JObject param = new JObject();
+                param.Add("window", top_window_info);
+                new_op.Add("param", param);
+
                 this.insert(new_op);
             }
 
@@ -606,7 +614,15 @@ namespace WinEvents {
                 last_op_1 != null && last_op_1.ContainsKey("src") && last_op_1["src"].ToString() == "chrome") {
                 JObject new_op = new JObject();
                 new_op.Add("type", Operation.WindowFocusChange.ToString());
-                new_op.Add("timestamp_ms", (long)current_op["timestamp_ms"] - 1); 
+                new_op.Add("timestamp_ms", (long)current_op["timestamp_ms"] - 1);
+                new_op.Add("event_index", current_op["event_index"]);
+
+                AutomationElement top_window = null;
+                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                JObject param = new JObject();
+                param.Add("window", top_window_info);
+                new_op.Add("param", param);
+
                 this.insert(new_op);
             }
 
