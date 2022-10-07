@@ -1,6 +1,7 @@
 obj/
 .vs/
-bin/Debug/
+bin/Debug/*
+!bin/Debug/best.onnx
 bin/Release/
 git
 loop/*.json
