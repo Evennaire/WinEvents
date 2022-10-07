@@ -147,6 +147,12 @@ function receive(data){
             }
         );
     } else if (request.type === 'automate') {
+        if (request.op === "click") {
+            sendMessageToContentScript(request, function (response) {
+                console.log('来自content的回复：'+JSON.stringify(response));
+                send(response)
+            })
+        }
 
     }
     

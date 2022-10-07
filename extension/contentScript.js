@@ -2,22 +2,34 @@ chrome.runtime.onMessage.addListener(
 	function(request, sender, sendResponse)
 	{
 		console.log("content received:" + JSON.stringify(request))
-		if (request.cmd === 'getElementFromCursor') {
-			//alert("getelementfromcursor " + request.x + " " + request.y);
-			var element_info = get_element_from_point(request.x, request.y);
-			console.log("left1: " + element_info.left)
-			console.log(request.top_x)
-			// 恢复全局位置
-			element_info.left += request.top_x
-			element_info.right += request.top_x
-			element_info.top += request.top_y
-			element_info.bottom += request.top_y
-			console.log("left2: " + element_info.left)
-			sendResponse(element_info)
-		} else 
-		if (request.cmd === 'getFocusedElement') {
+    if (request.type === "get") {
+      if (request.cmd === 'getElementFromCursor') {
+        //alert("getelementfromcursor " + request.x + " " + request.y);
+        var element_info = get_element_from_point(request.x, request.y);
+        console.log("left1: " + element_info.left)
+        console.log(request.top_x)
+        // 恢复全局位置
+        element_info.left += request.top_x
+        element_info.right += request.top_x
+        element_info.top += request.top_y
+        element_info.bottom += request.top_y
+        console.log("left2: " + element_info.left)
+        sendResponse(element_info)
+      } else 
+      if (request.cmd === 'getFocusedElement') {
 
-		}
+      }
+    } else if (request.type === "automate") {
+      if (request.op === "click") {
+        if (request.element.id) {
+          var element = document.getElementById(request.element.id)
+        } else if (request.element.href) {
+          var els = document.querySelectorAll("a[href='"+ request.element.href + "']");
+        }
+          element.click()
+      }
+    }
+		
 	  	
 	}
 );
@@ -153,12 +165,24 @@ function sendmsg(type, inputs, url){
 // document.addEventListener("focusout",actionRecorder, true)
 
 
+function addressable_parent(element) {
+  var tmp = element
+  do {
+    if (tmp.id || tmp.href) { // 只有有id或href属性的element可以被寻址
+      return tmp
+    }
+    tmp = tmp.parentElement
+  } while (tmp)
+  return tmp
+}
+
+
 //
 function record_action(e) {
   console.log("new action " + e.type + " value: " + e.target.value);
 
 	timestamp_ms = new Date().getTime()
-	element_info = get_element_info(e.target)
+	element_info = get_element_info(addressable_parent(e.target))
   focused_element_info = get_element_focused()
 
 	var message = {}
@@ -173,7 +197,6 @@ function record_action(e) {
     message["uitree"] = dom_tree
   }
   
-  console.log("send from contentscript")
 	chrome.runtime.sendMessage(
 		{type: "send", message: message}, 
 		
@@ -259,7 +282,7 @@ function get_dom() {
   get_dom_recursive(root, dom_tree)
 
   t_interval = new Date().getTime() - t1
-  console.log("===========get dom cost ms: " + t_interval)
+  //console.log("===========get dom cost ms: " + t_interval)
   return dom_tree
 }
   

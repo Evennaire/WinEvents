@@ -82,6 +82,7 @@ namespace WinEvents {
 
         public void send(string message) {
             ws.send(message);
+            Console.WriteLine("send: " + message);
         }
 
         public void get_element_from_cursor(int x, int y, int top_x, int top_y) {

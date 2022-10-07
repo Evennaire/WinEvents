@@ -342,6 +342,8 @@ namespace WinEvents
                                 {
                                     JObject element = (JObject)op["param"]["element"];
                                     if_succeed = click(element);
+                                } else if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]["element_chrome"]);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -1243,7 +1245,7 @@ namespace WinEvents
                     GetWindowTextW(hWnd, sb, sb.Capacity);
                     string WindowName = sb.ToString();
                     if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
-                        Console.WriteLine(WindowName);
+                        //Console.WriteLine(WindowName);
                         if (WindowName.Contains("Chrome")) {
                             SwitchToThisWindow(hWnd, true);
                         }
@@ -1794,7 +1796,14 @@ namespace WinEvents
 
 
 
-
+        public bool do_chrome_operation(string type, JObject element_chrome) {
+            JObject send_op = new JObject();
+            send_op.Add("type", "automate");
+            send_op.Add("op", "click");
+            send_op.Add("element", element_chrome);
+            mainForm.extension.send(send_op.ToString());
+            return true;
+        }
 
 
 
