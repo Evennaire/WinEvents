@@ -46,48 +46,50 @@ namespace WinEvents {
 
 
             loopTask = new LoopTask(op_list_from_file, uitree_from_file);
+
+            bool res = loopTask.extract_loop();
+            if (Global.single_mode == 1)
+            {
+                res = loopTask.extract_loop_single();
+                if (res)
+                {
+                    loopTask.show_loop_single();
+                    loop_ready = true;
+                }
+                else
+                {
+                    loop_ready = false;
+                    Console.WriteLine("Loop failed!");
+                }
+            }
+            else
+            {
+                res = loopTask.extract_loop();
+                if (res)
+                {
+                    loopTask.show_loop();
+                    loop_ready = true;
+                }
+                else
+                {
+                    loop_ready = false;
+                    Console.WriteLine("Loop failed!");
+                }
+            }
+
             System.Diagnostics.Debug.WriteLine("looptask:");
             for (int i = 0; i < loopTask.iter_params.Count; i++)
             {
-                System.Diagnostics.Debug.WriteLine(loopTask.iter_params[i].ToString());
-                for(int j = 0; j < loopTask.iter_params[i].Count; j++)
+                //item_params为null?
+                System.Diagnostics.Debug.WriteLine("item" + i.ToString() + loopTask.iter_params[i].ToString());
+                System.Diagnostics.Debug.WriteLine("item" + i.ToString() + loopTask.iter_params[i].Count);
+
+                for (int j = 0; j < loopTask.iter_params[i].Count; j++)
                 {
-                    System.Diagnostics.Debug.WriteLine(loopTask.iter_params[i][j].ToString());
+                    System.Diagnostics.Debug.WriteLine("item" + i.ToString() + j.ToString() + loopTask.iter_params[i][j].ToString());
 
                 }
             }
-            /*
-  if (Global.single_mode == 1)
-  {
-      res = loopTask.extract_loop_single();
-      if (res)
-      {
-          loopTask.show_loop_single();
-          loop_ready = true;
-      }
-      else
-      {
-          loop_ready = false;
-          textbox_task.AppendText("Loop failed!");
-      }
-  }
-  else
-  {
-      res = loopTask.extract_loop();
-      if (res)
-      {
-          loopTask.show_loop(textbox_task);
-          loop_ready = true;
-      }
-      else
-      {
-          loop_ready = false;
-          textbox_task.AppendText("Loop failed!");
-      }
-  }
-  */
-            bool res = loopTask.extract_loop();
-
 
             List<bool> is_loop_used = new List<bool>();
             for(int i = 0; i < op_list_from_file.Count; i++)
@@ -96,9 +98,8 @@ namespace WinEvents {
             }
             if (!res)
             {
-  
                     //初步对接数据
-                    for (int i = 0; i < op_list_from_file.Count; i++)
+                for (int i = 0; i < op_list_from_file.Count; i++)
                 {
                     string type = op_list_from_file[i]["type"].ToString();
                     List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
@@ -163,10 +164,11 @@ namespace WinEvents {
                             data.Add(to1);
                             break;
                     }
-                    UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, uiFlowLayoutPanel1.Width - 60, i);
-                    op_temp.Click += new System.EventHandler(this.panel_Click);
+                    UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, uiFlowLayoutPanel1.Width - 10, i);
+                    //op_temp.Click += new System.EventHandler(this.panel_Click);
                     op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
                     op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
+                    //op_temp.resize(uiFlowLayoutPanel1.Width - 10);
 
 
                     control_list.Add(op_temp);
@@ -286,7 +288,7 @@ namespace WinEvents {
                             break;
                     }
                     UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i);
-                    op_temp.Click += new System.EventHandler(this.panel_Click);
+                    //op_temp.Click += new System.EventHandler(this.panel_Click);
                     op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
                     op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
 
@@ -303,7 +305,25 @@ namespace WinEvents {
             }
             //System.Diagnostics.Debug.WriteLine();
 
-            
+            for (int i = 0; i < control_list.Count; i++)
+            {
+                if (control_list[i].click_index != -1)
+                {
+                    //System.Diagnostics.Debug.WriteLine("click_index" + i.ToString());
+                    control_list[i].change_panel_color(control_list[i].click_index);
+                    control_list[i].click_index = -1;
+                }
+            }
+            //System.Diagnostics.Debug.WriteLine("size change");
+            for (int i = 0; i < control_list.Count; i++)
+            {
+                uiFlowLayoutPanel1.RemoveControl(control_list[i]);
+            }
+            for (int i = 0; i < control_list.Count; i++)
+            {
+                control_list[i].resize(uiFlowLayoutPanel1.Width - 10);
+                uiFlowLayoutPanel1.AddControl(control_list[i]);
+            }
             this.ShowDialog();
         }
 
@@ -395,8 +415,17 @@ namespace WinEvents {
 
         private void Form2_SizeChanged(object sender, EventArgs e)
         {
+            for (int i = 0; i < control_list.Count; i++)
+            {
+                if (control_list[i].click_index != -1)
+                {
+                    //System.Diagnostics.Debug.WriteLine("click_index" + i.ToString());
+                    control_list[i].change_panel_color(control_list[i].click_index);
+                    control_list[i].click_index = -1;
+                }
+            }
             //System.Diagnostics.Debug.WriteLine("size change");
-            for(int i = 0; i < control_list.Count; i++)
+            for (int i = 0; i < control_list.Count; i++)
             {
                 uiFlowLayoutPanel1.RemoveControl(control_list[i]);
             }

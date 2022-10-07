@@ -20,7 +20,7 @@ namespace WinEvents
         {
             click_index = -1;
             num = _num > 2 ? _num : 2;
-            h = 5 * num + 5 + 40 * num;
+            h = 5 * num + 5 + 20 * num;
             //基础宽度200*3，20为留的间隙
             w = 600 + 20;
             panel.Height = h;
@@ -132,7 +132,7 @@ namespace WinEvents
         {
             //System.Diagnostics.Debug.WriteLine("add multiselect");
             num += 1;
-            h = 5 * num + 5 + 40 * num;
+            h = 5 * num + 5 + 20 * num;
             panel.Height = h;
             add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
@@ -178,7 +178,7 @@ namespace WinEvents
                 panel.Controls.Remove(to[num - 2]);
                 from.RemoveAt(from.Count - 1);
                 to.RemoveAt(to.Count - 1);
-                h = 5 * num + 5 + 40 * num;
+                h = 5 * num + 5 + 20 * num;
                 panel.Height = h;
                 add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
                 del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
@@ -279,13 +279,18 @@ namespace WinEvents
         //与上面btn区分
         public UIButton control_up_btn, control_down_btn;
 
+        public List<UIButton> del_btn_list = new List<UIButton>();
+        public List<UIButton> up_btn_list = new List<UIButton>();
+        public List<UIButton> down_btn_list = new List<UIButton>();
+
+
         public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 420, int ui_index = -1)
         {
             //this.ShowText = false;
             //this.Text = ui_index.ToString();
             click_index = -1;
             num = _num > 2 ? _num : 2;
-            h = 5 + 45 * num;
+            h = 5 + 25 * num;
             //基础宽度200*3，20为留的间隙
             w = _w;
             this.Width = _w + 50;
@@ -308,18 +313,44 @@ namespace WinEvents
                     else
                         t1.Text = info[i][j];
                     t1.Height = (h - 5) / num - 5;
-                    t1.Width = (w - 10 - (w - 20) / 3) / list_num - 5;
+                    t1.Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
                     t1.ForeColor = System.Drawing.Color.Blue;
 
                     panels[i].Add(t1);
-                    panels[i][j].Click += new System.EventHandler(this.panel_Click);
+                    //panels[i][j].Click += new System.EventHandler(this.panel_Click);
 
                     this.Controls.Add(panels[i][j]);
                     panels[i][j].Top = 5 + (j + 1) * (panels[i][j].Height + 5);
                     panels[i][j].Left = 10 + (w - 20) / 3 + i * (t1.Width + 5);
                 }
             }
-            
+            for (int j = 0; j < panels[0].Count; j++) {
+                UIButton tem_del = new Sunny.UI.UIButton(), tem_up = new Sunny.UI.UIButton(), tem_down = new Sunny.UI.UIButton();
+                tem_del.Width = tem_del.Height = 20;
+                tem_up.Width = tem_up.Height = 20;
+                tem_down.Width = tem_down.Height = 20;
+                tem_del.Text = "×";
+                tem_up.Text = "↑";
+                tem_down.Text = "↓";
+
+                tem_del.Click += new System.EventHandler(this.del);
+                tem_up.Click += new System.EventHandler(this.up);
+                tem_down.Click += new System.EventHandler(this.down);
+
+                del_btn_list.Add(tem_del);
+                up_btn_list.Add(tem_up);
+                down_btn_list.Add(tem_down);
+                this.Controls.Add(tem_del);
+                this.Controls.Add(tem_up);
+                this.Controls.Add(tem_down);
+                del_btn_list[j].Top = 5 + (j + 1) * (25);
+                up_btn_list[j].Top = 5 + (j + 1) * (25);
+                down_btn_list[j].Top = 5 + (j + 1) * (25);
+                up_btn_list[j].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 ;
+                down_btn_list[j].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 22;
+                del_btn_list[j].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 44;
+            }
+
             del_btn = new Sunny.UI.UIButton();
             del_btn.Text = "删除";
             del_btn.Height = (h - 5) / num - 5;
@@ -327,20 +358,21 @@ namespace WinEvents
             del_btn.Click += new System.EventHandler(this.del_Click);
             //del_btn.Click += new System.EventHandler(this.down_panel);
 
-            this.Controls.Add(del_btn);
+            //this.Controls.Add(del_btn);
             del_btn.Top = 5 + (num - 1) * (del_btn.Height + 5);
-            del_btn.Left = 10 + (w - 20) / 3;
 
             add_btn = new Sunny.UI.UIButton();
             add_btn.Text = "添加";
             add_btn.Height = (h - 5) / num - 5;
-            add_btn.Width = (w - 20) / 6;
+            add_btn.Width = w - 10 - (w - 20) / 3;
             add_btn.Click += new System.EventHandler(this.add_Click);
             //add_btn.Click += new System.EventHandler(this.up_panel);
+            del_btn.Left = 13 + (w - 20) / 3 + add_btn.Width;
+
 
             this.Controls.Add(add_btn);
             add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-            add_btn.Left = 13 + (w - 20) / 3 + del_btn.Width;
+            add_btn.Left = 10 + (w - 20) / 3;
 
             up_btn = new Sunny.UI.UIButton();
             up_btn.Text = "该行上移";
@@ -349,7 +381,7 @@ namespace WinEvents
             up_btn.Click += new System.EventHandler(this.up_panel);
             //add_btn.Click += new System.EventHandler(this.up_panel);
 
-            this.Controls.Add(up_btn);
+            //this.Controls.Add(up_btn);
             up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             up_btn.Left = 16 + (w - 20) / 3 + del_btn.Width + add_btn.Width;
 
@@ -360,7 +392,7 @@ namespace WinEvents
             down_btn.Click += new System.EventHandler(this.down_panel);
             //add_btn.Click += new System.EventHandler(this.up_panel);
 
-            this.Controls.Add(down_btn);
+            //this.Controls.Add(down_btn);
             down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             down_btn.Left = 19 + (w - 20) / 3 + del_btn.Width + add_btn.Width + up_btn.Width;
 
@@ -378,6 +410,8 @@ namespace WinEvents
             control_down_btn.Left = w + 5;
             control_up_btn.Top = 5;
             control_down_btn.Top = 10 + control_up_btn.Height;
+
+            this.resize(this.Width);
         }
 
         void init_title(string operation, int list_num)
@@ -432,7 +466,7 @@ namespace WinEvents
                     text1.Text = "title" + i.ToString();
                 else
                     text1.Text = title_text[i];
-                text1.Width = (w - name2.Width - 10) / list_num - 5;
+                text1.Width = (w - name2.Width - 10 - 66) / list_num - 5;
                 text1.Height = (h - 5) / num - 5;
                 text1.BackColor = System.Drawing.Color.LightBlue;
                 this.Controls.Add(text1);
@@ -490,42 +524,12 @@ namespace WinEvents
             }
         }
 
-        public void add_Click(object sender, System.EventArgs e)
-        {
-            
-            //System.Diagnostics.Debug.WriteLine("add multiselect");
-            num += 1;
-            h = 5 * num + 5 + 40 * num;
-            this.Height = h;
-            add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-            del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-            up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-            down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-            control_up_btn.Height = (this.Height - 15) / 2;
-            control_down_btn.Height = (this.Height - 15) / 2;
-            control_down_btn.Top = 10 + control_up_btn.Height;
-
-            for (int i = 0; i < list_num; i++)
-            {
-                UILabel t = new Sunny.UI.UILabel();
-                t.Text = "text" + i.ToString() + ": " + count.ToString();
-                count += 1;
-                t.Height = (h - 5) / num - 5;
-                t.Width = (w - 10 - (w - 20) / 3) / list_num - 5;
-                panels[i].Add(t);
-                panels[i][panels[i].Count - 1].Click += new System.EventHandler(this.panel_Click);
-                this.Controls.Add(panels[i][panels[i].Count - 1]);
-                panels[i][panels[i].Count - 1].Top = 5 + (panels[i].Count) * (panels[i][panels[i].Count - 1].Height + 5);
-                panels[i][panels[i].Count - 1].Left = 10 + (w - 20) / 3 + i * (t.Width + 5);
-            }
-        }
-
         public void add_img(string addr = "icon.ico")
         {
             Image img = Image.FromFile(addr);
             panels[0][0].Image = img;
             num += 1;
-            h = 5 * num + 5 + 40 * num;
+            h = 5 * num + 5 + 20 * num;
             this.Height = h;
             add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
@@ -543,13 +547,67 @@ namespace WinEvents
                 t.Height = (h - 5) / num - 5;
                 t.Width = (w - 10 - (w - 20) / 3) / list_num - 5;
                 panels[i].Add(t);
-                panels[i][panels[i].Count - 1].Click += new System.EventHandler(this.panel_Click);
+                //panels[i][panels[i].Count - 1].Click += new System.EventHandler(this.panel_Click);
                 this.Controls.Add(panels[i][panels[i].Count - 1]);
                 panels[i][panels[i].Count - 1].Top = 5 + (panels[i].Count) * (panels[i][panels[i].Count - 1].Height + 5);
                 panels[i][panels[i].Count - 1].Left = 10 + (w - 20) / 3 + i * (t.Width + 5);
             }
         }
-         
+
+        public void add_Click(object sender, System.EventArgs e)
+        {
+            
+            //System.Diagnostics.Debug.WriteLine("add multiselect");
+            num += 1;
+            h += 25;
+            this.Height = h;
+            add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+            control_up_btn.Height = (this.Height - 15) / 2;
+            control_down_btn.Height = (this.Height - 15) / 2;
+            control_down_btn.Top = 10 + control_up_btn.Height;
+
+            for (int i = 0; i < list_num; i++)
+            {
+                UILabel t = new Sunny.UI.UILabel();
+                t.Text = "text" + i.ToString() + ": " + count.ToString();
+                count += 1;
+                t.Height = (h - 5) / num - 5;
+                t.Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
+                panels[i].Add(t);
+                //panels[i][panels[i].Count - 1].Click += new System.EventHandler(this.panel_Click);
+                this.Controls.Add(panels[i][panels[i].Count - 1]);
+                panels[i][panels[i].Count - 1].Top = 5 + (panels[i].Count) * (panels[i][panels[i].Count - 1].Height + 5);
+                panels[i][panels[i].Count - 1].Left = 10 + (w - 20) / 3 + i * (t.Width + 5);
+            }
+            UIButton tem_del = new Sunny.UI.UIButton(), tem_up = new Sunny.UI.UIButton(), tem_down = new Sunny.UI.UIButton();
+            tem_del.Width = tem_del.Height = 20;
+            tem_up.Width = tem_up.Height = 20;
+            tem_down.Width = tem_down.Height = 20;
+            tem_del.Text = "×";
+            tem_up.Text = "↑";
+            tem_down.Text = "↓";
+            tem_del.Click += new System.EventHandler(this.del);
+            tem_up.Click += new System.EventHandler(this.up);
+            tem_down.Click += new System.EventHandler(this.down);
+
+            del_btn_list.Add(tem_del);
+            up_btn_list.Add(tem_up);
+            down_btn_list.Add(tem_down);
+            this.Controls.Add(tem_del);
+            this.Controls.Add(tem_up);
+            this.Controls.Add(tem_down);
+            del_btn_list[del_btn_list.Count - 1].Top = 5 + (del_btn_list.Count) * (25);
+            up_btn_list[del_btn_list.Count - 1].Top = 5 + (del_btn_list.Count) * (25);
+            down_btn_list[del_btn_list.Count - 1].Top = 5 + (del_btn_list.Count) * (25);
+            up_btn_list[del_btn_list.Count - 1].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2;
+            down_btn_list[del_btn_list.Count - 1].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 22;
+            del_btn_list[del_btn_list.Count - 1].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 44;
+            this.resize(this.Width);
+        }
+
         private void del_Click(object sender, System.EventArgs e)
         {
             System.Diagnostics.Debug.WriteLine("del multiselect");
@@ -571,7 +629,7 @@ namespace WinEvents
                     this.Controls.Remove(panels[i][num - 2]);
                     panels[i].RemoveAt(panels[i].Count - 1);
                 }
-                h = 5 * num + 5 + 40 * num;
+                h -= 25;
                 this.Height = h;
                 add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
                 del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
@@ -581,6 +639,8 @@ namespace WinEvents
                 control_down_btn.Height = (this.Height - 15) / 2;
                 control_down_btn.Top = 10 + control_up_btn.Height;
             }
+            this.resize(this.Width);
+
         }
 
         private void up_panel(object sender, System.EventArgs e)
@@ -597,8 +657,10 @@ namespace WinEvents
                 change_panel_color(click_index + 1);
                 change_panel_color(click_index);
             }
+            this.resize(this.Width);
+
         }
-        
+
         private void down_panel(object sender, System.EventArgs e)
         {
             System.Diagnostics.Debug.WriteLine(click_index);
@@ -614,8 +676,102 @@ namespace WinEvents
                 change_panel_color(click_index - 1);
                 change_panel_color(click_index);
             }
+            this.resize(this.Width);
+
         }
-    
+
+        private void del(object sender, System.EventArgs e)
+        {
+            int index = -1;
+            for (int i = 0; i < del_btn_list.Count; i++)
+            {
+                if (sender.Equals(del_btn_list[i]))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (num > 2 && index >= 0)
+            {
+                for (int i = index; i < panels[0].Count - 1; i++)
+                {
+                    for (int j = 0; j < list_num; j++)
+                    {
+                        //System.Diagnostics.Debug.WriteLine(i.ToString() + j.ToString());
+                        panels[j][i].Text = panels[j][i + 1].Text;
+                    }
+                }
+                num -= 1;
+                for (int i = 0; i < list_num; i++)
+                {
+                    this.Controls.Remove(panels[i][num - 2]);
+                    panels[i].RemoveAt(panels[i].Count - 1);
+                }
+                this.Controls.Remove(del_btn_list[del_btn_list.Count - 1]);
+                this.Controls.Remove(up_btn_list[up_btn_list.Count - 1]);
+                this.Controls.Remove(down_btn_list[down_btn_list.Count - 1]);
+                del_btn_list.RemoveAt(del_btn_list.Count - 1);
+                up_btn_list.RemoveAt(up_btn_list.Count - 1);
+                down_btn_list.RemoveAt(down_btn_list.Count - 1);
+
+                h -= 25;
+                this.Height = h;
+                add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+                del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+                up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+                down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
+                control_up_btn.Height = (this.Height - 15) / 2;
+                control_down_btn.Height = (this.Height - 15) / 2;
+                control_down_btn.Top = 10 + control_up_btn.Height;
+            }
+            this.resize(this.Width);
+        }
+        private void down(object sender, System.EventArgs e)
+        {
+            int index = -1;
+            for (int i = 0; i < down_btn_list.Count; i++)
+            {
+                if (sender.Equals(down_btn_list[i]))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index >= 0 && index < panels[0].Count - 1)
+            {
+                for (int i = 0; i < list_num; i++)
+                {
+                    string t = panels[i][index].Text;
+                    panels[i][index].Text = panels[i][index + 1].Text;
+                    panels[i][index + 1].Text = t;
+                }
+            }
+            this.resize(this.Width);
+        }
+
+        private void up(object sender, System.EventArgs e)
+        {
+            int index = -1;
+            for (int i = 0; i < up_btn_list.Count; i++)
+            {
+                if (sender.Equals(up_btn_list[i]))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index > 0)
+            {
+                for (int i = 0; i < list_num; i++)
+                {
+                    string t = panels[i][index].Text;
+                    panels[i][index].Text = panels[i][index - 1].Text;
+                    panels[i][index - 1].Text = t;
+                }
+            }
+            this.resize(this.Width);
+        }
+
         public void resize(int width)
         {
             this.Width = width;
@@ -632,8 +788,8 @@ namespace WinEvents
             del_btn.Width = (w - 20) / 6;
             del_btn.Left = 10 + (w - 20) / 3;
 
-            add_btn.Width = (w - 20) / 6;
-            add_btn.Left = 13 + (w - 20) / 3 + del_btn.Width;
+            add_btn.Width = w - 10 - (w - 20) / 3;
+            add_btn.Left = 10 + (w - 20) / 3;
 
             up_btn.Width = (w - 20) / 6;
             up_btn.Left = 16 + (w - 20) / 3 + del_btn.Width + add_btn.Width;
@@ -648,18 +804,17 @@ namespace WinEvents
             {
                 for (int j = 0; j < panels[0].Count; j++)
                 {
-                    panels[i][j].Width = (w - 10 - (w - 20) / 3) / list_num - 5;
+                    panels[i][j].Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
                     panels[i][j].Left = 10 + (w - 20) / 3 + i * (panels[i][j].Width + 5);
                 }
             }
-        }
-    }
 
-    class UIList : UIPanel
-    {
-        public UIList(int width = 628, int height = 600)
-        {
-
+            for(int i = 0; i < del_btn_list.Count; i++)
+            {
+                up_btn_list[i].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2;
+                down_btn_list[i].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 22;
+                del_btn_list[i].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 44;
+            }
         }
     }
 }
