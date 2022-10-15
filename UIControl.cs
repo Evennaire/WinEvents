@@ -779,9 +779,10 @@ namespace WinEvents
 
             for(int i = 0; i < title.Count; i++)
             {
-                title[i].Width = (w - name1.Width - 10) / list_num - 5;
+                title[i].Width = (w - name1.Width - 10 - 66) / list_num - 5;
                 title[i].Left = name1.Width + 10 + i * (title[i].Width + 5);
             }
+            title[title.Count - 1].Width += 66;
 
             name1.Width = (w - 20) / 3;
 

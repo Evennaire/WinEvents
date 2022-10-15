@@ -51,7 +51,7 @@ namespace WinEvents
             };
 
             // load model and inference
-            string modelFilePath = "../../best.onnx";
+            string modelFilePath = "best.onnx";
             var session = new InferenceSession(modelFilePath);
             IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
 
