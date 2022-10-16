@@ -276,6 +276,7 @@ namespace WinEvents
         //改成img
         UIButton add_btn, del_btn, up_btn, down_btn;
         UILabel name1, name2;
+        UILabel img_label;
         //与上面btn区分
         public UIButton control_up_btn, control_down_btn;
 
@@ -527,9 +528,8 @@ namespace WinEvents
         public void add_img(string addr = "icon.ico")
         {
             Image img = Image.FromFile(addr);
-            panels[0][0].Image = img;
             num += 1;
-            h = 5 * num + 5 + 20 * num;
+            h += 25;
             this.Height = h;
             add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             del_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
@@ -542,18 +542,56 @@ namespace WinEvents
             for (int i = 0; i < list_num; i++)
             {
                 UILabel t = new Sunny.UI.UILabel();
-                //t.Text = "text" + i.ToString() + ": " + count.ToString();
+                if (title[i].Text.ToString() == "Loop" || title[i].Text.ToString() == "循环")
+                    t.Text = "第" + (panels[i].Count + 1).ToString() + "次循环";
+                else
+                    t.Image = img;
                 count += 1;
                 t.Height = (h - 5) / num - 5;
-                t.Width = (w - 10 - (w - 20) / 3) / list_num - 5;
+                t.Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
                 panels[i].Add(t);
                 //panels[i][panels[i].Count - 1].Click += new System.EventHandler(this.panel_Click);
                 this.Controls.Add(panels[i][panels[i].Count - 1]);
                 panels[i][panels[i].Count - 1].Top = 5 + (panels[i].Count) * (panels[i][panels[i].Count - 1].Height + 5);
                 panels[i][panels[i].Count - 1].Left = 10 + (w - 20) / 3 + i * (t.Width + 5);
             }
+            UIButton tem_del = new Sunny.UI.UIButton(), tem_up = new Sunny.UI.UIButton(), tem_down = new Sunny.UI.UIButton();
+            tem_del.Width = tem_del.Height = 20;
+            tem_up.Width = tem_up.Height = 20;
+            tem_down.Width = tem_down.Height = 20;
+            tem_del.Text = "×";
+            tem_up.Text = "↑";
+            tem_down.Text = "↓";
+            tem_del.Click += new System.EventHandler(this.del);
+            tem_up.Click += new System.EventHandler(this.up);
+            tem_down.Click += new System.EventHandler(this.down);
+
+            del_btn_list.Add(tem_del);
+            up_btn_list.Add(tem_up);
+            down_btn_list.Add(tem_down);
+            this.Controls.Add(tem_del);
+            this.Controls.Add(tem_up);
+            this.Controls.Add(tem_down);
+            del_btn_list[del_btn_list.Count - 1].Top = 5 + (del_btn_list.Count) * (25);
+            up_btn_list[del_btn_list.Count - 1].Top = 5 + (del_btn_list.Count) * (25);
+            down_btn_list[del_btn_list.Count - 1].Top = 5 + (del_btn_list.Count) * (25);
+            up_btn_list[del_btn_list.Count - 1].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2;
+            down_btn_list[del_btn_list.Count - 1].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 22;
+            del_btn_list[del_btn_list.Count - 1].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 44;
+            this.resize(this.Width);
         }
 
+        public void add_img_test(Image img)
+        {
+            img_label = new Sunny.UI.UILabel();
+            img_label.Image = img;
+            this.Controls.Add(img_label);
+            img_label.Width = (w - 20) / 3;
+            int name_h = (h - 5) / num - 5;
+            img_label.Height = h - name_h - 20;
+            img_label.Left = 5;
+            img_label.Top = name_h + 5;
+        }
         public void add_Click(object sender, System.EventArgs e)
         {
             
@@ -572,7 +610,10 @@ namespace WinEvents
             for (int i = 0; i < list_num; i++)
             {
                 UILabel t = new Sunny.UI.UILabel();
-                t.Text = "text" + i.ToString() + ": " + count.ToString();
+                if (title[i].Text.ToString() == "Loop" || title[i].Text.ToString() == "循环")
+                    t.Text = "第" + (panels[i].Count + 1).ToString() + "次循环";
+                else
+                    t.Text = "text" + i.ToString() + ": " + count.ToString();
                 count += 1;
                 t.Height = (h - 5) / num - 5;
                 t.Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
@@ -785,6 +826,8 @@ namespace WinEvents
             title[title.Count - 1].Width += 66;
 
             name1.Width = (w - 20) / 3;
+            if(img_label != null)
+                img_label.Width = (w - 20) / 3;
 
             del_btn.Width = (w - 20) / 6;
             del_btn.Left = 10 + (w - 20) / 3;
