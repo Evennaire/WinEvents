@@ -343,7 +343,7 @@ namespace WinEvents
                                     JObject element = (JObject)op["param"]["element"];
                                     if_succeed = click(element);
                                 } else if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
-                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]["element_chrome"]);
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -406,6 +406,8 @@ namespace WinEvents
                                     string process_name = op["top_window"]["process_name"].ToString();
                                     string current_text = op["data"].ToString();
                                     if_succeed = textInput(current_text, element, process_name);
+                                } else if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -459,6 +461,18 @@ namespace WinEvents
                                 if_succeed = drag(op);
                                 if (!if_succeed) fail_list.Add(op);
                                 break;
+                            case "NewTab":
+                                if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
+                            case "UpdateTab":
+                                if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
+                            case "CloseTab":
+                                if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
                             default:
                                 break;
                         }
@@ -468,7 +482,7 @@ namespace WinEvents
                         if (op.ContainsKey("param") && op["param"] != null &&((JObject)op["param"]).ContainsKey("record_window")){
                             record_window_dic.Add((int)op["param"]["record_window"],GetForegroundWindow());
                         }
-                        Thread.Sleep(200);  //todo
+                        Thread.Sleep(1000);  //todo
                     
 
                 }
@@ -1796,11 +1810,11 @@ namespace WinEvents
 
 
 
-        public bool do_chrome_operation(string type, JObject element_chrome) {
+        public bool do_chrome_operation(string type, JObject param) {
             JObject send_op = new JObject();
             send_op.Add("type", "automate");
-            send_op.Add("op", "click");
-            send_op.Add("element", element_chrome);
+            send_op.Add("op", type);
+            send_op.Add("param", param);
             mainForm.extension.send(send_op.ToString());
             return true;
         }

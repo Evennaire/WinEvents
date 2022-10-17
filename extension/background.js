@@ -147,11 +147,26 @@ function receive(data){
             }
         );
     } else if (request.type === 'automate') {
-        if (request.op === "click") {
+        if (request.op === "Click" || 
+            request.op === "TextInput" ||
+            request.op === "Copy" ||
+            request.op === "Paste" ||
+            request.op === "Cut") {
             sendMessageToContentScript(request, function (response) {
                 console.log('来自content的回复：'+JSON.stringify(response));
                 send(response)
             })
+        } else if (request.op === "NewTab") {
+            chrome.tabs.create({url: "chrome://newtab"})
+
+        } else if (request.op === "UpdateTab") {
+            chrome.tabs.update({url: request.param.url})
+        } else if (request.op === "CloseTab") {
+            chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {  
+                chrome.tabs.remove(tabs[0].id);   
+            }); 
+        } else {
+
         }
 
     }
