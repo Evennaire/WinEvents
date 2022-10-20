@@ -15,8 +15,12 @@ namespace WinEvents {
         WebSocket ws = null;
 
         Form1 mainForm = null;
+        JsonSerializer _jsonSerializer = null;
+        JsonSerializerSettings settings = null;
         public Extension(Form1 _mainForm) {
             mainForm = _mainForm;
+            settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
+            _jsonSerializer = JsonSerializer.Create(settings);
         }
         public void start() {
             if (ws == null) {
@@ -37,43 +41,65 @@ namespace WinEvents {
 
             try {
 
-                var jsonObject = JObject.Parse(message);
-                
-                /// 输出
-                JObject tmp = new JObject(jsonObject);
-                tmp.Remove("uitree");
-                tmp.Remove("focused_element");
-                Console.WriteLine(tmp.ToString());
+                JObject received = (JObject)JsonConvert.DeserializeObject<JObject>(message, settings).ToObject(typeof(object), _jsonSerializer);//JObject.Parse(message);
 
-                /// 测试object
-                if (jsonObject.ContainsKey("left")) {
-                    UITree.highlight(jsonObject, null);
-                }
+                if (received["cmd"].ToString() == "AddEvent") {
 
-                if (mainForm != null) {
-                    JObject new_event = new JObject(jsonObject);
-                    mainForm.event_list_add(new_event);
-                    new_event.Add("type", "chrome");
-                    new_event.Remove("uitree");
+                    JObject jsonObject = (JObject)received["data"];
+                    /// 输出
+                    JObject tmp = new JObject(jsonObject);
+                    tmp.Remove("uitree");
+                    tmp.Remove("focused_element");
+                    Console.WriteLine(tmp.ToString());
 
-
-                    // 记录uitree (DOM Tree)
-                    if (mainForm.ui_list != null && jsonObject.ContainsKey("uitree")) {
-                        JObject uitree_item = new JObject();
-                        uitree_item.Add("type", "chrome");
-                        uitree_item.Add("event_index", new_event["event_index"]);
-                        uitree_item.Add("uitree", jsonObject["uitree"]);
-                        mainForm.ui_list.Add(uitree_item);
+                    /// 测试object
+                    if (jsonObject.ContainsKey("left")) {
+                        UITree.highlight(jsonObject, null);
                     }
 
-                    new_event.Add("uncomplete", 0);
+                    if (mainForm != null) {
+                        JObject new_event = new JObject(jsonObject);
+                        mainForm.event_list_add(new_event);
+                        Console.WriteLine(new_event.ToString());
+                        
 
+                        new_event.Add("type", "chrome");
+                        new_event.Remove("uitree");
+
+
+                        // 记录uitree (DOM Tree)
+                        if (mainForm.ui_list != null && jsonObject.ContainsKey("uitree")) {
+                            UITree.capture_screen((Int32)new_event["event_index"]);// todo: 采用上一帧的frame
+
+                            JObject uitree_item = new JObject();
+                            uitree_item.Add("type", "chrome");
+                            uitree_item.Add("event_index", new_event["event_index"]);
+                            uitree_item.Add("uitree", jsonObject["uitree"]);
+                            mainForm.ui_list.Add(uitree_item);
+                        }
+
+                        new_event.Add("uncomplete", 0);
+                    }
+                } else if (received["cmd"].ToString() == "AutomateDone") { 
+                    Console.WriteLine(received.ToString());
+                    JObject jsonObject = (JObject)received["data"];// data: {op, success}
+                    string op = jsonObject["op"].ToString();
+                    bool success = (bool)jsonObject["success"];
+                    if (mainForm.script.todo_status == ShowEvent.TODO_STATUS.TODO && mainForm.script.todo_type == op) {
+                        if (success) {
+                            mainForm.script.todo_status = ShowEvent.TODO_STATUS.SUCCESS;
+                        } else {
+                            mainForm.script.todo_status = ShowEvent.TODO_STATUS.FAIL;
+                        }
+                    }
                 }
+                
+                
 
-            } catch(Exception e) {
-                Console.WriteLine(e.ToString());
+            } catch (Exception e) {
+                Console.WriteLine("exception: " + e.ToString());
             }
-            
+
 
 
             // if type = add event?
@@ -82,7 +108,7 @@ namespace WinEvents {
 
         public void send(string message) {
             ws.send(message);
-            Console.WriteLine("send: " + message);
+            Console.WriteLine("sent: " + message);
         }
 
         public void get_element_from_cursor(int x, int y, int top_x, int top_y) {
@@ -93,6 +119,12 @@ namespace WinEvents {
             request["y"] = y;
             request["top_x"] = top_x;
             request["top_y"] = top_y;
+            send(request.ToString());
+        }
+
+        public void send_test() {
+            JObject request = new JObject();
+            request["type"] = "test";
             send(request.ToString());
         }
 

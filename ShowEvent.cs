@@ -26,7 +26,7 @@ using Emgu.CV.Cuda;
 
 namespace WinEvents
 {
-    class ShowEvent
+    public class ShowEvent
     {
         public Dictionary<int,IntPtr> record_window_dic = new Dictionary<int,IntPtr>();
 
@@ -330,7 +330,15 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Paste":
-                                if_succeed = paste();
+                                if (op.ContainsKey("src") && op["src"].ToString() == "chrome") {
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
+                                } else {
+                                    if_succeed = paste();
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Cut":
+                                if_succeed = cut();
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Save":
@@ -482,7 +490,7 @@ namespace WinEvents
                         if (op.ContainsKey("param") && op["param"] != null &&((JObject)op["param"]).ContainsKey("record_window")){
                             record_window_dic.Add((int)op["param"]["record_window"],GetForegroundWindow());
                         }
-                        Thread.Sleep(1000);  //todo
+                        Thread.Sleep(200);  //todo
                     
 
                 }
@@ -886,6 +894,12 @@ namespace WinEvents
             }
             return false;
         }
+
+        public bool cut() {
+            SendKeys.SendWait("^x");
+            return true;
+        }
+
 
         ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids) {
@@ -1765,7 +1779,7 @@ namespace WinEvents
                 x = FindTreeViewDescendants(current_window, 0, parent_autoids[0]["name"].ToString(), parent_autoids[0]["autoid"].ToString(),
                                             parent_autoids[0]["classname"].ToString(), parent_autoids[0]["controltype"].ToString(), 10, false);
             } else {
-                Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
+                //Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
             }
 
             List<AutomationElement> x_filtered = new List<AutomationElement>();
@@ -1809,14 +1823,33 @@ namespace WinEvents
 
 
 
+        public string todo_type = null;
+        public TODO_STATUS todo_status = TODO_STATUS.TODO;
+        public enum TODO_STATUS { TODO = 0, SUCCESS = 1, FAIL = 2 }
 
         public bool do_chrome_operation(string type, JObject param) {
+            Console.WriteLine("chrom op " + type);
+
+            todo_type = type;
+            todo_status = TODO_STATUS.TODO;
+
             JObject send_op = new JObject();
             send_op.Add("type", "automate");
             send_op.Add("op", type);
             send_op.Add("param", param);
             mainForm.extension.send(send_op.ToString());
-            return true;
+
+            for (int i = 0; i < 100; i++) {//等待operation完成，同步阻塞，最多等待10s
+                if (todo_status == TODO_STATUS.SUCCESS) {
+                    return true;
+                } else if (todo_status == TODO_STATUS.FAIL) {
+                    return false;
+                }
+                Thread.Sleep(100);
+
+            }
+
+            return false;
         }
 
 

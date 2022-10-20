@@ -74,7 +74,7 @@ namespace WinEvents
         JArray autoid_for_textedit;
 
         // execute
-        ShowEvent script = null;
+        public ShowEvent script = null;
 
 
         public Form1()
@@ -1115,11 +1115,12 @@ namespace WinEvents
         }
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
-            if (script != null) {
-                if (script.pause) {
-                    script.next = true;
-                }
-            }
+            //if (script != null) {
+            //    if (script.pause) {
+            //        script.next = true;
+            //    }
+            //}
+            extension.send_test();
         }
 
         private void button_auto_resume_Click(object sender, EventArgs e) {

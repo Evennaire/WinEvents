@@ -25,14 +25,39 @@ chrome.runtime.onMessage.addListener(
 
 
     } else if (request.type === "automate") {/// replay
+      var data = {op: request.op}
+      var success = false
+      
       if (request.op === "Click") {
         var element = getElement(request.param.element_chrome)
-        element.click()
+        if (element != null) {
+          //var savedTabIndex = element.getAttribute('tabindex')
+          element.setAttribute('tabindex', '1')
+          element.focus()
+          //element.setAttribute('tabindex', savedTabIndex)
+          element.click()
+          success = true
+        }
+        
+
       } else if (request.op === "TextInput") {
         var element = getElement(request.param.element_chrome)
-        element.value = String(request.param.text)
-        element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+        if (element != null) {
+          element.value = String(request.param.text)
+          element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+          success = true
+        }
+      } else if (request.op === "Paste") {
+        // var element = getElement(request.param.element_chrome)
+        // element.value = String(request.param.text)
+        // element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+        document.execCommand('paste')
+        success = true
       }
+      
+      data["success"] = success
+      var res = {cmd: "AutomateDone", data: data}
+      sendResponse(res)
     }
 
 	}
@@ -66,20 +91,40 @@ function record_action(e) {
 	element_info = get_element_info(addressable_parent(e.target))
   focused_element_info = get_element_focused()
 
-	var message = {}
-	message["type_from_chrome"] = e.type
-  message["data"] = e.target.value
-	message["timestamp_ms"] = timestamp_ms
-	message["element"] = element_info
-  message["focused_element"] = focused_element_info
+	var data = {}
+	data["type_from_chrome"] = e.type
+  data["data"] = e.target.value
+	data["timestamp_ms"] = timestamp_ms
+	data["element"] = element_info
+  data["focused_element"] = focused_element_info
+
+  if (e.type == "click") {
+    data["x"] = e.screenX
+    data["y"] = e.screenY
+  }
 
   if (e.type != "input") {
     dom_tree = get_dom()
-    message["uitree"] = dom_tree
+    getDepth = function (obj) {
+      var depth = 0;
+      if (obj.children) {
+          obj.children.forEach(function (d) {
+              var tmpDepth = getDepth(d)
+              if (tmpDepth > depth) {
+                  depth = tmpDepth
+              }
+          })
+      }
+      return 1 + depth
+    }
+    console.log("depth of dom tree: " + getDepth(dom_tree))
+    data["uitree"] = dom_tree
   }
+
+  var message = {cmd:"AddEvent", data:data}
   
 	chrome.runtime.sendMessage(
-		{type: "send", message: message}, 
+		{cmd: "send", message: message}, 
 		
 		function(response) {
 			//console.log('收到来自后台的回复：' + response);
@@ -125,14 +170,16 @@ function get_element_info(element){
 
 /// 获取可以被定位的最深父元素
 function addressable_parent(element) {
-  var tmp = element
-  do {
-    if (tmp.id || tmp.href) { // 只有有id或href属性的element可以被寻址
-      return tmp
-    }
-    tmp = tmp.parentElement
-  } while (tmp)
-  return tmp
+  return element
+  // var tmp = element
+  // do {
+  //   if (tmp.id || tmp.href || tmp.) { // 只有有id或href属性的element可以被寻址
+  //     return tmp
+  //   }
+  //   tmp = tmp.parentElement
+  // } while (tmp)
+  // if (!tmp) tmp = element
+  // return tmp
 }
 
 
@@ -233,5 +280,8 @@ function getElement(element_info) {
     var els = document.querySelectorAll(query);
     if (els.length > 0) element = els[0]
   }
+
+  console.log("found element: " + element)
   return element
 }
+

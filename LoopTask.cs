@@ -61,6 +61,9 @@ namespace WinEvents {
             //    res = uitree_dict[event_index];
             //}
             //
+            if (uitree_dict.Keys.Count == 0) {
+                return res;
+            }
             int delta = 0;
             int flag = -1;
             int index = event_index;

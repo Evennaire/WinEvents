@@ -1,6 +1,7 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.IO;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace WinEvents {
@@ -15,6 +16,8 @@ namespace WinEvents {
 
 
         static public int single_mode = 2;
+
+        static public ManualResetEvent allDone = new ManualResetEvent(false);
 
 
 
