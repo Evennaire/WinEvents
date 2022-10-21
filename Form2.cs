@@ -77,7 +77,7 @@ namespace WinEvents {
                     Console.WriteLine("Loop failed!");
                 }
             }
-
+            //TODO:给未迭代出循环的操作也加上图片信息。
             System.Diagnostics.Debug.WriteLine("looptask:");
             int iter_count = 0;
             for (int i = 0; i < loopTask.iter_params.Count; i++)
@@ -101,6 +101,86 @@ namespace WinEvents {
             {
                 if (iter_count > 0)
                 {
+                    if(loopTask.iter_params[0][0]["element"] != null && loopTask.iter_params[0][0]["element"]["type"] != null && loopTask.iter_params[0][0]["element"]["type"].ToString() == "uitree")
+                    {
+                        //uitree生成
+                        for (int i = 0; i < loopTask.iter_params.Count; i++)
+                        {
+                            int op_index = (int)loopTask.iter_params[i][0]["op_event_index1"];
+                            string type = op_list_from_file[op_index]["type"].ToString();
+                            List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
+                            List<List<string>> data = new List<List<string>>();
+                            List<Image> img_list = new List<Image>();
+                            title.Add("循环");
+                            title.Add("操作对象");
+                            title.Add("父级元素");
+                            List<string> loop = new List<string>();
+                            List<string> autoid = new List<string>();
+                            List<string> parent = new List<string>();
+                            for (int j = 0; j < loopTask.iter_params[i].Count; j++)
+                            {
+                                loop.Add("第" + (j + 1).ToString() +"次循环");
+                                autoid.Add(loopTask.iter_params[i][j]["element"]["autoids"][0]["name"].ToString());
+                                parent.Add(loopTask.iter_params[i][j]["element"]["parent"][0]["name"].ToString());
+
+                                string uitree_index = loopTask.iter_params[i][j]["element"]["event_index"].ToString();
+                                string path = Global.log_dir + "cap_" + uitree_index + ".jpg"; ;
+                                Image t_img = Image.FromFile(path);
+                                //TODO:截图出的图片不太对劲？
+                                Point t_point = new Point((int)loopTask.iter_params[i][j]["element"]["left"], (int)loopTask.iter_params[i][j]["element"]["top"]);
+                                int t_width = (int)loopTask.iter_params[i][j]["element"]["right"] - (int)loopTask.iter_params[i][j]["element"]["left"];
+                                int t_height = (int)loopTask.iter_params[i][j]["element"]["bottom"] - (int)loopTask.iter_params[i][j]["element"]["top"];
+                                img_list.Add(ImageRecognition.cutImage(t_img, t_point, t_width, t_height));
+                            }
+                            data.Add(loop);
+                            data.Add(autoid);
+                            data.Add(parent);
+                            UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i, true, img_list);
+                            //op_temp.Click += new System.EventHandler(this.panel_Click);
+                            op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
+                            op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
+                            control_list.Add(op_temp);
+                            uiFlowLayoutPanel1.Add(op_temp);
+                        }
+                    }
+                    else
+                    {
+                        //image生成
+                        for (int i = 0; i < loopTask.iter_params.Count; i++)
+                        {
+                            int op_index = (int)loopTask.iter_params[i][0]["element"]["op_event_index1"];
+                            string type = op_list_from_file[op_index]["type"].ToString();
+                            List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
+                            List<List<string>> data = new List<List<string>>();
+                            List<Image> img_list = new List<Image>();
+                            title.Add("循环");
+                            List<string> loop = new List<string>();
+                            //TODO:信息量太少？
+                            for (int j = 0; j < loopTask.iter_params[i].Count; j++)
+                            {
+                                loop.Add("第" + (j + 1).ToString() + "次循环");
+                                string path = loopTask.iter_params[i][j]["element"]["image_path"].ToString();
+                                Image t_img = Image.FromFile(path);
+                                //TODO:图像向外扩大一圈
+                                Point t_point = new Point((int)loopTask.iter_params[i][j]["element"]["left"], (int)loopTask.iter_params[i][j]["element"]["top"]);
+                                int t_width = (int)loopTask.iter_params[i][j]["element"]["right"] - (int)loopTask.iter_params[i][j]["element"]["left"];
+                                int t_height = (int)loopTask.iter_params[i][j]["element"]["bottom"] - (int)loopTask.iter_params[i][j]["element"]["top"];
+                                img_list.Add(ImageRecognition.cutImage(t_img, t_point, t_width, t_height));
+                            }
+                            data.Add(loop);
+                            UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i, true, img_list);
+                            //op_temp.Click += new System.EventHandler(this.panel_Click);
+                            op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
+                            op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
+                            control_list.Add(op_temp);
+                            uiFlowLayoutPanel1.Add(op_temp);
+                        }
+
+                    }
+
+
+                    
+                    /*
                     for (int i = 0; i < op_list_from_file.Count; i++)
                     {
                         if (!is_loop_used[i])
@@ -119,6 +199,8 @@ namespace WinEvents {
                             }
                         }
                         string type = op_list_from_file[i]["type"].ToString();
+                        if (pair_index != -1)
+                            continue;
                         List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
                         List<List<string>> data = new List<List<string>>();
                         switch (type)
@@ -137,7 +219,6 @@ namespace WinEvents {
                                 if (pair_index != -1)
                                 {
                                     List<string> loop = new List<string>();
-                                    loop.Add("第1次循环");
                                     loop.Add("第2次循环");
                                     data.Add(loop);
                                     to.Add(op_list_from_file[pair_index]["element"]["autoids"][0]["name"].ToString());
@@ -265,22 +346,19 @@ namespace WinEvents {
                                 data.Add(to1);
                                 break;
                         }
-                        UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i);
-                        //op_temp.Click += new System.EventHandler(this.panel_Click);
-                        op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
-                        op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
                         if (pair_index != -1)
                         {
                             string path = null;
                             Image img = null;
-                            for(int k = 0; k < loopTask.iter_params.Count; k++)
+                            for (int k = 0; k < loopTask.iter_params.Count; k++)
                             {
                                 for (int l = 0; l < loopTask.iter_params[k].Count; l++)
                                 {
-                                    if((loopTask.iter_params[k][l]["element"]["event_index1"] != null && loopTask.iter_params[k][l]["element"]["event_index1"].ToString() == op_list_from_file[i]["event_index"].ToString())
-                                        || (loopTask.iter_params[k][l]["event_index1"] != null && loopTask.iter_params[k][l]["event_index1"].ToString() == op_list_from_file[i]["event_index"].ToString()))
+                                    if ((loopTask.iter_params[k][l].ContainsKey("element")  && loopTask.iter_params[k][l]["element"] != null
+                                        && loopTask.iter_params[k][l]["element"]["event_index1"] != null && loopTask.iter_params[k][l]["element"]["event_index1"].ToString() == op_list_from_file[i]["event_index"].ToString())
+                                        || (loopTask.iter_params[k][l].ContainsKey("event_index1") && loopTask.iter_params[k][l]["event_index1"] != null && loopTask.iter_params[k][l]["event_index1"].ToString() == op_list_from_file[i]["event_index"].ToString()))
                                     {
-                                        if(loopTask.iter_params[k][l]["element"]["type"].ToString() == "image")
+                                        if (loopTask.iter_params[k][l]["element"]["type"].ToString() == "image")
                                         {
                                             path = loopTask.iter_params[k][l]["element"]["image_path"].ToString();
                                             Image t_img = Image.FromFile(path);
@@ -292,7 +370,7 @@ namespace WinEvents {
                                         }
                                         else
                                         {
-                                            
+
                                             string str_index = op_list_from_file[i]["event_index"].ToString();
                                             path = Global.log_dir + "cap_" + str_index + ".jpg"; ;
                                             Image t_img = Image.FromFile(path);
@@ -301,45 +379,18 @@ namespace WinEvents {
                                             int t_height = (int)loopTask.iter_params[k][l]["element"]["bottom"] - (int)loopTask.iter_params[k][l]["element"]["top"];
                                             img = ImageRecognition.cutImage(t_img, t_point, t_width, t_height);
                                             //if(loopTask.iter_params[k][l]["element"]["path"].ToString().Length > 0)
-                                            
-                                            }
+
+                                        }
                                     }
                                 }
                             }
-                            //= Image.FromFile("icon.ico")
-                            if (path != null)
-                                op_temp.add_img_test(img);
                         }
-                        control_list.Add(op_temp);
-                        uiFlowLayoutPanel1.Add(op_temp);
-                    }
 
-                  /*  
-                    for (int i = 0; i < loopTask.iter_params.Count; i++)
-                    {
-                        string type = "Loop";
-                        List<string> title = new List<string>();
-                        //添加行标题
-                        List<List<string>> data = new List<List<string>>();
-                        List<string> autoid = new List<string>();
-                        List<string> parent = new List<string>();
-                        for(int j = 0; j < loopTask.iter_params[i].Count; j++)
-                        {
-                            //System.Diagnostics.Debug.WriteLine(loopTask.iter_params[i][j].ToString());
-                            autoid.Add(loopTask.iter_params[i][j]["element"]["autoids"][0]["name"].ToString());
-                            parent.Add(loopTask.iter_params[i][j]["element"]["parent"][0]["name"].ToString());
-                        }
-                        data.Add(autoid);
-                        data.Add(parent);
-                        title.Add("AutoID");
-                        title.Add("Parent");
-                        UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, uiFlowLayoutPanel1.Width - 10, i);
+                        UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i);
                         //op_temp.Click += new System.EventHandler(this.panel_Click);
                         op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
                         op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
-                        //op_temp.resize(uiFlowLayoutPanel1.Width - 10);
-
-
+                        
                         control_list.Add(op_temp);
                         uiFlowLayoutPanel1.Add(op_temp);
                     }
@@ -688,6 +739,7 @@ namespace WinEvents {
         }
 
         public void button_yes_Click(object sender, EventArgs e) {
+            //TODO：抽取循环确定执行
             if (Global.single_mode == 1) {
                 loopTask.build_executable_json_single();
             } else {

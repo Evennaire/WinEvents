@@ -32,6 +32,7 @@ namespace WinEvents {
         public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
             //ui_tree = uitree;
+           
             uitree_dict = build_uitree_dict(uitree);
 
         }
@@ -41,7 +42,9 @@ namespace WinEvents {
             foreach (JToken item in uitree.Children()) {
                 JObject ui_item = item as JObject;
                 if (ui_item.ContainsKey("event_index")) {
-                    dic.Add(ui_item.Value<int>("event_index"), ui_item.Value<JObject>("uitree"));
+                    JObject uitree_item = ui_item.Value<JObject>("uitree");
+                    uitree_item.Add("event_index", ui_item.Value<int>("event_index"));
+                    dic.Add(ui_item.Value<int>("event_index"), uitree_item);
                 }
             }
             return dic;
@@ -57,6 +60,7 @@ namespace WinEvents {
             // todo: 怎么找到对应的ui frame
             JObject res = null;
             int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
+            
             //if (uitree_dict.ContainsKey(event_index)) {
             //    res = uitree_dict[event_index];
             //}
@@ -267,8 +271,8 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", loop1_x_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", loop1_x_sibling[cur_index].Left);
                                         cur_ele.Add("right", loop1_x_sibling[cur_index].Right);
-                                        cur_ele.Add("event_index1", event_index);
-                                        cur_ele.Add("event_index2", event_index);
+                                        cur_ele.Add("op_event_index1", event_index);
+                                        cur_ele.Add("op_event_index2", event_index);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
                                         
@@ -323,8 +327,8 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", loop1_y_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", loop1_y_sibling[cur_index].Left);
                                         cur_ele.Add("right", loop1_y_sibling[cur_index].Right);
-                                        cur_ele.Add("event_index1", event_index);
-                                        cur_ele.Add("event_index2", event_index);
+                                        cur_ele.Add("op_event_index1", event_index);
+                                        cur_ele.Add("op_event_index2", event_index);
 
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
@@ -826,8 +830,8 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", merged_x_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", merged_x_sibling[cur_index].Left);
                                         cur_ele.Add("right", merged_x_sibling[cur_index].Right);
-                                        cur_ele.Add("event_index1", event_index1);
-                                        cur_ele.Add("event_index2", event_index2);
+                                        cur_ele.Add("op_event_index1", event_index1);
+                                        cur_ele.Add("op_event_index2", event_index2);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
                                         
@@ -897,8 +901,8 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", merged_y_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", merged_y_sibling[cur_index].Left);
                                         cur_ele.Add("right", merged_y_sibling[cur_index].Right);
-                                        cur_ele.Add("event_index1", event_index1);
-                                        cur_ele.Add("event_index2", event_index2);
+                                        cur_ele.Add("op_event_index1", event_index1);
+                                        cur_ele.Add("op_event_index2", event_index2);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
                                         
@@ -1626,8 +1630,8 @@ namespace WinEvents {
                     for (int i = 0; i < ret.Count; i++) {
                         var element = new JObject();
                         element.Add("element", ret[i]);
-                        element.Add("event_index1", param1["event_index"]);
-                        element.Add("event_index2", param2["event_index"]);
+                        element.Add("op_event_index1", param1["event_index"]);
+                        element.Add("op_event_index2", param2["event_index"]);
                         res.Add(element);
                     }
                 }
@@ -1642,8 +1646,8 @@ namespace WinEvents {
                         var element = new JObject();
                         element.Add("from_element", ret_from[i]);
                         element.Add("to_element", ret_to[i]);
-                        element.Add("event_index1", param1["event_index"]);
-                        element.Add("event_index2", param2["event_index"]);
+                        element.Add("op_event_index1", param1["event_index"]);
+                        element.Add("op_event_index2", param2["event_index"]);
                         res.Add(element);
                     }
                 }
@@ -1755,6 +1759,7 @@ namespace WinEvents {
                         if (cur_child == null) break;
                         JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
                         JObject cur_element = new JObject();
+
                         cur_element.Add("index", iter_time * interval + index1); //在sibling中的index
                         cur_element.Add("autoids", cur_child_autoids);
                         cur_element.Add("parent", parent_autoids);
@@ -1764,6 +1769,8 @@ namespace WinEvents {
                         cur_element.Add("top", cur_child["top"]);
                         cur_element.Add("left", cur_child["left"]);
                         cur_element.Add("right", cur_child["right"]);
+                        cur_element.Add("event_index", uitree1["event_index"]);
+
 
                         extended_elements.Add(cur_element);
                         iter_time += 1;
@@ -1877,6 +1884,7 @@ namespace WinEvents {
                         cur_element.Add("top", cur_child["top"]);
                         cur_element.Add("left", cur_child["left"]);
                         cur_element.Add("right", cur_child["right"]);
+                        cur_element.Add("event_index", uitree1["event_index"]);
 
                         extended_elements.Add(cur_element);
                         iter_time += 1;

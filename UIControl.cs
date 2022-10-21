@@ -283,9 +283,10 @@ namespace WinEvents
         public List<UIButton> del_btn_list = new List<UIButton>();
         public List<UIButton> up_btn_list = new List<UIButton>();
         public List<UIButton> down_btn_list = new List<UIButton>();
+        public List<Image> img_list = new List<Image>();
 
-
-        public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 420, int ui_index = -1)
+        //TODO:调整字体大小
+        public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 420, int ui_index = -1, bool use_photo = false, List<Image> _img_list = null)
         {
             //this.ShowText = false;
             //this.Text = ui_index.ToString();
@@ -299,30 +300,57 @@ namespace WinEvents
             this.list_num = list_num;
 
             title_text = _title_text;
+            if (use_photo)
+            {
+                img_list = _img_list;
+                this.list_num = list_num + 1;
+                list_num += 1;
+                title_text.Add("图片");
+            }
+
             init_title(operation, list_num);
 
             for (int i = 0; i < list_num; i++)
             {
                 List<UILabel> t0 = new List<UILabel>();
                 panels.Add(t0);
-                for (int j = 0; j < num - 2; j++)
+                if (!use_photo || i < list_num - 1)
                 {
-                    UILabel t1 = new Sunny.UI.UILabel();
-                    //换成实际数据
-                    if (info == null || info[i] == null)
-                        t1.Text = "A" + i.ToString() + j.ToString();
-                    else
-                        t1.Text = info[i][j];
-                    t1.Height = (h - 5) / num - 5;
-                    t1.Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
-                    t1.ForeColor = System.Drawing.Color.Blue;
+                    for (int j = 0; j < num - 2; j++)
+                    {
+                        UILabel t1 = new Sunny.UI.UILabel();
+                        //换成实际数据
+                        if (info == null || info[i] == null)
+                            t1.Text = "A" + i.ToString() + j.ToString();
+                        else
+                            t1.Text = info[i][j];
+                        t1.Height = (h - 5) / num - 5;
+                        t1.Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
+                        t1.ForeColor = System.Drawing.Color.Blue;
 
-                    panels[i].Add(t1);
-                    //panels[i][j].Click += new System.EventHandler(this.panel_Click);
+                        panels[i].Add(t1);
+                        //panels[i][j].Click += new System.EventHandler(this.panel_Click);
 
-                    this.Controls.Add(panels[i][j]);
-                    panels[i][j].Top = 5 + (j + 1) * (panels[i][j].Height + 5);
-                    panels[i][j].Left = 10 + (w - 20) / 3 + i * (t1.Width + 5);
+                        this.Controls.Add(panels[i][j]);
+                        panels[i][j].Top = 5 + (j + 1) * (panels[i][j].Height + 5);
+                        panels[i][j].Left = 10 + (w - 20) / 3 + i * (t1.Width + 5);
+                    }
+                }
+                else {
+                    for (int j = 0; j < num - 2; j++)
+                    {
+                        UILabel t1 = new Sunny.UI.UILabel();
+                        t1.Image = img_list[j];
+                        t1.Height = (h - 5) / num - 5;
+                        t1.Width = (w - 10 - (w - 20) / 3 - 66) / list_num - 5;
+
+                        panels[i].Add(t1);
+                        //panels[i][j].Click += new System.EventHandler(this.panel_Click);
+
+                        this.Controls.Add(panels[i][j]);
+                        panels[i][j].Top = 5 + (j + 1) * (panels[i][j].Height + 5);
+                        panels[i][j].Left = 10 + (w - 20) / 3 + i * (t1.Width + 5);
+                    }
                 }
             }
             for (int j = 0; j < panels[0].Count; j++) {
@@ -352,50 +380,17 @@ namespace WinEvents
                 del_btn_list[j].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 44;
             }
 
-            del_btn = new Sunny.UI.UIButton();
-            del_btn.Text = "删除";
-            del_btn.Height = (h - 5) / num - 5;
-            del_btn.Width = (w - 20) / 6;
-            del_btn.Click += new System.EventHandler(this.del_Click);
-            //del_btn.Click += new System.EventHandler(this.down_panel);
-
-            //this.Controls.Add(del_btn);
-            del_btn.Top = 5 + (num - 1) * (del_btn.Height + 5);
-
             add_btn = new Sunny.UI.UIButton();
             add_btn.Text = "添加";
             add_btn.Height = (h - 5) / num - 5;
             add_btn.Width = w - 10 - (w - 20) / 3;
             add_btn.Click += new System.EventHandler(this.add_Click);
             //add_btn.Click += new System.EventHandler(this.up_panel);
-            del_btn.Left = 13 + (w - 20) / 3 + add_btn.Width;
 
 
             this.Controls.Add(add_btn);
             add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
             add_btn.Left = 10 + (w - 20) / 3;
-
-            up_btn = new Sunny.UI.UIButton();
-            up_btn.Text = "该行上移";
-            up_btn.Height = (h - 5) / num - 5;
-            up_btn.Width = (w - 20) / 6;
-            up_btn.Click += new System.EventHandler(this.up_panel);
-            //add_btn.Click += new System.EventHandler(this.up_panel);
-
-            //this.Controls.Add(up_btn);
-            up_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-            up_btn.Left = 16 + (w - 20) / 3 + del_btn.Width + add_btn.Width;
-
-            down_btn = new Sunny.UI.UIButton();
-            down_btn.Text = "该行下移";
-            down_btn.Height = (h - 5) / num - 5;
-            down_btn.Width = (w - 20) / 6;
-            down_btn.Click += new System.EventHandler(this.down_panel);
-            //add_btn.Click += new System.EventHandler(this.up_panel);
-
-            //this.Controls.Add(down_btn);
-            down_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-            down_btn.Left = 19 + (w - 20) / 3 + del_btn.Width + add_btn.Width + up_btn.Width;
 
             control_up_btn = new Sunny.UI.UIButton();
             control_down_btn = new Sunny.UI.UIButton();
@@ -479,7 +474,6 @@ namespace WinEvents
             
         }
         
-        //TODO: 同名bug
         public void panel_Click(object sender, System.EventArgs e)
         {
             int index = -1;
@@ -789,7 +783,7 @@ namespace WinEvents
             }
             this.resize(this.Width);
         }
-
+        //TODO:添加图片上下移动，更改大小图片更清晰（边缘扩大）
         private void up(object sender, System.EventArgs e)
         {
             int index = -1;
@@ -829,17 +823,9 @@ namespace WinEvents
             if(img_label != null)
                 img_label.Width = (w - 20) / 3;
 
-            del_btn.Width = (w - 20) / 6;
-            del_btn.Left = 10 + (w - 20) / 3;
 
             add_btn.Width = w - 10 - (w - 20) / 3;
             add_btn.Left = 10 + (w - 20) / 3;
-
-            up_btn.Width = (w - 20) / 6;
-            up_btn.Left = 16 + (w - 20) / 3 + del_btn.Width + add_btn.Width;
-
-            down_btn.Width = (w - 20) / 6;
-            down_btn.Left = 19 + (w - 20) / 3 + del_btn.Width + add_btn.Width + up_btn.Width;
 
             control_up_btn.Left = w + 5;
             control_down_btn.Left = w + 5;
