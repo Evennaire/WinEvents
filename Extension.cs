@@ -7,11 +7,13 @@ using System.Threading.Tasks;
 using System.IO;
 using Newtonsoft.Json.Linq;
 using System.Windows.Automation;
+using System.Diagnostics;
 
 namespace WinEvents {
     public class Extension {
         WebSocket ws = null;
         public void start() {
+            Trace.WriteLine("Extension start");
             if (ws == null) {
                 ws = new WebSocket();
             }
@@ -27,7 +29,7 @@ namespace WinEvents {
 
         public void receive(string message) {
             Console.WriteLine("received: " + message);
-
+            Trace.WriteLine("received by extension : " + message);
             try {
                 var jsonObject = JObject.Parse(message);
                 Console.WriteLine(jsonObject.ToString());

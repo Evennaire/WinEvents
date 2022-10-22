@@ -10,6 +10,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.IO;
+using System.Diagnostics;
 
 namespace WinEvents {
     internal class WebSocket {
@@ -74,12 +75,14 @@ namespace WinEvents {
                     Console.WriteLine("Open!");
                     allSockets.Add(socket);
                     status_info = "新client已连接";
+                    Trace.WriteLine("新client已连接");
                     refresh_ui();
                 };
                 socket.OnClose = () => {
                     Console.WriteLine("Close!");
                     allSockets.Remove(socket);
                     status_info = "对方连接已断开";
+                    Trace.WriteLine("对方连接已断开");
                     refresh_ui();
                 };
                 socket.OnMessage = message => {
@@ -87,6 +90,8 @@ namespace WinEvents {
                         on_receive(message);
                     } else {
                         receive(message);
+                        allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+                        Trace.WriteLine("send",message);
                     }
                 };
 
@@ -116,6 +121,7 @@ namespace WinEvents {
             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
         }
         public void send(string message) {
+            Trace.WriteLine("send:"+message);
             allSockets.ToList().ForEach(s => s.Send(message));
         }
 
