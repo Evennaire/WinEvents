@@ -66,7 +66,7 @@ namespace WinEvents
         public string uitree_path = "undefined";
 
         Bluetooth bt = null;
-        public Extension extension = null;
+        //public Extension extension = null;
         public WordExtension word_extension = null;
         Form2 task_form = null;
 
@@ -106,8 +106,8 @@ namespace WinEvents
             initialize();
 
 
-            extension = new Extension();
-            extension.start();
+            //extension = new Extension();
+            //extension.start();
             word_extension = new WordExtension();
             word_extension.start();
 
@@ -169,9 +169,9 @@ namespace WinEvents
             {
                 bt.stop();
             }
-            if (extension != null) {
-                extension.stop();
-            }
+            //if (extension != null) {
+                //extension.stop();
+            //}
             if(word_extension != null) {
                 word_extension.stop();
             }
@@ -603,7 +603,10 @@ namespace WinEvents
             if(top_window_info != null && top_window_info["autoids"]!=null && top_window_info["autoids"][0]["name"] != null 
                 && top_window_info["autoids"][0]["name"].ToString().Contains(".docx")){ //判断是word类型
                 Trace.WriteLine("detect click in word window");
-                word_extension.send("winevents request for text");
+                JObject msg = new JObject();
+                msg.Add("from","winevents");
+                msg.Add("request","word_info");
+                word_extension.send(msg.ToString());
             }
         }
 

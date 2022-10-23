@@ -118,6 +118,7 @@ namespace WinEvents {
 
         public void receive(string message) {
             Console.WriteLine(message);
+            Trace.WriteLine("receive:"+message);
             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
         }
         public void send(string message) {
