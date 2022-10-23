@@ -12,13 +12,13 @@ using System.Diagnostics;
 namespace WinEvents {
     public class Extension {
         WebSocket ws = null;
-        public void start() {
+        public void start(int port) {
             Trace.WriteLine("Extension start");
             if (ws == null) {
                 ws = new WebSocket();
             }
             ws.on_receive += new WebSocket.Receive(receive);
-            ws.run();
+            ws.run(port);
         }
 
         public void stop() {

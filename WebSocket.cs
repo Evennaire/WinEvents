@@ -34,8 +34,8 @@ namespace WinEvents {
             }
         }
 
-        public void run() {
-            serverThread = new Thread(new ThreadStart(setup_server));
+        public void run(int port) {
+            serverThread = new Thread(new ThreadStart(delegate{setup_server(port);}));
             serverThread.Start();
         }
 
@@ -52,7 +52,7 @@ namespace WinEvents {
             }
         }
 
-        void setup_server() {
+        void setup_server(int port) {
             string address = "127.0.0.1";
             /*
             string name = Dns.GetHostName();
@@ -67,7 +67,7 @@ namespace WinEvents {
 
             FleckLog.Level = LogLevel.Debug;
 
-            server = new WebSocketServer("ws://" + address + ":50000");
+            server = new WebSocketServer("ws://" + address + ":"+port.ToString());
             status_info = "服务已启动，正在等待连接";
             refresh_ui();
             server.Start(socket => {
