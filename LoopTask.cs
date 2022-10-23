@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -950,7 +950,7 @@ namespace WinEvents {
             }
 
             ///新思路：对于每个操作的element判断是否为list/table
-            Console.WriteLine("## 判断是否为list/table");
+            /*Console.WriteLine("## 判断是否为list/table");
             for (int i = 0; i < optype_list.Count; i++) {
                 //获得第i个操作的element和uitree信息
                 string cur_loop_type = optype_list[i];
@@ -982,7 +982,7 @@ namespace WinEvents {
                 else{
                     Console.WriteLine("data uncompleted");
                 }
-            }
+            }*/
 
         }
 
@@ -1000,7 +1000,7 @@ namespace WinEvents {
 
             //uitree找不到元素，返回false
             JArray autoids = (JArray)key_ele["autoids"];
-            if (autoids == null) return false;
+            if (autoids == null || autoids.Count<=0) return false;
             autoids.RemoveAt(autoids.Count-1);
             if(UITree.tryFindElementByAutoIds(autoids, uitree) == null)
                 return false;
