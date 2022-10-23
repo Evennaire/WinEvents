@@ -126,10 +126,11 @@ namespace WinEvents {
                                 string uitree_index = loopTask.iter_params[i][j]["element"]["event_index"].ToString();
                                 string path = Global.log_dir + "cap_" + uitree_index + ".jpg"; ;
                                 Image t_img = Image.FromFile(path);
-                                //TODO:截图出的图片不太对劲？
-                                Point t_point = new Point((int)loopTask.iter_params[i][j]["element"]["left"], (int)loopTask.iter_params[i][j]["element"]["top"]);
-                                int t_width = (int)loopTask.iter_params[i][j]["element"]["right"] - (int)loopTask.iter_params[i][j]["element"]["left"];
-                                int t_height = (int)loopTask.iter_params[i][j]["element"]["bottom"] - (int)loopTask.iter_params[i][j]["element"]["top"];
+                                int t_left = (int)loopTask.iter_params[i][j]["element"]["left"] > 5 ? (int)loopTask.iter_params[i][j]["element"]["left"] - 5 : 0;
+                                int t_top = (int)loopTask.iter_params[i][j]["element"]["top"] > 5 ? (int)loopTask.iter_params[i][j]["element"]["top"] - 5 : 0;
+                                Point t_point = new Point(t_left, t_top);
+                                int t_width = (int)loopTask.iter_params[i][j]["element"]["right"] - (int)loopTask.iter_params[i][j]["element"]["left"] + 10;
+                                int t_height = (int)loopTask.iter_params[i][j]["element"]["bottom"] - (int)loopTask.iter_params[i][j]["element"]["top"] + 10;
                                 img_list.Add(ImageRecognition.cutImage(t_img, t_point, t_width, t_height));
                             }
                             data.Add(loop);
@@ -155,16 +156,17 @@ namespace WinEvents {
                             List<Image> img_list = new List<Image>();
                             title.Add("循环");
                             List<string> loop = new List<string>();
-                            //TODO:信息量太少？
                             for (int j = 0; j < loopTask.iter_params[i].Count; j++)
                             {
                                 loop.Add("第" + (j + 1).ToString() + "次循环");
                                 string path = loopTask.iter_params[i][j]["element"]["image_path"].ToString();
                                 Image t_img = Image.FromFile(path);
-                                //TODO:图像向外扩大一圈
-                                Point t_point = new Point((int)loopTask.iter_params[i][j]["element"]["left"], (int)loopTask.iter_params[i][j]["element"]["top"]);
-                                int t_width = (int)loopTask.iter_params[i][j]["element"]["right"] - (int)loopTask.iter_params[i][j]["element"]["left"];
-                                int t_height = (int)loopTask.iter_params[i][j]["element"]["bottom"] - (int)loopTask.iter_params[i][j]["element"]["top"];
+                                //TODO:图像向外扩大一圈 DONE
+                                int t_left = (int)loopTask.iter_params[i][j]["element"]["left"] > 5 ? (int)loopTask.iter_params[i][j]["element"]["left"] - 5 : 0;
+                                int t_top = (int)loopTask.iter_params[i][j]["element"]["top"] > 5 ? (int)loopTask.iter_params[i][j]["element"]["top"] - 5 : 0;
+                                Point t_point = new Point(t_left, t_top);
+                                int t_width = (int)loopTask.iter_params[i][j]["element"]["right"] - (int)loopTask.iter_params[i][j]["element"]["left"] + 10;
+                                int t_height = (int)loopTask.iter_params[i][j]["element"]["bottom"] - (int)loopTask.iter_params[i][j]["element"]["top"] + 10;
                                 img_list.Add(ImageRecognition.cutImage(t_img, t_point, t_width, t_height));
                             }
                             data.Add(loop);

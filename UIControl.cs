@@ -264,7 +264,6 @@ namespace WinEvents
         }
     }
 
-    //TODO：size 自适应大小
     class UIBase: UIPanel
     {
         public int h, w, num, count = 0, list_num;
@@ -687,6 +686,9 @@ namespace WinEvents
                     string t = panels[i][click_index].Text;
                     panels[i][click_index].Text = panels[i][click_index - 1].Text;
                     panels[i][click_index - 1].Text = t;
+                    Image t_img = panels[i][click_index].Image;
+                    panels[i][click_index].Image = panels[i][click_index - 1].Image;
+                    panels[i][click_index - 1].Image = t_img;
                 }
                 click_index -= 1;
                 change_panel_color(click_index + 1);
@@ -706,6 +708,9 @@ namespace WinEvents
                     string t = panels[i][click_index].Text;
                     panels[i][click_index].Text = panels[i][click_index + 1].Text;
                     panels[i][click_index + 1].Text = t;
+                    Image t_img = panels[i][click_index].Image;
+                    panels[i][click_index].Image = panels[i][click_index + 1].Image;
+                    panels[i][click_index + 1].Image = t_img;
                 }
                 click_index += 1;
                 change_panel_color(click_index - 1);
