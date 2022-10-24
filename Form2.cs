@@ -90,7 +90,7 @@ namespace WinEvents {
                 iter_count += loopTask.iter_params[i].Count;
                 for (int j = 0; j < loopTask.iter_params[i].Count; j++)
                 {
-                    System.Diagnostics.Debug.WriteLine("item" + i.ToString() + j.ToString() + loopTask.iter_params[i][j].ToString());
+                    //System.Diagnostics.Debug.WriteLine("item" + i.ToString() + j.ToString() + loopTask.iter_params[i][j].ToString());
                     if(loopTask.iter_params[i][j]["element"] != null && loopTask.iter_params[i][j]["element"]["type"] != null)
                     {
                         iter_param_type = loopTask.iter_params[i][j]["element"]["type"].ToString();

@@ -64,7 +64,10 @@ namespace WinEvents {
             //if (uitree_dict.ContainsKey(event_index)) {
             //    res = uitree_dict[event_index];
             //}
-            
+
+            if (uitree_dict.Keys.Count == 0) {
+                return res;
+            }
             int delta = 0;
             int flag = -1;
             int index = event_index;
@@ -221,7 +224,7 @@ namespace WinEvents {
                         }
                         foreach (JObject iter in iter_element) {
                             if (iter != null) {
-                                Console.WriteLine("found one of iteration" + iter);
+                                //Console.WriteLine("found one of iteration" + iter);
                             }
                         }
                     }
@@ -948,7 +951,7 @@ namespace WinEvents {
                 }
                 
             }
-
+            /*
             ///新思路：对于每个操作的element判断是否为list/table
             /*Console.WriteLine("## 判断是否为list/table");
             for (int i = 0; i < optype_list.Count; i++) {
@@ -982,8 +985,8 @@ namespace WinEvents {
                 else{
                     Console.WriteLine("data uncompleted");
                 }
-            }*/
-
+            }
+            */
         }
 
         /// <summary>

@@ -9,14 +9,16 @@
   ```json
   // event
   {
-  	"type": "mouse"/"keyboard",
+  	"type": "mouse"/"keyboard"/"mouse_up"/"chrome",
   	"timestamp_ms": [long],
+      "uncomplete"
   	"button": "Left"/"Middle"/"Right",	// mouse only
   	"clicks": [int],	// mouse only
   	"x": [int],				// mouse only
   	"y": [int],				// mouse only
   	"keydata": [string],			// keyboard only
   	"keys": [list of string],			// keyboard only, 当前被按下的键集合
+  	"type_from_chrome": [string],		// chrome only, 已经带有语义的操作
   	"element": [element],
       "focused_element": [element],		// 当前焦点元素
   	"window": [window],
@@ -24,8 +26,10 @@
   		"windows_list": [ list of window ],
   		"windows_cnt": [int]
   	}
-  }
+}
   ```
+  
++ Element
 
   ```json
   // element
@@ -89,3 +93,18 @@
 |      | Find              | 查找                                            |                                                              |                 |                          |
 |      | PathSelect        | 选择路径                                        |                                                              |                 |                          |
 |      | Rename            | 重命名（应该要拆分）                            | 1右键单击（焦点在文件上），输入，点击空白处<br />2右键单击文件+左键单击重命名，输入，回车<br />（如果重命名后缀则会弹出新窗口+鼠标点击确认） |                 |                          |
+
+## Chrome Event (Operation)
+
+| type_from_chrome | Corresponding Operation |      |
+| ---------------- | ----------------------- | ---- |
+| click            | Select                  |      |
+| input            | TextInput               |      |
+| copy             | Copy                    |      |
+| paste            | Paste                   |      |
+| cut              | Cut                     |      |
+| drop?            |                         |      |
+| newTab           | NewTab                  |      |
+| updateTab        | UpdateTab               |      |
+| closeTab         | CloseTab                |      |
+

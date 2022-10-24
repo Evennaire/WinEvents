@@ -268,7 +268,7 @@ namespace WinEvents {
 
 
         public static string get_sheet(JObject uitree) {
-            if (uitree["classname"].ToString() != "XLMAIN") return "";
+            if (uitree.ContainsKey("classname") && uitree["classname"].ToString() != "XLMAIN") return "";
             var sheet_children = uitree.SelectToken("$.children[?(@.classname == 'XLDESK')].children[?(@.classname == 'ExcelGrid')].children"); 
             if (sheet_children == null) {
                 return "";
@@ -317,7 +317,7 @@ namespace WinEvents {
                 g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
                 g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
 
-                Console.WriteLine(path);
+                //Console.WriteLine(path);
                 img.Save(path);
             }
                 

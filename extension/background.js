@@ -1,25 +1,67 @@
-//chrome.tabs.executeScript(tabId, {file:"contentScript.js"});
+/// newTab
+chrome.tabs.onCreated.addListener(function(tab) {
+    timestamp_ms = new Date().getTime()
+    //console.log('new tab ' + timestamp_ms + " " +  tab.id + " " + tab.url + " " + tab.title + " " + tab.pendingUrl)
+    if ((tab.pendingUrl) == 'chrome://newtab/') {
+        var data = {}
+        data["type_from_chrome"] = "newTab"
+        data["timestamp_ms"] = timestamp_ms
+        data["tab_id"] = tab.id
+        data["tab_url"] = tab.pendingUrl
+        data["tab_title"] = tab.title
+        send({cmd:"AddEvent", data:data})
+    }
 
-chrome.runtime.onInstalled.addListener(() => {
-	chrome.contextMenus.create({
-		id: "some-command",
-		title: "some title",
-		contexts: ["all"]
-	});
+    //console.log('new tab ' + tab.id + " " + tab.url + " " + tab.title)
 });
 
-chrome.contextMenus.onClicked.addListener(function(info, tab) {
-	if (info.menuItemId == "some-command") {
-		console.log("yay!");
-	}
+/// updateTab
+chrome.webNavigation.onCommitted.addListener(function(details) {
+    timestamp_ms = new Date().getTime()
+    //console.log("navigation " + details.transitionType)
+    if (details.transitionType == "auto_bookmark" ||
+        details.transitionType == "generated" ||
+        (details.transitionType == "typed" && details.url != "chrome://new-tab-page/"))
+    {
+        var data = {}
+        data["type_from_chrome"] = "updateTab"
+        data["timestamp_ms"] = timestamp_ms
+        data["tab_id"] = details.tabId
+        data["tab_url"] = details.url
+        send({cmd:"AddEvent", data:data})
+
+        //console.log("++++++++++++++++++++++ navigation " + timestamp_ms + " " + details.transitionType + details.url)
+    }
+})
+
+/// closeTab
+chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
+    timestamp_ms = new Date().getTime()
+    var data = {}
+    data["type_from_chrome"] = "closeTab"
+    data["timestamp_ms"] = timestamp_ms
+    data["tab_id"] = tabId
+    data["tab_url"] = null
+    data["tab_title"] = null
+    send({cmd:"AddEvent", data:data})
+    
+    //console.log('close tab ' + tabId)
 });
 
+
+
+
+
+
+
+
+
+/// websocket to local backend
 
 
 var connection = new WebSocket('ws://127.0.0.1:50000');
 connection.onopen = function(){
     console.log("connected!")
-    //send("test from extension backgound")
 }
 connection.onmessage = function(result){
     console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
@@ -31,6 +73,7 @@ connection.onerror = function(error){
 
 cnt = 0
 function send(data) {
+    console.log("ready state: "+ connection.readyState)
     if (connection.readyState > 1) {
         console.log("reconnect "+ connection.readyState)
         connection = new WebSocket('ws://127.0.0.1:50000');
@@ -50,6 +93,7 @@ function waitForSocketConnection(socket, callback) {
         function () {
             if (socket.readyState === 1) {
                 console.log("Connection is made")
+                cnt = 0
                 if (callback != null){
                     callback();
                 }
@@ -60,6 +104,13 @@ function waitForSocketConnection(socket, callback) {
 
         }, 5);
 }
+
+
+
+
+
+
+
 
 
 function receive(data){
@@ -75,17 +126,50 @@ function receive(data){
             }
         );
     } else if (request.type === 'automate') {
+        if (request.op === "Click" || 
+            request.op === "TextInput" ||
+            request.op === "Copy" ||
+            request.op === "Paste" ||
+            request.op === "Cut") {
+            sendMessageToContentScript(request, function (response) { // response: {cmd: "AutomateDone", data: "data todo"}
+                console.log('来自content的回复：'+JSON.stringify(response));
+                send(response)
+                return true
+            })
+        } else {
+            if (request.op === "NewTab") {
+                chrome.tabs.create({url: "chrome://newtab"})
+
+            } else if (request.op === "UpdateTab") {
+                chrome.tabs.update({url: request.param.url, highlighted: false})
+            } else if (request.op === "CloseTab") {
+                chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {  
+                    chrome.tabs.remove(tabs[0].id);   
+                }); 
+            } else {
+
+            }
+            var data = {op: request.op, success: true}
+            var response = {cmd: "AutomateDone", data: data}
+            send(response)
+        }
 
     }
     
 }
 
-function sendMessageToContentScript(message, callback)
-{
-	chrome.tabs.query({active: true, currentWindow: true}, function(tabs)
-	{
-		chrome.tabs.sendMessage(tabs[0].id, message, function(response)
-		{
+
+
+
+
+
+
+/// communicat with content script
+
+// send
+function sendMessageToContentScript(message, callback) {
+	chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+		chrome.tabs.sendMessage(tabs[0].id, message, function(response) {
 			if(callback) callback(response);
 		});
 	});
@@ -94,51 +178,42 @@ function sendMessageToContentScript(message, callback)
 
 
 
-
-chrome.runtime.onMessage.addListener(function(request, sender, sendResponse)
-{
+// receive
+chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
 	console.log(request, sender, sendResponse);
 	sendResponse('我是后台，我已收到你的消息：' + JSON.stringify(request));
-    if (request.type == "send") {
-        send(request.message)
+    if (request.cmd == "send") {
+        
+        capture = null
+        chrome.tabs.captureVisibleTab(null, {}, function (image) {
+            capture = image
+            console.log("captured" + image)
+            //saveScreenshot(image)
+            request.message.data["capture"] = capture
+            send(request.message)
+            
+        });
+        
     }
 });
 
 
 
-
-// // native messaging
-
-// var port = null;   
-// chrome.runtime.onMessage.addListener(  
-//   function(request, sender, sendResponse) {  
-//      if (request.type == "launch"){  
-//         connectToNativeHost(request.message);  
-//     }  
-//     return true;  
-// });  
+function saveScreenshot(data) {
+    var image = new Image();
+    image.onload = function() {
+        var canvas = screenshot.content;
+        canvas.width = image.width;
+        canvas.height = image.height;
+        var context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0);
+        console.log("download image")
+        // save the image
+        var link = document.createElement('a');
+        link.download = "download.png";
+        link.href = screenshot.content.toDataURL();
+        link.click();
+    };
+    image.src = data
+  }
   
-  
-// //onNativeDisconnect  
-// function onDisconnected()  
-// {  
-//     console.log(chrome.runtime.lastError);  
-//     console.log('disconnected from native app.');  
-//     port = null;  
-// }  
-  
-// function onNativeMessage(message) {  
-//     console.log('recieved message from native app: ' + JSON.stringify(message));  
-// }  
-  
-// //connect to native host and get the communicatetion port  
-// function connectToNativeHost(msg)  
-// {  
-//     var nativeHostName = "com.dhcc.lisprint";   
-//     port = chrome.runtime.connectNative(nativeHostName); 
-//     console.log(port)
-//     port.onMessage.addListener(onNativeMessage);  
-//     port.onDisconnect.addListener(onDisconnected);  
-//     port.postMessage({message: msg});     
-//  } 
-

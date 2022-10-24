@@ -1,181 +1,139 @@
+/// Replay ///
+
 chrome.runtime.onMessage.addListener(
 	function(request, sender, sendResponse)
 	{
 		console.log("content received:" + JSON.stringify(request))
-		if (request.cmd === 'getElementFromCursor') {
-			//alert("getelementfromcursor " + request.x + " " + request.y);
-			var element_info = get_element_from_point(request.x, request.y);
-			console.log("left1: " + element_info.left)
-			console.log(request.top_x)
-			// 恢复全局位置
-			element_info.left += request.top_x
-			element_info.right += request.top_x
-			element_info.top += request.top_y
-			element_info.bottom += request.top_y
-			console.log("left2: " + element_info.left)
-			sendResponse(element_info)
-		} else 
-		if (request.cmd === 'getFocusedElement') {
+    if (request.type === "get") {
+      if (request.cmd === 'getElementFromCursor') {
+        //alert("getelementfromcursor " + request.x + " " + request.y);
+        var element_info = get_element_from_point(request.x, request.y);
+        console.log("left1: " + element_info.left)
+        console.log(request.top_x)
+        // 恢复全局位置
+        element_info.left += request.top_x
+        element_info.right += request.top_x
+        element_info.top += request.top_y
+        element_info.bottom += request.top_y
+        console.log("left2: " + element_info.left)
+        sendResponse(element_info)
+      } else 
+      if (request.cmd === 'getFocusedElement') {
 
-		}
-	  	
+      }
+
+
+
+    } else if (request.type === "automate") {/// replay
+      var data = {op: request.op}
+      var success = false
+      
+      if (request.op === "Click") {
+        var element = getElement(request.param.element_chrome)
+        if (element != null) {
+          //var savedTabIndex = element.getAttribute('tabindex')
+          element.setAttribute('tabindex', '1')
+          element.focus()
+          //element.setAttribute('tabindex', savedTabIndex)
+          element.click()
+          success = true
+        }
+        
+
+      } else if (request.op === "TextInput") {
+        var element = getElement(request.param.element_chrome)
+        if (element != null) {
+          element.value = String(request.param.text)
+          element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+          success = true
+        }
+      } else if (request.op === "Paste") {
+        // var element = getElement(request.param.element_chrome)
+        // element.value = String(request.param.text)
+        // element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+        document.execCommand('paste')
+        success = true
+      }
+      
+      data["success"] = success
+      var res = {cmd: "AutomateDone", data: data}
+      sendResponse(res)
+    }
+
 	}
 );
 
 
 
-function findClosest(query)
-{
-  return this.closest(query);
-}
-function getActionDataValue(data, target)
-{
-  return typeof data === "function" ? data(target) : data;
-}
 
-function recordAction(target, actionsData){
-	console.log("recorder" + target.data);
-    for (const {queries, type, input1, input2} of actionsData) {
-        const closestTargets = queries.map(findClosest.bind(target)).filter(e => e);
-        if (closestTargets.length) {
-          
-          const closestTarget = closestTargets[0];
-          const inputs = [getActionDataValue(input1, closestTarget),
-                          getActionDataValue(input2, closestTarget)];
-          const url = window.location.href
-          return sendmsg(type, inputs,url);
-        }
-      }
-}
-function actionRecorder({target, type}){
-    const clickActions = [{
-        queries: ["button", "input[type='button']", "a[type='button']"],
-        type: "click",
-        input1: getPath,
-        input2: ""
-      },
-      {
-        queries: ["input[type=submit]", "input[type=image]"],
-        type: "click-update",
-        input1: getPath,
-        input2: ""
-      },
-      {
-        queries: ["a[href]",'i','li'],//a[href^='#']", "a[href='']"
-        type: "click",
-        input1: getPath,
-        input2: (closestTarget) => closestTarget.getAttribute("href")
-      },
-      {
-        queries: ["div[class='onload']",'div[onclick]',"div[id='01']","div[id='02']"],
-        type: "click",
-        input1: getPath,
-        input2: ""
-      },
-      /*{
-        queries: ["a[href]"],
-        type: "click",
-        input1: getPath,
-        input2: (closestTarget) => closestTarget.getAttribute("href"),
-      }*/
+/// Record ///
 
-    ];
-    const changeActions = [{
-        queries: ["input[type='text']", "input[type='password']","input[id='p_email']", "textarea", "select"],
-        type: "change",
-        input1: getPath,
-        input2: (closestTarget) => closestTarget.value
-      },
-      {
-        queries: ["input[type=radio]", "input[type=checkbox]"],
-        type: "check",
-        input1: getPath,
-        input2: ""
-      }];
-    
-    
-    
-    if (type === "focusout")
-        recordAction(target, changeActions);
-    if (type === "click")
-        recordAction(target, clickActions);
-    
-        
-        
-}
-
-function getPath(element) {
-    const path = [];
-    let cnt = 0
-    if (element.nodeType === Node.TEXT_NODE)
-      element = element.parentElement;
-    if (element.nodeType !== Node.ELEMENT_NODE)
-      return false;
-  
-    while (element && element !== document.documentElement)
-    {
-      if (element.id) {
-        if (element.id.match(/^\d/)) {
-          path.unshift(`#\\3${element.id.substr(0,1)} ${element.id.substr(1)}`);
-        }else{
-          path.unshift(`#${element.id}`);
-        }
-        cnt += 1
-        if (cnt === 2) break
-        //break;
-      }
-      else {
-        let tagName = element.nodeName.toLowerCase();
-        let sibling = element;
-        let numberOfTypes = 1;
-        while (sibling = sibling.previousElementSibling) {
-          if (sibling.nodeName.toLowerCase() == tagName)
-            numberOfTypes++;
-        }
-        if (numberOfTypes != 1)
-          path.unshift(`${tagName}:nth-of-type(${numberOfTypes})`);
-        else
-          path.unshift(tagName);
-      }
-      element = element.parentElement;
-    }
-    return path.length ? path.join(" > ") : false;
-}
-
-function sendmsg(type, inputs, url){
-     console.log({msgType: "RecordedEvent", type, inputs})
-     //port.postMessage({msgType: "RecordedEvent", type, inputs, url});
-     
-}
+/// 事件监听
+document.addEventListener("click", record_action, true)
+// document.addEventListener("focusin", record_action, true)
+document.addEventListener("input", record_action, true)
+// todo: clipboard
+document.addEventListener("copy", record_action, true)
+document.addEventListener("paste", record_action, true)
+document.addEventListener("cut", record_action, true)
+//document.addEventListener("change", record_action, true)
+//document.addEventListener("drag", record_action, true)
+document.addEventListener("drop", record_action, true)
 
 
-// document.addEventListener("click", actionRecorder, true)
-// document.addEventListener("focusout",actionRecorder, true)
 
-
-//
+/// 记录一个action
 function record_action(e) {
+  console.log("new action " + e.type + " value: " + e.target.value);
+
+
 	timestamp_ms = new Date().getTime()
-	element_info = get_element_info(e.target)
+	element_info = get_element_info(addressable_parent(e.target))
+  focused_element_info = get_element_focused()
 
-	var message = {}
-	message["type"] = e.type
-	message["timestamp_ms"] = timestamp_ms
-	message["element"] = element_info
+	var data = {}
+	data["type_from_chrome"] = e.type
+  data["data"] = e.target.value
+	data["timestamp_ms"] = timestamp_ms
+	data["element"] = element_info
+  data["focused_element"] = focused_element_info
 
+  if (e.type == "click") {
+    data["x"] = e.screenX
+    data["y"] = e.screenY
+  }
+
+  if (e.type != "input") {
+    dom_tree = get_dom()
+    getDepth = function (obj) {
+      var depth = 0;
+      if (obj.children) {
+          obj.children.forEach(function (d) {
+              var tmpDepth = getDepth(d)
+              if (tmpDepth > depth) {
+                  depth = tmpDepth
+              }
+          })
+      }
+      return 1 + depth
+    }
+    console.log("depth of dom tree: " + getDepth(dom_tree))
+    data["uitree"] = dom_tree
+  }
+
+  var message = {cmd:"AddEvent", data:data}
+  
 	chrome.runtime.sendMessage(
-		{type: "send", message: message}, 
+		{cmd: "send", message: message}, 
 		
 		function(response) {
-			console.log('收到来自后台的回复：' + response);
+			//console.log('收到来自后台的回复：' + response);
 		}
 	)
-
-	get_html()
 }
 
 
-
+/// 获取元素信息
 function get_element_info(element){
 	var element_info = {}
 	var nodeName = element.nodeName
@@ -186,7 +144,17 @@ function get_element_info(element){
 		element_info[attributeName] = attributeValue
 	})
 
+  element_info["XPath"] = readXPath(element)
+
 	text = element.textContent || element.innerText
+  /// 过滤冗余text
+  if (nodeName == "BODY" || 
+      nodeName == "HTML" ||
+      nodeName == "STYLE" ||
+      nodeName == "HEAD" ||
+      nodeName == "SCRIPT") {
+    text = ""
+  }
 	element_info["text"] = text
 
 	var bbox = element.getBoundingClientRect() // 相对于浏览器的位置
@@ -199,11 +167,20 @@ function get_element_info(element){
 }
 
 
-/// 事件监听
-document.addEventListener("click", record_action, true)
-// document.addEventListener("focusin", record_action, true)
-// document.addEventListener("copy", record_action, true)
 
+/// 获取可以被定位的最深父元素
+function addressable_parent(element) {
+  return element
+  // var tmp = element
+  // do {
+  //   if (tmp.id || tmp.href || tmp.) { // 只有有id或href属性的element可以被寻址
+  //     return tmp
+  //   }
+  //   tmp = tmp.parentElement
+  // } while (tmp)
+  // if (!tmp) tmp = element
+  // return tmp
+}
 
 
 function get_element_from_point(x, y) {
@@ -216,10 +193,95 @@ function get_element_focused() {
 	return get_element_info(element)
 }
 
-function get_html() {
-	var html = document.documentElement.outerHTML // document.body.innerHTML
-	//console.log(html)
+/// 获取整个界面DOM树
+function get_dom() {
+  t1 = new Date().getTime()
+  var root = document.documentElement
+  var dom_tree = {}
+  get_dom_recursive(root, dom_tree)
+
+  t_interval = new Date().getTime() - t1
+  //console.log("===========get dom cost ms: " + t_interval)
+  return dom_tree
+}
+  
+function get_dom_recursive(root, dom_tree) {
+  dom_tree["root_info"] = get_element_info(root)
+  dom_tree["children"] = []
+  for (var i = 0; i < root.children.length; i++) {
+    var child = root.children[i]
+
+    var child_info = {}
+    get_dom_recursive(child, child_info)
+    dom_tree["children"].push(child_info)
+  }
 }
 
-function get_root_element() {
+
+
+
+/// 获取元素XPath
+function readXPath(element) {   
+  count = 1
+  result = ""
+  
+  while (true){
+      count += 1
+      if(count > 99) {
+          break
+      }
+      if (element == document.body){
+          result = '/html/body' + result
+          break
+      } else {
+          tag_index = 0
+          tmp = element.parentElement
+          if (!tmp) break
+
+          for(var i = 0; i < tmp.childElementCount; i++) {
+              if (tmp.children[i].tagName == element.tagName){
+                  tag_index += 1
+              }
+              if (element == tmp.children[i]){                    
+                  result = "/" + element.tagName.toLowerCase() + "[" + String(tag_index) + "]" + result
+                  break
+              }
+          }
+
+          element = tmp
+      }
+  }
+
+  return result
 }
+
+
+
+/// Replay ///
+
+/// 根据XPath定位元素
+function getElementByXpath(xpath){
+  console.log("get element by expath: " + xpath)
+	var element = document.evaluate(xpath,document).iterateNext()
+	return element
+}
+
+/// 定位元素
+function getElement(element_info) {
+  console.log(element_info)
+  var element = null
+  if (element_info.id) {
+    element = document.getElementById(element_info.id)
+  } else if (element_info.XPath) {
+    element = getElementByXpath(element_info.XPath)
+
+  } else if (element_info.href) {
+    var query = "a[href='"+ element_info.href + "']"
+    var els = document.querySelectorAll(query);
+    if (els.length > 0) element = els[0]
+  }
+
+  console.log("found element: " + element)
+  return element
+}
+

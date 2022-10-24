@@ -26,7 +26,7 @@ using Emgu.CV.Cuda;
 
 namespace WinEvents
 {
-    class ShowEvent
+    public class ShowEvent
     {
         public Dictionary<int,IntPtr> record_window_dic = new Dictionary<int,IntPtr>();
 
@@ -154,7 +154,7 @@ namespace WinEvents
                         first_op = true;
                     }
 
-                    Console.WriteLine("continue " + op["type"]);
+                    //Console.WriteLine("continue " + op["type"]);
                     Thread.Sleep(10);
 
                     try {
@@ -330,7 +330,15 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Paste":
-                                if_succeed = paste();
+                                if (op.ContainsKey("src") && op["src"].ToString() == "chrome") {
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
+                                } else {
+                                    if_succeed = paste();
+                                }
+                                if (!if_succeed) fail_list.Add(op["type"]);
+                                break;
+                            case "Cut":
+                                if_succeed = cut();
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Save":
@@ -342,6 +350,8 @@ namespace WinEvents
                                 {
                                     JObject element = (JObject)op["param"]["element"];
                                     if_succeed = click(element);
+                                } else if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -404,6 +414,8 @@ namespace WinEvents
                                     string process_name = op["top_window"]["process_name"].ToString();
                                     string current_text = op["data"].ToString();
                                     if_succeed = textInput(current_text, element, process_name);
+                                } else if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -418,12 +430,21 @@ namespace WinEvents
                             case "WindowFocusChange": //todo
                                 if (op.ContainsKey("param")) {
                                     if (((JObject)op["param"]).ContainsKey("window")) {
-                                        var window_autoids = op["param"]["window"]["autoids"];
-                                        if (window_autoids is JArray) {
-                                            if_succeed = windowFocusChange(false, (JArray)window_autoids);
+                                        var window = op["param"]["window"];
+                                        Console.WriteLine(window["process_name"].ToString());
+                                        if (window["process_name"].ToString() == "chrome") {
+                                            if_succeed = windowFocusChange(false, null, true);
+
                                         } else {
-                                            if_succeed = windowFocusChange(true, null);
+                                            var window_autoids = op["param"]["window"]["autoids"];
+
+                                            if (window_autoids is JArray) {
+                                                if_succeed = windowFocusChange(false, (JArray)window_autoids);
+                                            } else {
+                                                if_succeed = windowFocusChange(true, null);
+                                            }
                                         }
+                                        
                                     }
                                     /*
                                     else if (((JObject)op["param"]).ContainsKey("element") && ((JObject)op["param"]["element"]).ContainsKey("autoids")) {
@@ -446,6 +467,18 @@ namespace WinEvents
                                 break;
                             case "Drag":
                                 if_succeed = drag(op);
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
+                            case "NewTab":
+                                if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
+                            case "UpdateTab":
+                                if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
+                                if (!if_succeed) fail_list.Add(op);
+                                break;
+                            case "CloseTab":
+                                if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
                                 if (!if_succeed) fail_list.Add(op);
                                 break;
                             default:
@@ -862,6 +895,12 @@ namespace WinEvents
             return false;
         }
 
+        public bool cut() {
+            SendKeys.SendWait("^x");
+            return true;
+        }
+
+
         ///通过autoids查找目标元素，定期刷新
         public AutomationElement findElementByAutoIds(JArray autoids) {
             AutomationElement res = null;
@@ -1182,9 +1221,9 @@ namespace WinEvents
         }
 
         ///复现 windowFocusChange
-        bool windowFocusChange(bool isDesktop, JArray autoids_)
+        bool windowFocusChange(bool isDesktop, JArray autoids_, bool isChrome=false)
         {
-            if(!isDesktop)  //切换到指定窗口
+            if(!isDesktop && !isChrome)  //切换到指定窗口
             {
                 JObject autoids = null;
                 try
@@ -1219,12 +1258,32 @@ namespace WinEvents
                 }
                 return false;
             }
-            else    //切换到桌面
+            else if (isDesktop)    //切换到桌面
             {
                  IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
                  SwitchToThisWindow(handle,true);
                  return true;
             }
+            else if (isChrome) {
+                // switch to window whose title contains "Chrome"
+                Console.WriteLine("switch to Chrome");
+                EnumWindows(delegate (IntPtr hWnd, int lParam) {
+                    StringBuilder sb = new StringBuilder(256);
+                    //get window name
+                    GetWindowTextW(hWnd, sb, sb.Capacity);
+                    string WindowName = sb.ToString();
+                    if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
+                        //Console.WriteLine(WindowName);
+                        if (WindowName.Contains("Chrome")) {
+                            SwitchToThisWindow(hWnd, true);
+                        }
+                    }
+                    return true;
+                }, 0);
+
+                return true;
+            }
+            return false;
         }
         
 
@@ -1720,7 +1779,7 @@ namespace WinEvents
                 x = FindTreeViewDescendants(current_window, 0, parent_autoids[0]["name"].ToString(), parent_autoids[0]["autoid"].ToString(),
                                             parent_autoids[0]["classname"].ToString(), parent_autoids[0]["controltype"].ToString(), 10, false);
             } else {
-                Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
+                //Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
             }
 
             List<AutomationElement> x_filtered = new List<AutomationElement>();
@@ -1760,6 +1819,94 @@ namespace WinEvents
                 }
             }
             return null;
+        }
+
+
+
+        public string todo_type = null;
+        public TODO_STATUS todo_status = TODO_STATUS.TODO;
+        public enum TODO_STATUS { TODO = 0, SUCCESS = 1, FAIL = 2 }
+
+        public bool do_chrome_operation(string type, JObject param) {
+            Console.WriteLine("chrom op " + type);
+
+            todo_type = type;
+            todo_status = TODO_STATUS.TODO;
+
+            JObject send_op = new JObject();
+            send_op.Add("type", "automate");
+            send_op.Add("op", type);
+            send_op.Add("param", param);
+            mainForm.extension.send(send_op.ToString());
+
+            for (int i = 0; i < 100; i++) {//等待operation完成，同步阻塞，最多等待10s
+                if (todo_status == TODO_STATUS.SUCCESS) {
+                    return true;
+                } else if (todo_status == TODO_STATUS.FAIL) {
+                    return false;
+                }
+                Thread.Sleep(100);
+
+            }
+
+            return false;
+        }
+
+
+
+
+
+        private delegate bool WNDENUMPROC(IntPtr hWnd, int lParam);
+        //用来遍历所有窗口 
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(WNDENUMPROC lpEnumFunc, int lParam);
+
+        //获取窗口Text 
+        [DllImport("user32.dll")]
+        private static extern int GetWindowTextW(IntPtr hWnd, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        static extern IntPtr GetLastActivePopup(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        static extern IntPtr GetAncestor(IntPtr hwnd, GetAncestorFlags flags);
+
+        enum GetAncestorFlags {
+            /// <summary>
+            /// Retrieves the parent window. This does not include the owner, as it does with the GetParent function.
+            /// </summary>
+            GetParent = 1,
+            /// <summary>
+            /// Retrieves the root window by walking the chain of parent windows.
+            /// </summary>
+            GetRoot = 2,
+            /// <summary>
+            /// Retrieves the owned root window by walking the chain of parent and owner windows returned by GetParent.
+            /// </summary>
+            GetRootOwner = 3
+        }
+
+        bool IsAltTabWindow(IntPtr hwnd) {
+            IntPtr hwndTry, hwndWalk = IntPtr.Zero;
+
+            if (!IsWindowVisible(hwnd))
+                return false;
+
+            hwndTry = GetAncestor(hwnd, GetAncestorFlags.GetRootOwner);
+            while (hwndTry != hwndWalk) {
+                hwndWalk = hwndTry;
+                hwndTry = GetLastActivePopup(hwndWalk);
+                if (IsWindowVisible(hwndTry))
+                    break;
+            }
+            if (hwndWalk != hwnd)
+                return false;
+
+            return true;
         }
     }
 }

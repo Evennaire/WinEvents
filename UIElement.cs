@@ -152,7 +152,7 @@ namespace WinEvents {
         /// </summary>
         /// <param name="element"></param>
         /// <returns></returns>
-        public JArray getAutoIds(AutomationElement element)
+        public static JArray getAutoIds(AutomationElement element)
         {
             //TryGetCurrentProperty; while? if-break
             JArray autoids = new JArray();
@@ -477,7 +477,7 @@ namespace WinEvents {
         [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow(); 
 
-        public JObject get_top_window(ref AutomationElement top_window)
+        public static JObject get_top_window(ref AutomationElement top_window)
         {
             IntPtr handle = GetForegroundWindow();
             while (true) {
@@ -710,13 +710,14 @@ namespace WinEvents {
         // dump with cache request and multi thread
 
         static int last_top_window = int.MinValue;
-        public static void record_uitree(List<JObject> uitree_arr, int event_idx, int mouse_x, int mouse_y, AutomationElement top_window, bool iskeyboard=false, string sheet = "") {
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx, int mouse_x, int mouse_y, AutomationElement top_window, bool iskeyboard=false, JObject top_window_info = null) {
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
             watch.Start();//开始或继续测量运行时间。
             alltime.Start();
             string this_frame = UITree.capture_screen(event_idx);
 
+            /*
             IntPtr handle = GetForegroundWindow();
             while (true) {
                 IntPtr parent = GetParent(handle);
@@ -724,6 +725,7 @@ namespace WinEvents {
                     handle = parent;
                 } else break;
             }
+            */
 
             //AutomationElement top_window = null;
             watch.Stop();
@@ -793,6 +795,10 @@ namespace WinEvents {
             //TODO:topwindow怎么替代cacherequest替代
             */
             if (top_window == null) return;
+            // 浏览器不记录uitree
+            if (top_window_info != null && (top_window_info["process_name"].ToString() == "chrome" || top_window_info["title"].ToString() == "PCHelper")) {
+                return;
+            }
             
 
 
@@ -821,7 +827,10 @@ namespace WinEvents {
                 System.Diagnostics.Debug.WriteLine("未找到上一个topwindow对应的uitree");
             }
             */
-
+            string sheet = "";
+            if (top_window_info != null && top_window_info.ContainsKey("sheet")) {
+                sheet = top_window_info["sheet"].ToString();
+            }
 
             for (int i = uitree_arr.Count - 1; i >= 0; i--) {
                 var this_ui_tree = uitree_arr[i];
@@ -836,7 +845,7 @@ namespace WinEvents {
                     }
                 }
             }
-            Console.WriteLine(index_ref);
+            //Console.WriteLine(index_ref);
             
             watch.Stop();
             ts = watch.Elapsed; //获取当前测量得出的总运行时间。
@@ -897,7 +906,7 @@ namespace WinEvents {
         /// <param name="event_idx"></param>
         public static void record_uitree_run(AutomationElement top_window, List<JObject> uitree_arr, int event_idx) {
             JObject uitree = new JObject();
-            Console.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            Console.WriteLine("record uitree " + top_window.Current.Name + " RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             //System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             try {
                 dump_element_info(top_window, ref uitree);
