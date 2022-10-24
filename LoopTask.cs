@@ -64,7 +64,7 @@ namespace WinEvents {
             //if (uitree_dict.ContainsKey(event_index)) {
             //    res = uitree_dict[event_index];
             //}
-            //
+            
             int delta = 0;
             int flag = -1;
             int index = event_index;
@@ -1786,9 +1786,7 @@ namespace WinEvents {
 
         public List<JObject> param_element(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
             Console.WriteLine("Extend Param: element");
-
             List<JObject> extended_elements = new List<JObject>();
-
             List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
             List<JObject> check_res_list2 = check_list_or_table((JObject)element2.DeepClone(), uitree2);
             //找两个element的最深可迭代元素，并找到parent
@@ -1885,7 +1883,6 @@ namespace WinEvents {
                         cur_element.Add("left", cur_child["left"]);
                         cur_element.Add("right", cur_child["right"]);
                         cur_element.Add("event_index", uitree1["event_index"]);
-
                         extended_elements.Add(cur_element);
                         iter_time += 1;
                     }
