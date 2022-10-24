@@ -9,6 +9,8 @@ using Newtonsoft.Json.Linq;
 using System.Windows.Automation;
 using System.Threading;
 using Newtonsoft.Json;
+using System.Drawing;
+using System.Drawing.Imaging;
 
 namespace WinEvents {
     public class Extension {
@@ -60,7 +62,6 @@ namespace WinEvents {
                     if (mainForm != null) {
                         JObject new_event = new JObject(jsonObject);
                         mainForm.event_list_add(new_event);
-                        Console.WriteLine(new_event.ToString());
                         
 
                         new_event.Add("type", "chrome");
@@ -70,6 +71,25 @@ namespace WinEvents {
                         // 记录uitree (DOM Tree)
                         if (mainForm.ui_list != null && jsonObject.ContainsKey("uitree")) {
                             UITree.capture_screen((Int32)new_event["event_index"]);// todo: 采用上一帧的frame
+
+
+                            // 保存截图
+                            if (jsonObject.ContainsKey("capture")) {
+                                string base64 = jsonObject["capture"].ToString();
+                                base64 = base64.Substring(base64.IndexOf(',') + 1);
+                                byte[] byteBuffer = Convert.FromBase64String(base64);
+                                MemoryStream memoryStream = new MemoryStream(byteBuffer);
+                                memoryStream.Position = 0;
+                                using (Bitmap image = (Bitmap)Bitmap.FromStream(memoryStream)) { //image =  Global.Base64StringToBitmap(base64)
+                                    string path = Global.log_dir + Global.screenshot_prefix + (Int32)new_event["event_index"] + ".jpeg";
+                                    image.Save(path, ImageFormat.Jpeg);
+                                }
+                                memoryStream.Close();
+                                memoryStream = null;
+                                byteBuffer = null;
+                            }
+
+
 
                             JObject uitree_item = new JObject();
                             uitree_item.Add("type", "chrome");
@@ -127,6 +147,7 @@ namespace WinEvents {
             request["type"] = "test";
             send(request.ToString());
         }
+
 
     }
 }

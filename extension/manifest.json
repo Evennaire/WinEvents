@@ -28,7 +28,11 @@
 		"nativeMessaging",
 		"tabs",
 		"webNavigation",
-		"clipboardRead"
+		"clipboardRead",
+		"activeTab",
+		"<all_urls>",
+		"http://*/",
+        "https://*/"
 	],
 	"content_scripts": [
 		{

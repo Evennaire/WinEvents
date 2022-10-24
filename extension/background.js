@@ -183,9 +183,37 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
 	console.log(request, sender, sendResponse);
 	sendResponse('我是后台，我已收到你的消息：' + JSON.stringify(request));
     if (request.cmd == "send") {
-        send(request.message)
+        
+        capture = null
+        chrome.tabs.captureVisibleTab(null, {}, function (image) {
+            capture = image
+            console.log("captured" + image)
+            //saveScreenshot(image)
+            request.message.data["capture"] = capture
+            send(request.message)
+            
+        });
+        
     }
 });
 
 
 
+function saveScreenshot(data) {
+    var image = new Image();
+    image.onload = function() {
+        var canvas = screenshot.content;
+        canvas.width = image.width;
+        canvas.height = image.height;
+        var context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0);
+        console.log("download image")
+        // save the image
+        var link = document.createElement('a');
+        link.download = "download.png";
+        link.href = screenshot.content.toDataURL();
+        link.click();
+    };
+    image.src = data
+  }
+  

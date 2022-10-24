@@ -312,6 +312,9 @@ namespace WinEvents
                 ui_json.Flush();
                 ui_streamWriter.Close();
 
+                ui_list.Clear();
+                ui_list = null;
+
 
                 if (op_list != null) {
                     op_list.event_num = event_list.Count;

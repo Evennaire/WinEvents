@@ -82,10 +82,10 @@ document.addEventListener("drop", record_action, true)
 
 
 
-
 /// 记录一个action
 function record_action(e) {
   console.log("new action " + e.type + " value: " + e.target.value);
+
 
 	timestamp_ms = new Date().getTime()
 	element_info = get_element_info(addressable_parent(e.target))
