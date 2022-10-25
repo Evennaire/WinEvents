@@ -59,13 +59,13 @@ namespace WinEvents
             {
                 List<UILabel> t0 = new List<UILabel>();
                 panels.Add(t0);
-                if (!use_photo || i < list_num - 1)
+                if (!use_photo || i < list_num - 1 || img_list.Count == 0)
                 {
                     for (int j = 0; j < num - 2; j++)
                     {
                         UILabel t1 = new Sunny.UI.UILabel();
                         //换成实际数据
-                        if (info == null || info[i] == null)
+                        if (info == null || i >= info.Count || info[i] == null )
                             t1.Text = "A" + i.ToString() + j.ToString();
                         else
                             t1.Text = info[i][j];
