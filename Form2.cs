@@ -19,6 +19,8 @@ namespace WinEvents {
 
         LoopTask loopTask = null;
         Form1 mainForm = null;
+        JsonSerializer _jsonSerializer = null;
+        JsonSerializerSettings settings = null;
 
         List<UIBase> control_list = new List<UIBase>();
         int panel_index = -1;
@@ -28,6 +30,9 @@ namespace WinEvents {
         public Form2(Form1 _mainForm) {
             InitializeComponent();
             mainForm = _mainForm;
+            settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
+            _jsonSerializer = JsonSerializer.Create(settings);
+
             this.Resize += new EventHandler(Form2_SizeChanged);
         }
         public void run(String jsonfile, String uitreefile) {
@@ -42,7 +47,7 @@ namespace WinEvents {
             using (StreamReader file = File.OpenText(uitreefile)) {
                 string raw = file.ReadToEnd();
                 //raw = Regex.Replace(raw, @"[\u202A-\u202C]+", string.Empty);
-                uitree_from_file = JArray.Parse(raw);
+                uitree_from_file = (JArray)JsonConvert.DeserializeObject<JArray>(raw, settings).ToObject(typeof(object), _jsonSerializer); //JArray.Parse(raw);
             }
 
 
@@ -61,6 +66,7 @@ namespace WinEvents {
                 {
                     loop_ready = false;
                     Console.WriteLine("Loop failed!");
+                    return;
                 }
             }
             else
@@ -75,6 +81,7 @@ namespace WinEvents {
                 {
                     loop_ready = false;
                     Console.WriteLine("Loop failed!");
+                    return;
                 }
             }
             //TODO:封装form2里面代码
@@ -421,7 +428,6 @@ namespace WinEvents {
                     control_list.Add(op_temp);
                     uiFlowLayoutPanel1.Add(op_temp);
                 }
-
                 for (int j = 0; j < loopTask.all_pairs.Count; j++)
                 {
                     System.Diagnostics.Debug.WriteLine(loopTask.all_pairs[j].ToString()); 
@@ -558,7 +564,7 @@ namespace WinEvents {
         }
 
         public void button_no_Click(object sender, EventArgs e) {
-            //this.Close();
+            this.Close();
         }
 
         private void picturebox_canvas_Paint(object sender, PaintEventArgs e) {

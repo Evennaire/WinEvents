@@ -57,13 +57,13 @@ namespace WinEvents {
         /// <param name="top_window">下一帧op的top_window</param>
         /// <returns></returns>
         public JObject get_uitree(JObject op, JObject top_window) {
-            // todo: 怎么找到对应的ui frame
             JObject res = null;
             int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
-            
-            //if (uitree_dict.ContainsKey(event_index)) {
-            //    res = uitree_dict[event_index];
-            //}
+
+            // 如果是chrome，event_index与网页uitree一一对应
+            if (top_window.ContainsKey("process_name") && top_window["process_name"].ToString() == "Chrome") {
+                return uitree_dict[event_index];
+            }
 
             if (uitree_dict.Keys.Count == 0) {
                 return res;
@@ -658,7 +658,7 @@ namespace WinEvents {
 
         public void show_loop() {
 
-            min_iter_num = int.MaxValue;
+            min_iter_num = Global.max_iter_num;
             int window_record_index = 0;
 
             for (int i = 0; i < all_pairs.Count; i++) {
@@ -672,7 +672,7 @@ namespace WinEvents {
 
                 Console.WriteLine("第" + i + " / " + (all_pairs.Count - 1) + "个操作: " + loop1_type);
 
-                //尽量使用下一个操作记录的top_window
+                //获取top_window，尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
                 if(loop1_type != "WindowOpen" && loop1 < optype_list.Count-1)
@@ -683,41 +683,40 @@ namespace WinEvents {
                     loop2_topwindow = optopwindow_list[loop2+1];
                 else
                     loop2_topwindow = optopwindow_list[loop2];
+
+
+
+                // 获取uitree
                 JObject uitree1;
                 JObject uitree2;
                 //TODO1:记录event index
+                Console.WriteLine("loop1_topwindow" + loop1_topwindow);
+                Console.WriteLine(loop2_topwindow);
                 uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                 uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                if(uitree1 != null) {
-                    Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
-                }
-                if(uitree2 != null) {
-                    Console.WriteLine("found tree 2:" + uitree2["name"].ToString());
-                }
-                if (loop1_type != loop2_type) {
-                    Console.WriteLine("type1 = " + loop1_type);
-                    Console.WriteLine("type2 = " + loop2_type);
-                } else {
-                    Console.WriteLine(loop1_type);
-                }
-                //todo 改回来
+
+                if (uitree1 != null)
+                    if (uitree1["type"].ToString() == "accessibility") Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
+                    else if (uitree1["type"].ToString() == "dom") Console.WriteLine("found tree 1:" + uitree1["type"]);
+                if (uitree2 != null)
+                    if (uitree2["type"].ToString() == "accessibility") Console.WriteLine("found tree 2:" + uitree2["name"].ToString());
+                    else if (uitree2["type"].ToString() == "dom") Console.WriteLine("found tree 2:" + uitree2["type"]);
+
+
+
                 //1.uitree记录处理法
-                if(if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
+                if (if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
                     Console.WriteLine("uitree data enough");
                     if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
 
                         //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num);
-                        //Debug.WriteLine(loop1_data,"loop1_data");
-                        //Debug.WriteLine(loop2_data,"loop2_data");
-                        //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
-                        //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                         int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                         //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
                         List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
                         if (iter_element.Count > 0 
                             && !iter_element[0].ContainsKey("element")
                             && !iter_element[0].ContainsKey("from_element")
-                            && !iter_element[0].ContainsKey("window") 
+                            && !iter_element[0].ContainsKey("window")
                             && !iter_element[0].ContainsKey("text")) 
                         {
                             iter_element.Clear();
@@ -994,6 +993,7 @@ namespace WinEvents {
         /// </summary>
         public static bool if_data_enough(JObject loop_data, JObject uitree){
             if(loop_data == null || loop_data.Count == 0 ||  uitree == null) return false;
+            if (uitree["type"].ToString() == "dom") return true;
             //找到考察的元素
             JObject key_ele = new JObject();
             if (loop_data.ContainsKey("element"))
@@ -1654,6 +1654,17 @@ namespace WinEvents {
                         res.Add(element);
                     }
                 }
+            }
+            else if (param1.ContainsKey("element_chrome") && param2.ContainsKey("element_chrome")) {
+                // todo: chrome元素的迭代
+                Console.WriteLine("extend param of chrome: ");
+                Console.WriteLine(" param1: " + param1["element_chrome"]["XPath"]);
+                Console.WriteLine(" param2: " + param2["element_chrome"]["XPath"]);
+
+                
+
+
+
             }
             /// case2: window
             else if (param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null

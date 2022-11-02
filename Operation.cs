@@ -552,7 +552,10 @@ namespace WinEvents {
                 op_object.Add("param", param);
             }
 
-
+            // 增加top_window记录方便找uitree时判断是chrome类型
+            JObject top_window_chrome = new JObject();
+            top_window_chrome.Add("process_name", "Chrome");
+            op_object.Add("top_window", top_window_chrome);
 
             JObject last_op = this.insert(op_object);
 
