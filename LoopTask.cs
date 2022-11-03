@@ -717,7 +717,8 @@ namespace WinEvents {
                             && !iter_element[0].ContainsKey("element")
                             && !iter_element[0].ContainsKey("from_element")
                             && !iter_element[0].ContainsKey("window")
-                            && !iter_element[0].ContainsKey("text")) 
+                            && !iter_element[0].ContainsKey("text")
+                            && !iter_element[0].ContainsKey("element_chrome")) 
                         {
                             iter_element.Clear();
                         }
@@ -1656,13 +1657,19 @@ namespace WinEvents {
                 }
             }
             else if (param1.ContainsKey("element_chrome") && param2.ContainsKey("element_chrome")) {
-                // todo: chrome元素的迭代
-                Console.WriteLine("extend param of chrome: ");
-                Console.WriteLine(" param1: " + param1["element_chrome"]["XPath"]);
-                Console.WriteLine(" param2: " + param2["element_chrome"]["XPath"]);
 
-                
-
+                var ret = param_element_dom(param1, param2, uitree1, uitree2, min_iter_num);
+                if (ret != null && ret.Count > 0) {
+                    for (int i = 0; i < ret.Count; i++) {
+                        var element = new JObject();
+                        element.Add("element_chrome", ret[i]);
+                        element.Add("op_event_index1", param1["event_index"]);
+                        element.Add("op_event_index2", param2["event_index"]);
+                        res.Add(element);
+                    }
+                } else {
+                    Console.WriteLine("extend failed");
+                }
 
 
             }
@@ -1908,6 +1915,109 @@ namespace WinEvents {
             }
             return null;
         }
+
+        public List<JObject> param_element_dom(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
+            Console.WriteLine("Extend Param: element of DOM");
+
+            if (!element1.ContainsKey("element_chrome") || !element2.ContainsKey("element_chrome") ||
+                uitree1["type"].ToString() != "dom" || uitree2["type"].ToString() != "dom") {
+                return null;
+            }
+
+            string xpath1 = element1["element_chrome"]["XPath"].ToString();
+            string xpath2 = element2["element_chrome"]["XPath"].ToString();
+
+            Console.WriteLine(xpath1);
+            Console.WriteLine(xpath2);
+
+            JObject element1_obj = UITree.tryFindDOMElementByXPath(xpath1, uitree1);
+            JObject element2_obj = UITree.tryFindDOMElementByXPath(xpath2, uitree2);
+
+            List<JObject> extended_elements = new List<JObject>();
+
+            if (element1_obj != null && element2_obj != null) {
+                ///比较xpath
+                string[] paths1 = xpath1.Split('/');
+                string[] paths2 = xpath2.Split('/');
+                int len = paths1.Length < paths2.Length ? paths1.Length : paths2.Length;
+
+                int diff_depth = -1;
+                string diff_nodename = "";
+                int diff_index1 = -1;
+                int diff_index2 = -1;
+                /// 找到哪一层不一样
+                for (int i = 0; i < len; i++) {
+                    string nodename1 = paths1[i].Split('[')[0];
+                    string nodename2 = paths2[i].Split('[')[0];
+                    if (paths1[i] == paths2[i]) {
+                        continue;
+                    } else if (nodename1 == nodename2) {
+                        diff_depth = i;
+                        diff_index1 = int.Parse(paths1[i].Split('[')[1].Split(']')[0]);
+                        diff_index2 = int.Parse(paths2[i].Split('[')[1].Split(']')[0]);
+                        diff_nodename = nodename1;
+                    } else { /// nodename也不匹配
+                        break;
+                    }
+                }
+
+                Console.WriteLine("diff: " + diff_depth + " " + diff_index1 + " " + diff_index2);
+                /// 扩展参数
+                if (diff_depth >= 0 && diff_index1 >= 0 && diff_index2 >= 0) {
+                    /// 确保index2 > index1
+                    if (diff_index2 < diff_index1) {
+                        int tmp = diff_index1;
+                        diff_index1 = diff_index2;
+                        diff_index2 = tmp;
+                    }
+                    int interval = diff_index2 - diff_index1;
+                    
+                    for (int i = 0; i < min_iter_num; i++) {
+                        int new_index = diff_index2 + interval * i;
+                        string new_xpath = "";
+                        /// 生成新的XPath
+                        for (int j = 0; j < len; j++) {
+                            if (paths1[j].ToString() == "") continue;
+                            if (j == diff_depth) {
+                                new_xpath += "/" + diff_nodename + "[" + new_index + "]";
+                            } else {
+                                new_xpath += "/" + paths1[j];
+                            }
+                        }
+
+                        JObject new_element_obj = UITree.tryFindDOMElementByXPath(new_xpath, uitree1);
+                        if (new_element_obj != null) {
+                            /// 找得到，加入结果
+                            Console.WriteLine(new_xpath);
+                            //Console.WriteLine(new_element_obj.ToString());
+                            extended_elements.Add((JObject)new_element_obj["root_info"]);
+                        } else {
+                            /// 找不到，迭代停止
+                            break;
+                        }
+
+                    }
+
+
+                }
+
+
+
+            } else {
+                Console.WriteLine("original elements not found");
+            }
+
+
+            
+
+
+
+
+
+            return extended_elements;
+
+        }
+
 
         public void build_executable_json_single() {
             Console.WriteLine("build json");

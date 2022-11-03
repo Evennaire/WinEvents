@@ -99,6 +99,16 @@ namespace WinEvents {
             return x;
         }
 
+        public static JObject tryFindDOMElementByXPath(string XPath, JObject uitree_dom) {
+            string query = "$..[?(@.root_info.XPath == '" + XPath +"')]";
+            JToken[] elements = uitree_dom.SelectTokens(query).ToArray();
+            if (elements.Length > 0) {
+                JObject element = (JObject)elements[0];
+                return element;
+            }
+            return null;
+        }
+
         private static JObject FindTreeViewDescendants(JObject rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, int max_depth, bool is_root = false) {
             if (rootElement == null)
                 return null;
