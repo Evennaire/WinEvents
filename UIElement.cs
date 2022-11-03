@@ -906,6 +906,7 @@ namespace WinEvents {
         /// <param name="event_idx"></param>
         public static void record_uitree_run(AutomationElement top_window, List<JObject> uitree_arr, int event_idx) {
             JObject uitree = new JObject();
+            uitree.Add("type", "accessibility");
             Console.WriteLine("record uitree " + top_window.Current.Name + " RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             //System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             try {
@@ -921,12 +922,12 @@ namespace WinEvents {
             uitree_arr.Add(uitree_obj);
             try { 
                 if(((JObject)uitree_obj["uitree"]).Property("name") != null)
-            uiname[((JObject)uitree_obj["uitree"])["name"].ToString()] = uitree_arr.Count - 1;
+                    uiname[((JObject)uitree_obj["uitree"])["name"].ToString()] = uitree_arr.Count - 1;
                 }
             catch
             {
                if(((JObject)uitree_obj["uitree"]).Property("name") != null)
-                uiname.Add(((JObject)uitree_obj["uitree"])["name"].ToString(), uitree_arr.Count - 1);
+                    uiname.Add(((JObject)uitree_obj["uitree"])["name"].ToString(), uitree_arr.Count - 1);
             }
             Console.WriteLine("record uitree end " + Thread.CurrentThread.ManagedThreadId.ToString());
         }
@@ -970,6 +971,7 @@ namespace WinEvents {
             stopWatch.Start();//开始或继续测量运行时间。
 
             JObject uitree = new JObject();
+            uitree.Add("type", "accessibility");
             Console.WriteLine("record uitree diff RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             System.Diagnostics.Debug.WriteLine(diff_path);

@@ -14,7 +14,7 @@ namespace WinEvents {
 
         static public bool cv_speedup = true;
 
-
+        static public int max_iter_num = 100;
         static public int single_mode = 2;
 
         static public ManualResetEvent allDone = new ManualResetEvent(false);

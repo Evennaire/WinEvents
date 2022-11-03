@@ -52,7 +52,7 @@ namespace WinEvents {
                     JObject tmp = new JObject(jsonObject);
                     tmp.Remove("uitree");
                     tmp.Remove("focused_element");
-                    Console.WriteLine(tmp.ToString());
+                    //Console.WriteLine(tmp.ToString());
 
                     /// 测试object
                     if (jsonObject.ContainsKey("left")) {
@@ -92,9 +92,9 @@ namespace WinEvents {
 
 
                             JObject uitree_item = new JObject();
-                            uitree_item.Add("type", "chrome");
                             uitree_item.Add("event_index", new_event["event_index"]);
                             uitree_item.Add("uitree", jsonObject["uitree"]);
+                            ((JObject)uitree_item["uitree"]).Add("type", "dom");
                             mainForm.ui_list.Add(uitree_item);
                         }
 
