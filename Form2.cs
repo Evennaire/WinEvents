@@ -82,6 +82,7 @@ namespace WinEvents {
             //System.Diagnostics.Debug.WriteLine("looptask:");
             int iter_count = 0;
             string iter_param_type = "";
+            //TODO: 您是否 接下来 要执行如下循环
             for (int i = 0; i < loopTask.iter_params.Count; i++)
             {
                 //item_params为null?
