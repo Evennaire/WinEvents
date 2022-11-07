@@ -812,7 +812,7 @@ namespace WinEvents
                     if (t["element"] != null && t["element"]["autoids"][0]["controltype"].ToString()== "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid") {
                         element_autoids = (JArray)t["element"]["autoids"];
                     }
-                    if (t["focused_element"] != null && t["focused_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem" && t["focused_element"]["autoids"][1]["autoid"].ToString() == "Grid") {
+                    if (t["focused_element"] != null && t["focused_element"]["autoids"] != null && t["focused_element"]["autoids"].ToString() != "[]" && t["focused_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem" && t["focused_element"]["autoids"][1]["autoid"].ToString() == "Grid") {
                         element_autoids = (JArray)t["focused_element"]["autoids"];
                     }
                     if (element_autoids != null) {
