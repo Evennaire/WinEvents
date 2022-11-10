@@ -27,12 +27,17 @@ namespace WinEvents
         public List<UIButton> up_btn_list = new List<UIButton>();
         public List<UIButton> down_btn_list = new List<UIButton>();
         public List<Image> img_list = new List<Image>();
+        public List<List<string>> data = null;
+        public List<int> op_index = new List<int>();
 
+        public int loop_index = -1;
         private int panel_height = 45;
 
         //TODO:调整字体大小 Done(调整panel_height)
         public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 420, int ui_index = -1, bool use_photo = false, List<Image> _img_list = null)
         {
+            data = info;
+            loop_index = ui_index;
             //this.ShowText = false;
             //this.Text = ui_index.ToString();
             click_index = -1;
@@ -99,6 +104,7 @@ namespace WinEvents
                 }
             }
             for (int j = 0; j < panels[0].Count; j++) {
+                op_index.Add(j);
                 UIButton tem_del = new Sunny.UI.UIButton(), tem_up = new Sunny.UI.UIButton(), tem_down = new Sunny.UI.UIButton();
                 tem_del.Width = tem_del.Height = 20;
                 tem_up.Width = tem_up.Height = 20;
@@ -331,8 +337,9 @@ namespace WinEvents
         }
         public void add_Click(object sender, System.EventArgs e)
         {
-            
+
             //System.Diagnostics.Debug.WriteLine("add multiselect");
+            op_index.Add(op_index.Count);
             num += 1;
             h += panel_height;
             this.Height = h;
@@ -384,82 +391,7 @@ namespace WinEvents
             del_btn_list[del_btn_list.Count - 1].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 44;
             this.resize(this.Width);
         }
-
-        private void del_Click(object sender, System.EventArgs e)
-        {
-            System.Diagnostics.Debug.WriteLine("del multiselect");
-            if (num > 2 && click_index >= 0)
-            {
-                for (int i = click_index; i < panels[0].Count - 1; i++)
-                {
-                    for(int j = 0; j < list_num; j++)
-                    {
-                        //System.Diagnostics.Debug.WriteLine(i.ToString() + j.ToString());
-                        panels[j][i].Text = panels[j][i + 1].Text;
-                    }
-                }
-                change_panel_color(click_index);
-                click_index = -1;
-                num -= 1;
-                for(int i = 0; i < list_num; i++)
-                {
-                    this.Controls.Remove(panels[i][num - 2]);
-                    panels[i].RemoveAt(panels[i].Count - 1);
-                }
-                h -= panel_height;
-                this.Height = h;
-                add_btn.Top = 5 + (num - 1) * (add_btn.Height + 5);
-                control_up_btn.Height = (this.Height - 15) / 2;
-                control_down_btn.Height = (this.Height - 15) / 2;
-                control_down_btn.Top = 10 + control_up_btn.Height;
-            }
-            this.resize(this.Width);
-
-        }
-
-        private void up_panel(object sender, System.EventArgs e)
-        {
-            if (click_index > 0)
-            {
-                for(int i = 0; i < list_num; i++)
-                {
-                    string t = panels[i][click_index].Text;
-                    panels[i][click_index].Text = panels[i][click_index - 1].Text;
-                    panels[i][click_index - 1].Text = t;
-                    Image t_img = panels[i][click_index].Image;
-                    panels[i][click_index].Image = panels[i][click_index - 1].Image;
-                    panels[i][click_index - 1].Image = t_img;
-                }
-                click_index -= 1;
-                change_panel_color(click_index + 1);
-                change_panel_color(click_index);
-            }
-            this.resize(this.Width);
-
-        }
-
-        private void down_panel(object sender, System.EventArgs e)
-        {
-            System.Diagnostics.Debug.WriteLine(click_index);
-            if (click_index >= 0 && click_index < panels[0].Count - 1)
-            {
-                for (int i = 0; i < list_num; i++)
-                {
-                    string t = panels[i][click_index].Text;
-                    panels[i][click_index].Text = panels[i][click_index + 1].Text;
-                    panels[i][click_index + 1].Text = t;
-                    Image t_img = panels[i][click_index].Image;
-                    panels[i][click_index].Image = panels[i][click_index + 1].Image;
-                    panels[i][click_index + 1].Image = t_img;
-                }
-                click_index += 1;
-                change_panel_color(click_index - 1);
-                change_panel_color(click_index);
-            }
-            this.resize(this.Width);
-
-        }
-
+        
         private void del(object sender, System.EventArgs e)
         {
             int index = -1;
@@ -473,6 +405,7 @@ namespace WinEvents
             }
             if (num > 2 && index >= 0)
             {
+                op_index.RemoveAt(index);
                 for (int i = index; i < panels[0].Count - 1; i++)
                 {
                     for (int j = 0; j < list_num; j++)
@@ -516,7 +449,10 @@ namespace WinEvents
             }
             if (index >= 0 && index < panels[0].Count - 1)
             {
-                for (int i = 0; i < list_num; i++)
+                int t_index = op_index[index + 1];
+                op_index.RemoveAt(index + 1);
+                op_index.Insert(index, t_index);
+                for (int i = 1; i < list_num; i++)
                 {
                     string t = panels[i][index].Text;
                     panels[i][index].Text = panels[i][index + 1].Text;
@@ -543,7 +479,10 @@ namespace WinEvents
             }
             if (index > 0)
             {
-                for (int i = 0; i < list_num; i++)
+                int t_index = op_index[index];
+                op_index.RemoveAt(index);
+                op_index.Insert(index - 1, t_index);
+                for (int i = 1; i < list_num; i++)
                 {
                     string t = panels[i][index].Text;
                     panels[i][index].Text = panels[i][index - 1].Text;
