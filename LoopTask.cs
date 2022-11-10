@@ -689,9 +689,6 @@ namespace WinEvents {
                 // 获取uitree
                 JObject uitree1;
                 JObject uitree2;
-                //TODO1:记录event index
-                Console.WriteLine("loop1_topwindow" + loop1_topwindow);
-                Console.WriteLine(loop2_topwindow);
                 uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                 uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
 
@@ -1668,7 +1665,7 @@ namespace WinEvents {
                         res.Add(element);
                     }
                 } else {
-                    Console.WriteLine("extend failed");
+                    //Console.WriteLine("extend failed");
                 }
 
 
@@ -1881,6 +1878,7 @@ namespace WinEvents {
                     int index_small = (index1 > index2 ? index2 : index1);
                     int index_big = (index1 < index2 ? index2 : index1);
                     int interval = index_big - index_small;
+                    if (interval == 0) return null;
                     cur_child = UITree.get_fisrt_child(parent1);
                     for (int i = 0; i < index_big; i++)
                         cur_child = UITree.get_next_sibling(cur_child);
@@ -1927,8 +1925,8 @@ namespace WinEvents {
             string xpath1 = element1["element_chrome"]["XPath"].ToString();
             string xpath2 = element2["element_chrome"]["XPath"].ToString();
 
-            Console.WriteLine(xpath1);
-            Console.WriteLine(xpath2);
+            //Console.WriteLine(xpath1);
+            //Console.WriteLine(xpath2);
 
             JObject element1_obj = UITree.tryFindDOMElementByXPath(xpath1, uitree1);
             JObject element2_obj = UITree.tryFindDOMElementByXPath(xpath2, uitree2);
@@ -1961,7 +1959,7 @@ namespace WinEvents {
                     }
                 }
 
-                Console.WriteLine("diff: " + diff_depth + " " + diff_index1 + " " + diff_index2);
+                //Console.WriteLine("diff: " + diff_depth + " " + diff_index1 + " " + diff_index2);
                 /// 扩展参数
                 if (diff_depth >= 0 && diff_index1 >= 0 && diff_index2 >= 0) {
                     /// 确保index2 > index1
@@ -1988,7 +1986,7 @@ namespace WinEvents {
                         JObject new_element_obj = UITree.tryFindDOMElementByXPath(new_xpath, uitree1);
                         if (new_element_obj != null) {
                             /// 找得到，加入结果
-                            Console.WriteLine(new_xpath);
+                            //Console.WriteLine(new_xpath);
                             //Console.WriteLine(new_element_obj.ToString());
                             extended_elements.Add((JObject)new_element_obj["root_info"]);
                         } else {
@@ -2122,10 +2120,6 @@ namespace WinEvents {
             JObject uitree1;
             //TODO1:记录event index
             uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
-            if (uitree1 != null)
-            {
-                Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
-            }
             return uitree1;
         }
 

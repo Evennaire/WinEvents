@@ -94,12 +94,12 @@ namespace WinEvents {
                 //System.Diagnostics.Debug.WriteLine("item" + i.ToString() + loopTask.iter_params[i].ToString());
                 //System.Diagnostics.Debug.WriteLine("item" + i.ToString() + loopTask.iter_params[i].Count);
                 iter_count += loopTask.iter_params[i].Count;
-                System.Diagnostics.Debug.WriteLine("all_pairs 1: " + loopTask.all_pairs[i].Item1);
-                System.Diagnostics.Debug.WriteLine("all_pairs 2: " + loopTask.all_pairs[i].Item2);
+                //System.Diagnostics.Debug.WriteLine("all_pairs 1: " + loopTask.all_pairs[i].Item1);
+                //System.Diagnostics.Debug.WriteLine("all_pairs 2: " + loopTask.all_pairs[i].Item2);
 
                 for (int j = 0; j < loopTask.iter_params[i].Count; j++)
                 {
-                    System.Diagnostics.Debug.WriteLine("item" + i.ToString() + j.ToString());
+                    //System.Diagnostics.Debug.WriteLine("item" + i.ToString() + j.ToString());
                 }
             }
             List<bool> is_loop_used = new List<bool>();
@@ -119,96 +119,105 @@ namespace WinEvents {
                         //int op_index = (int)loopTask.iter_params[i][0]["op_event_index1"];
                         int op_index = loopTask.all_pairs[i].Item1;
                         string type = op_list_from_file[op_index]["type"].ToString();
+                        Console.WriteLine("UI 第 " + i + "/" + (loopTask.iter_params.Count-1) + " 个操作: " +  type);
                         List<string> title = new List<string>();//Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move
                         List<List<string>> data = new List<List<string>>();
-                        List<Image> img_list = new List<Image>();
+
                         List<string> loop = new List<string>();
                         List<string> autoid = new List<string>();
+                        List<Image> img_list = new List<Image>();
                         //List<string> parent = new List<string>();
                         if (loopTask.iter_params[i].Count > 0) {
+                            Console.WriteLine("found param: " + loopTask.iter_params[i].Count);
                             for (int j = 0; j < loopTask.iter_params[i].Count; j++) {
                                 loop.Add("第" + (j + 1).ToString() + "次循环");
-                                // done: 根据param的类型分不同情况讨论（参考下面）                                                           
-                                if (loopTask.iter_params[i][j].ContainsKey("element") && loopTask.iter_params[i][j]["element"]["autoids"] != null)
+                                JObject op_param = loopTask.iter_params[i][j];
+                                // 根据param的类型分不同情况讨论                                          
+                                if (op_param.ContainsKey("element"))
                                 {
-                                    autoid.Add(loopTask.iter_params[i][j]["element"]["autoids"][0]["name"].ToString());
-                                    //parent.Add(loopTask.iter_params[i][j]["element"]["parent"][0]["name"].ToString());
+                                    JObject element = (JObject)op_param["element"];
+                                    if (element.ContainsKey("autoids")) {
+                                        autoid.Add(element["autoids"][0]["name"].ToString());
+                                    } else {
+                                        autoid.Add("无");
+                                    }
+                                    img_list.Add(getImageFromIterParam(element));
                                 }
-                                else if (loopTask.iter_params[i][j].ContainsKey("from_element") && loopTask.iter_params[i][j]["from_element"]["autoids"] != null)
+                                else if (op_param.ContainsKey("from_element"))
                                 {
-                                    autoid.Add(loopTask.iter_params[i][j]["from_element"]["autoids"][0]["name"].ToString());
+                                    JObject from_element = (JObject)op_param["from_element"];
+                                    JObject to_element = (JObject)op_param["to_element"];
+                                    if (from_element.ContainsKey("autoids")) {
+                                        autoid.Add(from_element["autoids"][0]["name"].ToString());
+                                    } else {
+                                        autoid.Add("无");
+                                    }
                                 }
-                                else if (loopTask.iter_params[i][j].ContainsKey("window") && loopTask.iter_params[i][j]["window"]["autoids"] != null)
+                                else if (op_param.ContainsKey("window"))
                                 {
-                                    //改成title
-                                   autoid.Add(loopTask.iter_params[i][j]["window"]["autoids"][0]["name"].ToString());
+                                    JObject window = (JObject)op_param["window"];
+                                    autoid.Add(window["title"].ToString());
                                 }
                                 else
                                 {
                                     autoid.Add("暂无");
                                 }
-                                // done: 把提取img的代码写成函数，下面复用
-                                img_list.Add(getImageFromIterParam((JObject)loopTask.iter_params[i][j]["element"]));
                             }
 
                             title.Add("循环");
                             title.Add("操作对象");
-                            //title.Add("父级元素");
                             data.Add(loop);
                             data.Add(autoid);
-                            //data.Add(parent);
-                        }
-                        else
-                        {
-                            //TODO:这里是没有抽取出循环的操作，加图片
+                        } else {
+                            Console.WriteLine("no extended param");
+
                             int loop1 = loopTask.all_pairs[i].Item1;
                             JObject uitree1 = loopTask.get_uitree_from_loopindex(loop1);
                             int event_index_temp = (int)uitree1["event_index"];
-                            JObject element1 = loopTask.get_element_from_uitree(loop1, uitree1);
-
-                            //代表抽取循环失败，是否代表不能用抽iter param的方式获得图片的index及element信息
-                            Image img = getImageFromIterParam(element1, event_index_temp);
-                            if (uitree1 != null)
-                            {
-                                Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
-                            }
-                            if(element1 != null)
-                            {
-                                Console.WriteLine("found element successfully: " + element1.ToString());
-                            }
-                            loop.Add("固定");                                
-                                // 提取参数
-                                JObject op_param = loopTask.opdata_list[loopTask.all_pairs[i].Item1];
-                                System.Diagnostics.Debug.WriteLine("op_param:" + op_param.ToString());
-                                if (op_param.ContainsKey("element")) {
-                                    autoid.Add(op_param["element"]["autoids"][0]["name"].ToString());
-                                    //parent.Add("无");
-                                    //无parent
-                                    //parent.Add(op_param["element"]["parent"][0]["name"].ToString());
-                                    // 提取img
-                                    img_list.Add(img);
-                                } else if (op_param.ContainsKey("from_element")) {
-                                    // done: 如果参数是from_element 和to_element
-                                    autoid.Add(op_param["from_element"]["autoids"][0]["name"].ToString());
+                            
+                            loop.Add("固定");
+                            // 提取参数
+                            JObject op_param = loopTask.opdata_list[loop1];
+                            if (op_param.ContainsKey("element")) {
+                                JObject element = (JObject)op_param["element"];
+                                if (element.ContainsKey("autoids")) {
+                                    autoid.Add(element["autoids"][0]["name"].ToString());
+                                } else {
+                                    autoid.Add("无");
+                                }
+                                
+                                JObject element_ontree = UITree.tryFindElementByAutoIds((JArray)element["autoids"], uitree1);
+                                Image img = getImageFromIterParam(element_ontree, event_index_temp);
                                 img_list.Add(img);
+                            } else if (op_param.ContainsKey("from_element")) {
+                                // done: 如果参数是from_element 和to_element
+                                JObject from_element = (JObject)op_param["from_element"];
+                                JObject to_element = (JObject)op_param["from_element"];
 
-                            }
-                            else if (op_param.ContainsKey("window")) {
+                                if (from_element.ContainsKey("autoids")) {
+                                    autoid.Add(from_element["autoids"][0]["name"].ToString());
+                                } else {
+                                    autoid.Add("无");
+                                }
+
+                                JObject from_element_ontree = UITree.tryFindElementByAutoIds((JArray)from_element["autoids"], uitree1);
+                                Image img = getImageFromIterParam(from_element_ontree, event_index_temp);
+                                img_list.Add(img);
+                            } else if (op_param.ContainsKey("window")) {
                                 // done: 如果参数是窗口
-                                autoid.Add(op_param["window"]["autoids"][0]["name"].ToString());
+                                JObject window = (JObject)op_param["window"];
+                                autoid.Add(window["autoids"][0]["name"].ToString());
+
+                                Image img = getImageFromIterParam(null, event_index_temp);
                                 img_list.Add(img);
-                            }
-                            else {
+                            } else {
                                 autoid.Add("无");
-                                //parent.Add("无");
                             }
-                                title.Add("循环");
-                                title.Add("操作对象");
-                                //title.Add("父级元素");
-                                data.Add(loop);
-                                data.Add(autoid);
-                                //data.Add(parent);
-                            }
+                            title.Add("循环");
+                            title.Add("操作对象");
+                            data.Add(loop);
+                            data.Add(autoid);
+                        }
                         UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i, true, img_list);
                         //op_temp.Click += new System.EventHandler(this.panel_Click);
                         op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
@@ -373,12 +382,12 @@ namespace WinEvents {
 
         public Image getImageFromIterParam(JObject element, int index = -1)
         {
-            string type = element["type"].ToString();
-            if(type == "uitree" || index != -1)
+            if (element == null) return new Bitmap(10, 10);
+            if ((element.ContainsKey("type") && element["type"].ToString() == "uitree") || index != -1)
             {
-                string uitree_index = element["event_index"].ToString();
-                if (index != -1)
-                    uitree_index = index.ToString();
+                string uitree_index;
+                if (index != -1) uitree_index = index.ToString();
+                else uitree_index = element["event_index"].ToString();
                 string path = Global.log_dir + "cap_" + uitree_index + ".jpg";
                 Image t_img = Image.FromFile(path);
                 int t_left = (int)element["left"] > 5 ? (int)element["left"] - 5 : 0;
