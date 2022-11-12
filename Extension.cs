@@ -11,11 +11,11 @@ using System.Threading;
 using Newtonsoft.Json;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Diagnostics;
 
 namespace WinEvents {
     public class Extension {
         WebSocket ws = null;
-
         Form1 mainForm = null;
         JsonSerializer _jsonSerializer = null;
         JsonSerializerSettings settings = null;
@@ -24,12 +24,13 @@ namespace WinEvents {
             settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
             _jsonSerializer = JsonSerializer.Create(settings);
         }
-        public void start() {
+        public void start(int port) {
+            Trace.WriteLine("Extension start");
             if (ws == null) {
                 ws = new WebSocket();
             }
             ws.on_receive += new WebSocket.Receive(receive);
-            ws.run();
+            ws.run(port);
         }
 
         public void stop() {
@@ -40,7 +41,7 @@ namespace WinEvents {
 
         public void receive(string message) {
             Console.WriteLine("received: " + message);
-
+            Trace.WriteLine("received by extension : " + message);
             try {
 
                 JObject received = (JObject)JsonConvert.DeserializeObject<JObject>(message, settings).ToObject(typeof(object), _jsonSerializer);//JObject.Parse(message);
