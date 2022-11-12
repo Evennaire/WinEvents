@@ -122,8 +122,11 @@ namespace WinEvents {
             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
         }
         public void send(string message) {
-            Trace.WriteLine("send:"+message);
-            allSockets.ToList().ForEach(s => s.Send(message));
+            
+            Console.WriteLine("sending to " + allSockets.Count + " clients");
+            allSockets.ToList().ForEach(s => {
+                s.Send(message);
+            });
         }
 
 

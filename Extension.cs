@@ -7,11 +7,23 @@ using System.Threading.Tasks;
 using System.IO;
 using Newtonsoft.Json.Linq;
 using System.Windows.Automation;
+using System.Threading;
+using Newtonsoft.Json;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Diagnostics;
 
 namespace WinEvents {
     public class Extension {
         WebSocket ws = null;
+        Form1 mainForm = null;
+        JsonSerializer _jsonSerializer = null;
+        JsonSerializerSettings settings = null;
+        public Extension(Form1 _mainForm) {
+            mainForm = _mainForm;
+            settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
+            _jsonSerializer = JsonSerializer.Create(settings);
+        }
         public void start(int port) {
             Trace.WriteLine("Extension start");
             if (ws == null) {
