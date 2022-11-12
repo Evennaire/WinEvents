@@ -497,14 +497,16 @@ namespace WinEvents {
             for (int i = loop2_top - 1; i > loop1_top; i--) {
                 for (int j = loop1_top - 1; j >= 0; j--) {
                     // 比较i和j
-                    Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
                     bool same = op_compare(i, j);
-                    Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+                    
 
                     if (same) {
+                        //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
                         dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
                         dp_left[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
+                        //Console.WriteLine(optype_list[i] + " != " + optype_list[j]);
                         if (dp_left[i][j + 1].Count > dp_left[i + 1][j].Count) {
                             dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
                         } else {
@@ -514,7 +516,7 @@ namespace WinEvents {
 
                     
                     foreach (Tuple<int, int> tuple in dp_left[i][j]) {
-                        Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
                     }
 
                     if (dp_left[i][j].Count > max_same_cnt) {
@@ -536,7 +538,7 @@ namespace WinEvents {
             if (dp_left.ContainsKey(max_i) && dp_left[max_i].ContainsKey(max_j)) {
                 left_pairs = dp_left[max_i][max_j];
                 foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
-                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
                 }
             } else {
                 left_pairs = new List<Tuple<int, int>>(); // 空的
@@ -556,15 +558,16 @@ namespace WinEvents {
             for (int i = loop2_top + 1; i < optype_list.Count; i++) { 
                 for (int j = loop1_top + 1; j < max_i; j++) { // 左边遍历到哪里
                     // 比较i和j
-                    Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
                     bool same = op_compare(i, j);
-                    Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+                    
 
                     if (same) {
-                        Console.WriteLine("same");
+                        //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
                         dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i - 1][j - 1]);
                         dp_right[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
+                        //Console.WriteLine(optype_list[i] + " != " + optype_list[j]);
                         if (dp_right[i][j - 1].Count > dp_right[i - 1][j].Count) {
                             dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i][j - 1]);
                         } else {
@@ -574,7 +577,7 @@ namespace WinEvents {
 
 
                     foreach (Tuple<int, int> tuple in dp_right[i][j]) {
-                        Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
                     }
 
                     if (dp_right[i][j].Count > max_same_cnt_right) {
@@ -590,7 +593,7 @@ namespace WinEvents {
             if (dp_right.ContainsKey(max_i_right) && dp_right[max_i_right].ContainsKey(max_j_right)) {
                 right_pairs = dp_right[max_i_right][max_j_right];
                 foreach (Tuple<int, int> tuple in dp_right[max_i_right][max_j_right]) {
-                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
                 }
             } else {
                 right_pairs = new List<Tuple<int, int>>(); // 空的
@@ -1087,7 +1090,7 @@ namespace WinEvents {
                     //比较第一层autoid的controltype,若controltyp不等则返回false
                     if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["controltype"]!= null
                         && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["controltype"]!= null){
-                        Console.WriteLine(data1["element"]["autoids"][0]["controltype"].ToString() + " comparing to " + data2["element"]["autoids"][0]["controltype"].ToString());
+                        //Console.WriteLine(data1["element"]["autoids"][0]["controltype"].ToString() + " ==? " + data2["element"]["autoids"][0]["controltype"].ToString());
                         if(data1["element"]["autoids"][0]["controltype"].ToString() != data2["element"]["autoids"][0]["controltype"].ToString()) {
                             return false;
                         } else

@@ -6,3 +6,4 @@ bin/Release/
 git
 loop/*.json
 loop/tempCodeRunnerFile.py
+loop/*.xlsx

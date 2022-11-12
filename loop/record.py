@@ -1,7 +1,10 @@
+import glob
 import json
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import sys
+import os
 
 data = [['Google',10],['Runoob',12],['Wiki',13]]
 
@@ -16,7 +19,21 @@ op_params = []
 tokens = []
 actions_dict = []
 
-log = json.load(open('log_bg.json', encoding="utf-8"))
+filename = 'log_bg.json'
+if len(sys.argv) > 1:
+    filename = sys.argv[1]
+else:
+    # 找log文件夹里最新的op.json
+    list_of_files = glob.glob('../bin/Debug/log/*_op.json') # * means all if need specific format then *.csv
+    filename = max(list_of_files, key=os.path.getctime)
+    print(filename)
+
+    # print(os.listdir("../bin/Debug/log/"))
+    # filename = max(os.listdir("../bin/Debug/log/"), key=os.path.getctime)
+    # print(filename)
+
+
+log = json.load(open(filename, encoding="utf-8"))
 for i, operation in enumerate(log):
     timestamp = float(operation["timestamp_ms"]) / 1000.0
     op = operation["operation"] if "operation" in operation.keys() else operation["type"]
@@ -31,14 +48,25 @@ for i, operation in enumerate(log):
     
     print(f"{i}\t{op}\t{top_window}\t{param.keys()}")
 
-    element = param["element"] if "element" in param.keys() else None
+    element = param["element"]["autoids"][0]["autoid"] if ("element" in param.keys() and len(param["element"]["autoids"]) > 0)else None
+    element_chrome = param["element_chrome"] if "element_chrome" in param.keys() else None
+    if element_chrome:
+        element_chrome.pop("XPath")
+        element_chrome.pop("top")
+        element_chrome.pop("bottom")
+        element_chrome.pop("left")
+        element_chrome.pop("right")
+        # nodeName, class, value, type, text
+        info_list = ["nodeName", "class", "value", "type", "text"]
+        element_chrome = " \n".join([element_chrome.get(info, "") for info in info_list])
+        #element_chrome = " ".join([str(i) for i in element_chrome.values()])
     to_element = param["to_element"] if "to_element" in param.keys() else None
     from_element = param["from_element"] if "from_element" in param.keys() else None
-    window = param["window"] if "window" in param.keys() else None
+    window = param["window"]["title"] if "window" in param.keys() else None
     text = param["text"] if "text" in param.keys() else None
     url = param["url"] if "url" in param.keys() else None
 
-    actions_dict.append([i, op, timestamp, top_window, element, to_element, from_element, window, text, url])
+    actions_dict.append([i, timestamp, op,  top_window, element, element_chrome, text, url, to_element, from_element,  window])
     
     ops.append(op)
     op_params.append((op, param))
@@ -65,7 +93,7 @@ for op in ops:
 # plt.show()
 
 
-df = pd.DataFrame(actions_dict, columns=['index','op', 'timestamp_s', 'top_window', 'element', 'to_element', 'from_element', 'window', 'text', 'url'])
+df = pd.DataFrame(actions_dict, columns=['index','timestamp_s', 'op', 'top_window', 'element', 'element_chrome', 'text', 'url', 'to_element', 'from_element', 'window'])
 print(df)
 
 df.to_excel('log_bg.xlsx', index=False)
