@@ -75,7 +75,7 @@ namespace WinEvents
         JArray autoid_for_textedit;
 
         // execute
-        ShowEvent script = null;
+        public ShowEvent script = null;
 
 
         public Form1()
@@ -106,10 +106,15 @@ namespace WinEvents
             initialize();
 
 
+<<<<<<< Form1.cs
+            extension = new Extension(this);
+            extension.start();
+=======
             extension = new Extension();
             extension.start(50000);
             word_extension = new WordExtension();
             word_extension.start(50001);
+>>>>>>> Form1.cs
 
         }
 
@@ -318,11 +323,14 @@ namespace WinEvents
                 ui_json.Flush();
                 ui_streamWriter.Close();
 
+                ui_list.Clear();
+                ui_list = null;
 
 
-                op_list.event_num = event_list.Count;
-
-
+                if (op_list != null) {
+                    op_list.event_num = event_list.Count;
+                }
+                
                 //last_frame = null;
                 event_idx = 0;
 
@@ -336,10 +344,12 @@ namespace WinEvents
 
 
         // leftclick, rightclick, doubleclick, middleclick, key
-        void event_list_add(JObject event_obj)
+        public void event_list_add(JObject event_obj)
         {
-            event_obj.Add("event_index", event_idx++);
-            event_list.Add(event_obj);
+            if (event_list != null) {
+                event_obj.Add("event_index", event_idx++);
+                event_list.Add(event_obj);
+            }
 
             /*
             if (event_list.Count > buffer_len + safe_len) {
@@ -370,6 +380,13 @@ namespace WinEvents
         {
             if (e.Button != MouseButtons.None)
             { /// 点击/滚轮（非移动事件）
+                
+                AutomationElement top_window = null;
+                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                if (top_window_info["process_name"].ToString() == "chrome") {
+                    return;
+                }
+                
                 //fillLastBitOfTextInput();
                 if (e.Button == MouseButtons.Left & e.Clicks == 1)
                 { /// 左键按下
@@ -446,6 +463,13 @@ namespace WinEvents
             if (e.Button != MouseButtons.None)
             { /// 点击/滚轮（非移动事件）
                 //fillLastBitOfTextInput();
+
+                AutomationElement top_window = null;
+                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                if (top_window_info["process_name"].ToString() == "chrome") {
+                    return;
+                }
+
                 if (e.Button == MouseButtons.Left & e.Clicks == 1)
                 { /// 左键抬起
                   /// 单击事件
@@ -493,6 +517,12 @@ namespace WinEvents
             if (!contains)
             {
                 down_keys.Add(e.KeyData.ToString());
+            }
+
+            AutomationElement top_window = null;
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
+            if (top_window_info["process_name"].ToString() == "chrome") {
+                return;
             }
 
             JObject event_object = new JObject();
@@ -589,14 +619,14 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
+                UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, top_window_info: top_window_info);
             }
 
             //和word通讯
@@ -656,12 +686,12 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, sheet: top_window_info["sheet"].ToString());
+            UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, top_window_info: top_window_info);
         }
 
         /// <summary>
@@ -705,7 +735,7 @@ namespace WinEvents
 
             //event_object.Add("context", ui.getContext());
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
@@ -758,7 +788,7 @@ namespace WinEvents
             event_object.Add("context", ui.getContext());
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
@@ -803,7 +833,7 @@ namespace WinEvents
                     if (t["element"] != null && t["element"]["autoids"][0]["controltype"].ToString()== "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid") {
                         element_autoids = (JArray)t["element"]["autoids"];
                     }
-                    if (t["focused_element"] != null && t["focused_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem" && t["focused_element"]["autoids"][1]["autoid"].ToString() == "Grid") {
+                    if (t["focused_element"] != null && t["focused_element"]["autoids"] != null && t["focused_element"]["autoids"].ToString() != "[]" && t["focused_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem" && t["focused_element"]["autoids"][1]["autoid"].ToString() == "Grid") {
                         element_autoids = (JArray)t["focused_element"]["autoids"];
                     }
                     if (element_autoids != null) {
@@ -834,7 +864,7 @@ namespace WinEvents
             event_object.Add("text_edited", text_edited);
 
             AutomationElement top_window = null;
-            JObject top_window_info = ui.get_top_window(ref top_window);
+            JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", ui.get_clipboard());
@@ -1091,6 +1121,13 @@ namespace WinEvents
         }
 
 
+
+
+        /// <summary>
+        /// 鼠标点击按钮控制自动执行流程（暂停，继续，跳过）
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
         private void button_auto_pause_Click(object sender, EventArgs e) {
             if (button_auto_pause.Enabled) {
                 if (script != null) {
@@ -1102,11 +1139,12 @@ namespace WinEvents
         }
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
-            if (script != null) {
-                if (script.pause) {
-                    script.next = true;
-                }
-            }
+            //if (script != null) {
+            //    if (script.pause) {
+            //        script.next = true;
+            //    }
+            //}
+            extension.send_test();
         }
 
         private void button_auto_resume_Click(object sender, EventArgs e) {
@@ -1119,6 +1157,11 @@ namespace WinEvents
             }
         }
 
+        /// <summary>
+        /// 键盘控制自动执行流程（暂停，继续，跳过）
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
             if (script != null) {
                 if (e.KeyCode == Keys.Escape) {

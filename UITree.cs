@@ -99,6 +99,16 @@ namespace WinEvents {
             return x;
         }
 
+        public static JObject tryFindDOMElementByXPath(string XPath, JObject uitree_dom) {
+            string query = "$..[?(@.root_info.XPath == '" + XPath +"')]";
+            JToken[] elements = uitree_dom.SelectTokens(query).ToArray();
+            if (elements.Length > 0) {
+                JObject element = (JObject)elements[0];
+                return element;
+            }
+            return null;
+        }
+
         private static JObject FindTreeViewDescendants(JObject rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, int max_depth, bool is_root = false) {
             if (rootElement == null)
                 return null;
@@ -268,7 +278,7 @@ namespace WinEvents {
 
 
         public static string get_sheet(JObject uitree) {
-            if (uitree["classname"].ToString() != "XLMAIN") return "";
+            if (uitree.ContainsKey("classname") && uitree["classname"].ToString() != "XLMAIN") return "";
             var sheet_children = uitree.SelectToken("$.children[?(@.classname == 'XLDESK')].children[?(@.classname == 'ExcelGrid')].children"); 
             if (sheet_children == null) {
                 return "";
@@ -317,7 +327,7 @@ namespace WinEvents {
                 g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
                 g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
 
-                Console.WriteLine(path);
+                //Console.WriteLine(path);
                 img.Save(path);
             }
                 

@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +32,7 @@ namespace WinEvents {
         public LoopTask(JArray op_list, JArray uitree) {
             op_list_origin = op_list;
             //ui_tree = uitree;
+           
             uitree_dict = build_uitree_dict(uitree);
 
         }
@@ -41,7 +42,9 @@ namespace WinEvents {
             foreach (JToken item in uitree.Children()) {
                 JObject ui_item = item as JObject;
                 if (ui_item.ContainsKey("event_index")) {
-                    dic.Add(ui_item.Value<int>("event_index"), ui_item.Value<JObject>("uitree"));
+                    JObject uitree_item = ui_item.Value<JObject>("uitree");
+                    uitree_item.Add("event_index", ui_item.Value<int>("event_index"));
+                    dic.Add(ui_item.Value<int>("event_index"), uitree_item);
                 }
             }
             return dic;
@@ -54,13 +57,17 @@ namespace WinEvents {
         /// <param name="top_window">下一帧op的top_window</param>
         /// <returns></returns>
         public JObject get_uitree(JObject op, JObject top_window) {
-            // todo: 怎么找到对应的ui frame
             JObject res = null;
             int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
-            //if (uitree_dict.ContainsKey(event_index)) {
-            //    res = uitree_dict[event_index];
-            //}
-            //
+
+            // 如果是chrome，event_index与网页uitree一一对应
+            if (top_window.ContainsKey("process_name") && top_window["process_name"].ToString() == "Chrome") {
+                return uitree_dict[event_index];
+            }
+
+            if (uitree_dict.Keys.Count == 0) {
+                return res;
+            }
             int delta = 0;
             int flag = -1;
             int index = event_index;
@@ -73,6 +80,9 @@ namespace WinEvents {
                 index = event_index + delta * flag;
                 //找到了，返回uitree
                 if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
+                    //JObject ret = uitree_dict[index];
+                    //ret.Add("event_index", index.ToString());
+                    //return ret;
                     return uitree_dict[index];
                 }
                 //否则改变序号，继续寻找    ``
@@ -84,7 +94,11 @@ namespace WinEvents {
             do {
                 index = event_index + delta * flag;
                 if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
+                    //JObject ret = uitree_dict[index];
+                    //ret.Add("event_index", index.ToString());
+                    //return ret;
                     return uitree_dict[index];
+
                 }
                 delta += 1;
             } while (index >= 0 && index <= max_index);
@@ -107,18 +121,40 @@ namespace WinEvents {
                 }
                 /// 提取op data
                 JObject data;
-                if (op_obj.ContainsKey("param")) {
+                if (op_obj.ContainsKey("param"))
+                {
                     data = (JObject)op_obj["param"];
-                } else {
+                    if (data["event_index"] == null)
+                        data.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        data["event_index"] = op_obj["event_index"].ToString();
+                }
+                else
+                {
                     data = new JObject();
+                    if (data["event_index"] == null)
+                        data.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        data["event_index"] = op_obj["event_index"].ToString();
                 }
 
                 /// 提取topwindow
                 JObject top_window;
-                if (op_obj.ContainsKey("top_window")) {
+                if (op_obj.ContainsKey("top_window"))
+                {
                     top_window = (JObject)op_obj["top_window"];
-                } else {
+                    if (top_window["event_index"] == null)
+                        top_window.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        top_window["event_index"] = op_obj["event_index"].ToString();
+                }
+                else
+                {
                     top_window = new JObject();
+                    if (top_window["event_index"] == null)
+                        top_window.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        top_window["event_index"] = op_obj["event_index"].ToString();
                 }
 
                 /// 记录
@@ -188,7 +224,7 @@ namespace WinEvents {
                         }
                         foreach (JObject iter in iter_element) {
                             if (iter != null) {
-                                Console.WriteLine("found one of iteration" + iter);
+                                //Console.WriteLine("found one of iteration" + iter);
                             }
                         }
                     }
@@ -197,6 +233,7 @@ namespace WinEvents {
                     topwindow_loop1_list.Add(loop1_topwindow);
                     //找到截图路径
                     string screen_cap_1 = Global.log_dir + "cap_" + op_list_origin[loop1]["event_index"].ToString() + ".jpg";
+                    string event_index = op_list_origin[loop1]["event_index"].ToString();
                     //判断list/table并保存
                     if (((JObject)op_list_origin[loop1]).ContainsKey("x")) {
                         List<Rectangle> loop1_x_sibling = new List<Rectangle>();
@@ -237,8 +274,11 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", loop1_x_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", loop1_x_sibling[cur_index].Left);
                                         cur_ele.Add("right", loop1_x_sibling[cur_index].Right);
+                                        cur_ele.Add("op_event_index1", event_index);
+                                        cur_ele.Add("op_event_index2", event_index);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
+                                        
                                         iter_element.Add(element);
                                     }
                                     //iter_time超出范围
@@ -290,8 +330,12 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", loop1_y_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", loop1_y_sibling[cur_index].Left);
                                         cur_ele.Add("right", loop1_y_sibling[cur_index].Right);
+                                        cur_ele.Add("op_event_index1", event_index);
+                                        cur_ele.Add("op_event_index2", event_index);
+
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
+                                        
                                         iter_element.Add(element);
                                     }
                                     //iter_time超出范围
@@ -350,23 +394,43 @@ namespace WinEvents {
                 } else {
                     op_cnt[op_name] = 1;
                 }
-
                 /// 提取op data
                 JObject data;
-                if (op_obj.ContainsKey("param")) {
+                if (op_obj.ContainsKey("param"))
+                {
                     data = (JObject)op_obj["param"];
-                } else {
+                    if (data["event_index"] == null)
+                        data.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        data["event_index"] = op_obj["event_index"].ToString();
+                }
+                else
+                {
                     data = new JObject();
+                    if (data["event_index"] == null)
+                        data.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        data["event_index"] = op_obj["event_index"].ToString();
                 }
 
-                //提取topwindow
+                /// 提取topwindow
                 JObject top_window;
-                if (op_obj.ContainsKey("top_window")) {
+                if (op_obj.ContainsKey("top_window"))
+                {
                     top_window = (JObject)op_obj["top_window"];
-                } else {
-                    top_window = new JObject();
+                    if(top_window["event_index"] == null)
+                        top_window.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        top_window["event_index"] = op_obj["event_index"].ToString();
                 }
-
+                else
+                {
+                    top_window = new JObject();
+                    if(top_window["event_index"] == null)
+                        top_window.Add("event_index", op_obj["event_index"].ToString());
+                    else
+                        top_window["event_index"] = op_obj["event_index"].ToString();
+                }
                 /// 记录
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
@@ -594,7 +658,7 @@ namespace WinEvents {
 
         public void show_loop() {
 
-            min_iter_num = int.MaxValue;
+            min_iter_num = Global.max_iter_num;
             int window_record_index = 0;
 
             for (int i = 0; i < all_pairs.Count; i++) {
@@ -605,9 +669,10 @@ namespace WinEvents {
                 string loop2_type = optype_list[loop2];
                 JObject loop2_data = opdata_list[loop2];
 
+
                 Console.WriteLine("第" + i + " / " + (all_pairs.Count - 1) + "个操作: " + loop1_type);
 
-                //尽量使用下一个操作记录的top_window
+                //获取top_window，尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
                 if(loop1_type != "WindowOpen" && loop1 < optype_list.Count-1)
@@ -618,41 +683,39 @@ namespace WinEvents {
                     loop2_topwindow = optopwindow_list[loop2+1];
                 else
                     loop2_topwindow = optopwindow_list[loop2];
+
+
+
+                // 获取uitree
                 JObject uitree1;
                 JObject uitree2;
                 uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                 uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                if(uitree1 != null) {
-                    Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
-                }
-                if(uitree2 != null) {
-                    Console.WriteLine("found tree 2:" + uitree2["name"].ToString());
-                }
-                if (loop1_type != loop2_type) {
-                    Console.WriteLine("type1 = " + loop1_type);
-                    Console.WriteLine("type2 = " + loop2_type);
-                } else {
-                    Console.WriteLine(loop1_type);
-                }
-                //todo 改回来
+
+                if (uitree1 != null)
+                    if (uitree1["type"].ToString() == "accessibility") Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
+                    else if (uitree1["type"].ToString() == "dom") Console.WriteLine("found tree 1:" + uitree1["type"]);
+                if (uitree2 != null)
+                    if (uitree2["type"].ToString() == "accessibility") Console.WriteLine("found tree 2:" + uitree2["name"].ToString());
+                    else if (uitree2["type"].ToString() == "dom") Console.WriteLine("found tree 2:" + uitree2["type"]);
+
+
+
                 //1.uitree记录处理法
-                if(if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
+                if (if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
                     Console.WriteLine("uitree data enough");
                     if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
 
                         //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num);
-                        //Debug.WriteLine(loop1_data,"loop1_data");
-                        //Debug.WriteLine(loop2_data,"loop2_data");
-                        //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
-                        //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                         int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                         //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
                         List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
                         if (iter_element.Count > 0 
                             && !iter_element[0].ContainsKey("element")
                             && !iter_element[0].ContainsKey("from_element")
-                            && !iter_element[0].ContainsKey("window") 
-                            && !iter_element[0].ContainsKey("text")) 
+                            && !iter_element[0].ContainsKey("window")
+                            && !iter_element[0].ContainsKey("text")
+                            && !iter_element[0].ContainsKey("element_chrome")) 
                         {
                             iter_element.Clear();
                         }
@@ -675,7 +738,7 @@ namespace WinEvents {
                             }
                             foreach (JObject iter in iter_element) {
                                 if (iter != null) {
-                                    Console.WriteLine("found one of iteration" + iter);
+                                    //Console.WriteLine("found one of iteration" + iter);
                                 }
                                 //todo找到实际元素
                                 /*var element = UITree.tryFindElementByAutoIds(iter, uitree1);
@@ -699,8 +762,11 @@ namespace WinEvents {
                     //找到截图路径
                     string screen_cap_1 = Global.log_dir+"cap_"+op_list_origin[loop1]["event_index"].ToString()+".jpg";
                     string screen_cap_2= Global.log_dir+"cap_"+op_list_origin[loop2]["event_index"].ToString()+".jpg";
+                    string event_index1 = op_list_origin[loop1]["event_index"].ToString();
+                    string event_index2 = op_list_origin[loop2]["event_index"].ToString();
+
                     //判断list/table并保存
-                    if(((JObject)op_list_origin[loop1]).ContainsKey("x") && ((JObject)op_list_origin[loop2]).ContainsKey("x")){
+                    if (((JObject)op_list_origin[loop1]).ContainsKey("x") && ((JObject)op_list_origin[loop2]).ContainsKey("x")){
                         List<Rectangle> loop1_x_sibling = new List<Rectangle>();
                         List<Rectangle> loop1_y_sibling = new List<Rectangle>();
                         List<Rectangle> loop2_x_sibling = new List<Rectangle>();
@@ -764,8 +830,11 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", merged_x_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", merged_x_sibling[cur_index].Left);
                                         cur_ele.Add("right", merged_x_sibling[cur_index].Right);
+                                        cur_ele.Add("op_event_index1", event_index1);
+                                        cur_ele.Add("op_event_index2", event_index2);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
+                                        
                                         iter_element.Add(element);
                                     }
                                     //iter_time超出范围
@@ -832,8 +901,11 @@ namespace WinEvents {
                                         cur_ele.Add("bottom", merged_y_sibling[cur_index].Bottom);
                                         cur_ele.Add("left", merged_y_sibling[cur_index].Left);
                                         cur_ele.Add("right", merged_y_sibling[cur_index].Right);
+                                        cur_ele.Add("op_event_index1", event_index1);
+                                        cur_ele.Add("op_event_index2", event_index2);
                                         var element = new JObject();
                                         element.Add("element", cur_ele);
+                                        
                                         iter_element.Add(element);
                                     }
                                     //iter_time超出范围
@@ -876,7 +948,7 @@ namespace WinEvents {
                 }
                 
             }
-
+            /*
             ///新思路：对于每个操作的element判断是否为list/table
             /*Console.WriteLine("## 判断是否为list/table");
             for (int i = 0; i < optype_list.Count; i++) {
@@ -910,8 +982,8 @@ namespace WinEvents {
                 else{
                     Console.WriteLine("data uncompleted");
                 }
-            }*/
-
+            }
+            */
         }
 
         /// <summary>
@@ -919,6 +991,7 @@ namespace WinEvents {
         /// </summary>
         public static bool if_data_enough(JObject loop_data, JObject uitree){
             if(loop_data == null || loop_data.Count == 0 ||  uitree == null) return false;
+            if (uitree["type"].ToString() == "dom") return true;
             //找到考察的元素
             JObject key_ele = new JObject();
             if (loop_data.ContainsKey("element"))
@@ -1474,17 +1547,6 @@ namespace WinEvents {
             if(count >= 3) return true;
             return false;
         }*/
-
-
-
-
-
-
-
-
-
-
-
         List<JObject> extend_param_with1op(JObject param1, JObject uitree1, int min_iter_num, int window_record_index, ref int window_tobe_record) {
             if (param1 == null || uitree1 == null || min_iter_num <= 0) {
                 return new List<JObject>();
@@ -1545,6 +1607,10 @@ namespace WinEvents {
         }
 
 
+        void print(string str)
+        {
+            System.Diagnostics.Debug.WriteLine(str);
+        }
 
         /// <summary>
         /// 参数迭代的新方法：输入两个op的情况，迭代出更多参数
@@ -1556,7 +1622,6 @@ namespace WinEvents {
             }
             //构造结果：待完善
             List<JObject> res = new List<JObject>();
-            
             /// case1：element
             if (param1.ContainsKey("element") && param2.ContainsKey("element") && param1["element"] != null && param2["element"] != null
                 && param1["element"]["autoids"] != null && param2["element"]["autoids"] != null)
@@ -1566,6 +1631,8 @@ namespace WinEvents {
                     for (int i = 0; i < ret.Count; i++) {
                         var element = new JObject();
                         element.Add("element", ret[i]);
+                        element.Add("op_event_index1", param1["event_index"]);
+                        element.Add("op_event_index2", param2["event_index"]);
                         res.Add(element);
                     }
                 }
@@ -1580,9 +1647,28 @@ namespace WinEvents {
                         var element = new JObject();
                         element.Add("from_element", ret_from[i]);
                         element.Add("to_element", ret_to[i]);
+                        element.Add("op_event_index1", param1["event_index"]);
+                        element.Add("op_event_index2", param2["event_index"]);
                         res.Add(element);
                     }
                 }
+            }
+            else if (param1.ContainsKey("element_chrome") && param2.ContainsKey("element_chrome")) {
+
+                var ret = param_element_dom(param1, param2, uitree1, uitree2, min_iter_num);
+                if (ret != null && ret.Count > 0) {
+                    for (int i = 0; i < ret.Count; i++) {
+                        var element = new JObject();
+                        element.Add("element_chrome", ret[i]);
+                        element.Add("op_event_index1", param1["event_index"]);
+                        element.Add("op_event_index2", param2["event_index"]);
+                        res.Add(element);
+                    }
+                } else {
+                    //Console.WriteLine("extend failed");
+                }
+
+
             }
             /// case2: window
             else if (param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null
@@ -1691,10 +1777,19 @@ namespace WinEvents {
                         if (cur_child == null) break;
                         JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
                         JObject cur_element = new JObject();
+
                         cur_element.Add("index", iter_time * interval + index1); //在sibling中的index
                         cur_element.Add("autoids", cur_child_autoids);
                         cur_element.Add("parent", parent_autoids);
                         cur_element.Add("path", path1);
+                        cur_element.Add("type", "uitree");
+                        cur_element.Add("bottom", cur_child["bottom"]);
+                        cur_element.Add("top", cur_child["top"]);
+                        cur_element.Add("left", cur_child["left"]);
+                        cur_element.Add("right", cur_child["right"]);
+                        cur_element.Add("event_index", uitree1["event_index"]);
+
+
                         extended_elements.Add(cur_element);
                         iter_time += 1;
                     }
@@ -1710,7 +1805,6 @@ namespace WinEvents {
         public List<JObject> param_element(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
             Console.WriteLine("Extend Param: element");
             List<JObject> extended_elements = new List<JObject>();
-
             List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
             List<JObject> check_res_list2 = check_list_or_table((JObject)element2.DeepClone(), uitree2);
             //找两个element的最深可迭代元素，并找到parent
@@ -1784,6 +1878,7 @@ namespace WinEvents {
                     int index_small = (index1 > index2 ? index2 : index1);
                     int index_big = (index1 < index2 ? index2 : index1);
                     int interval = index_big - index_small;
+                    if (interval == 0) return null;
                     cur_child = UITree.get_fisrt_child(parent1);
                     for (int i = 0; i < index_big; i++)
                         cur_child = UITree.get_next_sibling(cur_child);
@@ -1801,6 +1896,12 @@ namespace WinEvents {
                         cur_element.Add("autoids", cur_child_autoids);
                         cur_element.Add("parent", parent_autoids);
                         cur_element.Add("path", path1);
+                        cur_element.Add("type", "uitree");
+                        cur_element.Add("bottom", cur_child["bottom"]);
+                        cur_element.Add("top", cur_child["top"]);
+                        cur_element.Add("left", cur_child["left"]);
+                        cur_element.Add("right", cur_child["right"]);
+                        cur_element.Add("event_index", uitree1["event_index"]);
                         extended_elements.Add(cur_element);
                         iter_time += 1;
                     }
@@ -1812,6 +1913,109 @@ namespace WinEvents {
             }
             return null;
         }
+
+        public List<JObject> param_element_dom(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
+            Console.WriteLine("Extend Param: element of DOM");
+
+            if (!element1.ContainsKey("element_chrome") || !element2.ContainsKey("element_chrome") ||
+                uitree1["type"].ToString() != "dom" || uitree2["type"].ToString() != "dom") {
+                return null;
+            }
+
+            string xpath1 = element1["element_chrome"]["XPath"].ToString();
+            string xpath2 = element2["element_chrome"]["XPath"].ToString();
+
+            //Console.WriteLine(xpath1);
+            //Console.WriteLine(xpath2);
+
+            JObject element1_obj = UITree.tryFindDOMElementByXPath(xpath1, uitree1);
+            JObject element2_obj = UITree.tryFindDOMElementByXPath(xpath2, uitree2);
+
+            List<JObject> extended_elements = new List<JObject>();
+
+            if (element1_obj != null && element2_obj != null) {
+                ///比较xpath
+                string[] paths1 = xpath1.Split('/');
+                string[] paths2 = xpath2.Split('/');
+                int len = paths1.Length < paths2.Length ? paths1.Length : paths2.Length;
+
+                int diff_depth = -1;
+                string diff_nodename = "";
+                int diff_index1 = -1;
+                int diff_index2 = -1;
+                /// 找到哪一层不一样
+                for (int i = 0; i < len; i++) {
+                    string nodename1 = paths1[i].Split('[')[0];
+                    string nodename2 = paths2[i].Split('[')[0];
+                    if (paths1[i] == paths2[i]) {
+                        continue;
+                    } else if (nodename1 == nodename2) {
+                        diff_depth = i;
+                        diff_index1 = int.Parse(paths1[i].Split('[')[1].Split(']')[0]);
+                        diff_index2 = int.Parse(paths2[i].Split('[')[1].Split(']')[0]);
+                        diff_nodename = nodename1;
+                    } else { /// nodename也不匹配
+                        break;
+                    }
+                }
+
+                //Console.WriteLine("diff: " + diff_depth + " " + diff_index1 + " " + diff_index2);
+                /// 扩展参数
+                if (diff_depth >= 0 && diff_index1 >= 0 && diff_index2 >= 0) {
+                    /// 确保index2 > index1
+                    if (diff_index2 < diff_index1) {
+                        int tmp = diff_index1;
+                        diff_index1 = diff_index2;
+                        diff_index2 = tmp;
+                    }
+                    int interval = diff_index2 - diff_index1;
+                    
+                    for (int i = 0; i < min_iter_num; i++) {
+                        int new_index = diff_index2 + interval * i;
+                        string new_xpath = "";
+                        /// 生成新的XPath
+                        for (int j = 0; j < len; j++) {
+                            if (paths1[j].ToString() == "") continue;
+                            if (j == diff_depth) {
+                                new_xpath += "/" + diff_nodename + "[" + new_index + "]";
+                            } else {
+                                new_xpath += "/" + paths1[j];
+                            }
+                        }
+
+                        JObject new_element_obj = UITree.tryFindDOMElementByXPath(new_xpath, uitree1);
+                        if (new_element_obj != null) {
+                            /// 找得到，加入结果
+                            //Console.WriteLine(new_xpath);
+                            //Console.WriteLine(new_element_obj.ToString());
+                            extended_elements.Add((JObject)new_element_obj["root_info"]);
+                        } else {
+                            /// 找不到，迭代停止
+                            break;
+                        }
+
+                    }
+
+
+                }
+
+
+
+            } else {
+                Console.WriteLine("original elements not found");
+            }
+
+
+            
+
+
+
+
+
+            return extended_elements;
+
+        }
+
 
         public void build_executable_json_single() {
             Console.WriteLine("build json");
@@ -1860,5 +2064,157 @@ namespace WinEvents {
             Global.write_json(Global.log_dir + "gen.json", op_list_extend);
         }
 
+        public void build_executable_json_test(List<int> op_index, List<List<JObject>> test_iter_param)
+        {
+            Console.WriteLine("build json");
+            for(int i = 0; i < op_index.Count; i++) {
+                print(op_index[i].ToString());
+            }
+            for(int j = 0; j < test_iter_param.Count; j++)
+            {
+                for(int k = 0; k < test_iter_param[j].Count; k++)
+                {
+                    print(test_iter_param[j][k].ToString());
+                }
+            }
+            op_list_extend = new JArray();
+            /// 每次迭代
+            for (int iter = 0; iter < min_iter_num; iter++)
+            {
+                Console.WriteLine("iter=" + iter);
+                /// 每个操作
+                for (int i = 0; i < all_pairs.Count; i++)
+                {
+                    int loop1 = all_pairs[op_index[i]].Item1;
+                    int loop2 = all_pairs[op_index[i]].Item2;
+                    JObject op = new JObject();
+                    op["type"] = optype_list[loop1];
+                    op["top_window"] = op_list_origin[loop1]["top_window"];
+                    if (iter_params[op_index[i]].Count > 0)
+                    {
+                        if(op_index[i] < test_iter_param.Count && iter < test_iter_param[op_index[i]].Count)
+                            op["param"] = test_iter_param[op_index[i]][iter];
+                    }
+                    else
+                    {
+                        op["param"] = op_list_origin[loop1]["param"];
+                    }
+                    if (op_index[i] < test_iter_param.Count && iter < test_iter_param[op_index[i]].Count)
+                        op_list_extend.Add(op);
+                }
+            }
+            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+        }
+
+        public JObject get_uitree_from_loopindex(int loop1)
+        {
+            string loop1_type = optype_list[loop1];
+            JObject loop1_data = opdata_list[loop1];
+            //尽量使用下一个操作记录的top_window
+            JObject loop1_topwindow;
+            if (loop1_type != "WindowOpen" && loop1 < optype_list.Count - 1)
+                loop1_topwindow = optopwindow_list[loop1 + 1];
+            else
+                loop1_topwindow = optopwindow_list[loop1];
+
+            JObject uitree1;
+            //TODO1:记录event index
+            uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+            return uitree1;
+        }
+
+        public JObject get_element_from_uitree(int loop1, JObject uitree1)
+        {
+            JObject param1 = opdata_list[loop1];
+            JObject element1;
+            if (param1.ContainsKey("element"))
+                element1 = (JObject)param1["element"];
+            else
+                return null;
+            Console.WriteLine("Extend Param: element");
+            List<JObject> extended_elements = new List<JObject>();
+            List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
+            //找两个element的最深可迭代元素，并找到parent
+            JArray ele1_autoids = new JArray();
+            JObject cur_ele1 = new JObject();
+            JObject parent1 = new JObject();
+            JArray path1 = new JArray();
+            for (int i = 0; i < check_res_list1.Count; i++)
+            {
+                if (check_res_list1[i]["type"].ToString() != "none")
+                {
+                    foreach (JObject ele in (JArray)element1["autoids"])
+                        ele1_autoids.Add(ele);
+                    for (int j = 0; j < i; j++)
+                        ele1_autoids.RemoveAt(0);
+                    cur_ele1 = UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
+                    if (cur_ele1 != null) Console.WriteLine(cur_ele1["name"]);
+                    else
+                    {
+                        Console.WriteLine("cur_ele1 is null");
+                    }
+                    parent1 = UITree.get_parent(cur_ele1);
+
+                    JObject original_ele1 = UITree.tryFindElementByAutoIds((JArray)element1["autoids"], uitree1);
+                    path1 = UITree.get_path(original_ele1, cur_ele1);
+                    break;
+                }
+            }
+            if (parent1 != null) Console.WriteLine(parent1["name"]); else Console.WriteLine("parent 1 is null");
+            // 找到parent，进行参数迭代
+            if (parent1 != null)
+            {
+                int index1 = 0;
+                bool flag1 = false; //是否在parent中找到cur_ele1，位于index1
+                JObject cur_child = UITree.get_fisrt_child(parent1);
+                while (cur_child != null)
+                {
+                    if (UITree.equals(cur_ele1, cur_child)) flag1 = true;
+                    if (flag1) break;
+                    if (!flag1) index1 += 1;
+                    cur_child = UITree.get_next_sibling(cur_child);
+                }
+                Console.WriteLine("index1 = " + index1);
+                //找到cur_ele1，才能迭代
+                if (flag1)
+                {
+                    //传递parent参数
+                    JArray parent_autoids = UITree.getAutoIds(parent1, uitree1);
+                    //迭代
+                    int interval = 1;
+                    cur_child = UITree.get_fisrt_child(parent1);
+                    for (int i = 0; i < index1; i++)
+                        cur_child = UITree.get_next_sibling(cur_child);
+                    //每次向后找interval个
+                    int iter_time = 1;
+                    while (iter_time <= min_iter_num)
+                    {
+                        for (int j = 0; j < interval; j++)
+                        {
+                            if (cur_child != null)
+                                cur_child = UITree.get_next_sibling(cur_child);
+                        }
+                        if (cur_child == null) break;
+                        JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
+                        JObject cur_element = new JObject();
+
+                        cur_element.Add("index", iter_time * interval + index1); //在sibling中的index
+                        cur_element.Add("autoids", cur_child_autoids);
+                        cur_element.Add("parent", parent_autoids);
+                        cur_element.Add("path", path1);
+                        cur_element.Add("type", "uitree");
+                        cur_element.Add("bottom", cur_child["bottom"]);
+                        cur_element.Add("top", cur_child["top"]);
+                        cur_element.Add("left", cur_child["left"]);
+                        cur_element.Add("right", cur_child["right"]);
+                        cur_element.Add("event_index", uitree1["event_index"]);
+                        return cur_element;
+                    }
+                    Console.WriteLine("extended elements: " + extended_elements.Count);
+                    //if (extended_elements.Count == min_iter_num) {
+                }
+            }
+            return null;
+        }
     }
 }

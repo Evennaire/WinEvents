@@ -37,6 +37,7 @@ namespace WinEvents {
         public void run(int port) {
             serverThread = new Thread(new ThreadStart(delegate{setup_server(port);}));
             serverThread.Start();
+            serverThread.Priority = ThreadPriority.Highest;
         }
 
         public void stop() {
@@ -65,7 +66,7 @@ namespace WinEvents {
             }
             */
 
-            FleckLog.Level = LogLevel.Debug;
+            FleckLog.Level = LogLevel.Error;
 
             server = new WebSocketServer("ws://" + address + ":"+port.ToString());
             status_info = "服务已启动，正在等待连接";
@@ -122,7 +123,6 @@ namespace WinEvents {
             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
         }
         public void send(string message) {
-            
             Console.WriteLine("sending to " + allSockets.Count + " clients");
             allSockets.ToList().ForEach(s => {
                 s.Send(message);

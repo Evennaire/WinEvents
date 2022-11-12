@@ -21,7 +21,7 @@ namespace WinEvents {
         public static bool compare_window(JObject uitree, JObject top_window) {
             //Console.WriteLine("compare window");
             //数据不全，返回false
-            if (top_window == null || top_window["autoids"] == null || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"].ToString() == "[]")
+            if (top_window == null || top_window["autoids"] == null || top_window["autoids"].ToString() == "[]" || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"] == null || uitree["children"].ToString() == "[]")
                 return false;
             //name、classname、control_type如果非空，就要进行比较
             //只要存在一次比较不相等，就返回false
