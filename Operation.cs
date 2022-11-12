@@ -594,6 +594,14 @@ namespace WinEvents {
                 last_op.Add("operation", Operation.Copy.ToString());
             }
 
+            if (last_op != null && 
+                op_object["type"].ToString() == last_op["type"].ToString() &&
+                op_object.ContainsKey("param") && ((JObject)op_object["param"]).ContainsKey("element_chrome") &&
+                last_op.ContainsKey("param") && ((JObject)last_op["param"]).ContainsKey("element_chrome") &&
+                UITree.equals((JObject)op_object["param"]["element_chrome"], (JObject)last_op["param"]["element_chrome"])) {
+                op_list.Remove(last_op);
+            }
+
             check_merge();
             return;
         }

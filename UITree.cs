@@ -236,20 +236,30 @@ namespace WinEvents {
             if (!ele1.HasValues || !ele2.HasValues) return false;
             //Console.WriteLine(ele1);
             //Console.WriteLine(ele2);
-            if (ele1["name"].ToString() != ele2["name"].ToString()) {
+            if (ele1.ContainsKey("autoid") && ele2.ContainsKey("autoid")) { //ele1["type"].ToString() ==
+                if (ele1["name"].ToString() != ele2["name"].ToString()) {
+                    return false;
+                }
+                if (ele1["classname"].ToString() != ele2["classname"].ToString()) {
+                    return false;
+                }
+                if (ele1["autoid"].ToString() != ele2["autoid"].ToString()) {
+                    return false;
+                }
+                if (ele1["control_type"].ToString() != ele2["control_type"].ToString()) {
+                    return false;
+                }
+            } else if (ele1.ContainsKey("nodeName") && ele2.ContainsKey("nodeName")) { //ele1["type"].ToString() == ""
+                foreach (JProperty property in ele1.Properties()) {
+                    if (!ele2.ContainsKey(property.Name) || ele2[property.Name].ToString() != property.Value.ToString()) return false;
+                }
+            } else {
                 return false;
             }
-            if (ele1["classname"].ToString() != ele2["classname"].ToString()) {
-                return false;
-            }
-            if (ele1["autoid"].ToString() != ele2["autoid"].ToString()) {
-                return false;
-            }
-            if (ele1["control_type"].ToString() != ele2["control_type"].ToString()) {
-                return false;
-            }
+            
             return true;
         }
+
 
         /// <summary>
         /// 找到从ancestor到descendant的路径（已经是UITree的element）

@@ -53,7 +53,7 @@ namespace WinEvents {
 
             loopTask = new LoopTask(op_list_from_file, uitree_from_file);
 
-            bool res = loopTask.extract_loop();
+            bool res;
             if (Global.single_mode == 1)
             {
                 res = loopTask.extract_loop_single();
@@ -173,8 +173,9 @@ namespace WinEvents {
 
                             int loop1 = loopTask.all_pairs[i].Item1;
                             JObject uitree1 = loopTask.get_uitree_from_loopindex(loop1);
-                            int event_index_temp = (int)uitree1["event_index"];
                             
+
+
                             loop.Add("固定");
                             // 提取参数
                             JObject op_param = loopTask.opdata_list[loop1];
@@ -185,10 +186,15 @@ namespace WinEvents {
                                 } else {
                                     autoid.Add("无");
                                 }
-                                
-                                JObject element_ontree = UITree.tryFindElementByAutoIds((JArray)element["autoids"], uitree1);
-                                Image img = getImageFromIterParam(element_ontree, event_index_temp);
-                                img_list.Add(img);
+
+
+                                if (uitree1 != null) {
+
+                                    JObject element_ontree = UITree.tryFindElementByAutoIds((JArray)element["autoids"], uitree1);
+                                    Image img = getImageFromIterParam(element_ontree, (int)uitree1["event_index"]);
+                                    img_list.Add(img);
+
+                                }
                             } else if (op_param.ContainsKey("from_element")) {
                                 // done: 如果参数是from_element 和to_element
                                 JObject from_element = (JObject)op_param["from_element"];
@@ -199,17 +205,20 @@ namespace WinEvents {
                                 } else {
                                     autoid.Add("无");
                                 }
-
-                                JObject from_element_ontree = UITree.tryFindElementByAutoIds((JArray)from_element["autoids"], uitree1);
-                                Image img = getImageFromIterParam(from_element_ontree, event_index_temp);
-                                img_list.Add(img);
+                                
+                                if (uitree1 != null) {
+                                    JObject from_element_ontree = UITree.tryFindElementByAutoIds((JArray)from_element["autoids"], uitree1);
+                                    Image img = getImageFromIterParam(from_element_ontree, (int)uitree1["event_index"]);
+                                    img_list.Add(img);
+                                }
                             } else if (op_param.ContainsKey("window")) {
                                 // done: 如果参数是窗口
                                 JObject window = (JObject)op_param["window"];
                                 autoid.Add(window["autoids"][0]["name"].ToString());
-
-                                Image img = getImageFromIterParam(null, event_index_temp);
-                                img_list.Add(img);
+                                if (uitree1 != null) {
+                                    Image img = getImageFromIterParam(null, (int)uitree1["event_index"]);
+                                    img_list.Add(img);
+                                }
                             } else {
                                 autoid.Add("无");
                             }
