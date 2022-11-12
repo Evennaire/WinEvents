@@ -106,15 +106,11 @@ namespace WinEvents
             initialize();
 
 
-<<<<<<< Form1.cs
+
             extension = new Extension(this);
-            extension.start();
-=======
-            extension = new Extension();
             extension.start(50000);
             word_extension = new WordExtension();
             word_extension.start(50001);
->>>>>>> Form1.cs
 
         }
 
