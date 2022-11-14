@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Drawing;
 using Sunny.UI;
+using System.Windows.Forms;
 
 namespace WinEvents
 {
@@ -34,6 +35,7 @@ namespace WinEvents
         private int panel_height = 45;
 
         //TODO:调整字体大小 Done(调整panel_height)
+        //TODO:Add 悬浮事件
         public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 420, int ui_index = -1, bool use_photo = false, List<Image> _img_list = null)
         {
             data = info;
@@ -199,6 +201,8 @@ namespace WinEvents
             name2.ForeColor = System.Drawing.Color.Blue;
             //name1.BackColor = System.Drawing.Color.LightBlue;
             //name2.BackColor = System.Drawing.Color.LightBlue;
+
+            name1.MouseHover += new EventHandler(this.mouthHoverTest);
 
             this.Controls.Add(name1);
             //this.Controls.Add(name2);
@@ -536,6 +540,19 @@ namespace WinEvents
                 down_btn_list[i].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 22;
                 del_btn_list[i].Left = panels[panels.Count - 1][0].Left + panels[panels.Count - 1][0].Width + 2 + 44;
             }
+        }
+
+        private void mouthHoverTest(object sender, EventArgs e)
+        {
+            // 创建the ToolTip 
+            ToolTip toolTip1 = new ToolTip();
+            // 设置显示样式
+            toolTip1.AutoPopDelay = 5000;//提示信息的可见时间
+            toolTip1.InitialDelay = 500;//事件触发多久后出现提示
+            toolTip1.ReshowDelay = 500;//指针从一个控件移向另一个控件时，经过多久才会显示下一个提示框
+            toolTip1.ShowAlways = true;//是否显示提示框
+            //  设置伴随的对象.
+            toolTip1.SetToolTip(name1, "操作类型");//设置提示按钮和提示内容
         }
     }
 }
