@@ -92,14 +92,14 @@ namespace WinEvents
             //draw bounding box result
             Font font = new Font("Arial", 12f, FontStyle.Regular);
             using (var g = Graphics.FromImage(img)) {
-                Console.WriteLine("begin drawing");
+                //Console.WriteLine("begin drawing");
                 foreach (var p in predictions) {
                     
                     int top = (int)(p.Box.Ymin); 
                     int left = (int)(p.Box.Xmin);
                     int bottom = (int)(p.Box.Ymax);
                     int right = (int)(p.Box.Xmax);
-                    Console.WriteLine(top + ", " + left);
+                    //Console.WriteLine(top + ", " + left);
                     //绘制目标位置
                     g.DrawRectangle(new System.Drawing.Pen(Color.Red, 3),
                         new System.Drawing.Rectangle(left, top, right - left, bottom - top));

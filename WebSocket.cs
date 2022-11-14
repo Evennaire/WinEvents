@@ -10,6 +10,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.IO;
+using System.Diagnostics;
 
 namespace WinEvents {
     internal class WebSocket {
@@ -33,8 +34,8 @@ namespace WinEvents {
             }
         }
 
-        public void run() {
-            serverThread = new Thread(new ThreadStart(setup_server));
+        public void run(int port) {
+            serverThread = new Thread(new ThreadStart(delegate{setup_server(port);}));
             serverThread.Start();
             serverThread.Priority = ThreadPriority.Highest;
         }
@@ -52,7 +53,7 @@ namespace WinEvents {
             }
         }
 
-        void setup_server() {
+        void setup_server(int port) {
             string address = "127.0.0.1";
             /*
             string name = Dns.GetHostName();
@@ -67,7 +68,7 @@ namespace WinEvents {
 
             FleckLog.Level = LogLevel.Error;
 
-            server = new WebSocketServer("ws://" + address + ":50000");
+            server = new WebSocketServer("ws://" + address + ":"+port.ToString());
             status_info = "服务已启动，正在等待连接";
             refresh_ui();
             server.Start(socket => {
@@ -75,12 +76,14 @@ namespace WinEvents {
                     Console.WriteLine("Open!");
                     allSockets.Add(socket);
                     status_info = "新client已连接";
+                    Trace.WriteLine("新client已连接");
                     refresh_ui();
                 };
                 socket.OnClose = () => {
                     Console.WriteLine("Close!");
                     allSockets.Remove(socket);
                     status_info = "对方连接已断开";
+                    Trace.WriteLine("对方连接已断开");
                     refresh_ui();
                 };
                 socket.OnMessage = message => {
@@ -88,6 +91,8 @@ namespace WinEvents {
                         on_receive(message);
                     } else {
                         receive(message);
+                        allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+                        Trace.WriteLine("send",message);
                     }
                 };
 
@@ -114,11 +119,14 @@ namespace WinEvents {
 
         public void receive(string message) {
             Console.WriteLine(message);
+            Trace.WriteLine("receive:"+message);
             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
         }
         public void send(string message) {
             Console.WriteLine("sending to " + allSockets.Count + " clients");
-            allSockets.ToList().ForEach(s => s.Send(message));
+            allSockets.ToList().ForEach(s => {
+                s.Send(message);
+            });
         }
 
 

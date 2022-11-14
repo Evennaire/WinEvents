@@ -59,51 +59,106 @@ chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
 /// websocket to local backend
 
 
-var connection = new WebSocket('ws://127.0.0.1:50000');
-connection.onopen = function(){
-    console.log("connected!")
-}
-connection.onmessage = function(result){
-    console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
-    receive(result.data)
-}
-connection.onerror = function(error){
-    console.log(error)
-};
+// var connection = new WebSocket('ws://127.0.0.1:50000');
+// connection.onopen = function(){
+//     console.log("connected!")
+//     console.log("ready state: "+ connection.readyState)
+//     console.log(connection.url);
+//     console.log(connection.protocol);
+// }
+// connection.onmessage = function(result){
+//     console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
+//     receive(result.data)
+// }
+// connection.onerror = function(error){
+//     console.log(error)
+// };
+// connection.onclose = function() {
+// }
 
-cnt = 0
+
+
+var url = 'ws://127.0.0.1:50000'
+
+var timeConnect = 0;
+var connection = webSocketInit(url);
+
+function webSocketInit(service) {
+    var ws = new WebSocket(service);
+    ws.onopen = function () {
+        console.log("Connected!");
+    };
+    ws.onmessage = function (result) {
+        console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
+        receive(result.data)
+    };
+    ws.onerror = function(error){
+        console.log(error)
+    };
+    ws.onclose = function () {
+        console.log('Closed!');
+        reconnect(service);
+    };
+    return ws;
+}
+
+function reconnect(service) {
+    // lockReconnect加锁，防止onclose、onerror两次重连
+    timeConnect++;
+    console.log("第" + timeConnect + "次重连");
+    // 进行重连
+    setTimeout(function () {
+        connection = webSocketInit(service);
+    }, 1000);
+
+}
+
 function send(data) {
     console.log("ready state: "+ connection.readyState)
     if (connection.readyState > 1) {
-        console.log("reconnect "+ connection.readyState)
-        connection = new WebSocket('ws://127.0.0.1:50000');
-        cnt = 0
-    }
-
-    waitForSocketConnection(connection, function(){
-        console.log("send " + data)
+    } else {
+        console.log("sent " + data)
         connection.send(JSON.stringify(data));
-    });
+    }
 }
 
-function waitForSocketConnection(socket, callback) {
-    cnt++
-    if (cnt > 100) return
-    setTimeout(
-        function () {
-            if (socket.readyState === 1) {
-                console.log("Connection is made")
-                cnt = 0
-                if (callback != null){
-                    callback();
-                }
-            } else {
-                console.log("wait for connection...")
-                waitForSocketConnection(socket, callback);
-            }
 
-        }, 5);
-}
+
+
+// cnt = 0
+// function send(data) {
+//     console.log("ready state: "+ connection.readyState)
+//     if (connection.readyState > 1) {
+//         console.log("reconnect "+ connection.readyState)
+//         connection.
+//         connection = new WebSocket('ws://127.0.0.1:50000');
+//         cnt = 0
+//     }
+
+//     waitForSocketConnection(connection, function(){
+//         console.log("send " + data)
+//         connection.send(JSON.stringify(data));
+//     });
+// }
+
+// function waitForSocketConnection(socket, callback) {
+//     cnt++
+//     if (cnt > 100) return
+//     setTimeout(
+//         function () {
+//             if (socket.readyState === 1) {
+//                 console.log("Connection is made")
+//                 cnt = 0
+//                 if (callback != null){
+//                     callback();
+//                 }
+//             } else {
+//                 console.log("wait for connection...")
+//                 waitForSocketConnection(socket, callback);
+//             }
+
+//         }, 5);
+// }
 
 
 

@@ -57,13 +57,13 @@ namespace WinEvents {
         /// <param name="top_window">下一帧op的top_window</param>
         /// <returns></returns>
         public JObject get_uitree(JObject op, JObject top_window) {
-            // todo: 怎么找到对应的ui frame
             JObject res = null;
             int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
-            
-            //if (uitree_dict.ContainsKey(event_index)) {
-            //    res = uitree_dict[event_index];
-            //}
+
+            // 如果是chrome，event_index与网页uitree一一对应
+            if (top_window.ContainsKey("process_name") && top_window["process_name"].ToString() == "Chrome") {
+                return uitree_dict[event_index];
+            }
 
             if (uitree_dict.Keys.Count == 0) {
                 return res;
@@ -497,14 +497,16 @@ namespace WinEvents {
             for (int i = loop2_top - 1; i > loop1_top; i--) {
                 for (int j = loop1_top - 1; j >= 0; j--) {
                     // 比较i和j
-                    Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
                     bool same = op_compare(i, j);
-                    Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+                    
 
                     if (same) {
+                        //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
                         dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
                         dp_left[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
+                        //Console.WriteLine(optype_list[i] + " != " + optype_list[j]);
                         if (dp_left[i][j + 1].Count > dp_left[i + 1][j].Count) {
                             dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
                         } else {
@@ -514,7 +516,7 @@ namespace WinEvents {
 
                     
                     foreach (Tuple<int, int> tuple in dp_left[i][j]) {
-                        Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
                     }
 
                     if (dp_left[i][j].Count > max_same_cnt) {
@@ -536,7 +538,7 @@ namespace WinEvents {
             if (dp_left.ContainsKey(max_i) && dp_left[max_i].ContainsKey(max_j)) {
                 left_pairs = dp_left[max_i][max_j];
                 foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
-                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
                 }
             } else {
                 left_pairs = new List<Tuple<int, int>>(); // 空的
@@ -556,15 +558,16 @@ namespace WinEvents {
             for (int i = loop2_top + 1; i < optype_list.Count; i++) { 
                 for (int j = loop1_top + 1; j < max_i; j++) { // 左边遍历到哪里
                     // 比较i和j
-                    Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                    //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
                     bool same = op_compare(i, j);
-                    Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+                    
 
                     if (same) {
-                        Console.WriteLine("same");
+                        //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
                         dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i - 1][j - 1]);
                         dp_right[i][j].Add(new Tuple<int, int>(j, i));
                     } else {
+                        //Console.WriteLine(optype_list[i] + " != " + optype_list[j]);
                         if (dp_right[i][j - 1].Count > dp_right[i - 1][j].Count) {
                             dp_right[i][j] = new List<Tuple<int, int>>(dp_right[i][j - 1]);
                         } else {
@@ -574,7 +577,7 @@ namespace WinEvents {
 
 
                     foreach (Tuple<int, int> tuple in dp_right[i][j]) {
-                        Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
                     }
 
                     if (dp_right[i][j].Count > max_same_cnt_right) {
@@ -590,7 +593,7 @@ namespace WinEvents {
             if (dp_right.ContainsKey(max_i_right) && dp_right[max_i_right].ContainsKey(max_j_right)) {
                 right_pairs = dp_right[max_i_right][max_j_right];
                 foreach (Tuple<int, int> tuple in dp_right[max_i_right][max_j_right]) {
-                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
                 }
             } else {
                 right_pairs = new List<Tuple<int, int>>(); // 空的
@@ -658,7 +661,7 @@ namespace WinEvents {
 
         public void show_loop() {
 
-            min_iter_num = int.MaxValue;
+            min_iter_num = Global.max_iter_num;
             int window_record_index = 0;
 
             for (int i = 0; i < all_pairs.Count; i++) {
@@ -672,7 +675,7 @@ namespace WinEvents {
 
                 Console.WriteLine("第" + i + " / " + (all_pairs.Count - 1) + "个操作: " + loop1_type);
 
-                //尽量使用下一个操作记录的top_window
+                //获取top_window，尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
                 if(loop1_type != "WindowOpen" && loop1 < optype_list.Count-1)
@@ -683,42 +686,39 @@ namespace WinEvents {
                     loop2_topwindow = optopwindow_list[loop2+1];
                 else
                     loop2_topwindow = optopwindow_list[loop2];
+
+
+
+                // 获取uitree
                 JObject uitree1;
                 JObject uitree2;
-                //TODO1:记录event index
                 uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
                 uitree2 = get_uitree((JObject)op_list_origin[loop2], loop2_topwindow);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
-                if(uitree1 != null) {
-                    Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
-                }
-                if(uitree2 != null) {
-                    Console.WriteLine("found tree 2:" + uitree2["name"].ToString());
-                }
-                if (loop1_type != loop2_type) {
-                    Console.WriteLine("type1 = " + loop1_type);
-                    Console.WriteLine("type2 = " + loop2_type);
-                } else {
-                    Console.WriteLine(loop1_type);
-                }
-                //todo 改回来
+
+                if (uitree1 != null)
+                    if (uitree1["type"].ToString() == "accessibility") Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
+                    else if (uitree1["type"].ToString() == "dom") Console.WriteLine("found tree 1:" + uitree1["type"]);
+                if (uitree2 != null)
+                    if (uitree2["type"].ToString() == "accessibility") Console.WriteLine("found tree 2:" + uitree2["name"].ToString());
+                    else if (uitree2["type"].ToString() == "dom") Console.WriteLine("found tree 2:" + uitree2["type"]);
+
+
+
                 //1.uitree记录处理法
-                if(if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
+                if (if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
                     Console.WriteLine("uitree data enough");
                     if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
 
                         //List<JArray> iter_element = gen_iter(loop1_data, loop2_data, uitree1, uitree2, min_iter_num);
-                        //Debug.WriteLine(loop1_data,"loop1_data");
-                        //Debug.WriteLine(loop2_data,"loop2_data");
-                        //Debug.WriteLine(loop1_topwindow,"loop1_topwindow");
-                        //Debug.WriteLine(loop2_topwindow,"loop2_topwindow");
                         int window_tobe_record = -1; //复现时需要记录的窗口在topwindow_loop1_list的index，-1表示没有
                         //List<JObject> iter_element = ParamSpace.extend_param(loop1_data, loop2_data, loop1_topwindow, loop2_topwindow, uitree1, uitree2, min_iter_num, topwindow_loop1_list, topwindow_loop2_list, window_record_index, ref window_tobe_record);
                         List<JObject> iter_element = extend_param_with2op(loop1_data, loop2_data, uitree1, uitree2, min_iter_num, window_record_index, ref window_tobe_record);
                         if (iter_element.Count > 0 
                             && !iter_element[0].ContainsKey("element")
                             && !iter_element[0].ContainsKey("from_element")
-                            && !iter_element[0].ContainsKey("window") 
-                            && !iter_element[0].ContainsKey("text")) 
+                            && !iter_element[0].ContainsKey("window")
+                            && !iter_element[0].ContainsKey("text")
+                            && !iter_element[0].ContainsKey("element_chrome")) 
                         {
                             iter_element.Clear();
                         }
@@ -994,6 +994,7 @@ namespace WinEvents {
         /// </summary>
         public static bool if_data_enough(JObject loop_data, JObject uitree){
             if(loop_data == null || loop_data.Count == 0 ||  uitree == null) return false;
+            if (uitree["type"].ToString() == "dom") return true;
             //找到考察的元素
             JObject key_ele = new JObject();
             if (loop_data.ContainsKey("element"))
@@ -1089,7 +1090,7 @@ namespace WinEvents {
                     //比较第一层autoid的controltype,若controltyp不等则返回false
                     if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["controltype"]!= null
                         && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["controltype"]!= null){
-                        Console.WriteLine(data1["element"]["autoids"][0]["controltype"].ToString() + " comparing to " + data2["element"]["autoids"][0]["controltype"].ToString());
+                        //Console.WriteLine(data1["element"]["autoids"][0]["controltype"].ToString() + " ==? " + data2["element"]["autoids"][0]["controltype"].ToString());
                         if(data1["element"]["autoids"][0]["controltype"].ToString() != data2["element"]["autoids"][0]["controltype"].ToString()) {
                             return false;
                         } else
@@ -1655,6 +1656,23 @@ namespace WinEvents {
                     }
                 }
             }
+            else if (param1.ContainsKey("element_chrome") && param2.ContainsKey("element_chrome")) {
+
+                var ret = param_element_dom(param1, param2, uitree1, uitree2, min_iter_num);
+                if (ret != null && ret.Count > 0) {
+                    for (int i = 0; i < ret.Count; i++) {
+                        var element = new JObject();
+                        element.Add("element_chrome", ret[i]);
+                        element.Add("op_event_index1", param1["event_index"]);
+                        element.Add("op_event_index2", param2["event_index"]);
+                        res.Add(element);
+                    }
+                } else {
+                    //Console.WriteLine("extend failed");
+                }
+
+
+            }
             /// case2: window
             else if (param1.ContainsKey("window") && param2.ContainsKey("window") && param1["window"]!=null && param2["window"]!=null
                 && ((JObject)param1["window"]).ContainsKey("handle") && ((JObject)param2["window"]).ContainsKey("handle")) 
@@ -1863,6 +1881,7 @@ namespace WinEvents {
                     int index_small = (index1 > index2 ? index2 : index1);
                     int index_big = (index1 < index2 ? index2 : index1);
                     int interval = index_big - index_small;
+                    if (interval == 0) return null;
                     cur_child = UITree.get_fisrt_child(parent1);
                     for (int i = 0; i < index_big; i++)
                         cur_child = UITree.get_next_sibling(cur_child);
@@ -1897,6 +1916,109 @@ namespace WinEvents {
             }
             return null;
         }
+
+        public List<JObject> param_element_dom(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
+            Console.WriteLine("Extend Param: element of DOM");
+
+            if (!element1.ContainsKey("element_chrome") || !element2.ContainsKey("element_chrome") ||
+                uitree1["type"].ToString() != "dom" || uitree2["type"].ToString() != "dom") {
+                return null;
+            }
+
+            string xpath1 = element1["element_chrome"]["XPath"].ToString();
+            string xpath2 = element2["element_chrome"]["XPath"].ToString();
+
+            //Console.WriteLine(xpath1);
+            //Console.WriteLine(xpath2);
+
+            JObject element1_obj = UITree.tryFindDOMElementByXPath(xpath1, uitree1);
+            JObject element2_obj = UITree.tryFindDOMElementByXPath(xpath2, uitree2);
+
+            List<JObject> extended_elements = new List<JObject>();
+
+            if (element1_obj != null && element2_obj != null) {
+                ///比较xpath
+                string[] paths1 = xpath1.Split('/');
+                string[] paths2 = xpath2.Split('/');
+                int len = paths1.Length < paths2.Length ? paths1.Length : paths2.Length;
+
+                int diff_depth = -1;
+                string diff_nodename = "";
+                int diff_index1 = -1;
+                int diff_index2 = -1;
+                /// 找到哪一层不一样
+                for (int i = 0; i < len; i++) {
+                    string nodename1 = paths1[i].Split('[')[0];
+                    string nodename2 = paths2[i].Split('[')[0];
+                    if (paths1[i] == paths2[i]) {
+                        continue;
+                    } else if (nodename1 == nodename2) {
+                        diff_depth = i;
+                        diff_index1 = int.Parse(paths1[i].Split('[')[1].Split(']')[0]);
+                        diff_index2 = int.Parse(paths2[i].Split('[')[1].Split(']')[0]);
+                        diff_nodename = nodename1;
+                    } else { /// nodename也不匹配
+                        break;
+                    }
+                }
+
+                //Console.WriteLine("diff: " + diff_depth + " " + diff_index1 + " " + diff_index2);
+                /// 扩展参数
+                if (diff_depth >= 0 && diff_index1 >= 0 && diff_index2 >= 0) {
+                    /// 确保index2 > index1
+                    if (diff_index2 < diff_index1) {
+                        int tmp = diff_index1;
+                        diff_index1 = diff_index2;
+                        diff_index2 = tmp;
+                    }
+                    int interval = diff_index2 - diff_index1;
+                    
+                    for (int i = 0; i < min_iter_num; i++) {
+                        int new_index = diff_index2 + interval * i;
+                        string new_xpath = "";
+                        /// 生成新的XPath
+                        for (int j = 0; j < len; j++) {
+                            if (paths1[j].ToString() == "") continue;
+                            if (j == diff_depth) {
+                                new_xpath += "/" + diff_nodename + "[" + new_index + "]";
+                            } else {
+                                new_xpath += "/" + paths1[j];
+                            }
+                        }
+
+                        JObject new_element_obj = UITree.tryFindDOMElementByXPath(new_xpath, uitree1);
+                        if (new_element_obj != null) {
+                            /// 找得到，加入结果
+                            //Console.WriteLine(new_xpath);
+                            //Console.WriteLine(new_element_obj.ToString());
+                            extended_elements.Add((JObject)new_element_obj["root_info"]);
+                        } else {
+                            /// 找不到，迭代停止
+                            break;
+                        }
+
+                    }
+
+
+                }
+
+
+
+            } else {
+                Console.WriteLine("original elements not found");
+            }
+
+
+            
+
+
+
+
+
+            return extended_elements;
+
+        }
+
 
         public void build_executable_json_single() {
             Console.WriteLine("build json");
@@ -2001,10 +2123,6 @@ namespace WinEvents {
             JObject uitree1;
             //TODO1:记录event index
             uitree1 = get_uitree((JObject)op_list_origin[loop1], loop1_topwindow);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
-            if (uitree1 != null)
-            {
-                Console.WriteLine("found tree 1:" + uitree1["name"].ToString());
-            }
             return uitree1;
         }
 

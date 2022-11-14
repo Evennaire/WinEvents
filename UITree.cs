@@ -99,6 +99,16 @@ namespace WinEvents {
             return x;
         }
 
+        public static JObject tryFindDOMElementByXPath(string XPath, JObject uitree_dom) {
+            string query = "$..[?(@.root_info.XPath == '" + XPath +"')]";
+            JToken[] elements = uitree_dom.SelectTokens(query).ToArray();
+            if (elements.Length > 0) {
+                JObject element = (JObject)elements[0];
+                return element;
+            }
+            return null;
+        }
+
         private static JObject FindTreeViewDescendants(JObject rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, int max_depth, bool is_root = false) {
             if (rootElement == null)
                 return null;
@@ -226,20 +236,30 @@ namespace WinEvents {
             if (!ele1.HasValues || !ele2.HasValues) return false;
             //Console.WriteLine(ele1);
             //Console.WriteLine(ele2);
-            if (ele1["name"].ToString() != ele2["name"].ToString()) {
+            if (ele1.ContainsKey("autoid") && ele2.ContainsKey("autoid")) { //ele1["type"].ToString() ==
+                if (ele1["name"].ToString() != ele2["name"].ToString()) {
+                    return false;
+                }
+                if (ele1["classname"].ToString() != ele2["classname"].ToString()) {
+                    return false;
+                }
+                if (ele1["autoid"].ToString() != ele2["autoid"].ToString()) {
+                    return false;
+                }
+                if (ele1["control_type"].ToString() != ele2["control_type"].ToString()) {
+                    return false;
+                }
+            } else if (ele1.ContainsKey("nodeName") && ele2.ContainsKey("nodeName")) { //ele1["type"].ToString() == ""
+                foreach (JProperty property in ele1.Properties()) {
+                    if (!ele2.ContainsKey(property.Name) || ele2[property.Name].ToString() != property.Value.ToString()) return false;
+                }
+            } else {
                 return false;
             }
-            if (ele1["classname"].ToString() != ele2["classname"].ToString()) {
-                return false;
-            }
-            if (ele1["autoid"].ToString() != ele2["autoid"].ToString()) {
-                return false;
-            }
-            if (ele1["control_type"].ToString() != ele2["control_type"].ToString()) {
-                return false;
-            }
+            
             return true;
         }
+
 
         /// <summary>
         /// 找到从ancestor到descendant的路径（已经是UITree的element）

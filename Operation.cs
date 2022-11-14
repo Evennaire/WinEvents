@@ -552,7 +552,10 @@ namespace WinEvents {
                 op_object.Add("param", param);
             }
 
-
+            // 增加top_window记录方便找uitree时判断是chrome类型
+            JObject top_window_chrome = new JObject();
+            top_window_chrome.Add("process_name", "Chrome");
+            op_object.Add("top_window", top_window_chrome);
 
             JObject last_op = this.insert(op_object);
 
@@ -589,6 +592,14 @@ namespace WinEvents {
                 (((JObject)last_op["element"]).ContainsKey("class") && last_op["element"]["class"].ToString().ToLower().Contains("copy")))) {
                 op_list.Remove(op_object);
                 last_op.Add("operation", Operation.Copy.ToString());
+            }
+
+            if (last_op != null && 
+                op_object["type"].ToString() == last_op["type"].ToString() &&
+                op_object.ContainsKey("param") && ((JObject)op_object["param"]).ContainsKey("element_chrome") &&
+                last_op.ContainsKey("param") && ((JObject)last_op["param"]).ContainsKey("element_chrome") &&
+                UITree.equals((JObject)op_object["param"]["element_chrome"], (JObject)last_op["param"]["element_chrome"])) {
+                op_list.Remove(last_op);
             }
 
             check_merge();

@@ -11,11 +11,11 @@ using System.Threading;
 using Newtonsoft.Json;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Diagnostics;
 
 namespace WinEvents {
     public class Extension {
         WebSocket ws = null;
-
         Form1 mainForm = null;
         JsonSerializer _jsonSerializer = null;
         JsonSerializerSettings settings = null;
@@ -24,12 +24,13 @@ namespace WinEvents {
             settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
             _jsonSerializer = JsonSerializer.Create(settings);
         }
-        public void start() {
+        public void start(int port) {
+            Trace.WriteLine("Extension start");
             if (ws == null) {
                 ws = new WebSocket();
             }
             ws.on_receive += new WebSocket.Receive(receive);
-            ws.run();
+            ws.run(port);
         }
 
         public void stop() {
@@ -40,7 +41,7 @@ namespace WinEvents {
 
         public void receive(string message) {
             Console.WriteLine("received: " + message);
-
+            Trace.WriteLine("received by extension : " + message);
             try {
 
                 JObject received = (JObject)JsonConvert.DeserializeObject<JObject>(message, settings).ToObject(typeof(object), _jsonSerializer);//JObject.Parse(message);
@@ -52,7 +53,7 @@ namespace WinEvents {
                     JObject tmp = new JObject(jsonObject);
                     tmp.Remove("uitree");
                     tmp.Remove("focused_element");
-                    Console.WriteLine(tmp.ToString());
+                    //Console.WriteLine(tmp.ToString());
 
                     /// 测试object
                     if (jsonObject.ContainsKey("left")) {
@@ -92,9 +93,9 @@ namespace WinEvents {
 
 
                             JObject uitree_item = new JObject();
-                            uitree_item.Add("type", "chrome");
                             uitree_item.Add("event_index", new_event["event_index"]);
                             uitree_item.Add("uitree", jsonObject["uitree"]);
+                            ((JObject)uitree_item["uitree"]).Add("type", "dom");
                             mainForm.ui_list.Add(uitree_item);
                         }
 
