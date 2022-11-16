@@ -181,7 +181,7 @@ namespace WinEvents {
                             JObject op_param = loopTask.opdata_list[loop1];
                             if (op_param.ContainsKey("element")) {
                                 JObject element = (JObject)op_param["element"];
-                                if (element.ContainsKey("autoids")) {
+                                if (element.ContainsKey("autoids") && element["autoids"].Count() > 0) {
                                     autoid.Add(element["autoids"][0]["name"].ToString());
                                 } else {
                                     autoid.Add("无");

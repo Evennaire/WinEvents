@@ -62,7 +62,15 @@ namespace WinEvents {
 
             // 如果是chrome，event_index与网页uitree一一对应
             if (top_window.ContainsKey("process_name") && top_window["process_name"].ToString() == "Chrome") {
-                return uitree_dict[event_index];
+                int index_chrome = event_index;
+                while (index_chrome >= 0) {
+                    if (uitree_dict.ContainsKey(index_chrome)) {
+                        return uitree_dict[index_chrome];
+                    }
+                    index_chrome--;
+                }
+                return null;
+               
             }
 
             if (uitree_dict.Keys.Count == 0) {
@@ -2070,6 +2078,7 @@ namespace WinEvents {
         public void build_executable_json_test(List<int> op_index, List<List<JObject>> test_iter_param)
         {
             Console.WriteLine("build json");
+            /*
             for(int i = 0; i < op_index.Count; i++) {
                 print(op_index[i].ToString());
             }
@@ -2080,11 +2089,12 @@ namespace WinEvents {
                     print(test_iter_param[j][k].ToString());
                 }
             }
+            */
             op_list_extend = new JArray();
             /// 每次迭代
             for (int iter = 0; iter < min_iter_num; iter++)
             {
-                Console.WriteLine("iter=" + iter);
+                //Console.WriteLine("iter=" + iter);
                 /// 每个操作
                 for (int i = 0; i < all_pairs.Count; i++)
                 {
@@ -2102,7 +2112,7 @@ namespace WinEvents {
                     {
                         op["param"] = op_list_origin[loop1]["param"];
                     }
-                    if (op_index[i] < test_iter_param.Count && iter < test_iter_param[op_index[i]].Count)
+                    //if (op_index[i] < test_iter_param.Count && iter < test_iter_param[op_index[i]].Count)
                         op_list_extend.Add(op);
                 }
             }

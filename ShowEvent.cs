@@ -330,7 +330,7 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
                             case "Paste":
-                                if (op.ContainsKey("src") && op["src"].ToString() == "chrome") {
+                                if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
                                     if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
                                 } else {
                                     if_succeed = paste();
@@ -360,6 +360,8 @@ namespace WinEvents
                                 {
                                     JObject element = (JObject)op["param"]["element"];
                                     if_succeed = double_click(element);
+                                } else if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
+                                    if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;

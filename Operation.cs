@@ -482,6 +482,19 @@ namespace WinEvents {
                 param.Add("element_chrome", current_event["element"]);
                 op_object.Add("param", param);
 
+            } else if (current_event["type_from_chrome"].ToString() == "dblclick") {
+
+                op_object.Add("type", Operation.DoubleClick.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
+                op_object.Add("element", current_event["element"]);
+                op_object.Add("focused_element", current_event["focused_element"]);
+                op_object.Add("x", current_event["x"]);
+                op_object.Add("y", current_event["y"]);
+                JObject param = new JObject();
+                param.Add("element_chrome", current_event["element"]);
+                op_object.Add("param", param);
+
             } else if (current_event["type_from_chrome"].ToString() == "input") {
                 op_object.Add("type", Operation.TextInput.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
@@ -557,7 +570,14 @@ namespace WinEvents {
             top_window_chrome.Add("process_name", "Chrome");
             op_object.Add("top_window", top_window_chrome);
 
-            JObject last_op = this.insert(op_object);
+            //JObject last_op = this.insert(op_object);
+            this.insert(op_object);
+            int index = op_list.IndexOf(op_object);
+            JObject last_op = null;
+            if (index > 0) last_op = op_list[index - 1];
+            JObject last_op_2 = null;
+            if (index > 1) last_op_2 = op_list[index - 2];
+
 
 
             /// 插入WindowFocusChange（切换到Chrome）
@@ -577,6 +597,19 @@ namespace WinEvents {
                 this.insert(new_op);
             }
 
+            /// todo: 如果是doubleclick，去掉前一个click（click已经被merge了）
+            if (op_object["type"].ToString() == Operation.DoubleClick.ToString() &&
+                last_op != null && last_op.ContainsKey("src") && last_op["src"].ToString() == "chrome" &&
+                last_op["type"].ToString() == Operation.Click.ToString()) {
+                Console.WriteLine("delete");
+                op_list.Remove(last_op);
+                if (last_op_2 != null && last_op_2.ContainsKey("src") && last_op_2["src"].ToString() == "chrome" &&
+                last_op_2["type"].ToString() == Operation.Click.ToString()) {
+                    Console.WriteLine("delete2");
+                    op_list.Remove(last_op_2);
+                }
+            }
+
             /// 如果前一个是paste，去掉当前textinput
             if (op_object["type"].ToString() == Operation.TextInput.ToString() &&
                 last_op != null && last_op.ContainsKey("src") && last_op["src"].ToString() == "chrome" &&
@@ -594,6 +627,8 @@ namespace WinEvents {
                 last_op.Add("operation", Operation.Copy.ToString());
             }
 
+            /*
+            /// 合并element参数相同的相同操作
             if (last_op != null && 
                 op_object["type"].ToString() == last_op["type"].ToString() &&
                 op_object.ContainsKey("param") && ((JObject)op_object["param"]).ContainsKey("element_chrome") &&
@@ -601,6 +636,7 @@ namespace WinEvents {
                 UITree.equals((JObject)op_object["param"]["element_chrome"], (JObject)last_op["param"]["element_chrome"])) {
                 op_list.Remove(last_op);
             }
+            */
 
             check_merge();
             return;
@@ -858,9 +894,8 @@ namespace WinEvents {
                     }
                 }
             }
-            
             ///判断focuschange（键盘事件记录的）
-            if (current_op["type"].ToString() != Operation.Event.ToString() && (!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome")) { //todo:去掉reserved
+            if (current_op["type"].ToString() != Operation.Event.ToString() && current_op["type"].ToString() != Operation.WindowFocusChange.ToString() && (!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome")) { //todo:去掉reserved
                 if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
                     if(last_op_1["type"].ToString() == Operation.Event.ToString()){
                         JObject op_object = new JObject();

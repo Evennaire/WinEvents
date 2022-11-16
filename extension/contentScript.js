@@ -25,6 +25,16 @@ chrome.runtime.onMessage.addListener(
 
 
     } else if (request.type === "automate") {/// replay
+      // wait until loaded
+
+
+      // console.log(document.readyState)
+      // while (document.readyState != "complete") {
+      //   // sleep
+      //   setTimeout(function(){console.log(document.readyState)}, 100)
+      // }
+
+
       var data = {op: request.op}
       var success = false
       
@@ -35,7 +45,37 @@ chrome.runtime.onMessage.addListener(
           element.setAttribute('tabindex', '1')
           element.focus()
           //element.setAttribute('tabindex', savedTabIndex)
+
           element.click()
+          // console.log(element["style"])
+
+          // var parent = element
+          // while (parent != null) {
+          //   console.log(parent)
+          //   console.log(parent["style"])
+          //   parent = parent.parentElement
+          // }
+
+          // var clickEvent  = document.createEvent ('MouseEvents');
+          // clickEvent.initEvent ('click', true, true);
+          // element.dispatchEvent (clickEvent);
+
+
+          success = true
+        }
+        
+
+      } else if (request.op === "DoubleClick") {
+        var element = getElement(request.param.element_chrome)
+        if (element != null) {
+          //var savedTabIndex = element.getAttribute('tabindex')
+          // element.setAttribute('tabindex', '1')
+          // element.focus()
+          //element.setAttribute('tabindex', savedTabIndex)
+          var clickEvent  = document.createEvent ('MouseEvents');
+          clickEvent.initEvent ('dblclick', true, true);
+          element.dispatchEvent (clickEvent);
+
           success = true
         }
         
@@ -48,9 +88,10 @@ chrome.runtime.onMessage.addListener(
           success = true
         }
       } else if (request.op === "Paste") {
-        // var element = getElement(request.param.element_chrome)
-        // element.value = String(request.param.text)
-        // element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+        var element = getElement(request.param.element_chrome)
+        element.value = ""
+        element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+        element.click()
         document.execCommand('paste')
         success = true
       }
@@ -70,6 +111,7 @@ chrome.runtime.onMessage.addListener(
 
 /// 事件监听
 document.addEventListener("click", record_action, true)
+// document.addEventListener("select", record_action, true)
 // document.addEventListener("focusin", record_action, true)
 document.addEventListener("input", record_action, true)
 // todo: clipboard
@@ -79,6 +121,8 @@ document.addEventListener("cut", record_action, true)
 //document.addEventListener("change", record_action, true)
 //document.addEventListener("drag", record_action, true)
 document.addEventListener("drop", record_action, true)
+//document.addEventListener("dblclick", record_action, true)
+
 
 
 
@@ -270,15 +314,24 @@ function getElementByXpath(xpath){
 function getElement(element_info) {
   console.log(element_info)
   var element = null
-  if (element_info.id) {
-    element = document.getElementById(element_info.id)
-  } else if (element_info.XPath) {
-    element = getElementByXpath(element_info.XPath)
+  cnt = 0
 
-  } else if (element_info.href) {
-    var query = "a[href='"+ element_info.href + "']"
-    var els = document.querySelectorAll(query);
-    if (els.length > 0) element = els[0]
+  while (element == null && cnt < 10) {
+    console.log("try find " + cnt)
+
+    if (element_info.id) {
+      element = document.getElementById(element_info.id)
+    } else if (element_info.XPath) {
+      element = getElementByXpath(element_info.XPath)
+
+    } else if (element_info.href) {
+      var query = "a[href='"+ element_info.href + "']"
+      var els = document.querySelectorAll(query);
+      if (els.length > 0) element = els[0]
+    }
+    
+    setTimeout(function(){}, 500)
+    cnt += 1
   }
 
   console.log("found element: " + element)
