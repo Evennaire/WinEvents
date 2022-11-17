@@ -75,6 +75,7 @@ namespace WinEvents
 
         // execute
         public ShowEvent script = null;
+        bool script_pause = true;
 
 
         public Form1()
@@ -96,8 +97,6 @@ namespace WinEvents
             TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
-            //button_auto_pause.Enabled = false;
-            //button_auto_resume.Enabled = false;
             this.AutoScaleMode = AutoScaleMode.Dpi;
 
 
@@ -1083,11 +1082,24 @@ namespace WinEvents
         }
 
 
+
+
+
+
+
+
+
+
+        /// <summary>
+        /// 执行生成脚本
+        /// </summary>
+        Thread execute_script_thread = null;
         public void execute_script() {
-            button_auto_pause.Enabled = true;
+            script_pause = false;
+            //button_auto_pause.Enabled = true;
             hook_auto_control.Start();
-            Thread thread = new Thread(execute_script_run);
-            thread.Start();
+            execute_script_thread = new Thread(execute_script_run);
+            execute_script_thread.Start();
         }
 
         private void execute_script_run() {
@@ -1096,10 +1108,9 @@ namespace WinEvents
             JArray fail_list = script.showevent(gen_script);
             MessageBox.Show("已为您执行完毕！", "Loop Helper");
             script = null;
+            script_pause = true;
             hook_auto_control.Stop();
         }
-
-
 
 
         /// <summary>
@@ -1108,31 +1119,41 @@ namespace WinEvents
         /// <param name="sender"></param>
         /// <param name="e"></param>
         private void button_auto_pause_Click(object sender, EventArgs e) {
-            if (button_auto_pause.Enabled) {
-                if (script != null) {
-                    button_auto_pause.Enabled = false;
+            if (script != null) {
+                if (!script_pause) {
                     script.pause = true;
-                    button_auto_resume.Enabled = true;
+                    script_pause = true;
+                    button_auto_pause.BackgroundImage = Properties.Resources.image_play;
+                } else {
+                    script.resume = true;
+                    script_pause = false;
+                    button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
                 }
             }
         }
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
-            //if (script != null) {
-            //    if (script.pause) {
-            //        script.next = true;
-            //    }
-            //}
-            extension.send_test();
+            if (script != null) {
+                if (script.pause) {
+                    script.next = true;
+                }
+            }
+            //extension.send_test();
         }
 
-        private void button_auto_resume_Click(object sender, EventArgs e) {
-            if (button_auto_resume.Enabled) {
-                if (script != null) {
-                    button_auto_resume.Enabled = false;
-                    script.resume = true;
-                    button_auto_pause.Enabled = true;
-                }
+        // 停止
+        private void button_auto_stop_Click(object sender, EventArgs e) {
+            script_abort();
+        }
+
+        private void script_abort() {
+            if (execute_script_thread != null) {
+                execute_script_thread.Abort();
+                execute_script_thread = null;
+                MessageBox.Show("自动执行已中止", "Loop Helper");
+                script = null;
+                script_pause = true;
+                hook_auto_control.Stop();
             }
         }
 
@@ -1143,29 +1164,34 @@ namespace WinEvents
         /// <param name="e"></param>
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
             if (script != null) {
-                if (e.KeyCode == Keys.Escape) {
-                    if (button_auto_pause.Enabled) {
-                        button_auto_pause.Enabled = false;
+                if (e.KeyCode == Keys.Delete) {
+                    if (!script_pause) {
                         script.pause = true;
-                        button_auto_resume.Enabled = true;
-                    } else if (button_auto_resume.Enabled) {
-                        button_auto_resume.Enabled = false;
+                        script_pause = true;
+                        button_auto_pause.BackgroundImage = Properties.Resources.image_play;
+                        //button_auto_pause.Enabled = false;
+                    } else {
                         script.resume = true;
-                        button_auto_pause.Enabled = true;
+                        script_pause = false;
+                        button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
+                        //button_auto_pause.Enabled = true;
                     }
 
                 } else if (e.KeyCode == Keys.Right) {
                     if (script.pause) {
                         script.next = true;
                     }
+                } else if (e.KeyCode == Keys.Escape) {
+                    script_abort();
                 }
             }
         }
 
-        
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)//取消方向键对控件的焦点的控件，用自己自定义的函数处理各个方向键的处理函数
         {
             switch (keyData) {
+                case Keys.Delete:
+                    return true;
                 case Keys.Escape:
                     return true;
                 case Keys.Right:
