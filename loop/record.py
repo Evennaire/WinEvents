@@ -200,7 +200,10 @@ for i in range(leng):
 df = pd.DataFrame(similarity_matrix)
 # print(df)
 
-df.to_excel('log_sim.xlsx', index=False)
+#df.to_excel('log_sim.xlsx', index=False)
+
+
+# =======================================================================
 
 
 # DFS
@@ -208,8 +211,6 @@ df.to_excel('log_sim.xlsx', index=False)
 # 2.选择其中一个配对j，加入循环集
 # 3.向前找操作，重复1
 # 4.直到找到循环集合中涉及的迭代1的最大操作后的操作停止。
-
-
 
 def dfs(last_index, loop, similarity_matrix, loops):
     # print(last_index, loop)
@@ -243,4 +244,115 @@ def start_dfs():
             score += similarity_matrix[pair[1]][pair[0]]
         print(loop, score)
 
-start_dfs()
+
+def start_dp():
+    dp_sim = {}
+    dp_result = {}
+    for i in range(-1, leng):
+        for j in range(i, leng):
+            dp_sim[(i,j)] = 0
+            dp_result[(i,j)] = []
+
+
+    #dp = np.zeros((leng, leng))
+    for i in range(leng):
+        for j in range(i+1, leng):
+            if similarity_matrix[i][j] > THRESHOLD and \
+                (len(dp_result[(i-1,j-1)]) == 0 or i < min([item[1] for item in dp_result[(i-1,j-1)]])) and \
+                (len(dp_result[(i-1,j-1)]) == 0 or i > max([item[0] for item in dp_result[(i-1,j-1)]])) and \
+                (len(dp_result[(i-1,j-1)]) == 0 or j > max([item[1] for item in dp_result[(i-1,j-1)]])):
+                dp_sim[(i,j)] = similarity_matrix[i][j] + dp_sim[(i-1,j-1)]
+                dp_result[(i,j)] = dp_result[(i-1,j-1)].copy()
+                dp_result[(i,j)].append([i,j])
+            else:
+                dp_sim[(i,j)] = max(dp_sim[(i-1,j)], dp_sim[(i,j-1)])
+                dp_result[(i,j)] = dp_result[(i-1,j)].copy() if dp_sim[(i-1,j)] > dp_sim[(i,j-1)] else dp_result[(i,j-1)].copy()
+    print(dp_sim)
+    print(dp_result)
+
+def start_dp_all():
+    dp_sim = {}
+    dp_result = {}
+    dp_results = {}
+    for i in range(-1, leng):
+        for j in range(i, leng):
+            dp_sim[(i,j)] = 0
+            dp_result[(i,j)] = []
+            dp_results[(i,j)] = []
+
+
+    #dp = np.zeros((leng, leng))
+    for i in range(leng):
+        for j in range(i+1, leng):
+
+            if similarity_matrix[i][j] > THRESHOLD:
+                for last_res in dp_results[(i-1,j-1)]:
+            
+                    if  (i < min([item[1] for item in last_res])) and \
+                        (i > max([item[0] for item in last_res])) and \
+                        (j > max([item[1] for item in last_res])):
+                        new_res = last_res.copy()
+                        new_res.append([i,j])
+                        dp_results[(i,j)].append(new_res)
+
+                # add self
+                dp_results[(i,j)].append([[i,j]])
+            else:
+                # merge i-1,j and i,j-1
+                dp_results[(i,j)] = dp_results[(i-1,j)].copy()
+                for item in dp_results[(i,j-1)]:
+                    if item not in dp_results[(i,j)]:
+                        dp_results[(i,j)].append(item)
+
+    print(dp_results[(49, 50)])
+
+
+def dp_bounded(last_pair):
+    # boundary
+    i_max = last_pair[0] - 1
+    j_max = last_pair[1] - 1
+    i_min = 0
+    j_min = last_pair[0] + 1
+
+
+    dp_sim = {}
+    dp_result = {}
+    for i in range(-1, leng):
+        for j in range(i, leng):
+            dp_sim[(i,j)] = 0
+            dp_result[(i,j)] = []
+
+
+    #dp = np.zeros((leng, leng))
+    for i in range(i_max, i_min - 1, -1):
+        for j in range(j_max, j_min -1, -1):
+            
+            if similarity_matrix[i][j] > THRESHOLD:
+                dp_sim[(i,j)] = similarity_matrix[i][j] + dp_sim[(i+1,j+1)]
+                dp_result[(i,j)] = dp_result[(i+1,j+1)].copy()
+                dp_result[(i,j)].append([i,j])
+            else:
+                dp_sim[(i,j)] = max(dp_sim[(i+1,j)], dp_sim[(i,j+1)])
+                dp_result[(i,j)] = dp_result[(i+1,j)].copy() if dp_sim[(i+1,j)] > dp_sim[(i,j+1)] else dp_result[(i,j+1)].copy()
+    print()
+    print()
+    print()
+    print()
+    print(last_pair)
+    # print(dp_sim)
+    dp_sim_rank_list = sorted(dp_sim.items(), key=lambda x: x[1], reverse=True)
+    print(dp_sim_rank_list[:15])
+    print(dp_result[dp_sim_rank_list[12][0]])
+    
+
+    return
+
+
+last_index = 49
+
+for i in range(0, last_index):
+    if similarity_matrix[i][last_index] > THRESHOLD:
+        # mark i, last_index as the last pair and dp
+        dp_bounded((i, last_index))
+
+        

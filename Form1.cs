@@ -1021,7 +1021,7 @@ namespace WinEvents
                     o = (JArray)JToken.ReadFrom(reader);
                 }
             }
-
+            
             JArray fail_list = script.showevent(o);
             MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
             script = null;
