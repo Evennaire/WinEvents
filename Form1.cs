@@ -22,6 +22,7 @@ using System.Drawing.Imaging;
 using System.Drawing.Drawing2D;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using System.Drawing;
+using System.Runtime.Remoting.Messaging;
 
 namespace WinEvents
 {
@@ -76,6 +77,7 @@ namespace WinEvents
 
         // execute
         public ShowEvent script = null;
+        bool script_pause = true;
 
 
         public Form1()
@@ -97,8 +99,6 @@ namespace WinEvents
             TopMost = true;
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
-            //button_auto_pause.Enabled = false;
-            //button_auto_resume.Enabled = false;
             this.AutoScaleMode = AutoScaleMode.Dpi;
 
 
@@ -252,6 +252,7 @@ namespace WinEvents
                     ui_list = new List<JObject>();
 
                     op_list = new OperationList(this, ref event_list, op_file);
+                    op_list.callback += loop_info;
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
@@ -856,7 +857,7 @@ namespace WinEvents
             watch.Stop();
             TimeSpan ts = watch.Elapsed; //获取当前测量得出的总运行时间。
             double exe = ts.TotalMilliseconds;//毫秒
-            System.Diagnostics.Debug.WriteLine("excel textedit时间：" + exe.ToString());
+            //System.Diagnostics.Debug.WriteLine("excel textedit时间：" + exe.ToString());
             event_object.Add("text_edited", text_edited);
 
             AutomationElement top_window = null;
@@ -1039,7 +1040,7 @@ namespace WinEvents
                     o = (JArray)JToken.ReadFrom(reader);
                 }
             }
-
+            
             JArray fail_list = script.showevent(o);
             MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
             script = null;
@@ -1100,11 +1101,24 @@ namespace WinEvents
         }
 
 
+
+
+
+
+
+
+
+
+        /// <summary>
+        /// 执行生成脚本
+        /// </summary>
+        Thread execute_script_thread = null;
         public void execute_script() {
-            button_auto_pause.Enabled = true;
+            script_pause = false;
+            //button_auto_pause.Enabled = true;
             hook_auto_control.Start();
-            Thread thread = new Thread(execute_script_run);
-            thread.Start();
+            execute_script_thread = new Thread(execute_script_run);
+            execute_script_thread.Start();
         }
 
         private void execute_script_run() {
@@ -1113,10 +1127,9 @@ namespace WinEvents
             JArray fail_list = script.showevent(gen_script);
             MessageBox.Show("已为您执行完毕！", "Loop Helper");
             script = null;
+            script_pause = true;
             hook_auto_control.Stop();
         }
-
-
 
 
         /// <summary>
@@ -1125,31 +1138,41 @@ namespace WinEvents
         /// <param name="sender"></param>
         /// <param name="e"></param>
         private void button_auto_pause_Click(object sender, EventArgs e) {
-            if (button_auto_pause.Enabled) {
-                if (script != null) {
-                    button_auto_pause.Enabled = false;
+            if (script != null) {
+                if (!script_pause) {
                     script.pause = true;
-                    button_auto_resume.Enabled = true;
+                    script_pause = true;
+                    button_auto_pause.BackgroundImage = Properties.Resources.image_play;
+                } else {
+                    script.resume = true;
+                    script_pause = false;
+                    button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
                 }
             }
         }
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
-            //if (script != null) {
-            //    if (script.pause) {
-            //        script.next = true;
-            //    }
-            //}
-            extension.send_test();
+            if (script != null) {
+                if (script.pause) {
+                    script.next = true;
+                }
+            }
+            //extension.send_test();
         }
 
-        private void button_auto_resume_Click(object sender, EventArgs e) {
-            if (button_auto_resume.Enabled) {
-                if (script != null) {
-                    button_auto_resume.Enabled = false;
-                    script.resume = true;
-                    button_auto_pause.Enabled = true;
-                }
+        // 停止
+        private void button_auto_stop_Click(object sender, EventArgs e) {
+            script_abort();
+        }
+
+        private void script_abort() {
+            if (execute_script_thread != null) {
+                execute_script_thread.Abort();
+                execute_script_thread = null;
+                MessageBox.Show("自动执行已中止", "Loop Helper");
+                script = null;
+                script_pause = true;
+                hook_auto_control.Stop();
             }
         }
 
@@ -1160,29 +1183,34 @@ namespace WinEvents
         /// <param name="e"></param>
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
             if (script != null) {
-                if (e.KeyCode == Keys.Escape) {
-                    if (button_auto_pause.Enabled) {
-                        button_auto_pause.Enabled = false;
+                if (e.KeyCode == Keys.Delete) {
+                    if (!script_pause) {
                         script.pause = true;
-                        button_auto_resume.Enabled = true;
-                    } else if (button_auto_resume.Enabled) {
-                        button_auto_resume.Enabled = false;
+                        script_pause = true;
+                        button_auto_pause.BackgroundImage = Properties.Resources.image_play;
+                        //button_auto_pause.Enabled = false;
+                    } else {
                         script.resume = true;
-                        button_auto_pause.Enabled = true;
+                        script_pause = false;
+                        button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
+                        //button_auto_pause.Enabled = true;
                     }
 
                 } else if (e.KeyCode == Keys.Right) {
                     if (script.pause) {
                         script.next = true;
                     }
+                } else if (e.KeyCode == Keys.Escape) {
+                    script_abort();
                 }
             }
         }
 
-        
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)//取消方向键对控件的焦点的控件，用自己自定义的函数处理各个方向键的处理函数
         {
             switch (keyData) {
+                case Keys.Delete:
+                    return true;
                 case Keys.Escape:
                     return true;
                 case Keys.Right:
@@ -1190,6 +1218,82 @@ namespace WinEvents
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
-        
+
+        private void button_loop_trigger_Click(object sender, EventArgs e) {
+            if (btnUnInstall.Enabled == true) {
+                btnUnInstall_Click(null, null);
+                //btnUnInstall.Enabled = false;
+                //btnInstallHook.Enabled = true;
+                Thread.Sleep(1000);
+                task_form = new Form2(this);
+                task_form.run(load_file_path, uitree_path);
+
+
+                /*
+                btnInstallHook_Click(null, null);
+                btnUnInstall.Enabled = true;
+                btnInstallHook.Enabled = false;
+                */
+
+            }
+
+        }
+
+
+        private void loop_info(int count) {
+            // 更新loop信息
+            if (count > 0)
+                set_info("检测到循环，包含" + count + "个操作");
+            else
+                set_info("未检测到循环");
+
+
+            /*
+            Console.WriteLine(msg);
+            //MessageBox.Show(msg);
+            // todo: loop confirm
+            // 执行：暂停后执行
+            // 取消：继续
+            // 不点，点别的地方：继续
+
+
+            Thread t = new Thread(() =>
+            {
+                Form3 form3 = new Form3();
+                form3.Show();
+
+                //AutoClosingMessageBox box = new AutoClosingMessageBox();
+                //box.Show("检测到循环", "Loop", 2000);
+
+                System.Windows.Threading.Dispatcher.Run();
+            }
+            );
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+
+            /*
+            using (Form3 form3 = new Form3()) {
+                form3.TopMost = true;
+                Application.Run(form3);
+            }
+            */
+
+
+            //Global.manualResetEvent.Set();
+
+
+        }
+
+
+        public void set_info(String info) {
+            if (label_loop_info.InvokeRequired) { //判断当前线程是否和控件所属线程为同一线程
+                label_loop_info.Invoke(new Action<String>(set_info), info);  //不为同一线程，则使用委托执行该方法本身
+            } else {
+                label_loop_info.Text = info;
+            }
+
+        }
+
+
     }
 }
