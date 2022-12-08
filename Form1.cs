@@ -22,6 +22,7 @@ using System.Drawing.Imaging;
 using System.Drawing.Drawing2D;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using System.Drawing;
+using System.Runtime.Remoting.Messaging;
 
 namespace WinEvents
 {
@@ -244,6 +245,7 @@ namespace WinEvents
                     ui_list = new List<JObject>();
 
                     op_list = new OperationList(this, ref event_list, op_file);
+                    op_list.callback += loop_info;
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
@@ -838,7 +840,7 @@ namespace WinEvents
             watch.Stop();
             TimeSpan ts = watch.Elapsed; //获取当前测量得出的总运行时间。
             double exe = ts.TotalMilliseconds;//毫秒
-            System.Diagnostics.Debug.WriteLine("excel textedit时间：" + exe.ToString());
+            //System.Diagnostics.Debug.WriteLine("excel textedit时间：" + exe.ToString());
             event_object.Add("text_edited", text_edited);
 
             AutomationElement top_window = null;
@@ -1199,6 +1201,82 @@ namespace WinEvents
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
-        
+
+        private void button_loop_trigger_Click(object sender, EventArgs e) {
+            if (btnUnInstall.Enabled == true) {
+                btnUnInstall_Click(null, null);
+                //btnUnInstall.Enabled = false;
+                //btnInstallHook.Enabled = true;
+                Thread.Sleep(1000);
+                task_form = new Form2(this);
+                task_form.run(load_file_path, uitree_path);
+
+
+                /*
+                btnInstallHook_Click(null, null);
+                btnUnInstall.Enabled = true;
+                btnInstallHook.Enabled = false;
+                */
+
+            }
+
+        }
+
+
+        private void loop_info(int count) {
+            // 更新loop信息
+            if (count > 0)
+                set_info("检测到循环，包含" + count + "个操作");
+            else
+                set_info("未检测到循环");
+
+
+            /*
+            Console.WriteLine(msg);
+            //MessageBox.Show(msg);
+            // todo: loop confirm
+            // 执行：暂停后执行
+            // 取消：继续
+            // 不点，点别的地方：继续
+
+
+            Thread t = new Thread(() =>
+            {
+                Form3 form3 = new Form3();
+                form3.Show();
+
+                //AutoClosingMessageBox box = new AutoClosingMessageBox();
+                //box.Show("检测到循环", "Loop", 2000);
+
+                System.Windows.Threading.Dispatcher.Run();
+            }
+            );
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+
+            /*
+            using (Form3 form3 = new Form3()) {
+                form3.TopMost = true;
+                Application.Run(form3);
+            }
+            */
+
+
+            //Global.manualResetEvent.Set();
+
+
+        }
+
+
+        public void set_info(String info) {
+            if (label_loop_info.InvokeRequired) { //判断当前线程是否和控件所属线程为同一线程
+                label_loop_info.Invoke(new Action<String>(set_info), info);  //不为同一线程，则使用委托执行该方法本身
+            } else {
+                label_loop_info.Text = info;
+            }
+
+        }
+
+
     }
 }

@@ -29,6 +29,12 @@ namespace WinEvents {
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         Form1 form = null;
 
+
+        // 主线程通信
+        public delegate void ThreadCallBackDelegate(int msg);
+        //委托声明
+        public ThreadCallBackDelegate callback;
+
         public OperationList(Form1 _form, ref List<JObject> _event_list, String _op_file_path) {
             form = _form;
             op_sw = File.CreateText(_op_file_path);
@@ -53,7 +59,15 @@ namespace WinEvents {
                         new_event_keyboard(event_list, tail);
                     } else if (event_list[tail]["type"].ToString() == "chrome") {
                         new_event_chrome(event_list, tail);
+                    } else {
+                        Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
                     }
+
+                    LoopTask extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
+                    int res = extraction.extract_loop_online();
+                    if (callback != null) callback(res);
+                    //Global.manualResetEvent.WaitOne();
+
                     tail += 1;
 
 
@@ -685,6 +699,7 @@ namespace WinEvents {
             //todo: data is empty?
             //Console.WriteLine(current_op["data"]);
             // 修复上一个param里element为等待加载的情况（替换成当前event的focused_element）
+            //Console.WriteLine(current_op["data"]);
             if (last_op_1 != null &&
                 last_op_1.ContainsKey("param") &&
                 ((JObject)last_op_1["param"]).ContainsKey("element") &&
@@ -2177,6 +2192,7 @@ namespace WinEvents {
             }
             return ret;
         }
+
     }
 
 

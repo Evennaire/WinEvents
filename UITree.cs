@@ -350,17 +350,18 @@ namespace WinEvents {
         public static string compare_screen(int id1, int id2) {
             string path1 = Global.log_dir + Global.screenshot_prefix + id1 + Global.screenshot_suffix;
             string path2 = Global.log_dir + Global.screenshot_prefix + id2 + Global.screenshot_suffix;
-
-            Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1).PyrDown().PyrDown();
-            Image<Bgr, Byte> img2 = new Image<Bgr, byte>(path2).PyrDown().PyrDown();
-
-            Image<Bgr, Byte> img_diff = img1.AbsDiff(img2);
-            int Threshold = 60;
-
-            img_diff = img_diff.ThresholdBinary(new Bgr(Threshold, Threshold, Threshold), new Bgr(255, 255, 255));
-
             string path = Global.log_dir + Global.screenshot_diff_prefix + id1.ToString() + "_" + id2.ToString() + Global.screenshot_suffix;
-            img_diff.Save(path);
+
+
+            using (Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1).PyrDown().PyrDown()) {
+                using (Image<Bgr, Byte> img2 = new Image<Bgr, byte>(path2).PyrDown().PyrDown()) {
+                    Image<Bgr, Byte> img_diff = img1.AbsDiff(img2);
+                    int Threshold = 60;
+                    img_diff = img_diff.ThresholdBinary(new Bgr(Threshold, Threshold, Threshold), new Bgr(255, 255, 255));
+                    img_diff.Save(path);
+                }
+            }
+           
             return path;
         }
 
