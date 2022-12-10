@@ -141,8 +141,9 @@ namespace WinEvents {
                 JObject data;
                 if (op_obj.ContainsKey("param")) {
                     data = (JObject)op_obj["param"];
-                    if (data["event_index"] == null)
+                    if (data["event_index"] == null) {
                         data.Add("event_index", op_obj["event_index"].ToString());
+                    }
                     else
                         data["event_index"] = op_obj["event_index"].ToString();
                 } else {
