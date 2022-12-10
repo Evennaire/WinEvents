@@ -1485,7 +1485,12 @@ namespace WinEvents {
             Image t_img2 = Image.FromFile(path2);
             if (t_img1 != null && t_img2 != null)
             {
-                return t_img1.Equals(t_img2);
+                MemoryStream ms1 = new MemoryStream();
+                t_img1.Save(ms1, System.Drawing.Imaging.ImageFormat.Jpeg);
+                string img1 = Convert.ToBase64String(ms1.ToArray());
+                t_img2.Save(ms1, System.Drawing.Imaging.ImageFormat.Jpeg);
+                string img2 = Convert.ToBase64String(ms1.ToArray());
+                return img1.Equals(img2);
             }
             else
             {
