@@ -807,6 +807,7 @@ namespace WinEvents {
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowOpen.ToString());
                         op_object.Add("timestamp_ms", last_op_1["timestamp_ms"]);
+                        op_object.Add("event_index", last_op_1["event_index"]);
                         op_object.Add("data", current_op["data"]["context"]);     //打开后的窗口
                         op_object.Add("top_window", last_op_1["top_window"]);
                         op_object.Add("context", last_op_1["context"]);

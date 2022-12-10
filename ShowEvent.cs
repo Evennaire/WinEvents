@@ -170,7 +170,6 @@ namespace WinEvents
                             first_op = false;
                         }
                     } catch { }
-
                     ///类型1：生成执行脚本element+explorer类型
                     if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null
                         && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "explorer")
@@ -287,7 +286,7 @@ namespace WinEvents
                         }
                     }
                     ///类型4：生成执行脚本window类型
-                    else if(op.ContainsKey("param") && op["param"]["window"] != null && ((JObject)op["param"]["window"]).ContainsKey("type"))
+                    else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("window") && op["param"]["window"] is JObject && ((JObject)op["param"]["window"]).ContainsKey("type"))
                     {
                          switch (op["type"].ToString()){
                              case "WindowFocusChange":
