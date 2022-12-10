@@ -626,8 +626,8 @@ namespace WinEvents
             }
 
             //和word通讯
-            if(top_window_info != null && top_window_info["autoids"]!=null && top_window_info["autoids"][0]["name"] != null 
-                && top_window_info["autoids"][0]["name"].ToString().Contains(".docx")){ //判断是word类型
+            if(top_window_info != null && top_window_info["autoids"]!=null && top_window_info["autoids"].ToString() != "[]"
+                && top_window_info["autoids"][0]["name"] != null && top_window_info["autoids"][0]["name"].ToString().Contains(".docx")){ //判断是word类型
                 Trace.WriteLine("detect click in word window");
                 JObject msg = new JObject();
                 msg.Add("from","winevents");
