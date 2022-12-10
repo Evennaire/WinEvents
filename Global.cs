@@ -3,9 +3,12 @@ using Newtonsoft.Json.Linq;
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
+using System.Collections.Generic;
+using System;
 
 namespace WinEvents {
     class Global {
+        static public string process_name = "WinEvents";
         static public string root_dir = Application.StartupPath;
         static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
         static public string screenshot_prefix = "cap_";
@@ -17,7 +20,10 @@ namespace WinEvents {
         static public int max_iter_num = 100;
         static public int single_mode = 2;
 
-        static public ManualResetEvent allDone = new ManualResetEvent(false);
+        // dp for loop extraction online
+        static public int WINDOW_SIZE = 50;
+
+        static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
 
 
 
@@ -38,6 +44,17 @@ namespace WinEvents {
                 }
             }
 
+        }
+
+        static public JArray List2JArray(List<JObject> list) {
+            JArray res = new JArray();
+            try {
+                foreach (JObject obj in list) { // todo：集合已修改，可能无法执行枚举操作
+                    res.Add(obj);
+                }
+            } catch (Exception e) { }
+            
+            return res;
         }
 
     }

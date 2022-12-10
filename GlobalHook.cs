@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.Reflection;
 using System.Windows.Forms;
+using System.Drawing;
+using System.Diagnostics;
 
 public delegate void MyMouseEventHandler(object sender, MouseEventArgs e, int timestamp);
 
@@ -146,6 +148,12 @@ namespace WinEvents
         [DllImport("user32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall)]
         public static extern int CallNextHookEx(int idHook, int nCode, Int32 wParam, IntPtr lParam);
 
+        [DllImport("user32.dll")]
+        static extern IntPtr WindowFromPoint(System.Drawing.Point p);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int lpdwProcessId);
+
         public bool Start()
         {
             // install Mouse hook
@@ -280,6 +288,7 @@ namespace WinEvents
             {
                 MouseButtons button = MouseButtons.None;
 
+
                 bool is_up = false;
 
                 switch (wParam)
@@ -319,22 +328,32 @@ namespace WinEvents
                     else clickCount = 1;
 
                 if (button == MouseButtons.Left || button == MouseButtons.Right || button == MouseButtons.Middle) {
-                    //Marshall the data from callback.
-                    MouseHookStruct MyMouseHookStruct =
-                        (MouseHookStruct)Marshal.PtrToStructure(lParam, typeof(MouseHookStruct));
-                    int mouseDelta = (short)((MyMouseHookStruct.mouseData >> 16) & 0xffff);
-                    MouseEventArgs e = new MouseEventArgs(
-                        button,
-                        clickCount,
-                        MyMouseHookStruct.pt.x,
-                        MyMouseHookStruct.pt.y,
-                        mouseDelta);
 
-                    
-                    if(is_up)
-                        OnMouseUp(this, e, MyMouseHookStruct.time);
-                    else
-                        OnMouseActivity(this, e, MyMouseHookStruct.time);
+                    //Marshall the data from callback.
+                    MouseHookStruct MyMouseHookStruct = (MouseHookStruct)Marshal.PtrToStructure(lParam, typeof(MouseHookStruct));
+                    IntPtr hWnd = WindowFromPoint(new Point(MyMouseHookStruct.pt.x, MyMouseHookStruct.pt.y));
+                    int pid = 0;
+                    uint threadID = GetWindowThreadProcessId(hWnd, out pid);
+                    string process_name = Process.GetProcessById(pid).ProcessName;
+
+                    // filter events from self
+                    if (process_name != Global.process_name) {
+                        int mouseDelta = (short)((MyMouseHookStruct.mouseData >> 16) & 0xffff);
+                        MouseEventArgs e = new MouseEventArgs(
+                            button,
+                            clickCount,
+                            MyMouseHookStruct.pt.x,
+                            MyMouseHookStruct.pt.y,
+                            mouseDelta);
+
+
+                        if (is_up)
+                            OnMouseUp(this, e, MyMouseHookStruct.time);
+                        else
+                            OnMouseActivity(this, e, MyMouseHookStruct.time);
+                    }
+
+                   
 
                 }
             }

@@ -50,8 +50,20 @@ chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
 
 
 
+/// 维护tab content加载状态
+var readyState = "complete"
+chrome.tabs.onUpdated.addListener(function (tabId , info) {
+    if (info.status) {
+        readyState = info.status
+        console.log("status changed to " + readyState)
+    }
+    
 
-
+    
+    if (info.status === 'complete') {
+      // your code ...
+    }
+});
 
 
 
@@ -93,10 +105,10 @@ function webSocketInit(service) {
         receive(result.data)
     };
     ws.onerror = function(error){
-        console.log(error)
+        console.log("ws ERROR! " +error)
     };
     ws.onclose = function () {
-        console.log('Closed!');
+        console.log('ws Closed!');
         reconnect(service);
     };
     return ws;
@@ -114,7 +126,7 @@ function reconnect(service) {
 }
 
 function send(data) {
-    console.log("ready state: "+ connection.readyState)
+    //console.log("ready state: "+ connection.readyState)
     if (connection.readyState > 1) {
     } else {
         console.log("sent " + data)
@@ -161,14 +173,23 @@ function send(data) {
 // }
 
 
+function wait(ms) {
+    return new Promise((resolve, reject) => {
+        setTimeout(() => 
+            {
+                console.log("Done waiting");
+                resolve(ms)
+            },
+            ms
+        )
+    })
+}  
 
 
 
 
 
-
-
-function receive(data){
+async function receive(data){
     var request = JSON.parse(data);
     console.log("bg received: " + request)
     if (request.type === 'get') {
@@ -185,12 +206,34 @@ function receive(data){
             request.op === "TextInput" ||
             request.op === "Copy" ||
             request.op === "Paste" ||
-            request.op === "Cut") {
+            request.op === "Cut" ||
+            request.op === "DoubleClick") {
+            console.log("sending to content... " + readyState)
+            // chrome.tabs.onUpdated.addListener(function listener (tabId, info) {
+            //     console.log("onupdated " + tabId + " " + info.status)
+            //     if (info.status === 'complete' && tabId === tab.id) {
+            //         chrome.tabs.onUpdated.removeListener(listener);
+            //         chrome.tabs.sendMessage(tab.id, request, function (response) { // response: {cmd: "AutomateDone", data: "data todo"}
+            //             console.log('来自content的回复：'+JSON.stringify(response));
+            //             send(response)
+            //             return true
+            //         });
+                    
+            //     }
+            // });
+            while (readyState != 'complete') {
+                console.log("wating for content script ready... " + readyState)
+                await wait(500);
+            }
+            console.log("send to content.")
             sendMessageToContentScript(request, function (response) { // response: {cmd: "AutomateDone", data: "data todo"}
                 console.log('来自content的回复：'+JSON.stringify(response));
                 send(response)
                 return true
             })
+
+            
+            
         } else {
             if (request.op === "NewTab") {
                 chrome.tabs.create({url: "chrome://newtab"})
@@ -235,14 +278,14 @@ function sendMessageToContentScript(message, callback) {
 
 // receive
 chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
-	console.log(request, sender, sendResponse);
+	//console.log(request, sender, sendResponse);
 	sendResponse('我是后台，我已收到你的消息：' + JSON.stringify(request));
     if (request.cmd == "send") {
         
         capture = null
         chrome.tabs.captureVisibleTab(null, {}, function (image) {
             capture = image
-            console.log("captured" + image)
+            //console.log("captured" + image)
             //saveScreenshot(image)
             request.message.data["capture"] = capture
             send(request.message)

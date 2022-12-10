@@ -840,7 +840,7 @@ namespace WinEvents {
                         && this_sheet == sheet){
                         index_ref = this_ui_tree.Value<int>("event_index");
                         last_uitree = this_ui_tree.Value<JObject>("uitree");
-                        Console.WriteLine("找到上一个topwindow对应的uitree");
+                        //Console.WriteLine("找到上一个topwindow对应的uitree");
                         break;
                     }
                 }
@@ -973,9 +973,9 @@ namespace WinEvents {
             JObject uitree = new JObject();
             uitree.Add("type", "accessibility");
             Console.WriteLine("record uitree diff RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
-            System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
-            System.Diagnostics.Debug.WriteLine(diff_path);
-            Console.WriteLine(diff_path);
+            //System.Diagnostics.Debug.WriteLine("record uitree RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            //System.Diagnostics.Debug.WriteLine(diff_path);
+            //Console.WriteLine(diff_path);
             try {
 
                 /// 信息相同，说明节点对应
