@@ -188,6 +188,7 @@ namespace WinEvents {
 
             this.insert(op_object);
             check_merge();
+            auto_merge_unintended();
             //check_intended(op_list.Count - 1);
             return;
         }
@@ -464,6 +465,7 @@ namespace WinEvents {
                 }
             }
             check_merge();
+            auto_merge_unintended();
             //check_intended(op_list.Count - 1);
             return;
         }
@@ -653,6 +655,7 @@ namespace WinEvents {
             */
 
             check_merge();
+            auto_merge_unintended();
             return;
         }
 
@@ -1363,9 +1366,20 @@ namespace WinEvents {
 
             }
 
+            return true;
+        }
+
+        public bool auto_merge_unintended()
+        {
+            JObject current_op = op_list.Last();
+            if (current_op == null) return true;
+            JObject last_op_1 = null;
+            if (op_list.Count > 1)
+                last_op_1 = op_list[op_list.Count - 2];
             ///判断MultiSelect，如果两个操作均为MultiSelect则合并
             if (current_op != null && last_op_1 != null)
-                if(last_op_1 != null && current_op["type"].ToString() == Operation.MultiSelect.ToString() && last_op_1["type"].ToString() == Operation.MultiSelect.ToString()){
+                if (last_op_1 != null && current_op["type"].ToString() == Operation.MultiSelect.ToString() && last_op_1["type"].ToString() == Operation.MultiSelect.ToString())
+                {
                     op_list.Remove(last_op_1);
                     return true;
                 }
@@ -1382,7 +1396,8 @@ namespace WinEvents {
             if (current_op != null && last_op_1 != null)
                 if (last_op_1 != null && current_op["type"].ToString() == Operation.Drag.ToString() && last_op_1["type"].ToString() == Operation.Drag.ToString())
                 {
-                    if (compare_autoid(op_list.Count - 1, op_list.Count - 2)) {
+                    if (compare_autoid(op_list.Count - 1, op_list.Count - 2))
+                    {
                         op_list.Remove(last_op_1);
                         return true;
                     }
@@ -1390,11 +1405,11 @@ namespace WinEvents {
             //1. Copy前的Copy，且中间不存在Paste
             if (current_op != null && last_op_1 != null)
             {
-                if(current_op["type"].ToString() == Operation.Copy.ToString())
+                if (current_op["type"].ToString() == Operation.Copy.ToString())
                 {
-                    for(int i = op_list.Count - 2; i >= 0; i--)
+                    for (int i = op_list.Count - 2; i >= 0; i--)
                     {
-                        if(op_list[i]["type"].ToString() == Operation.Paste.ToString())
+                        if (op_list[i]["type"].ToString() == Operation.Paste.ToString())
                         {
                             break;
                         }
@@ -1406,7 +1421,7 @@ namespace WinEvents {
                     return true;
                 }
             }
-            //2.相邻的windowopen与windowclose，且保证打开和关闭的是同一个窗口
+            //2.相邻的windowopen与windowclose，且保证打开和关闭的是同一个窗口 //待定
             if (current_op != null && last_op_1 != null)
             {
                 if (current_op["type"].ToString() == Operation.WindowClose.ToString() && last_op_1["type"].ToString() == Operation.WindowOpen.ToString())
@@ -1433,7 +1448,14 @@ namespace WinEvents {
                     return true;
                 }
             }
+
+            if (current_op != null && current_op["type"].ToString() == Operation.Click.ToString() && op_list.Count > 1)
+            {
+                if (compare_image(op_list.Count - 1, op_list.Count - 2))
+                    op_list.Remove(current_op);
+            }
             return true;
+
         }
 
         public bool check_click(int op_index)
