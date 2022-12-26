@@ -13,6 +13,7 @@ using System.Windows.Forms;
 using System.Windows.Automation;
 
 using System.Threading;
+using System.Drawing.Imaging;
 
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, 
@@ -1449,10 +1450,17 @@ namespace WinEvents {
                 }
             }
 
-            if (current_op != null && current_op["type"].ToString() == Operation.Click.ToString() && op_list.Count > 1)
+            if (last_op_1 != null && last_op_1["type"].ToString() == Operation.Click.ToString() && op_list.Count > 3)
             {
-                if (compare_image(op_list.Count - 1, op_list.Count - 2))
-                    op_list.Remove(current_op);
+                if (compare_image(op_list.Count - 3, op_list.Count - 2))
+                {
+                    op_list.Remove(last_op_1);
+                    Console.WriteLine(op_list[op_list.Count - 3]["event_index"] + " " + op_list[op_list.Count - 2]["event_index"] + " " + "image is similar");
+                }
+                else
+                {
+                    Console.WriteLine(op_list[op_list.Count - 3]["event_index"] + " " + op_list[op_list.Count - 2]["event_index"] + " " + "image is different");
+                }
             }
             return true;
 
@@ -1502,25 +1510,71 @@ namespace WinEvents {
 
         public bool compare_image(int index1, int index2)
         {
-            string path1 = Global.log_dir + "cap_" + index1 + ".jpg";
-            Image t_img1 = Image.FromFile(path1);
-            string path2 = Global.log_dir + "cap_" + index2 + ".jpg";
-            Image t_img2 = Image.FromFile(path2);
+            string path1 = Global.log_dir + "cap_" + op_list[index1]["event_index"] + ".jpg";
+            string path2 = Global.log_dir + "cap_" + op_list[index2]["event_index"] + ".jpg";
+            Image t_img1 = null;
+            FileStream fs1 = null;
+            try
+            {
+                fs1 = new FileStream(path1, FileMode.Open, FileAccess.Read);
+                t_img1 = Image.FromStream(fs1);
+            }
+            finally
+            {
+                fs1.Close();
+            }
+            Image t_img2 = null;
+            FileStream fs2 = null;
+            try
+            {
+                fs2 = new FileStream(path2, FileMode.Open, FileAccess.Read);
+                t_img2 = Image.FromStream(fs2);
+            }
+            finally
+            {
+                fs2.Close();
+            }
             if (t_img1 != null && t_img2 != null)
             {
                 MemoryStream ms1 = new MemoryStream();
                 t_img1.Save(ms1, System.Drawing.Imaging.ImageFormat.Jpeg);
                 string img1 = Convert.ToBase64String(ms1.ToArray());
-                t_img2.Save(ms1, System.Drawing.Imaging.ImageFormat.Jpeg);
-                string img2 = Convert.ToBase64String(ms1.ToArray());
+                ms1.Close();
+                MemoryStream ms2 = new MemoryStream();
+                t_img2.Save(ms2, System.Drawing.Imaging.ImageFormat.Jpeg);
+                string img2 = Convert.ToBase64String(ms2.ToArray());
+                ms2.Close();
+                t_img1.Dispose();
+                t_img2.Dispose();
+                //Console.WriteLine(path2);
+                //Console.WriteLine(img1);
+                //Console.WriteLine(img2);
+                //Console.WriteLine("compare image successfully");
                 return img1.Equals(img2);
             }
             else
             {
+                t_img1.Dispose();
+                t_img2.Dispose();
                 //没有图片return true
                 return true;
             }
         }
+
+        public static Image CreateNonIndexedImage(string path)
+        {
+            using (var sourceImage = Image.FromFile(path))
+            {
+                var targetImage = new Bitmap(sourceImage.Width, sourceImage.Height,
+                  PixelFormat.Format32bppArgb);
+                using (var canvas = Graphics.FromImage(targetImage))
+                {
+                    canvas.DrawImageUnscaled(sourceImage, 0, 0);
+                }
+                return targetImage;
+            }
+        }
+
 
         public bool compare_autoid(int index1, int index2, int begin_autoid_index = 0)
         {
