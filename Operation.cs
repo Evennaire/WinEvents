@@ -29,6 +29,8 @@ namespace WinEvents {
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         Form1 form = null;
 
+        public LoopTask extraction = null;
+
 
         // 主线程通信
         public delegate void ThreadCallBackDelegate(int msg);
@@ -63,7 +65,7 @@ namespace WinEvents {
                         Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
                     }
 
-                    LoopTask extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
+                    extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
                     int res = extraction.extract_loop_online();
                     if (callback != null) callback(res);
                     //Global.manualResetEvent.WaitOne();

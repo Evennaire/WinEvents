@@ -1209,7 +1209,7 @@ namespace WinEvents
                 //btnInstallHook.Enabled = true;
                 Thread.Sleep(1000);
                 task_form = new Form2(this);
-                task_form.run(load_file_path, uitree_path);
+                task_form.run_trigger(op_list.extraction);
 
 
                 /*

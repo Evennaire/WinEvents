@@ -10,21 +10,18 @@ using System.Drawing;
 using System.Diagnostics;
 
 namespace WinEvents {
-    internal class LoopTask {
+
+    public class LoopTask {
         public List<string> optype_list = null;
         public List<JObject> opdata_list = null;
         public List<JObject> optopwindow_list = null;
         public List<JObject> topwindow_loop1_list = new List<JObject>(); //loop1实际的topwindow
         public List<JObject> topwindow_loop2_list = new List<JObject>(); //loop2实际的topwindow
-        int start;
-        int loop_end;
-        int end;
-        int right_len;
         public List<Tuple<int, int>> all_pairs = null;
         public List<int> ops_single = null;
         public List<List<JObject>> iter_params = new List<List<JObject>>();
         int min_iter_num = int.MaxValue;
-        JArray op_list_origin = null;
+        public JArray op_list_origin = null;
         //JArray ui_tree = null;
         Dictionary<int, JObject> uitree_dict = null;
         JArray op_list_extend = null;
@@ -118,7 +115,6 @@ namespace WinEvents {
         }
         
         public int extract_loop_online() {
-            //Console.WriteLine("!!!!!!!!!!! extracting loop...");
 
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
@@ -216,7 +212,7 @@ namespace WinEvents {
                             if (same) {
                                 //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
                                 dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
-                                dp_left[i][j].Add(new Tuple<int, int>(j, i));
+                                dp_left[i][j].Add(new Tuple<int, int>(i, j));
                             } else {
                                 //Console.WriteLine(optype_list[i] + " != " + optype_list[j]);
                                 if (dp_left[i][j + 1].Count > dp_left[i + 1][j].Count) {
@@ -252,7 +248,7 @@ namespace WinEvents {
                     } else {
                         left_pairs = new List<Tuple<int, int>>(); // 空的
                     }
-
+                    left_pairs.Reverse();
                     left_pairs.Add(last_pair);
                     foreach (Tuple<int, int> tuple in left_pairs) {
                         //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
@@ -274,15 +270,13 @@ namespace WinEvents {
                 has_pair = false;
             }
             */
+            all_pairs = pairs;
+            if (all_pairs == null) all_pairs = new List<Tuple<int, int>>();
 
-            //Console.WriteLine("!!!!!!!!!!! extraction done.");
-            if (has_pair) {
-                return pairs.Count;
-            } else {
-                return 0;
-            }
+            return all_pairs.Count;
 
         }
+
 
         private float op_sim(int i, int j) {
             string type1 = optype_list[i];
@@ -585,56 +579,14 @@ namespace WinEvents {
             all_pairs.AddRange(right_pairs);
 
 
-            /*
-            /// 4.建立滑动窗口，选出loop
-            int interval = loop2_top - loop1_top;
-            int max_same_cnt = 0;
-            int max_left_len = -1;
-            int start = -1;
-            int loop_end = -1;
-            int right_len = -1;
-            int end = -1;
-            for (int left_len = 0; left_len < interval; left_len++) {
-                /// start -- loop1_top -- loop_end -- loop2_top -- end
-                /// left_len: 不包括top
-                /// right_len: 包括top
-                /// end是开区间
-                start = loop1_top - left_len;
-                loop_end = loop2_top - left_len;
-                right_len = loop_end - loop1_top;
-                end = loop2_top + right_len;
-
-                if (start < 0 || end > optype_list.Count)
-                    continue;
-
-                //Console.WriteLine("left_len = "+left_len);
-                int same_cnt_all = same_cnt(start, loop_end, end);
-                //Console.WriteLine(same_cnt_all);
-                if (same_cnt_all >= max_same_cnt) {
-                    max_left_len = left_len;
-                    max_same_cnt = same_cnt_all;
-                }
-                    
-            }
-
-            ///max_left_len
-            this.start = loop1_top - max_left_len;
-            this.loop_end = loop2_top - max_left_len;
-            this.right_len = this.loop_end - loop1_top;
-            this.end = loop2_top + this.right_len;
-
-            Console.WriteLine(this.start.ToString() + " " + this.loop_end.ToString() + " " + this.end.ToString());
-            */
 
 
 
-            if (this.end > optype_list.Count || this.end < 0) {
+            if (all_pairs.Count == 0) {
                 return false;
             }
 
             return true;
-
-            
         }
 
 
