@@ -18,7 +18,6 @@ namespace WinEvents {
         static public bool cv_speedup = true;
 
         static public int max_iter_num = 100;
-        static public int single_mode = 2;
 
         // dp for loop extraction online
         static public int WINDOW_SIZE = 50;
