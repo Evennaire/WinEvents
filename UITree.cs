@@ -340,8 +340,7 @@ namespace WinEvents {
                 //Console.WriteLine(path);
                 img.Save(path);
             }
-                
-            
+
             return path;
         }
 
