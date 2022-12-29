@@ -62,7 +62,6 @@ namespace WinEvents {
         public JObject get_uitree(JObject op, JObject top_window) {
             JObject res = null;
             int event_index = op.Value<int>("event_index");// find topwindow of the next frame// if delay mode, the index should be event_index
-
             // 如果是chrome，event_index与网页uitree一一对应
             if (top_window.ContainsKey("process_name") && top_window["process_name"].ToString() == "Chrome") {
                 int index_chrome = event_index;
@@ -96,7 +95,7 @@ namespace WinEvents {
                     //return ret;
                     return uitree_dict[index];
                 }
-                //否则改变序号，继续寻找    ``
+                //否则改变序号，继续寻找
                 if (flag == -1)
                     delta += 1;
                 flag = flag * (-1);
@@ -114,6 +113,8 @@ namespace WinEvents {
                 delta += 1;
             } while (index >= 0 && index <= max_index);
             //找不到，就返回初始值uitree_dict[event_index]
+            if (res == null)
+                Console.WriteLine("not found");
             return res;
         }
         
@@ -471,10 +472,10 @@ namespace WinEvents {
                         List<Rectangle> loop1_y_sibling = new List<Rectangle>();
                         List<Rectangle> loop2_x_sibling = new List<Rectangle>();
                         List<Rectangle> loop2_y_sibling = new List<Rectangle>();
-                        int loop1_index_x = 0; 
-                        int loop1_index_y = 0; 
-                        int loop2_index_x = 0; 
-                        int loop2_index_y = 0; 
+                        int loop1_index_x = 0;
+                        int loop1_index_y = 0;
+                        int loop2_index_x = 0;
+                        int loop2_index_y = 0;
                         //分别判断两个元素是否在list中
                         int type1 = ImageRecognition.check_list(screen_cap_1,(int)op_list_origin[loop1]["x"], (int)op_list_origin[loop1]["y"], 
                                     ref loop1_x_sibling, ref loop1_y_sibling, ref loop1_index_x, ref loop1_index_y);
@@ -495,7 +496,7 @@ namespace WinEvents {
                             Console.WriteLine("image2 :  " + "table, "+ loop2_index_y.ToString()+" of "+ loop2_y_sibling.Count.ToString() +" & "+ loop2_index_x.ToString()+" of "+ loop2_x_sibling.Count.ToString());
                         //进行参数迭代
                         //迭代竖直方向x_sibling
-                        if((type1 == 2 || type1 == 3) && (type2 == 2 || type2 == 3)){
+                        if((type1 == 2 || type1 == 3) && (type2 == 2 || type2 == 3)) {
                             //当两个元素都在对方的list里
                             int check1 = ImageRecognition.check_element_in_list(loop1_x_sibling[loop1_index_x], loop2_x_sibling, screen_cap_1, screen_cap_2);
                             if(check1 == -1) Console.WriteLine("ele1不在第2次操作的竖直列表中");
@@ -662,14 +663,12 @@ namespace WinEvents {
                  key_ele = (JObject)loop_data["element"];
             else if (loop_data.ContainsKey("from_element"))
                  key_ele = (JObject)loop_data["from_element"];
-
             //uitree找不到元素，返回false
             JArray autoids = (JArray)key_ele["autoids"];
             if (autoids == null || autoids.Count<=0) return false;
             autoids.RemoveAt(autoids.Count-1);
             if(UITree.tryFindElementByAutoIds(autoids, uitree) == null)
                 return false;
-            
             //查看element的每一层在uitree中是否可迭代
             List<JObject> check_res_list = check_list_or_table((JObject)key_ele.DeepClone(), uitree);
             if (check_res_list == null) return false;
