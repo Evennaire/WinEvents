@@ -1276,7 +1276,7 @@ namespace WinEvents {
                     int index_small = (index1 > index2 ? index2 : index1);
                     int index_big = (index1 < index2 ? index2 : index1);
                     int interval = index_big - index_small;
-                    if (interval == 0) return null;
+                    //if (interval == 0) return null;
                     cur_child = UITree.get_fisrt_child(parent1);
                     for (int i = 0; i < index_big; i++)
                         cur_child = UITree.get_next_sibling(cur_child);
@@ -1481,10 +1481,6 @@ namespace WinEvents {
             }
             Global.write_json(Global.log_dir + "gen.json", op_list_extend);
         }
-
-
-
-
 
         public JObject get_uitree_from_loopindex(int loop1)
         {
