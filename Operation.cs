@@ -13,6 +13,7 @@ using System.Windows.Forms;
 using System.Windows.Automation;
 
 using System.Threading;
+using System.Drawing.Imaging;
 
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, 
@@ -190,6 +191,7 @@ namespace WinEvents {
 
             this.insert(op_object);
             check_merge();
+            auto_merge_unintended();
             //check_intended(op_list.Count - 1);
             return;
         }
@@ -466,6 +468,7 @@ namespace WinEvents {
                 }
             }
             check_merge();
+            auto_merge_unintended();
             //check_intended(op_list.Count - 1);
             return;
         }
@@ -655,6 +658,7 @@ namespace WinEvents {
             */
 
             check_merge();
+            auto_merge_unintended();
             return;
         }
 
@@ -1365,8 +1369,257 @@ namespace WinEvents {
 
             }
 
-            
             return true;
+        }
+
+        public bool auto_merge_unintended()
+        {
+            JObject current_op = op_list.Last();
+            if (current_op == null) return true;
+            JObject last_op_1 = null;
+            if (op_list.Count > 1)
+                last_op_1 = op_list[op_list.Count - 2];
+            ///判断MultiSelect，如果两个操作均为MultiSelect则合并
+            if (current_op != null && last_op_1 != null)
+                if (last_op_1 != null && current_op["type"].ToString() == Operation.MultiSelect.ToString() && last_op_1["type"].ToString() == Operation.MultiSelect.ToString())
+                {
+                    op_list.Remove(last_op_1);
+                    return true;
+                }
+
+            ///判断RightClick，如果两个操作均为RightClick则合并
+            if (current_op != null && last_op_1 != null)
+                if (last_op_1 != null && current_op["type"].ToString() == Operation.RightClick.ToString() && last_op_1["type"].ToString() == Operation.RightClick.ToString())
+                {
+                    op_list.Remove(last_op_1);
+                    return true;
+                }
+
+            ///判断Drag，如果两个操作均为Drag则合并
+            if (current_op != null && last_op_1 != null)
+                if (last_op_1 != null && current_op["type"].ToString() == Operation.Drag.ToString() && last_op_1["type"].ToString() == Operation.Drag.ToString())
+                {
+                    if (compare_autoid(op_list.Count - 1, op_list.Count - 2))
+                    {
+                        op_list.Remove(last_op_1);
+                        return true;
+                    }
+                }
+            //1. Copy前的Copy，且中间不存在Paste
+            if (current_op != null && last_op_1 != null)
+            {
+                if (current_op["type"].ToString() == Operation.Copy.ToString())
+                {
+                    for (int i = op_list.Count - 2; i >= 0; i--)
+                    {
+                        if (op_list[i]["type"].ToString() == Operation.Paste.ToString())
+                        {
+                            break;
+                        }
+                        else if (op_list[i]["type"].ToString() == Operation.Copy.ToString())
+                        {
+                            op_list.Remove(op_list[i]);
+                        }
+                    }
+                    return true;
+                }
+            }
+            //2.相邻的windowopen与windowclose，且保证打开和关闭的是同一个窗口 //待定
+            if (current_op != null && last_op_1 != null)
+            {
+                if (current_op["type"].ToString() == Operation.WindowClose.ToString() && last_op_1["type"].ToString() == Operation.WindowOpen.ToString())
+                {
+                    //TODO:怎么判断两个是同一个窗口。
+                }
+            }
+            //3.save只保留最后一个/文件关闭前的最后一个
+            if (current_op != null && last_op_1 != null)
+            {
+                if (current_op["type"].ToString() == Operation.Save.ToString())
+                {
+                    for (int i = op_list.Count - 2; i >= 0; i--)
+                    {
+                        if (op_list[i]["type"].ToString() == Operation.WindowClose.ToString())
+                        {
+                            break;
+                        }
+                        else if (op_list[i]["type"].ToString() == Operation.Save.ToString())
+                        {
+                            op_list.Remove(op_list[i]);
+                        }
+                    }
+                    return true;
+                }
+            }
+
+            if (last_op_1 != null && last_op_1["type"].ToString() == Operation.Click.ToString() && op_list.Count > 3)
+            {
+                if (compare_image(op_list.Count - 3, op_list.Count - 2))
+                {
+                    op_list.Remove(last_op_1);
+                    Console.WriteLine(op_list[op_list.Count - 3]["event_index"] + " " + op_list[op_list.Count - 2]["event_index"] + " " + "image is similar");
+                }
+                else
+                {
+                    Console.WriteLine(op_list[op_list.Count - 3]["event_index"] + " " + op_list[op_list.Count - 2]["event_index"] + " " + "image is different");
+                }
+            }
+            return true;
+
+        }
+
+        public bool check_click(int op_index)
+        {
+            //获取要判断的operation
+            JObject current_op = op_list[op_index];
+            //如果currentop 为 null或者是第一个操作
+            if (current_op == null || op_index < 1)
+                return false;
+            //检查autoid变化
+            if (compare_autoid(op_index, op_index - 1))
+            {
+                //检查图像变化
+                if(compare_image(op_index, op_index - 1))
+                {
+                    return false;
+                }
+                else
+                {
+                    return true;
+                }
+            }
+            else
+            {
+                //autoid不同
+                return true;
+            }
+        }
+
+        public JArray get_autoid_by_index(int index1)
+        {
+            JArray a1;
+            if (op_list[index1]["type"].ToString() == Operation.Drag.ToString() )
+                a1 = (JArray)op_list[index1]["from_element"]["autoids"];
+            else
+            {
+                if (op_list[index1]["element"] != null)
+                    a1 = (JArray)op_list[index1]["element"]["autoids"];
+                else
+                    a1 = null;
+            }
+            return a1;
+        }
+
+        public bool compare_image(int index1, int index2)
+        {
+            string path1 = Global.log_dir + "cap_" + op_list[index1]["event_index"] + ".jpg";
+            string path2 = Global.log_dir + "cap_" + op_list[index2]["event_index"] + ".jpg";
+            Image t_img1 = null;
+            FileStream fs1 = null;
+            try
+            {
+                fs1 = new FileStream(path1, FileMode.Open, FileAccess.Read);
+                t_img1 = Image.FromStream(fs1);
+            }
+            finally
+            {
+                fs1.Close();
+            }
+            Image t_img2 = null;
+            FileStream fs2 = null;
+            try
+            {
+                fs2 = new FileStream(path2, FileMode.Open, FileAccess.Read);
+                t_img2 = Image.FromStream(fs2);
+            }
+            finally
+            {
+                fs2.Close();
+            }
+            if (t_img1 != null && t_img2 != null)
+            {
+                MemoryStream ms1 = new MemoryStream();
+                t_img1.Save(ms1, System.Drawing.Imaging.ImageFormat.Jpeg);
+                string img1 = Convert.ToBase64String(ms1.ToArray());
+                ms1.Close();
+                MemoryStream ms2 = new MemoryStream();
+                t_img2.Save(ms2, System.Drawing.Imaging.ImageFormat.Jpeg);
+                string img2 = Convert.ToBase64String(ms2.ToArray());
+                ms2.Close();
+                t_img1.Dispose();
+                t_img2.Dispose();
+                //Console.WriteLine(path2);
+                //Console.WriteLine(img1);
+                //Console.WriteLine(img2);
+                //Console.WriteLine("compare image successfully");
+                return img1.Equals(img2);
+            }
+            else
+            {
+                t_img1.Dispose();
+                t_img2.Dispose();
+                //没有图片return true
+                return true;
+            }
+        }
+
+        public static Image CreateNonIndexedImage(string path)
+        {
+            using (var sourceImage = Image.FromFile(path))
+            {
+                var targetImage = new Bitmap(sourceImage.Width, sourceImage.Height,
+                  PixelFormat.Format32bppArgb);
+                using (var canvas = Graphics.FromImage(targetImage))
+                {
+                    canvas.DrawImageUnscaled(sourceImage, 0, 0);
+                }
+                return targetImage;
+            }
+        }
+
+
+        public bool compare_autoid(int index1, int index2, int begin_autoid_index = 0)
+        {
+            JArray a1, a2;
+            if (op_list[index1]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
+                a1 = (JArray)op_list[index1]["from_element"]["autoids"];
+            else
+            {
+                if (op_list[index1]["element"] != null)
+                    a1 = (JArray)op_list[index1]["element"]["autoids"];
+                else
+                    a1 = null;
+            }
+            if (op_list[index2]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
+                a2 = (JArray)op_list[index2]["from_element"]["autoids"];
+            else
+            {
+                if (op_list[index2]["element"] != null)
+                    a2 = (JArray)op_list[index2]["element"]["autoids"];
+                else
+                    a2 = null;
+            }
+            if (a1 != null && a2 != null)
+            {
+                if (a1.Count != a2.Count)
+                {
+                    return false;
+                }
+                else
+                {
+                    //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
+                    for (int i = begin_autoid_index; i < a1.Count; i++)
+                    {
+                        if (a1[i]["name"].ToString() != a2[i]["name"].ToString())
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+            }
+            else
+                return false;
         }
 
         public bool check_intended(int op_index)
@@ -2025,46 +2278,6 @@ namespace WinEvents {
             return x;
         }
         //index1,2：operation在op_list中的index，begin_autoid_index：从autoid的第几项开始比较
-        public bool compare_autoid(int index1, int index2, int begin_autoid_index = 0)
-        {
-                JArray a1, a2;
-                if (op_list[index1]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
-                    a1 = (JArray)op_list[index1]["from_element"]["autoids"];
-                else { 
-                    if(op_list[index1]["element"] != null)
-                        a1 = (JArray)op_list[index1]["element"]["autoids"];
-                    else
-                        a1 = null;
-                }
-                if (op_list[index2]["type"].ToString() == Operation.Drag.ToString() || op_list[index2]["type"].ToString() == Operation.MultiSelect.ToString())
-                    a2 = (JArray)op_list[index2]["from_element"]["autoids"];
-                else { 
-                    if(op_list[index2]["element"] != null)
-                        a2 = (JArray)op_list[index2]["element"]["autoids"];
-                    else
-                        a2 = null;
-                }
-                if(a1 != null && a2 != null) { 
-                    if(a1.Count != a2.Count)
-                    {
-                        return false;
-                    }
-                    else
-                    {
-                        //从0开始也会区分excel中不同单元格之间focus的切换，从1开始看sheet
-                        for(int i = begin_autoid_index; i < a1.Count; i++)
-                        {
-                            if(a1[i]["name"].ToString() != a2[i]["name"].ToString())
-                            {
-                                return false;
-                            }
-                        }
-                        return true;
-                    }
-                }
-                else
-                    return false;
-        }
         
         public bool compare_path(int index1, int index2)
         {
