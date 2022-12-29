@@ -92,6 +92,7 @@ namespace WinEvents {
                     if (loopTask.iter_params[i].Count > 0) {
                         Console.WriteLine("found param: " + loopTask.iter_params[i].Count);
                         for (int j = 0; j < loopTask.iter_params[i].Count; j++) {
+                            if (j >= loopTask.min_iter_num) break;
                             loop.Add("第" + (j + 1).ToString() + "次循环");
                             JObject op_param = loopTask.iter_params[i][j];
                             // 根据param的类型分不同情况讨论                                          

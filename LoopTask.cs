@@ -19,7 +19,7 @@ namespace WinEvents {
         public List<JObject> opdata_list = null;
         public List<Tuple<int, int>> all_pairs = null;
         public List<List<JObject>> iter_params = new List<List<JObject>>();
-        int min_iter_num = int.MaxValue;
+        public int min_iter_num = int.MaxValue;
 
 
         public List<JObject> optopwindow_list = null;
@@ -401,8 +401,17 @@ namespace WinEvents {
                     else if (uitree2["type"].ToString() == "dom") Console.WriteLine("found tree 2:" + uitree2["type"]);
 
 
+                /// 只要其中一个uitree符合即可
+                Console.WriteLine("data enough 1: " + if_data_enough(loop1_data, uitree1));
+                Console.WriteLine("data enough 2: " + if_data_enough(loop2_data, uitree2));
+                if (!if_data_enough(loop1_data, uitree1) && if_data_enough(loop1_data, uitree2)) {
+                    uitree1 = uitree2;
+                }
+                if (!if_data_enough(loop2_data, uitree2) && if_data_enough(loop2_data, uitree1)) {
+                    uitree2 = uitree1;
+                }
 
-                //1.uitree记录处理法
+                ///1.uitree记录处理法
                 if (if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
                     Console.WriteLine("uitree data enough");
                     if (!data_compare(loop1_data, loop2_data)) { // todo: dev  && loop1_type == "Copy"
@@ -455,7 +464,7 @@ namespace WinEvents {
                         Console.WriteLine("same data = " + loop1_data);
                     }
                 }
-                //2.图像处理法
+                ///2.图像处理法
                 else{
                     Console.WriteLine("uitree not found or data not enough");
                     topwindow_loop1_list.Add(loop1_topwindow);
