@@ -53,8 +53,8 @@ namespace WinEvents {
 
             /// 从文件构建循环任务
             loopTask = new LoopTask(op_list_from_file, uitree_from_file);
-            bool res = loopTask.extract_loop();
-            if (res) {
+            int res = loopTask.extract_loop_online();
+            if (res > 0) {
                 loopTask.parameterize();
             } else {
                 Console.WriteLine("Loop failed!");
