@@ -219,24 +219,26 @@ namespace WinEvents {
                 if (index != -1) uitree_index = index.ToString();
                 else uitree_index = element["event_index"].ToString();
                 string path = Global.log_dir + "cap_" + uitree_index + ".jpg";
-                Image t_img = Image.FromFile(path);
-                int t_left = (int)element["left"] > 5 ? (int)element["left"] - 5 : 0;
-                int t_top = (int)element["top"] > 5 ? (int)element["top"] - 5 : 0;
-                Point t_point = new Point(t_left, t_top);
-                int t_width = (int)element["right"] - (int)element["left"] + 10;
-                int t_height = (int)element["bottom"] - (int)element["top"] + 10;
-                return ImageRecognition.cutImage(t_img, t_point, t_width, t_height);
+                using (Image t_img = Image.FromFile(path)) { 
+                    int t_left = (int)element["left"] > 5 ? (int)element["left"] - 5 : 0;
+                    int t_top = (int)element["top"] > 5 ? (int)element["top"] - 5 : 0;
+                    Point t_point = new Point(t_left, t_top);
+                    int t_width = (int)element["right"] - (int)element["left"] + 10;
+                    int t_height = (int)element["bottom"] - (int)element["top"] + 10;
+                    return ImageRecognition.cutImage(t_img, t_point, t_width, t_height);
+                }
             }
             else
             {
                 string path = element["image_path"].ToString();
-                Image t_img = Image.FromFile(path);
-                int t_left = (int)element["left"] > 5 ? (int)element["left"] - 5 : 0;
-                int t_top = (int)element["top"] > 5 ? (int)element["top"] - 5 : 0;
-                Point t_point = new Point(t_left, t_top);
-                int t_width = (int)element["right"] - (int)element["left"] + 10;
-                int t_height = (int)element["bottom"] - (int)element["top"] + 10;
-                return ImageRecognition.cutImage(t_img, t_point, t_width, t_height);
+                using (Image t_img = Image.FromFile(path)) {
+                    int t_left = (int)element["left"] > 5 ? (int)element["left"] - 5 : 0;
+                    int t_top = (int)element["top"] > 5 ? (int)element["top"] - 5 : 0;
+                    Point t_point = new Point(t_left, t_top);
+                    int t_width = (int)element["right"] - (int)element["left"] + 10;
+                    int t_height = (int)element["bottom"] - (int)element["top"] + 10;
+                    return ImageRecognition.cutImage(t_img, t_point, t_width, t_height);
+                }
             }
         }
 
