@@ -37,6 +37,10 @@ namespace WinEvents {
 
         }
 
+        public void reset_uitree_dict(JArray uitree) {
+            uitree_dict = build_uitree_dict(uitree);
+        }
+
         public Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
             var dic = new Dictionary<int, JObject>();
             foreach (JToken item in uitree.Children()) {
@@ -117,13 +121,12 @@ namespace WinEvents {
                 Console.WriteLine("not found");
             return res;
         }
-        
+
 
         /// <summary>
         /// 实时抽取循环
         /// </summary>
-        public int extract_loop_online() {
-
+        public int extract_loop_online() {            
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
             opdata_list = new List<JObject>();
