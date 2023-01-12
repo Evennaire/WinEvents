@@ -364,7 +364,6 @@ namespace WinEvents {
         public void parameterize() {
             min_iter_num = Global.max_iter_num;
             int window_record_index = 0;
-
             for (int i = 0; i < all_pairs.Count; i++) {
                 int loop1 = all_pairs[i].Item1;
                 int loop2 = all_pairs[i].Item2;
@@ -379,11 +378,11 @@ namespace WinEvents {
                 //获取top_window，尽量使用下一个操作记录的top_window
                 JObject loop1_topwindow;
                 JObject loop2_topwindow;
-                if(loop1_type != "WindowOpen" && loop1 < optype_list.Count-1)
+                if(loop1_type != "DoubleClick" && loop1_type != "WindowOpen" && loop1 < optype_list.Count-1)
                     loop1_topwindow = optopwindow_list[loop1+1];
                 else
                     loop1_topwindow = optopwindow_list[loop1];
-                if(loop2_type != "WindowOpen" && loop2 < optype_list.Count-1)
+                if(loop1_type != "DoubleClick" && loop2_type != "WindowOpen" && loop2 < optype_list.Count-1)
                     loop2_topwindow = optopwindow_list[loop2+1];
                 else
                     loop2_topwindow = optopwindow_list[loop2];
@@ -413,7 +412,6 @@ namespace WinEvents {
                 if (!if_data_enough(loop2_data, uitree2) && if_data_enough(loop2_data, uitree1)) {
                     uitree2 = uitree1;
                 }
-
                 ///1.uitree记录处理法
                 if (if_data_enough(loop1_data, uitree1) && if_data_enough(loop2_data, uitree2)) {
                     Console.WriteLine("uitree data enough");
@@ -652,7 +650,6 @@ namespace WinEvents {
                             Console.WriteLine("无法迭代");
                             iter_params.Add(new List<JObject>());
                         }
-                        
                     }
                     else{
                         Debug.WriteLine("missing mouse x/y info");
@@ -676,11 +673,12 @@ namespace WinEvents {
             else if (loop_data.ContainsKey("from_element"))
                  key_ele = (JObject)loop_data["from_element"];
             //uitree找不到元素，返回false
-            JArray autoids = (JArray)key_ele["autoids"];
+            JArray autoids = (JArray)key_ele["autoids"].DeepClone();
             if (autoids == null || autoids.Count<=0) return false;
             autoids.RemoveAt(autoids.Count-1);
-            if(UITree.tryFindElementByAutoIds(autoids, uitree) == null)
+            if (UITree.tryFindElementByAutoIds(autoids, uitree) == null) {
                 return false;
+            }
             //查看element的每一层在uitree中是否可迭代
             List<JObject> check_res_list = check_list_or_table((JObject)key_ele.DeepClone(), uitree);
             if (check_res_list == null) return false;
