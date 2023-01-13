@@ -189,88 +189,109 @@ namespace WinEvents {
             int last_index = op_list_origin.Count - 1;
             int left_bound = last_index >= Global.WINDOW_SIZE ? last_index - Global.WINDOW_SIZE : 0;
 
-            List<Tuple<int, int>> pairs = null;
-            bool has_pair = false;
-            for (int k = left_bound; k < last_index; k++) {
-                if (op_sim(k, last_index) > 0.4) {
-                    has_pair = true;
-                    Tuple<int, int> last_pair = new Tuple<int, int>(k, last_index);
-                    // set boundary
-                    int i_max = last_pair.Item1 - 1;
-                    int j_max = last_pair.Item2 - 1;
-                    int i_min = 0;
-                    int j_min = last_pair.Item1 + 1;
+
+            List<List<Tuple<int, int>>> pairs_list = new List<List<Tuple<int, int>>>();
+
+            for (last_index = op_list_origin.Count - 1; last_index > left_bound; last_index--) {
+                // 对于窗口内的每一个操作，都把它作为最后一个操作，找到配对后进行一遍dp，找到最优的pairs
+                bool has_pair = false;
+                for (int k = left_bound; k < last_index; k++) {
+                    if (op_sim(k, last_index) > 0.4) {
+                        has_pair = true;
+                        Tuple<int, int> last_pair = new Tuple<int, int>(k, last_index);
+                        // set boundary
+                        int i_max = last_pair.Item1 - 1;
+                        int j_max = last_pair.Item2 - 1;
+                        int i_min = 0;
+                        int j_min = last_pair.Item1 + 1;
 
 
-                    /// dp
-                    Dictionary<int, Dictionary<int, List<Tuple<int, int>>>> dp_left = new Dictionary<int, Dictionary<int, List<Tuple<int, int>>>>();
-                    for (int i = i_max + 1; i >= i_min; i--) {
-                        dp_left[i] = new Dictionary<int, List<Tuple<int, int>>>();
-                        for (int j = j_max + 1; j >= j_min; j--) {
-                            dp_left[i][j] = new List<Tuple<int, int>>();
+                        /// dp
+                        Dictionary<int, Dictionary<int, List<Tuple<int, int>>>> dp_left = new Dictionary<int, Dictionary<int, List<Tuple<int, int>>>>();
+                        for (int i = i_max + 1; i >= i_min; i--) {
+                            dp_left[i] = new Dictionary<int, List<Tuple<int, int>>>();
+                            for (int j = j_max + 1; j >= j_min; j--) {
+                                dp_left[i][j] = new List<Tuple<int, int>>();
+                            }
                         }
-                    }
-                    int max_same_cnt = -1;
-                    int max_i = 0;
-                    int max_j = 0;
-                    for (int i = i_max; i >= i_min; i--) {
-                        for (int j = j_max; j >= j_min; j--) {
-                            // 比较i和j
-                            //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
-                            bool same = op_compare(i, j);
+                        int max_same_cnt = -1;
+                        int max_i = 0;
+                        int max_j = 0;
+                        for (int i = i_max; i >= i_min; i--) {
+                            for (int j = j_max; j >= j_min; j--) {
+                                // 比较i和j
+                                //Console.WriteLine("+===================== " + i.ToString() + ", " + j);
+                                bool same = op_compare(i, j);
 
 
-                            if (same) {
-                                //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
-                                dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
-                                dp_left[i][j].Add(new Tuple<int, int>(i, j));
-                            } else {
-                                //Console.WriteLine(optype_list[i] + " != " + optype_list[j]);
-                                if (dp_left[i][j + 1].Count > dp_left[i + 1][j].Count) {
-                                    dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
+                                if (same) {
+                                    //Console.WriteLine(optype_list[i] + " == " + optype_list[j]);
+                                    dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j + 1]);
+                                    dp_left[i][j].Add(new Tuple<int, int>(i, j));
                                 } else {
-                                    dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j]);
+                                    //Console.WriteLine(optype_list[i] + " != " + optype_list[j]);
+                                    if (dp_left[i][j + 1].Count > dp_left[i + 1][j].Count) {
+                                        dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i][j + 1]);
+                                    } else {
+                                        dp_left[i][j] = new List<Tuple<int, int>>(dp_left[i + 1][j]);
+                                    }
+                                }
+
+
+                                foreach (Tuple<int, int> tuple in dp_left[i][j]) {
+                                    //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                                }
+
+                                if (dp_left[i][j].Count > max_same_cnt) { //看长度最长的；todo：可以改成计分最多的
+                                    max_same_cnt = dp_left[i][j].Count;
+                                    max_i = i;
+                                    max_j = j;
                                 }
                             }
-
-
-                            foreach (Tuple<int, int> tuple in dp_left[i][j]) {
-                                //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
-                            }
-
-                            if (dp_left[i][j].Count > max_same_cnt) {
-                                max_same_cnt = dp_left[i][j].Count;
-                                max_i = i;
-                                max_j = j;
-                            }
                         }
+
+
+
+                        //foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
+                        //    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
+                        //}
+
+                        List<Tuple<int, int>> left_pairs;
+                        Console.WriteLine("max left i, j = " + max_i.ToString() + ", " + max_j);
+                        if (dp_left.ContainsKey(max_i) && dp_left[max_i].ContainsKey(max_j)) {
+                            left_pairs = dp_left[max_i][max_j];
+                        } else {
+                            left_pairs = new List<Tuple<int, int>>(); // 空的
+                        }
+                        left_pairs.Reverse();
+                        left_pairs.Add(last_pair);
+                        foreach (Tuple<int, int> tuple in left_pairs) {
+                            //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
+                        }
+                        pairs_list.Add(left_pairs);
                     }
-
-
-
-                    //foreach (Tuple<int, int> tuple in dp_left[max_i][max_j]) {
-                    //    Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString());
-                    //}
-
-                    List<Tuple<int, int>> left_pairs;
-                    Console.WriteLine("max left i, j = " + max_i.ToString() + ", " + max_j);
-                    if (dp_left.ContainsKey(max_i) && dp_left[max_i].ContainsKey(max_j)) {
-                        left_pairs = dp_left[max_i][max_j];
-                    } else {
-                        left_pairs = new List<Tuple<int, int>>(); // 空的
-                    }
-                    left_pairs.Reverse();
-                    left_pairs.Add(last_pair);
-                    foreach (Tuple<int, int> tuple in left_pairs) {
-                        //Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
-                    }
-                    pairs = left_pairs;
                 }
             }
-            if (has_pair) {
+
+            List<Tuple<int, int>> best_pairs = null;
+            double best_score = 0;
+
+            foreach (List<Tuple<int, int>> pairs in pairs_list) {
+                double score = 0;
+                foreach (Tuple<int, int> tuple in pairs) {
+                    score += op_sim(tuple.Item1, tuple.Item2);
+                }
+                if (score > best_score) {
+                    best_pairs = pairs;
+                    best_score = score;
+                }
+
+            }
+
+            if (best_pairs != null) {
 
                 Console.WriteLine("↓↓↓↓↓↓↓↓↓↓");
-                foreach (Tuple<int, int> tuple in pairs) {
+                foreach (Tuple<int, int> tuple in best_pairs) {
                     Console.WriteLine(tuple.Item1.ToString() + ", " + tuple.Item2.ToString() + " " + optype_list[tuple.Item1]);
                 }
                 Console.WriteLine("↑↑↑↑↑↑↑↑↑↑");
@@ -281,7 +302,7 @@ namespace WinEvents {
                 has_pair = false;
             }
             */
-            all_pairs = pairs;
+            all_pairs = best_pairs;
             if (all_pairs == null) all_pairs = new List<Tuple<int, int>>();
 
             return all_pairs.Count;
