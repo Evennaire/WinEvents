@@ -1221,6 +1221,8 @@ namespace WinEvents
 
         private void button_loop_trigger_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
+                /// 重新读取一下uitree
+                op_list.extraction.reset_uitree_dict(Global.List2JArray(ui_list));
                 btnUnInstall_Click(null, null);
                 //btnUnInstall.Enabled = false;
                 //btnInstallHook.Enabled = true;

@@ -1432,7 +1432,7 @@ namespace WinEvents
                 List<AutomationElement> childs = FindTreeViewDescendants(parent, 0, autoids[0]["name"].ToString(), autoids[0]["autoid"].ToString(),
                                             autoids[0]["classname"].ToString(), autoids[0]["controltype"].ToString(), 10, false);
                 AutomationElement child = null;
-                if (childs.Count > 0) {
+                if (childs != null && childs.Count > 0) {
                     child = childs[0];
                 }
 
