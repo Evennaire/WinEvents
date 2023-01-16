@@ -29,6 +29,7 @@ namespace WinEvents {
         int buffer_len = 100; //每buffer_len个item清空一次
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         Form1 form = null;
+        LoopTask extraction = null;
 
 
         // 主线程通信
@@ -64,7 +65,7 @@ namespace WinEvents {
                         Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
                     }
 
-                    LoopTask extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
+                    extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
                     int res = extraction.extract_loop_online();
                     if (callback != null) callback(res);
                     //Global.manualResetEvent.WaitOne();
@@ -1450,11 +1451,13 @@ namespace WinEvents {
                 }
             }
 
-            if (last_op_1 != null && last_op_1["type"].ToString() == Operation.Click.ToString() && op_list.Count > 3)
+            //last_ip_1.index: op_list.Count - 2
+            //current_op.index: op_list.Count - 1
+            if (op_list.Count > 3 && op_list[op_list.Count - 3] != null && op_list[op_list.Count - 3]["type"].ToString() == Operation.Click.ToString())
             {
                 if (compare_image(op_list.Count - 3, op_list.Count - 2))
                 {
-                    op_list.Remove(last_op_1);
+                    op_list.Remove(op_list[op_list.Count - 3]);
                     Console.WriteLine(op_list[op_list.Count - 3]["event_index"] + " " + op_list[op_list.Count - 2]["event_index"] + " " + "image is similar");
                 }
                 else
@@ -1508,7 +1511,7 @@ namespace WinEvents {
             return a1;
         }
 
-        public bool compare_image(int index1, int index2)
+        public bool compare_image(int index1, int index2, double _similarity = 0.75)
         {
             string path1 = Global.log_dir + "cap_" + op_list[index1]["event_index"] + ".jpg";
             string path2 = Global.log_dir + "cap_" + op_list[index2]["event_index"] + ".jpg";
@@ -1534,8 +1537,39 @@ namespace WinEvents {
             {
                 fs2.Close();
             }
+            // 获取uitree
+            JObject uitree1;
+            JObject uitree2;
+            uitree1 = extraction.get_uitree((JObject)op_list[index1], (JObject)op_list[index1]["top_window"]);//(JObject)op_list_origin[loop1]["top_window"]["uitree"];
+            uitree2 = extraction.get_uitree((JObject)op_list[index2], (JObject)op_list[index2]["top_window"]);//(JObject)op_list_origin[loop2]["top_window"]["uitree"];
+
+            //Console.WriteLine(uitree1.ToString());
+            //Console.WriteLine(uitree2.ToString());
+            if (uitree1 != null && uitree2 != null)
+            {
+                int left1 = (int)uitree1["left"],
+                    top1 = (int)uitree1["top"],
+                    width1 = (int)uitree1["right"] - (int)uitree1["left"],
+                    height1 = (int)uitree1["bottom"] - (int)uitree1["top"];
+                int left2 = (int)uitree2["left"],
+                    top2 = (int)uitree2["top"],
+                    width2 = (int)uitree2["right"] - (int)uitree1["left"],
+                    height2 = (int)uitree2["bottom"] - (int)uitree1["top"];
+
+                t_img1 = ImageRecognition.cutImage(t_img1, new Point(left1, top1), width1, height1);
+                t_img2 = ImageRecognition.cutImage(t_img2, new Point(left2, top2), width2, height2);
+            }
+
+            //todo: 从uitree里面拿到位置，裁剪图片
             if (t_img1 != null && t_img2 != null)
             {
+                //List<bool> iHash1 = GetHash(new Bitmap(t_img1));
+                //List<bool> iHash2 = GetHash(new Bitmap(t_img2));
+
+                //determine the number of equal pixel (x of 256)
+                //int equalElements = iHash1.Zip(iHash2, (i, j) => i == j).Count(eq => eq);
+                //Console.WriteLine("compare successfully!");
+                //Console.WriteLine("equalElements: " + equalElements.ToString());
                 MemoryStream ms1 = new MemoryStream();
                 t_img1.Save(ms1, System.Drawing.Imaging.ImageFormat.Jpeg);
                 string img1 = Convert.ToBase64String(ms1.ToArray());
@@ -1550,16 +1584,89 @@ namespace WinEvents {
                 //Console.WriteLine(img1);
                 //Console.WriteLine(img2);
                 //Console.WriteLine("compare image successfully");
-                return img1.Equals(img2);
+                double similarity = compare_string(img1, img2);
+                Console.WriteLine("similarity: " + similarity.ToString());
+                //return img1.Equals(img2);
+                return similarity > _similarity ? true : false;
             }
             else
             {
+                Console.WriteLine("compare fail!");
                 t_img1.Dispose();
                 t_img2.Dispose();
                 //没有图片return true
                 return true;
             }
         }
+
+        public double compare_string(string s1, string s2)
+        {
+            int len1 = s1.Length, len2 = s2.Length, e = 0;
+            for(int i = 0; i < len1 && i < len2; i++)
+            {
+                if (s1[i] == s2[i])
+                    e += 1;
+            }
+            int l = len1 > len2 ? len1 : len2;
+            return (double)e / (double)l; 
+        }
+
+        public double compare_string2(string a, string b)
+        {
+            int aLen = a.Length;
+            int bLen = b.Length;
+
+            if (aLen == 0) return aLen;
+            if (bLen == 0) return bLen;
+            int[,] v = new int[aLen + 1, bLen + 1];
+
+            for (int i = 0; i <= aLen; ++i)
+            {
+                for (int j = 0; j <= bLen; ++j)
+                {
+                    if (i == 0)
+                    {
+                        v[i, j] = j;
+                    }
+                    else if (j == 0)
+                    {
+                        v[i, j] = i;
+                    }
+                    else if (a[i - 1] == b[j - 1])
+                    {
+                        v[i, j] = v[i - 1, j - 1];
+                    }
+                    else
+                    {
+                        v[i, j] = 1 + min(v[i - 1, j - 1], min(v[i, j - 1], v[i - 1, j]));
+                    }
+                }
+            }
+            return v[aLen, bLen];
+        }
+
+        public int min(int a, int b)
+        {
+            return a > b ? b : a;
+        }
+
+        public static List<bool> GetHash(Bitmap bmpSource)
+        {
+            List<bool> lResult = new List<bool>();
+            //create new image with 16x16 pixel
+            Bitmap bmpMin = new Bitmap(bmpSource, new Size(120, 90));
+            for (int j = 0; j < bmpMin.Height; j++)
+            {
+                for (int i = 0; i < bmpMin.Width; i++)
+                {
+                    //reduce colors to true / false                
+                    lResult.Add(bmpMin.GetPixel(i, j).GetBrightness() < 0.5f);
+                }
+            }
+            return lResult;
+        }
+
+        
 
         public static Image CreateNonIndexedImage(string path)
         {

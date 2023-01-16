@@ -17,11 +17,11 @@ namespace WinEvents
         public List<UILabel> title = new List<UILabel>();
         public List<string> title_text = new List<string>();
         public int click_index;
-        //改成img
+
         UIButton add_btn, del_btn, up_btn, down_btn;
         UILabel name1, name2;
         UILabel img_label;
-        //与上面btn区分
+
         public UIButton control_up_btn, control_down_btn;
 
         public List<UIButton> del_btn_list = new List<UIButton>();
@@ -34,8 +34,6 @@ namespace WinEvents
         public int loop_index = -1;
         private int panel_height = 45;
 
-        //TODO:调整字体大小 Done(调整panel_height)
-        //TODO:Add 悬浮事件
         public UIBase(string operation, int _num, int list_num = 1, List<string> _title_text = null, List<List<string>> info = null, int _w = 420, int ui_index = -1, bool use_photo = false, List<Image> _img_list = null)
         {
             data = info;
