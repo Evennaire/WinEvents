@@ -1559,8 +1559,6 @@ namespace WinEvents {
                 t_img1 = ImageRecognition.cutImage(t_img1, new Point(left1, top1), width1, height1);
                 t_img2 = ImageRecognition.cutImage(t_img2, new Point(left2, top2), width2, height2);
             }
-
-            //todo: 从uitree里面拿到位置，裁剪图片
             if (t_img1 != null && t_img2 != null)
             {
                 //List<bool> iHash1 = GetHash(new Bitmap(t_img1));
