@@ -1221,12 +1221,14 @@ namespace WinEvents
 
         private void button_loop_trigger_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
+                /// 重新读取一下uitree
+                op_list.extraction.reset_uitree_dict(Global.List2JArray(ui_list));
                 btnUnInstall_Click(null, null);
                 //btnUnInstall.Enabled = false;
                 //btnInstallHook.Enabled = true;
                 Thread.Sleep(1000);
                 task_form = new Form2(this);
-                task_form.run(load_file_path, uitree_path);
+                task_form.run_trigger(op_list.extraction);
 
 
                 /*
@@ -1235,6 +1237,13 @@ namespace WinEvents
                 btnInstallHook.Enabled = false;
                 */
 
+            } else {
+                if (load_file_path == "undefined") {
+                    MessageBox.Show("未选择文件!", "错误");
+                    return;
+                }
+                task_form = new Form2(this);
+                task_form.run(load_file_path, uitree_path);
             }
 
         }
@@ -1280,8 +1289,6 @@ namespace WinEvents
 
 
             //Global.manualResetEvent.Set();
-
-
         }
 
 

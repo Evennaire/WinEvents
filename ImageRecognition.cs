@@ -40,145 +40,143 @@ namespace WinEvents
             // Load image and preprosses
             int height = 640;
             int width = 640;
-            Image img = Image.FromFile(image_path);
-            Image resized_image = FixedSize(img, height, width);
-            Bitmap bitmap = MakeGrayscale((Bitmap)resized_image);
-            //bitmap.Save(Global.log_dir +"grayscale.jpg", System.Drawing.Imaging.ImageFormat.Bmp);  
-            Tensor<float> input = ConvertImageToFloatTensor(bitmap);
-            var inputs = new List<NamedOnnxValue>
-            {
+            using (Image img = Image.FromFile(image_path)) {
+                //Image img = Image.FromFile(image_path);
+                Image resized_image = FixedSize(img, height, width);
+                Bitmap bitmap = MakeGrayscale((Bitmap)resized_image);
+                //bitmap.Save(Global.log_dir +"grayscale.jpg", System.Drawing.Imaging.ImageFormat.Bmp);  
+                Tensor<float> input = ConvertImageToFloatTensor(bitmap);
+                var inputs = new List<NamedOnnxValue>
+                {
                 NamedOnnxValue.CreateFromTensor("images", input)
             };
 
-            // load model and inference
-            string modelFilePath = Global.root_dir + "\\best.onnx";
-            var session = new InferenceSession(modelFilePath);
-            IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
+                // load model and inference
+                string modelFilePath = Global.root_dir + "\\best.onnx";
+                var session = new InferenceSession(modelFilePath);
+                IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
 
-            // process result
-            var resultsArray = results.ToArray();
-            var res = resultsArray[0].AsEnumerable<float>().ToArray();  //confidence
-            var res1 = resultsArray[1].AsEnumerable<Int64>().ToArray(); //label
-            var res2 = resultsArray[2].AsEnumerable<float>().ToArray(); //box
-            int res_len = 4;
-            int box_num = res2.Length / res_len;
+                // process result
+                var resultsArray = results.ToArray();
+                var res = resultsArray[0].AsEnumerable<float>().ToArray();  //confidence
+                var res1 = resultsArray[1].AsEnumerable<Int64>().ToArray(); //label
+                var res2 = resultsArray[2].AsEnumerable<float>().ToArray(); //box
+                int res_len = 4;
+                int box_num = res2.Length / res_len;
 
-            List<float> boxes = new List<float>();
-            List<int> labels = new List<int>();
-            List<float> confidences = new List<float>();
+                List<float> boxes = new List<float>();
+                List<int> labels = new List<int>();
+                List<float> confidences = new List<float>();
 
-            for (int i = 0; i < box_num; i++) {
-                boxes.Add(res2[i * res_len + 0]);
-                boxes.Add(res2[i * res_len + 1]);
-                boxes.Add(res2[i * res_len + 2]);
-                boxes.Add(res2[i * res_len + 3]);
-                confidences.Add(res[i]);
-                labels.Add((int)res1[i]);
-            }
-
-            var predictions = new List<Prediction>();
-            var minConfidence = 0.0f;
-            for (int i = 0; i < boxes.Count - 4; i += 4) {
-                var index = i / 4;
-                if (confidences[index] >= minConfidence) {
-                    predictions.Add(new Prediction {
-                        Box = scale_coords(new Box(boxes[i+0], boxes[i+1], boxes[i+2], boxes[i+3]), img.Width, img.Height, width, height),
-                        Label = LabelMap.Labels[labels[index]],
-                        Confidence = confidences[index]
-                    });
-                }
-            }
-
-            //draw bounding box result
-            Font font = new Font("Arial", 12f, FontStyle.Regular);
-            using (var g = Graphics.FromImage(img)) {
-                //Console.WriteLine("begin drawing");
-                foreach (var p in predictions) {
-                    
-                    int top = (int)(p.Box.Ymin); 
-                    int left = (int)(p.Box.Xmin);
-                    int bottom = (int)(p.Box.Ymax);
-                    int right = (int)(p.Box.Xmax);
-                    //Console.WriteLine(top + ", " + left);
-                    //绘制目标位置
-                    g.DrawRectangle(new System.Drawing.Pen(Color.Red, 3),
-                        new System.Drawing.Rectangle(left, top, right - left, bottom - top));
-                    //绘制目标分类与置信分值
-                    //g.DrawString($"{p.Label}, {p.Confidence:0.00}", font, new SolidBrush(Color.Black), new PointF(p.Box.Xmin, p.Box.Ymin));
-
+                for (int i = 0; i < box_num; i++) {
+                    boxes.Add(res2[i * res_len + 0]);
+                    boxes.Add(res2[i * res_len + 1]);
+                    boxes.Add(res2[i * res_len + 2]);
+                    boxes.Add(res2[i * res_len + 3]);
+                    confidences.Add(res[i]);
+                    labels.Add((int)res1[i]);
                 }
 
-                //img.Save(Global.log_dir + "cap_bounding_" + path_suffix);
-            }
-
-            //2.尝试判断list/table
-            //找到鼠标所在的最小矩形
-            Rectangle mouse_rect = new Rectangle(0, 0, 0, 0);
-            bool found = false;
-            foreach (var p in predictions) {
-                Rectangle rect = Rectangle.FromLTRB((int)p.Box.Xmin, (int)p.Box.Ymin, (int)p.Box.Xmax, (int)p.Box.Ymax);
-                if (rect.Contains(mouse_x,mouse_y) && (mouse_rect.Width > rect.Width || mouse_rect.Width == 0)){
-                    mouse_rect = rect;
-                    found = true;
+                var predictions = new List<Prediction>();
+                var minConfidence = 0.0f;
+                for (int i = 0; i < boxes.Count - 4; i += 4) {
+                    var index = i / 4;
+                    if (confidences[index] >= minConfidence) {
+                        predictions.Add(new Prediction {
+                            Box = scale_coords(new Box(boxes[i + 0], boxes[i + 1], boxes[i + 2], boxes[i + 3]), img.Width, img.Height, width, height),
+                            Label = LabelMap.Labels[labels[index]],
+                            Confidence = confidences[index]
+                        });
+                    }
                 }
-            }
 
-            if (found)
-            {
-                //找所有x/y方向sibling
-                //List<Rectangle> x_sibling_list = new List<Rectangle>();
-                //List<Rectangle> y_sibling_list = new List<Rectangle>();
+                //draw bounding box result
+                Font font = new Font("Arial", 12f, FontStyle.Regular);
+                using (var g = Graphics.FromImage(img)) {
+                    //Console.WriteLine("begin drawing");
+                    foreach (var p in predictions) {
+
+                        int top = (int)(p.Box.Ymin);
+                        int left = (int)(p.Box.Xmin);
+                        int bottom = (int)(p.Box.Ymax);
+                        int right = (int)(p.Box.Xmax);
+                        //Console.WriteLine(top + ", " + left);
+                        //绘制目标位置
+                        g.DrawRectangle(new System.Drawing.Pen(Color.Red, 3),
+                            new System.Drawing.Rectangle(left, top, right - left, bottom - top));
+                        //绘制目标分类与置信分值
+                        //g.DrawString($"{p.Label}, {p.Confidence:0.00}", font, new SolidBrush(Color.Black), new PointF(p.Box.Xmin, p.Box.Ymin));
+
+                    }
+
+                    //img.Save(Global.log_dir + "cap_bounding_" + path_suffix);
+                }
+
+                //2.尝试判断list/table
+                //找到鼠标所在的最小矩形
+                Rectangle mouse_rect = new Rectangle(0, 0, 0, 0);
+                bool found = false;
                 foreach (var p in predictions) {
                     Rectangle rect = Rectangle.FromLTRB((int)p.Box.Xmin, (int)p.Box.Ymin, (int)p.Box.Xmax, (int)p.Box.Ymax);
-                    //垂直方向（x方向重叠）的sibling
-                    if (check_overlap_x(rect, mouse_rect, 0.8)
-                        && (check_line_align(rect.Left, mouse_rect.Left) || check_line_align(rect.Right, mouse_rect.Right) || check_line_align((rect.Left + rect.Right) / 2, (mouse_rect.Left + mouse_rect.Right) / 2))
-                        && (length_equal((double)mouse_rect.Height,(double)rect.Height,0.2)|| length_equal((double)mouse_rect.Width,(double)rect.Width, 0.2)))
-                            x_sibling_list.Add(rect);
-                    //水平方向（y方向重叠）的sibling
-                    if (check_overlap_y(rect, mouse_rect, 0.8)
-                        && (check_line_align(rect.Top, mouse_rect.Top) || check_line_align(rect.Bottom, mouse_rect.Bottom) || check_line_align((rect.Top + rect.Bottom) / 2, (mouse_rect.Top + mouse_rect.Bottom) / 2))
-                        && (length_equal((double)mouse_rect.Height,(double)rect.Height,0.2)|| length_equal((double)mouse_rect.Width,(double)rect.Width, 0.2)))
-                            y_sibling_list.Add(rect);
-                }       
-                //计算index
-                x_sibling_list.Sort((x, y) =>
-                {
-                    return x.Top.CompareTo(y.Top);
-                });
-                y_sibling_list.Sort((x, y) =>
-                {
-                    return x.Left.CompareTo(y.Left);
-                });
-                index_x = x_sibling_list.IndexOf(mouse_rect);
-                index_y = y_sibling_list.IndexOf(mouse_rect);
-                //画出sibling（暂时用于测试）
-                using (var g = Graphics.FromImage(img)) {
-                    foreach (Rectangle rect in x_sibling_list){
-                         g.DrawRectangle(new System.Drawing.Pen(Color.Blue, 3), rect);
+                    if (rect.Contains(mouse_x, mouse_y) && (mouse_rect.Width > rect.Width || mouse_rect.Width == 0)) {
+                        mouse_rect = rect;
+                        found = true;
                     }
-                    foreach (Rectangle rect in y_sibling_list){
-                        g.DrawRectangle(new System.Drawing.Pen(Color.Green, 3), rect);
-                    }
-                    //标记点击位置
-                    g.DrawEllipse(new System.Drawing.Pen(Color.Yellow, 3), Rectangle.FromLTRB(mouse_x-2, mouse_y-2, mouse_x+2, mouse_y+2));
-                    g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), mouse_rect);
-                    //标记list的index
-                    g.DrawString("vertical:"+index_x.ToString()+" , horizontal:"+index_y.ToString(), font, new SolidBrush(Color.Yellow), new PointF(mouse_rect.Right,mouse_rect.Top));
-                    img.Save(Global.log_dir + "cap_sibling_" + path_suffix);
                 }
-                //根据个数判断list/table
-                if (x_sibling_list.Count >= 3 && y_sibling_list.Count >= 3)
-                    return 3;
-                else if (x_sibling_list.Count >= 3)
-                    return 2;
-                else if (y_sibling_list.Count >= 3)
-                    return 1;
-                else
-                    return 0;
-            }
-            else{
-                Debug.WriteLine("没有找到鼠标所在的Bounding Rectangle");
+
+                if (found) {
+                    //找所有x/y方向sibling
+                    //List<Rectangle> x_sibling_list = new List<Rectangle>();
+                    //List<Rectangle> y_sibling_list = new List<Rectangle>();
+                    foreach (var p in predictions) {
+                        Rectangle rect = Rectangle.FromLTRB((int)p.Box.Xmin, (int)p.Box.Ymin, (int)p.Box.Xmax, (int)p.Box.Ymax);
+                        //垂直方向（x方向重叠）的sibling
+                        if (check_overlap_x(rect, mouse_rect, 0.8)
+                            && (check_line_align(rect.Left, mouse_rect.Left) || check_line_align(rect.Right, mouse_rect.Right) || check_line_align((rect.Left + rect.Right) / 2, (mouse_rect.Left + mouse_rect.Right) / 2))
+                            && (length_equal((double)mouse_rect.Height, (double)rect.Height, 0.2) || length_equal((double)mouse_rect.Width, (double)rect.Width, 0.2)))
+                            x_sibling_list.Add(rect);
+                        //水平方向（y方向重叠）的sibling
+                        if (check_overlap_y(rect, mouse_rect, 0.8)
+                            && (check_line_align(rect.Top, mouse_rect.Top) || check_line_align(rect.Bottom, mouse_rect.Bottom) || check_line_align((rect.Top + rect.Bottom) / 2, (mouse_rect.Top + mouse_rect.Bottom) / 2))
+                            && (length_equal((double)mouse_rect.Height, (double)rect.Height, 0.2) || length_equal((double)mouse_rect.Width, (double)rect.Width, 0.2)))
+                            y_sibling_list.Add(rect);
+                    }
+                    //计算index
+                    x_sibling_list.Sort((x, y) => {
+                        return x.Top.CompareTo(y.Top);
+                    });
+                    y_sibling_list.Sort((x, y) => {
+                        return x.Left.CompareTo(y.Left);
+                    });
+                    index_x = x_sibling_list.IndexOf(mouse_rect);
+                    index_y = y_sibling_list.IndexOf(mouse_rect);
+                    //画出sibling（暂时用于测试）
+                    using (var g = Graphics.FromImage(img)) {
+                        foreach (Rectangle rect in x_sibling_list) {
+                            g.DrawRectangle(new System.Drawing.Pen(Color.Blue, 3), rect);
+                        }
+                        foreach (Rectangle rect in y_sibling_list) {
+                            g.DrawRectangle(new System.Drawing.Pen(Color.Green, 3), rect);
+                        }
+                        //标记点击位置
+                        g.DrawEllipse(new System.Drawing.Pen(Color.Yellow, 3), Rectangle.FromLTRB(mouse_x - 2, mouse_y - 2, mouse_x + 2, mouse_y + 2));
+                        g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), mouse_rect);
+                        //标记list的index
+                        g.DrawString("vertical:" + index_x.ToString() + " , horizontal:" + index_y.ToString(), font, new SolidBrush(Color.Yellow), new PointF(mouse_rect.Right, mouse_rect.Top));
+                        img.Save(Global.log_dir + "cap_sibling_" + path_suffix);
+                    }
+                    //根据个数判断list/table
+                    if (x_sibling_list.Count >= 3 && y_sibling_list.Count >= 3)
+                        return 3;
+                    else if (x_sibling_list.Count >= 3)
+                        return 2;
+                    else if (y_sibling_list.Count >= 3)
+                        return 1;
+                    else
+                        return 0;
+                } else {
+                    Debug.WriteLine("没有找到鼠标所在的Bounding Rectangle");
+                }
             }
             return 0;
         }
@@ -385,56 +383,58 @@ namespace WinEvents
         /// </summary>
         public static int check_element_in_list(Rectangle key_rect, List<Rectangle> rect_list, string screen_cap1, string screen_cap2){
             //方法1.优先使用图像识别法
-            Image img1 = Image.FromFile(screen_cap1);
-            Image img2 = Image.FromFile(screen_cap2);
-            SIFT siftCPU = new SIFT();
-            Image key_rect_img = cutImage(img1, key_rect.Location, key_rect.Width, key_rect.Height);
-            Image<Bgr, Byte> key_rect_img1 = ((Bitmap)key_rect_img).ToImage<Bgr, Byte>();
-            Image<Gray, Byte> grey1 = key_rect_img1.Convert<Gray, Byte>(); //比较对象1
-            //grey1.Save(Global.log_dir + "test_grey1.jpg");
-            VectorOfKeyPoint modelKeyPoints1 = new VectorOfKeyPoint();
-            MKeyPoint[] mKeyPoints_get = siftCPU.Detect(grey1, null); //
-            modelKeyPoints1.Push(mKeyPoints_get); //
-            Mat descriptors1 = new Mat();
-            siftCPU.DetectAndCompute(grey1, null, modelKeyPoints1, descriptors1, false);
-            //逐个查找是否有相同元素
-            for(int index=0; index<rect_list.Count; index++){
-                Image rect_img1 = cutImage(img2, ((Rectangle)rect_list[index]).Location, ((Rectangle)rect_list[index]).Width, ((Rectangle)rect_list[index]).Height);
-                Image<Bgr, Byte> rect_img2 = ((Bitmap)rect_img1).ToImage<Bgr, Byte>();
-                Image<Gray, Byte> grey2 = rect_img2.Convert<Gray, Byte>(); //比较对象2
-                //grey2.Save(Global.log_dir + "test_grey2_"+ index.ToString() +".jpg");
-                VectorOfKeyPoint modelKeyPoints2 = new VectorOfKeyPoint();
-                MKeyPoint[] mPoints2_get = siftCPU.Detect(grey2, null);
-                modelKeyPoints2.Push(mPoints2_get);
-                Mat descriptors2 = new Mat(); 
-                siftCPU.DetectAndCompute(grey2, null, modelKeyPoints2, descriptors2, false);
-                BFMatcher bf = new BFMatcher(DistanceType.L2Sqr);  //todo
-                VectorOfVectorOfDMatch matches = new VectorOfVectorOfDMatch();
-                bf.KnnMatch(descriptors2,descriptors1,matches,2);
-                //过滤相似/相近的点
-                //double uniqueness_threshold = 0.8;
-                //Mat mask = new Mat(matches.Size, 1, DepthType.Cv8U, 1);
-                //mask.SetTo(new MCvScalar(255));
-                //Features2DToolbox.VoteForUniqueness(matches, uniqueness_threshold, mask);
-                //计算similarity
-                List<VectorOfDMatch> good_match = new List<VectorOfDMatch>();
-                double evaluation = 0;
-                for(int i=0; i<matches.Size; i++){
-                    if(matches[i].Size >= 2 && matches[i][0].Distance < 0.75 * matches[i][1].Distance){
-                        VectorOfDMatch tmp= new VectorOfDMatch();
-                        MDMatch[] mDMatch = new MDMatch[3];
-                        mDMatch[0] = matches[i][0];
-                        tmp.Push(mDMatch);
-                        good_match.Add(tmp);
-                        double length = (double)good_match.Count;
-                        evaluation=(length*100)/ modelKeyPoints2.Length;
-                        //Debug.WriteLine("evaluation: "+evaluation.ToString());
-                        if (evaluation > 2.3){  //threshold:2.3
-                            return index; 
+            using (Image img1 = Image.FromFile(screen_cap1)) {
+                using (Image img2 = Image.FromFile(screen_cap2)) { 
+                SIFT siftCPU = new SIFT();
+                Image key_rect_img = cutImage(img1, key_rect.Location, key_rect.Width, key_rect.Height);
+                Image<Bgr, Byte> key_rect_img1 = ((Bitmap)key_rect_img).ToImage<Bgr, Byte>();
+                Image<Gray, Byte> grey1 = key_rect_img1.Convert<Gray, Byte>(); //比较对象1
+                                                                               //grey1.Save(Global.log_dir + "test_grey1.jpg");
+                VectorOfKeyPoint modelKeyPoints1 = new VectorOfKeyPoint();
+                MKeyPoint[] mKeyPoints_get = siftCPU.Detect(grey1, null); //
+                modelKeyPoints1.Push(mKeyPoints_get); //
+                Mat descriptors1 = new Mat();
+                siftCPU.DetectAndCompute(grey1, null, modelKeyPoints1, descriptors1, false);
+                    //逐个查找是否有相同元素
+                    for (int index = 0; index < rect_list.Count; index++) {
+                        Image rect_img1 = cutImage(img2, ((Rectangle)rect_list[index]).Location, ((Rectangle)rect_list[index]).Width, ((Rectangle)rect_list[index]).Height);
+                        Image<Bgr, Byte> rect_img2 = ((Bitmap)rect_img1).ToImage<Bgr, Byte>();
+                        Image<Gray, Byte> grey2 = rect_img2.Convert<Gray, Byte>(); //比较对象2
+                                                                                   //grey2.Save(Global.log_dir + "test_grey2_"+ index.ToString() +".jpg");
+                        VectorOfKeyPoint modelKeyPoints2 = new VectorOfKeyPoint();
+                        MKeyPoint[] mPoints2_get = siftCPU.Detect(grey2, null);
+                        modelKeyPoints2.Push(mPoints2_get);
+                        Mat descriptors2 = new Mat();
+                        siftCPU.DetectAndCompute(grey2, null, modelKeyPoints2, descriptors2, false);
+                        BFMatcher bf = new BFMatcher(DistanceType.L2Sqr);  //todo
+                        VectorOfVectorOfDMatch matches = new VectorOfVectorOfDMatch();
+                        bf.KnnMatch(descriptors2, descriptors1, matches, 2);
+                        //过滤相似/相近的点
+                        //double uniqueness_threshold = 0.8;
+                        //Mat mask = new Mat(matches.Size, 1, DepthType.Cv8U, 1);
+                        //mask.SetTo(new MCvScalar(255));
+                        //Features2DToolbox.VoteForUniqueness(matches, uniqueness_threshold, mask);
+                        //计算similarity
+                        List<VectorOfDMatch> good_match = new List<VectorOfDMatch>();
+                        double evaluation = 0;
+                        for (int i = 0; i < matches.Size; i++) {
+                            if (matches[i].Size >= 2 && matches[i][0].Distance < 0.75 * matches[i][1].Distance) {
+                                VectorOfDMatch tmp = new VectorOfDMatch();
+                                MDMatch[] mDMatch = new MDMatch[3];
+                                mDMatch[0] = matches[i][0];
+                                tmp.Push(mDMatch);
+                                good_match.Add(tmp);
+                                double length = (double)good_match.Count;
+                                evaluation = (length * 100) / modelKeyPoints2.Length;
+                                //Debug.WriteLine("evaluation: "+evaluation.ToString());
+                                if (evaluation > 2.3) {  //threshold:2.3
+                                    return index;
+                                }
+                            }
                         }
+                        //继续找下一个元素是否匹配
                     }
                 }
-                //继续找下一个元素是否匹配
             }
 
             //方法2.直接看bounding box是否近似重合

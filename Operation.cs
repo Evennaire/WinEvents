@@ -31,6 +31,8 @@ namespace WinEvents {
         Form1 form = null;
         LoopTask extraction = null;
 
+        public LoopTask extraction = null;
+
 
         // 主线程通信
         public delegate void ThreadCallBackDelegate(int msg);

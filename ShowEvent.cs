@@ -32,44 +32,6 @@ namespace WinEvents
 
         Form1 mainForm = null;
 
-        [System.Runtime.InteropServices.DllImport("user32")]
-        private static extern int mouse_event(int dwFlags, int dx, int dy, int dwData, int dwExtraInfo);
-        [DllImport("user32.dll", EntryPoint = "SetCursorPos")]
-        private static extern int SetCursorPos(int x, int y);
-        const int MOUSEEVENTTF_MOVE = 0x0001;
-        const int MOUSEEVENTTF_LEFTDOWN = 0x0002;
-        const int MOUSEEVENTTF_LEFTUP = 0x0004;
-        const int MOUSEEVENTTF_RIGHTDOWN = 0x0008;
-        const int MOUSEEVENTTF_RIGHTUP = 0x0010;
-        const int MOUSEEVENTTF_ABSOLUTE = 0x8000;
-        const int MOUSEEVENTF_WHEEL = 0x800;
-
-        [DllImport("User32.dll", EntryPoint = "FindWindow")]
-        private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        static extern bool IsWindow(IntPtr hWnd);
-
-
-        [DllImport("user32.dll", SetLastError = true)]
-        static extern void SwitchToThisWindow(IntPtr hWnd, bool turnOn);
-
-        [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
-        public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
-
-        [DllImport("kernel32.dll")]
-        static extern uint GetCurrentThreadId();
-
-        [DllImport("user32.dll", SetLastError=true)]
-        static extern IntPtr GetThreadDesktop(uint dwThreadId);
-
-
-        [DllImport("user32.dll", CharSet = CharSet.Auto, ExactSpelling = true)]
-        public static extern IntPtr GetForegroundWindow();
-
-
-
         long still_threshold = 0;
         long last_event_timestamp = 0;
         bool window_opened = true;
@@ -81,8 +43,6 @@ namespace WinEvents
             init_listener();
             mainForm = _mainForm;
         }
-
-
 
         public void init_listener() {
             StructureChangedEventHandler eventHandler = new StructureChangedEventHandler(event_callBack);
@@ -170,97 +130,10 @@ namespace WinEvents
                             first_op = false;
                         }
                     } catch { }
-                    ///类型1：生成执行脚本element+explorer类型
-                    if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null
-                        && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "explorer")
-                    {
-                        string control_type_op = op["param"]["element"]["controltype"].ToString();
-                        string suffix_op = op["param"]["element"]["suffix"].ToString();
-                        int order_op = (Int32)op["param"]["element"]["order"];
-                        switch (op["type"].ToString()){
-                            case "Copy":
-                                if_succeed = copy(control_type_op, suffix_op, order_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "Paste":
-                                if_succeed = paste(control_type_op, suffix_op, order_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "Click":
-                                if_succeed = click(control_type_op, suffix_op, order_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "DoubleClick":
-                                if_succeed = double_click(control_type_op, suffix_op, order_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "RightClick":
-                                if_succeed = right_click(control_type_op, suffix_op, order_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "WindowOpen":
-                                if_succeed = double_click(control_type_op, suffix_op, order_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                else window_opened = false;
-                                break;
-                             case "TextInput":
-                                string current_text = op["data"].ToString();
-                                if_succeed = textInput(current_text,control_type_op, suffix_op, order_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "FunctionKey":
-                                functionKey(op["keydata"].ToString());
-                                break;
-                            default:
-                                break;
-                        }
-                    }
-                    ///类型2：生成执行脚本element+excel类型
-                    else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null 
-                        && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "excel")
-                    {
-                        string control_type_op = op["param"]["element"]["controltype"].ToString();
-                        string autoid_op = op["param"]["element"]["autoid"].ToString();
-                        switch (op["type"].ToString()){
-                            case "Copy":
-                                if_succeed = copy(control_type_op, autoid_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "Paste":
-                                if_succeed = paste(control_type_op, autoid_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "Click":
-                                if_succeed = click(control_type_op, autoid_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "DoubleClick":
-                                if_succeed = double_click(control_type_op, autoid_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "RightClick":
-                                if_succeed = right_click(control_type_op, autoid_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "WindowOpen":
-                                if_succeed = double_click(control_type_op, autoid_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                else window_opened = false;
-                                break;
-                            case "TextInput":
-                                string current_text = op["data"].ToString();
-                                if_succeed = textInput(current_text,control_type_op, autoid_op);
-                                if (!if_succeed) fail_list.Add(op["type"]);
-                                break;
-                            case "FunctionKey":
-                                functionKey(op["keydata"].ToString());
-                                break;
-                            default:
-                                break;
-                        }
-                    }
-                    ///类型3：生成执行脚本element+图像处理类型
-                    else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null 
+
+
+                    /// 类型1：根据图像
+                    if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null 
                         && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "image"){
                         string template_path = op["param"]["element"]["image_path"].ToString();
                         int top = (int)op["param"]["element"]["top"];
@@ -285,7 +158,7 @@ namespace WinEvents
                                 break;
                         }
                     }
-                    ///类型4：生成执行脚本window类型
+                    ///类型2：window类型
                     else if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("window") && op["param"]["window"] is JObject && ((JObject)op["param"]["window"]).ContainsKey("type"))
                     {
                          switch (op["type"].ToString()){
@@ -312,16 +185,9 @@ namespace WinEvents
                                 break;
                          }
                     }
-                    ///类型 5 & 6
+                    /// 其它autoid类型
                     else{
-                        ///类型4：生成执行脚本element+autoids类型
-                        if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["param"]["element"] != null && ((JObject)op["param"]["element"]).ContainsKey("type") && op["param"]["element"]["type"].ToString() == "autoids"){
-                            Debug.WriteLine("生成执行脚本autoids类型");
-                        }
-                        ///类型5：直接复现oplist
-                        else{
-                            
-                        }
+
                         //根据操作类型进行复现
                         switch (op["type"].ToString()){
                             case "Copy":
@@ -386,12 +252,6 @@ namespace WinEvents
                                 {
                                     JObject element = (JObject)op["param"]["element"];
                                     if_succeed = right_click(element);
-                                }
-                                //todo:桌面元素？
-                                else if (op["data"] != null && op["data"].ToString() != "") 
-                                {
-                                     string name_ = op["data"].ToString();
-                                     if_succeed = rightClick(name_);
                                 }
                                 if (!if_succeed) fail_list.Add(op["type"]);
                                 break;
@@ -503,8 +363,6 @@ namespace WinEvents
         }
 
 
-
-
         public bool click(JObject element) {
             if (element == null) return false;
             AutomationElement x = null;
@@ -514,6 +372,7 @@ namespace WinEvents
                 x = findElementByAutoIds((JArray)element["autoids"]);
             }
             if (x != null) {
+                //UIElement.highlight(x);
                 do_click(x);
                 return true;
             } else {
@@ -522,20 +381,6 @@ namespace WinEvents
             return false;
         }
 
-        ///复现click
-        ///autoids类型
-        public bool click(JArray autoids) {
-            if (autoids == null) return false;
-            AutomationElement x = findElementByAutoIds(autoids);
-            if (x != null) {
-                UIElement.highlight(x);
-                do_click(x);
-                return true;
-            }
-            return false;
-        }
-        ///复现click
-        ///image类型
         public bool click(string template_path, Rectangle template_rect) {
             Rectangle rect = findElementByImage(template_path, template_rect);
             //图像匹配方法寻找元素
@@ -548,30 +393,35 @@ namespace WinEvents
             }
             return true;
         }
-        ///复现click
-        ///explorer类型
-        public bool click(string control_type, string suffix, int order) {
-            if (control_type == "" || order < 0 ) return false;
-            AutomationElement x = findElementByExplorer(control_type,suffix,order);
-            if (x != null) {
-                do_click(x);
-                return true;
-            }
-            return false;
-        }
-        ///复现click
-        ///excel类型
-        public bool click(string control_type, string autoid)
-        {
-            if (control_type == "" || autoid == "") return false;
-            AutomationElement x = findElementByExcel(control_type, autoid);
-            if (x != null){
-                do_click(x);
-                return true;
-            }
-            return false;
-        }
 
+        public bool right_click(JObject element) {
+            if (element == null) return false;
+            AutomationElement x = null;
+            if (element.ContainsKey("parent")) {
+                x = findElementByParent(element);
+            } else if (element.ContainsKey("autoids")) {
+                x = findElementByAutoIds((JArray)element["autoids"]);
+            }
+            if (x != null) {
+                do_rightclick(x);
+                return true;
+            } else {
+                Console.WriteLine("element not found: " + element.ToString());
+            }
+            return false;
+        }
+        public bool rightClick(string template_path, Rectangle template_rect) {
+            Rectangle rect = findElementByImage(template_path, template_rect);
+            //图像匹配方法寻找元素
+            if (rect != null) {
+                do_rightclick((rect.Left + rect.Right) / 2, (rect.Top + rect.Bottom) / 2);
+            }
+            //若找不到元素，直接点击原始坐标
+            else {
+                do_rightclick((template_rect.Left + template_rect.Right) / 2, (template_rect.Top + template_rect.Bottom) / 2);
+            }
+            return true;
+        }
 
         public bool double_click(JObject element) {
             if (element == null) return false;
@@ -590,20 +440,6 @@ namespace WinEvents
             return false;
         }
 
-
-        ///复现double click
-        ///autoids类型
-        public bool double_click(JArray autoids) {
-            if (autoids == null) return false;
-            AutomationElement x = findElementByAutoIds(autoids);
-            if (x != null) {
-                do_double_click(x);
-                return true;
-            }
-            return false;
-        }
-        ///复现click
-        ///image类型
         public bool double_click(string template_path, Rectangle template_rect) {
             Rectangle rect = findElementByImage(template_path, template_rect);
             //图像匹配方法寻找元素
@@ -616,31 +452,6 @@ namespace WinEvents
             }
             return true;
         }
-        ///复现double click
-        ///explorer类型
-        public bool double_click(string control_type, string suffix, int order)
-        {
-            if (control_type == "" || order < 0) return false;
-            AutomationElement x = findElementByExplorer(control_type, suffix, order);
-            if (x != null){
-                do_double_click(x);
-                return true;
-            }
-            return false;
-        }
-        ///复现double click
-        ///excel类型
-        public bool double_click(string control_type, string autoid)
-        {
-            if (control_type == "" || autoid == "") return false;
-            AutomationElement x = findElementByExcel(control_type, autoid);
-            if (x != null){
-                do_double_click(x);
-                return true;
-            }
-            return false;
-        }
-
 
         public bool middle_click(JArray autoids, int delta) {
             if (autoids == null) return false;
@@ -652,7 +463,6 @@ namespace WinEvents
             }
             return false;
         }
-
 
         ///复现click一次
         public void do_click(AutomationElement element) {
@@ -693,6 +503,24 @@ namespace WinEvents
             SetCursorPos(dx, dy);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            return;
+        }
+
+        ///复现rightclick一次
+        public void do_rightclick(AutomationElement element) {
+            int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
+            int dy = (int)(element.Current.BoundingRectangle.Top + element.Current.BoundingRectangle.Bottom) / 2;
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
+            return;
+        }
+
+        ///复现rightclick一次 : 按照坐标
+        public void do_rightclick(int dx, int dy) {
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
             return;
         }
 
@@ -816,90 +644,318 @@ namespace WinEvents
             SendKeys.SendWait("^c");
             return true;
         }
-
-        ///复现copy
-        ///autoids类型
-        public bool copy(JArray autoids) {
-            AutomationElement x = findElementByAutoIds(autoids);
-            if (x != null) {
-                //do_click(x);
-                SendKeys.SendWait("^c");
-                return true;
-            }
-            return false;
-        }
-        ///复现copy
-        ///explorer类型
-        public bool copy(string control_type, string suffix, int order)
-        {
-            if (control_type == "" || order < 0) return false;
-            AutomationElement x = findElementByExplorer(control_type, suffix, order);
-            if (x != null){
-                //do_click(x);
-                SendKeys.SendWait("^c");
-                return true;
-            }
-            return false;
-        }
-        ///复现copy
-        ///excel类型
-        public bool copy(string control_type, string autoid)
-        {
-            if (control_type == "" || autoid == "") return false;
-            AutomationElement x = findElementByExcel(control_type, autoid);
-            if (x != null){
-                //do_click(x);
-                SendKeys.SendWait("^c");
-                return true;
-            }
-            return false;
-        }
-
         public bool paste() {
             SendKeys.SendWait("^v");
             return true;
         }
-
-        ///复现paste
-        ///autoids类型
-        public bool paste(JArray autoids) {
-            AutomationElement x = findElementByAutoIds(autoids);
-            if (x != null) {
-                //do_click(x);
-                SendKeys.SendWait("^v");
-                return true;
-            }
-            return false;
-        }
-        ///复现paste
-        ///explorer类型
-        public bool paste(string control_type, string suffix, int order){
-            if (control_type == "" || order < 0) return false;
-            AutomationElement x = findElementByExplorer(control_type, suffix, order);
-            if (x != null){
-                //do_click(x);
-                SendKeys.SendWait("^v");
-                return true;
-            }
-            return false;
-        }
-        ///复现paste
-        ///excel类型
-        public bool paste(string control_type, string autoid){
-            if (control_type == "" || autoid == "") return false;
-            AutomationElement x = findElementByExcel(control_type, autoid);
-            if (x != null){
-                //do_click(x);
-                SendKeys.SendWait("^v");
-                return true;
-            }
-            return false;
-        }
-
         public bool cut() {
             SendKeys.SendWait("^x");
             return true;
         }
+        public bool save() {
+            SendKeys.SendWait("^s");
+            return true;
+        }
+
+
+        ///复现 windowFocusChange
+        bool windowFocusChange(bool isDesktop, JArray autoids_, bool isChrome = false) {
+            if (!isDesktop && !isChrome)  //切换到指定窗口
+            {
+                JObject autoids = null;
+                try {
+                    autoids = (JObject)autoids_[0];
+                } catch {
+                    return false;
+                }
+                //AutomationElement window = tryFindWindowByAutoIds(autoids);
+
+                string name = autoids["name"].ToString();
+                string classname = autoids["classname"].ToString();
+
+                if (true)//(window != null)
+                {
+                    IntPtr handle = IntPtr.Zero;
+                    if (name != "") {
+                        handle = FindWindow(null, name);
+                    } else if (classname != "") {
+                        handle = FindWindow(classname, null);
+                    }
+                    if (handle != IntPtr.Zero && IsWindow(handle)) {
+                        SwitchToThisWindow(handle, true);
+                        return true;
+                    }
+                }
+                return false;
+            } else if (isDesktop)    //切换到桌面
+              {
+                IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
+                SwitchToThisWindow(handle, true);
+                return true;
+            } else if (isChrome) {
+                // switch to window whose title contains "Chrome"
+                Console.WriteLine("switch to Chrome");
+                EnumWindows(delegate (IntPtr hWnd, int lParam) {
+                    StringBuilder sb = new StringBuilder(256);
+                    //get window name
+                    GetWindowTextW(hWnd, sb, sb.Capacity);
+                    string WindowName = sb.ToString();
+                    if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
+                        //Console.WriteLine(WindowName);
+                        if (WindowName.Contains("Chrome")) {
+                            SwitchToThisWindow(hWnd, true);
+                        }
+                    }
+                    return true;
+                }, 0);
+
+                return true;
+            }
+            return false;
+        }
+
+
+        /*///复现 windowOpen
+        bool windowOpen(string path)
+        {
+            int val = ShellExecute((int)IntPtr.Zero, "Open", path, "", "", 1);
+            if (val < 32)
+                return false;
+            return true;
+        }*/
+
+        ///复现 windowClose
+        bool windowClose(JObject element) {
+            JObject autoids = null;
+            try {
+                autoids = (JObject)element["autoids"][0];
+            } catch {
+                return false;
+            }
+            AutomationElement window = tryFindWindowByAutoIds(autoids);
+            if (window != null) {
+                IntPtr handle = IntPtr.Zero;
+                if (window.Current.Name != "") {
+                    handle = FindWindow(null, window.Current.Name);
+                } else if (window.Current.ClassName != "") {
+                    handle = FindWindow(window.Current.ClassName, null);
+                }
+                if (handle != IntPtr.Zero) {
+                    //切换到该窗口
+                    SwitchToThisWindow(handle, true);
+                    //点击关机按钮
+                    var condition1 = new AndCondition(
+                                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                                        new PropertyCondition(AutomationElement.NameProperty, "关闭"));
+                    /*var condition2 = new AndCondition(
+                                        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button), 
+                                        new PropertyCondition(AutomationElement.NameProperty,"Close"));*/
+                    AutomationElement close_button = window.FindFirst(TreeScope.Descendants, condition1);
+                    do_click(close_button);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        ///复现TextInput
+        ///autoids类型
+        public bool textInput(string current_text, JObject element, string process_name) {
+            if (element == null) return false;
+            AutomationElement x = null;
+            if (element.ContainsKey("parent")) {
+                x = findElementByParent(element);
+            } else if (element.ContainsKey("autoids")) {
+                x = findElementByAutoIds((JArray)element["autoids"]);
+            }
+            if (x != null) {
+                //按照window类型分类讨论
+                switch (process_name) {
+                    case "EXCEL":
+                        //点击单元格左上角，进入excel覆盖输入模式
+                        int dx = (int)x.Current.BoundingRectangle.Right - 1;
+                        int dy = (int)x.Current.BoundingRectangle.Bottom - 1;
+                        SetCursorPos(dx, dy);
+                        SetCursorPos(dx, dy);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                        //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                        //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                        SendKeys.SendWait(current_text);
+                        break;
+                    case "explorer":
+                        do_click(x);
+                        SendKeys.SendWait("{F2}");
+                        SendKeys.SendWait("^A");
+                        SendKeys.SendWait("{DELETE}");
+                        SendKeys.SendWait(current_text);
+                        SendKeys.SendWait("{ENTER}");
+                        break;
+                    default:
+                        ///todo
+                        object curPattern = null;
+                        if (x.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
+                            //x.SetFocus();
+                            do_click(x);
+                            ((TextPattern)curPattern).DocumentRange.Select();
+                            SendKeys.SendWait("{BACKSPACE}");
+                        }
+                        // todo: 剪切板中其它数据格式
+                        string backup = Clipboard.GetText();
+                        if (backup == null) { backup = ""; }
+                        //if(current_text != null)
+                        Clipboard.SetText(current_text);
+                        SendKeys.SendWait("^v");
+                        //if(backup != null)
+                        Clipboard.SetText(backup);
+                        break;
+                }
+                return true;
+
+
+            }
+            return false;
+        }
+        ///复现TextInput
+        ///explorer类型
+        public bool textInput(string current_text, string control_type, string suffix, int order) {
+            if (control_type == "" || order < 0) return false;
+            AutomationElement x = findElementByExplorer(control_type, suffix, order);
+            if (x != null) {
+                //F2
+                do_click(x);
+                SendKeys.SendWait("{F2}");
+                //删除全部
+                SendKeys.SendWait("^A");
+                SendKeys.SendWait("{DELETE}");
+                //输入
+                SendKeys.SendWait(current_text);
+                SendKeys.SendWait("{ENTER}");
+                return true;
+            }
+            return false;
+        }
+        ///复现TextInput
+        ///excel类型
+        public bool textInput(string current_text, string control_type, string autoid) {
+            if (control_type == "" || autoid == "") return false;
+            AutomationElement x = findElementByExcel(control_type, autoid);
+            if (x != null) {
+                //点击单元格左上角，进入excel覆盖输入模式
+                int dx = (int)x.Current.BoundingRectangle.Right - 1;
+                int dy = (int)x.Current.BoundingRectangle.Bottom - 1;
+                SetCursorPos(dx, dy);
+                SetCursorPos(dx, dy);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                //输入文字
+                SendKeys.SendWait(current_text);
+                return true;
+            }
+            return false;
+        }
+
+        ///复现Return
+        public bool enter() {
+            SendKeys.SendWait("{ENTER}");
+            return true;
+        }
+
+        public bool functionKey(string keydata) {
+            switch (keydata) {
+                case "Tab":
+                    SendKeys.SendWait("	{TAB}");
+                    break;
+                case "Capital":
+                    SendKeys.SendWait("{CAPSLOCK}");
+                    break;
+                case "LShiftKey":
+                    SendKeys.SendWait("+");
+                    break;
+                case "LControlKey":
+                    SendKeys.SendWait("^");
+                    break;
+                case "LWin":
+                    SendKeys.SendWait("");
+                    break;
+                case "LMenu":
+                    SendKeys.SendWait("%");
+                    break;
+                case "RMenu":
+                    SendKeys.SendWait("%");
+                    break;
+                case "RControlKey":
+                    SendKeys.SendWait("^");
+                    break;
+                case "RWin":
+                    SendKeys.SendWait("");
+                    break;
+                case "Left":
+                    SendKeys.SendWait("{LEFT}");
+                    break;
+                case "Up":
+                    SendKeys.SendWait("{UP}");
+                    break;
+                case "Down":
+                    SendKeys.SendWait("{DOWN}");
+                    break;
+                case "Right":
+                    SendKeys.SendWait("{RIGHT}");
+                    break;
+                case "RShiftKey":
+                    SendKeys.SendWait("+");
+                    break;
+                case "Back":
+                    SendKeys.SendWait("{BACKSPACE}");
+                    break;
+                case "Delete":
+                    SendKeys.SendWait("{DEL}");
+                    break;
+                case "F1":
+                    SendKeys.SendWait("{F1}");
+                    break;
+                case "F2":
+                    SendKeys.SendWait("{F2}");
+                    break;
+                case "F3":
+                    SendKeys.SendWait("{F3}");
+                    break;
+                case "F4":
+                    SendKeys.SendWait("{F4}");
+                    break;
+                case "F5":
+                    SendKeys.SendWait("{F5}");
+                    break;
+                case "F6":
+                    SendKeys.SendWait("{F6}");
+                    break;
+                case "F7":
+                    SendKeys.SendWait("{F7}");
+                    break;
+                case "F8":
+                    SendKeys.SendWait("{F8}");
+                    break;
+                case "F9":
+                    SendKeys.SendWait("{F9}");
+                    break;
+                case "F10":
+                    SendKeys.SendWait("{F10}");
+                    break;
+                case "F11":
+                    SendKeys.SendWait("{F11}");
+                    break;
+                case "F12":
+                    SendKeys.SendWait("{F12}");
+                    break;
+                default:
+                    break;
+            }
+            return true;
+        }
+
+
 
 
         ///通过autoids查找目标元素，定期刷新
@@ -920,7 +976,7 @@ namespace WinEvents
 
         ///通过autoids查找目标元素
         public AutomationElement tryFindElementByAutoIds(JArray autoids) {
-            //Console.WriteLine("try find element by autoids " + autoids);
+            //Console.WriteLine("try find element by autoids ");
             if (autoids.Count() == 0) return null;
 
             List<AutomationElement> xs = new List<AutomationElement>();
@@ -1221,433 +1277,6 @@ namespace WinEvents
             return element;
         }
 
-        ///复现 windowFocusChange
-        bool windowFocusChange(bool isDesktop, JArray autoids_, bool isChrome=false)
-        {
-            if(!isDesktop && !isChrome)  //切换到指定窗口
-            {
-                JObject autoids = null;
-                try
-                {
-                    autoids = (JObject)autoids_[0];
-                }
-                catch
-                {
-                    return false;
-                }
-                //AutomationElement window = tryFindWindowByAutoIds(autoids);
-
-                string name = autoids["name"].ToString();
-                string classname = autoids["classname"].ToString();
-
-                if (true)//(window != null)
-                {
-                    IntPtr handle = IntPtr.Zero;
-                    if (name != "")
-                    {
-                        handle = FindWindow(null, name);
-                    }
-                    else if (classname != "")
-                    {
-                        handle = FindWindow(classname, null);
-                    }
-                    if (handle != IntPtr.Zero && IsWindow(handle))
-                    {
-                        SwitchToThisWindow(handle, true);
-                        return true;
-                    }
-                }
-                return false;
-            }
-            else if (isDesktop)    //切换到桌面
-            {
-                 IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
-                 SwitchToThisWindow(handle,true);
-                 return true;
-            }
-            else if (isChrome) {
-                // switch to window whose title contains "Chrome"
-                Console.WriteLine("switch to Chrome");
-                EnumWindows(delegate (IntPtr hWnd, int lParam) {
-                    StringBuilder sb = new StringBuilder(256);
-                    //get window name
-                    GetWindowTextW(hWnd, sb, sb.Capacity);
-                    string WindowName = sb.ToString();
-                    if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
-                        //Console.WriteLine(WindowName);
-                        if (WindowName.Contains("Chrome")) {
-                            SwitchToThisWindow(hWnd, true);
-                        }
-                    }
-                    return true;
-                }, 0);
-
-                return true;
-            }
-            return false;
-        }
-        
-
-        /*///复现 windowOpen
-        bool windowOpen(string path)
-        {
-            int val = ShellExecute((int)IntPtr.Zero, "Open", path, "", "", 1);
-            if (val < 32)
-                return false;
-            return true;
-        }*/
-
-        ///复现 windowClose
-        bool windowClose(JObject element)
-        {
-            JObject autoids = null;
-            try
-            {
-                autoids = (JObject)element["autoids"][0];
-            }
-            catch
-            {
-                return false;
-            }
-            AutomationElement window = tryFindWindowByAutoIds(autoids);
-            if (window != null)
-            {
-                IntPtr handle = IntPtr.Zero;
-                if (window.Current.Name != "")
-                {
-                    handle = FindWindow(null, window.Current.Name);
-                }
-                else if (window.Current.ClassName != "")
-                {
-                    handle = FindWindow(window.Current.ClassName, null);
-                }
-                if (handle != IntPtr.Zero)
-                {
-                    //切换到该窗口
-                    SwitchToThisWindow(handle, true);
-                    //点击关机按钮
-                    var condition1 = new AndCondition(
-                                        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button), 
-                                        new PropertyCondition(AutomationElement.NameProperty,"关闭"));
-                    /*var condition2 = new AndCondition(
-                                        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button), 
-                                        new PropertyCondition(AutomationElement.NameProperty,"Close"));*/
-                    AutomationElement close_button = window.FindFirst(TreeScope.Descendants, condition1);
-                    do_click(close_button);
-                    return true;
-                }
-            }
-            return false;
-        }
-
-
-
-        public bool right_click(JObject element) {
-            if (element == null) return false;
-            AutomationElement x = null;
-            if (element.ContainsKey("parent")) {
-                x = findElementByParent(element);
-            } else if (element.ContainsKey("autoids")) {
-                x = findElementByAutoIds((JArray)element["autoids"]);
-            }
-            if (x != null) {
-                do_rightclick(x);
-                return true;
-            } else {
-                Console.WriteLine("element not found: " + element.ToString());
-            }
-            return false;
-        }
-
-
-        ///复现RightClick
-        ///autoids类型
-        bool rightClick(JArray autoids)
-        {
-            AutomationElement x = findElementByAutoIds(autoids);
-            if (x != null) {
-                do_rightclick(x);
-                return true;
-            }
-            return false;
-        }
-        ///复现RightClick
-        ///autoids类型
-        bool rightClick(string name_)
-         {
-
-            AutomationElement x = tryFindDesktopElement(name_);
-            if (x != null) {
-                do_rightclick(x);
-                return true;
-            }
-            return false;
-         }
-        ///复现click
-        ///image类型
-        public bool rightClick(string template_path, Rectangle template_rect) {
-            Rectangle rect = findElementByImage(template_path, template_rect);
-            //图像匹配方法寻找元素
-            if(rect != null){
-                do_rightclick((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
-            }
-            //若找不到元素，直接点击原始坐标
-            else{
-                do_rightclick((template_rect.Left+template_rect.Right)/2, (template_rect.Top+template_rect.Bottom)/2);
-            }
-            return true;
-        }
-        ///复现RightClick
-        ///explorer类型
-        bool right_click(string control_type, string suffix, int order){
-            if (control_type == "" || order < 0) return false;
-            AutomationElement x = findElementByExplorer(control_type, suffix, order);
-            if (x != null){
-                do_rightclick(x);
-                return true;
-            }
-            return false;
-        }
-        ///复现RightClick
-        ///excel类型
-        bool right_click(string control_type, string autoid)
-        {
-            if (control_type == "" || autoid == "") return false;
-            AutomationElement x = findElementByExcel(control_type, autoid);
-            if (x != null){
-                do_rightclick(x);
-                return true;
-            }
-            return false;
-        }
-
-
-        ///复现rightclick一次
-        public void do_rightclick(AutomationElement element)
-        {
-            int dx = (int)(element.Current.BoundingRectangle.Left+element.Current.BoundingRectangle.Right)/2;
-            int dy = (int)(element.Current.BoundingRectangle.Top+element.Current.BoundingRectangle.Bottom)/2;
-            SetCursorPos(dx, dy);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
-            return;
-        }
-
-        ///复现rightclick一次 : 按照坐标
-        public void do_rightclick(int dx, int dy)
-        {
-            SetCursorPos(dx, dy);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
-            return;
-        }
-
-        ///复现TextInput
-        ///autoids类型
-        public bool textInput(string current_text, JObject element, string process_name)
-        {
-            if (element == null) return false;
-            AutomationElement x = null;
-            if (element.ContainsKey("parent")) {
-                x = findElementByParent(element);
-            } else if (element.ContainsKey("autoids")) {
-                x = findElementByAutoIds((JArray)element["autoids"]);
-            }
-            if (x != null){
-                //按照window类型分类讨论
-                switch (process_name) { 
-                    case "EXCEL":
-                        //点击单元格左上角，进入excel覆盖输入模式
-                        int dx = (int)x.Current.BoundingRectangle.Right-1;
-                        int dy = (int)x.Current.BoundingRectangle.Bottom-1;
-                        SetCursorPos(dx, dy);
-                        SetCursorPos(dx, dy);
-                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                        mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-                        //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                        //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-                        SendKeys.SendWait(current_text);
-                        break;
-                    case "explorer":
-                        do_click(x);
-                        SendKeys.SendWait("{F2}");
-                        SendKeys.SendWait("^A");
-                        SendKeys.SendWait("{DELETE}");
-                        SendKeys.SendWait(current_text);
-                        SendKeys.SendWait("{ENTER}");
-                        break;
-                    default:
-                        ///todo
-                        object curPattern = null;
-                        if (x.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
-                            //x.SetFocus();
-                            do_click(x);
-                            ((TextPattern)curPattern).DocumentRange.Select();
-                            SendKeys.SendWait("{BACKSPACE}");
-                        }
-                        // todo: 剪切板中其它数据格式
-                        string backup = Clipboard.GetText();
-                        if (backup == null) { backup = ""; }
-                        //if(current_text != null)
-                            Clipboard.SetText(current_text);
-                        SendKeys.SendWait("^v");
-                        //if(backup != null)
-                            Clipboard.SetText(backup);
-                        break;
-                }
-                return true;
-
-                
-            }
-            return false;
-        }
-        ///复现TextInput
-        ///explorer类型
-        public bool textInput(string current_text, string control_type, string suffix, int order){
-            if (control_type == "" || order < 0) return false;
-            AutomationElement x = findElementByExplorer(control_type, suffix, order);
-            if (x != null){
-                //F2
-                do_click(x);
-                SendKeys.SendWait("{F2}");
-                //删除全部
-                SendKeys.SendWait("^A");
-                SendKeys.SendWait("{DELETE}");
-                //输入
-                SendKeys.SendWait(current_text);
-                SendKeys.SendWait("{ENTER}");
-                return true;
-            }
-            return false;
-        }
-        ///复现TextInput
-        ///excel类型
-        public bool textInput(string current_text, string control_type, string autoid){
-            if (control_type == "" || autoid == "") return false;
-            AutomationElement x = findElementByExcel(control_type, autoid);
-            if (x != null){
-                //点击单元格左上角，进入excel覆盖输入模式
-                int dx = (int)x.Current.BoundingRectangle.Right-1;
-                int dy = (int)x.Current.BoundingRectangle.Bottom-1;
-                SetCursorPos(dx, dy);
-                SetCursorPos(dx, dy);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-                //输入文字
-                SendKeys.SendWait(current_text);
-                return true;
-            }
-            return false;
-        }
-
-
-        ///复现Return
-        public bool enter() {
-            SendKeys.SendWait("{ENTER}");
-            return true;
-        }
-
-        /// 复现
-        public bool save() {
-            SendKeys.SendWait("^s");
-            return true;
-        }
-
-        public bool functionKey(string keydata)
-        {
-            switch (keydata)
-            {
-                case "Tab":
-                    SendKeys.SendWait("	{TAB}");
-                    break;
-                case "Capital":
-                    SendKeys.SendWait("{CAPSLOCK}");
-                    break;
-                case "LShiftKey":
-                    SendKeys.SendWait("+");
-                    break;
-                case "LControlKey":
-                    SendKeys.SendWait("^");
-                    break;
-                case "LWin":
-                    SendKeys.SendWait("");
-                    break;
-                case "LMenu":
-                    SendKeys.SendWait("%");
-                    break;
-                case "RMenu":
-                    SendKeys.SendWait("%");
-                    break;
-                case "RControlKey":
-                    SendKeys.SendWait("^");
-                    break;
-                case "RWin":
-                    SendKeys.SendWait("");
-                    break;
-                case "Left":
-                    SendKeys.SendWait("{LEFT}");
-                    break;
-                case "Up":
-                    SendKeys.SendWait("{UP}");
-                    break;
-                case "Down":
-                    SendKeys.SendWait("{DOWN}");
-                    break;
-                case "Right":
-                    SendKeys.SendWait("{RIGHT}");
-                    break;
-                case "RShiftKey":
-                    SendKeys.SendWait("+");
-                    break;
-                case "Back":
-                    SendKeys.SendWait("{BACKSPACE}");
-                    break;
-                case "Delete":
-                    SendKeys.SendWait("{DEL}");
-                    break;
-                case "F1":
-                    SendKeys.SendWait("{F1}");
-                    break;
-                case "F2":
-                    SendKeys.SendWait("{F2}");
-                    break;
-                case "F3":
-                    SendKeys.SendWait("{F3}");
-                    break;
-                case "F4":
-                    SendKeys.SendWait("{F4}");
-                    break;
-                case "F5":
-                    SendKeys.SendWait("{F5}");
-                    break;
-                case "F6":
-                    SendKeys.SendWait("{F6}");
-                    break;
-                case "F7":
-                    SendKeys.SendWait("{F7}");
-                    break;
-                case "F8":
-                    SendKeys.SendWait("{F8}");
-                    break;
-                case "F9":
-                    SendKeys.SendWait("{F9}");
-                    break;
-                case "F10":
-                    SendKeys.SendWait("{F10}");
-                    break;
-                case "F11":
-                    SendKeys.SendWait("{F11}");
-                    break;
-                case "F12":
-                    SendKeys.SendWait("{F12}");
-                    break;
-                default:
-                    break;
-            }
-            return true;
-        }
 
         /// <summary>
         /// 通过treeview查找，查找范围包括Element本身和Descedants
@@ -1660,8 +1289,10 @@ namespace WinEvents
         private List<AutomationElement> FindTreeViewDescendants(AutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth, bool is_root = false) {
             //Console.WriteLine("try find " + target_name + " " +target_classname);
             List<AutomationElement> res = new List<AutomationElement>();
-            if (rootElement == null)
+            if (rootElement == null) {
                 return null;
+            }
+
              //三个条件都为空时
             if(target_name=="" && target_autoid=="" && target_classname=="")
                 return null;
@@ -1704,8 +1335,8 @@ namespace WinEvents
 
             AutomationElement elementNode = TreeWalker.ControlViewWalker.GetFirstChild(rootElement);
             if (elementNode == null) {
-                    //Console.WriteLine("no child");
-                }
+                //Console.WriteLine("no child");
+            }
 
             while (elementNode != null) {
                 try {
@@ -1724,8 +1355,8 @@ namespace WinEvents
                     }
                     */
                     if(target_classname != ""){
-                         if (target_classname != elementNode.Current.ClassName) {
-                               flag = false;
+                        if (target_classname != elementNode.Current.ClassName) {
+                            flag = false;
                          }
                     }
                     if(flag) {
@@ -1796,11 +1427,24 @@ namespace WinEvents
             if (x_filtered.Count > 0) {
                 Console.WriteLine("found " + x_filtered.Count);
                 AutomationElement parent = x_filtered[0];
+
+                /// 根据name和classname找
+                List<AutomationElement> childs = FindTreeViewDescendants(parent, 0, autoids[0]["name"].ToString(), autoids[0]["autoid"].ToString(),
+                                            autoids[0]["classname"].ToString(), autoids[0]["controltype"].ToString(), 10, false);
+                AutomationElement child = null;
+                if (childs != null && childs.Count > 0) {
+                    child = childs[0];
+                }
+
+                /*
+                /// 根据index找
                 AutomationElement child = TreeWalker.ControlViewWalker.GetFirstChild(parent);
                 while (child != null && index > 0) {
                     child = TreeWalker.ControlViewWalker.GetNextSibling(child);
                     index--;
                 }
+                */
+
                 if (child != null) {
                     foreach (JObject path_node in path) { /// 根据path往下找
                         int path_node_index = (Int32)path_node["index"];
@@ -1854,6 +1498,45 @@ namespace WinEvents
         }
 
 
+
+        // ===================== dll =====================
+
+
+        [System.Runtime.InteropServices.DllImport("user32")]
+        private static extern int mouse_event(int dwFlags, int dx, int dy, int dwData, int dwExtraInfo);
+        [DllImport("user32.dll", EntryPoint = "SetCursorPos")]
+        private static extern int SetCursorPos(int x, int y);
+        const int MOUSEEVENTTF_MOVE = 0x0001;
+        const int MOUSEEVENTTF_LEFTDOWN = 0x0002;
+        const int MOUSEEVENTTF_LEFTUP = 0x0004;
+        const int MOUSEEVENTTF_RIGHTDOWN = 0x0008;
+        const int MOUSEEVENTTF_RIGHTUP = 0x0010;
+        const int MOUSEEVENTTF_ABSOLUTE = 0x8000;
+        const int MOUSEEVENTF_WHEEL = 0x800;
+
+        [DllImport("User32.dll", EntryPoint = "FindWindow")]
+        private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsWindow(IntPtr hWnd);
+
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern void SwitchToThisWindow(IntPtr hWnd, bool turnOn);
+
+        [DllImport("shell32.dll", EntryPoint = "ShellExecute")]
+        public static extern int ShellExecute(int hwnd, string lpOperation, string lpFile, string lpParameters, string lpDirectory, int nShowCmd);
+
+        [DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern IntPtr GetThreadDesktop(uint dwThreadId);
+
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto, ExactSpelling = true)]
+        public static extern IntPtr GetForegroundWindow();
 
 
 
