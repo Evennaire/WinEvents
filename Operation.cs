@@ -191,7 +191,7 @@ namespace WinEvents {
 
             this.insert(op_object);
             check_merge();
-            auto_merge_unintended();
+            //auto_merge_unintended();
             //check_intended(op_list.Count - 1);
             return;
         }
@@ -468,7 +468,7 @@ namespace WinEvents {
                 }
             }
             check_merge();
-            auto_merge_unintended();
+            //auto_merge_unintended();
             //check_intended(op_list.Count - 1);
             return;
         }
@@ -658,7 +658,7 @@ namespace WinEvents {
             */
 
             check_merge();
-            auto_merge_unintended();
+            //auto_merge_unintended();
             return;
         }
 
@@ -823,12 +823,14 @@ namespace WinEvents {
                             op_object.Add("y", last_op_1["y"]);
                         JObject param = new JObject();
                          //操作的参数
+                        /*
                         for (int i=0; i< ((JArray)current_op["data"]["context"]["windows_list"]).Count; i++){
                             if(! ((JArray)last_op_1["context"]["windows_list"]).Contains(current_op["data"]["context"]["windows_list"][i])){
                                 param.Add("window",  current_op["data"]["context"]["windows_list"][i]);
                                 break;
                             }
                         }
+                        */
                         param.Add("element",last_op_1["element"]);
                         op_object.Add("param", param);
                         /// 替换倒数第二次操作
