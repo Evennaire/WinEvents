@@ -689,12 +689,16 @@ namespace WinEvents {
             if (uitree["type"].ToString() == "dom") return true;
             //找到考察的元素
             JObject key_ele = new JObject();
-            if (loop_data.ContainsKey("element"))
-                 key_ele = (JObject)loop_data["element"];
-            else if (loop_data.ContainsKey("from_element"))
-                 key_ele = (JObject)loop_data["from_element"];
+            JArray autoids = null;
+            if (loop_data.ContainsKey("element")) {
+                key_ele = (JObject)loop_data["element"];
+                autoids = (JArray)key_ele["autoids"].DeepClone();
+            }
+            else if (loop_data.ContainsKey("from_element")) {
+                key_ele = (JObject)loop_data["from_element"];
+                autoids = (JArray)key_ele["autoids"].DeepClone();
+            }
             //uitree找不到元素，返回false
-            JArray autoids = (JArray)key_ele["autoids"].DeepClone();
             if (autoids == null || autoids.Count<=0) return false;
             autoids.RemoveAt(autoids.Count-1);
             if (UITree.tryFindElementByAutoIds(autoids, uitree) == null) {

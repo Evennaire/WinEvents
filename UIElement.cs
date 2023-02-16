@@ -515,13 +515,15 @@ namespace WinEvents {
                 var condition = new PropertyCondition(AutomationElement.ClassNameProperty, "ExcelBookTabControl");
                 AutomationElement ExcelBookTabControl = top_window.FindFirst(TreeScope.Descendants, condition);
                 TreeWalker walker = TreeWalker.ControlViewWalker;
-                AutomationElement sheet = walker.GetNextSibling(ExcelBookTabControl);
-                while (sheet != null) {
-                    if (walker.GetFirstChild(sheet) != null) {
-                        sheet_name = sheet.Current.AutomationId;
-                        break;
+                if (ExcelBookTabControl != null) {
+                    AutomationElement sheet = walker.GetNextSibling(ExcelBookTabControl);
+                    while (sheet != null) {
+                        if (walker.GetFirstChild(sheet) != null) {
+                            sheet_name = sheet.Current.AutomationId;
+                            break;
+                        }
+                        sheet = walker.GetNextSibling(sheet);
                     }
-                    sheet = walker.GetNextSibling(sheet);
                 }
                     
             }
