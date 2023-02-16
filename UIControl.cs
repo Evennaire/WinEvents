@@ -9,6 +9,7 @@ using System.Windows.Forms;
 
 namespace WinEvents
 {
+
     class UIBase: UIPanel
     {
         public int h, w, num, count = 0, list_num;
@@ -48,6 +49,23 @@ namespace WinEvents
             this.Width = _w + 50;
             this.Height = h;
             this.list_num = list_num;
+
+            /*
+            Console.WriteLine("need text: ");
+
+            for(int i = 0; i < _title_text.Count; i++)
+            {
+                Console.WriteLine(_title_text[i].ToString());
+            }
+            for (int i = 0; i < info.Count; i++)
+            {
+                for (int h = 0; h < info[i].Count; h++)
+                {
+                    Console.WriteLine(info[i][h].ToString());
+                }
+            }
+            */
+
 
             title_text = _title_text;
             if (use_photo)
@@ -551,6 +569,480 @@ namespace WinEvents
             toolTip1.ShowAlways = true;//是否显示提示框
             //  设置伴随的对象.
             toolTip1.SetToolTip(name1, "操作类型");//设置提示按钮和提示内容
+        }
+    }
+
+    class UIAdvanced: UIPanel
+    {
+        int height, width;
+        List<string> type_list = new List<string>();
+        List<List<List<string>>> data_list = new List<List<List<string>>>();
+        List<List<Image>> img_whole_list = new List<List<Image>>();
+        int panel_height = 60, panel_width = 200;
+        int loop_num = 0;
+        public List<List<UILabel>> labels= new List<List<UILabel>>();
+        public List<List<UILabel>> images = new List<List<UILabel>>();
+
+        public List<UILabel> loop_title = new List<UILabel>();
+        public UILabel op_title = new UILabel();
+        public List<UILabel> op = new List<UILabel>();
+        public List<UILabel> arrows = new List<UILabel>();
+
+        public List<UIButton> left_shift = new List<UIButton>();
+        public List<UIButton> right_shift = new List<UIButton>();
+        public List<UIButton> del_btns = new List<UIButton>();
+
+        public UIAdvanced(List<string> _type_list, 
+            List<List<List<string>>> _data_list, List<List<Image>> _img_whole_list)
+        {
+            loop_num = _data_list[0][0].Count;
+            Console.WriteLine("循环次数为：" + loop_num.ToString());
+            height = 15 + (_type_list.Count + 2) * (panel_height);
+            width = 15 + (loop_num + 1) * (panel_width) + (loop_num - 1) * (panel_height * 4 / 3);
+            type_list = _type_list;
+            data_list = _data_list;
+            img_whole_list = _img_whole_list;
+            init_title();
+            init_operation();
+            init_data();
+            init_bottom_btn();
+            init_arrow();
+            resize();
+            //execution(0);
+            /*
+Console.WriteLine("need text: ");
+
+for(int i = 0; i < _title_text.Count; i++)
+{
+    Console.WriteLine(_title_text[i].ToString());
+}
+for (int i = 0; i < info.Count; i++)
+{
+    for (int h = 0; h < info[i].Count; h++)
+    {
+        Console.WriteLine(info[i][h].ToString());
+    }
+}
+*/
+        }
+
+        public void init_title()
+        {
+            op_title.Width = panel_width;
+            op_title.Height = panel_height;
+            op_title.BackColor = System.Drawing.Color.Blue;
+            this.Controls.Add(op_title);
+            op_title.Top = 5;
+            op_title.Left = 5;
+            for (int i = 0; i < loop_num; i++)
+            {
+                UILabel panel = new UILabel();
+                loop_title.Add(panel);
+                loop_title[i].BorderStyle = BorderStyle.FixedSingle;
+                loop_title[i].StyleCustomMode = true;
+                loop_title[i].Font = new Font("华文中宋", 10f, FontStyle.Bold);
+                loop_title[i].Width = panel_width;
+                loop_title[i].Height = panel_height;
+                loop_title[i].BackColor = System.Drawing.Color.FromArgb(232, 242, 239);
+                loop_title[i].Text = data_list[0][0][i];
+                this.Controls.Add(loop_title[i]);
+                loop_title[i].Top = 5;
+                if (i == 0)
+                    loop_title[i].Left = 5 + (i + 1) * (panel_width + 5);
+                else
+                    loop_title[i].Left = 10 + (i + 1) * panel_width + (i) * (panel_height * 4 / 3);
+            }
+        }
+        
+        public void init_operation()
+        {
+            for(int i = 0; i < type_list.Count; i++)
+            {
+                UILabel panel = new UILabel();
+                op.Add(panel);
+                op[i].BorderStyle = BorderStyle.FixedSingle;
+                op[i].StyleCustomMode = true;
+                op[i].Font = new Font("华文中宋", 10f, FontStyle.Bold);
+                op[i].Width = panel_width;
+                op[i].Height = panel_height;
+                op[i].BackColor = System.Drawing.Color.FromArgb(85, 115, 98);
+                op_title.BackColor = System.Drawing.Color.FromArgb(85, 115, 98);
+                string operation = "事件";
+                if (type_list[i] == "Click")
+                    operation = "点击";
+                else if (type_list[i] == "Copy")
+                    operation = "复制";
+                else if (type_list[i] == "Paste")
+                    operation = "粘贴";
+                else if (type_list[i] == "DoubleClick")
+                    operation = "双击";
+                else if (type_list[i] == "WindowFocusChange")
+                    operation = "切换焦点";
+                else if (type_list[i] == "WindowOpen")
+                    operation = "打开窗口";
+                else if (type_list[i] == "WindowClose")
+                    operation = "关闭窗口";
+                else if (type_list[i] == "TextInput")
+                    operation = "文本输入";
+                else if (type_list[i] == "MultiSelect")
+                    operation = "多选";
+                else if (type_list[i] == "Drag")
+                    operation = "拖拽";
+                else if (type_list[i] == "Save")
+                    operation = "保存";
+                else
+                    operation = "事件";
+                op[i].Text = operation;
+                op[i].ForeColor = Color.FromArgb(255, 255, 255);
+                this.Controls.Add(op[i]);
+                op[i].Top = 5 + (i + 1) * (panel_height);
+                op[i].Left = 5;
+            }
+        }
+        //修改height和width后调用
+        
+        public void init_data()
+        {
+            for(int i = 0; i < data_list.Count; i++)
+            {
+                //第i个operation
+                List<UILabel> label_list = new List<UILabel>();
+                List<UILabel> img_list = new List<UILabel>();
+                if (img_whole_list[i].Count == data_list[i][1].Count)
+                {
+                    for (int j = 0; j < data_list[0][1].Count; j++)
+                    {
+                        UILabel label = new UILabel();
+                        label_list.Add(label);
+                        label_list[j].BorderStyle = BorderStyle.FixedSingle;
+                        label_list[j].StyleCustomMode = true;
+                        label_list[j].Font = new Font("华文中宋", 10f);
+                        label_list[j].Width = panel_width / 2;
+                        label_list[j].Height = panel_height;
+                        label_list[j].BackColor = System.Drawing.Color.FromArgb(232, 242, 239);
+                        //label_list[j].ForeColor = System.Drawing.Color.White;
+                        label_list[j].Text = data_list[i][1][j];
+                        this.Controls.Add(label_list[j]);
+                        label_list[j].Top = 5 + (i + 1) * (panel_height);
+                        if (j == 0)
+                            label_list[j].Left = 5 + (j + 1) * (panel_width + 5);
+                        else
+                            label_list[j].Left = 10 + (j + 1) * panel_width + (j) * (panel_height * 4 / 3);
+                        UILabel img = new UILabel();
+                        img_list.Add(img);
+                        img_list[j].BorderStyle = BorderStyle.FixedSingle;
+                        img_list[j].StyleCustomMode = true;
+                        img_list[j].BackColor = System.Drawing.Color.FromArgb(232, 242, 239);
+                        img_list[j].Width = panel_width / 2;
+                        img_list[j].Height = panel_height;
+                        img_list[j].Image = img_whole_list[i][j];
+                        this.Controls.Add(img_list[j]);
+                        img_list[j].Top = 5 + (i + 1) * (panel_height);
+                        if (j == 0)
+                            img_list[j].Left = 5 + (j + 1) * (panel_width + 5) + panel_width / 2;
+                        else
+                            img_list[j].Left = 10 + (j + 1) * panel_width + (j) * (panel_height * 4 / 3) + panel_width / 2;
+                    }
+                }
+                else
+                {
+                    for (int j = 0; j < data_list[0][1].Count; j++)
+                    {
+                        UILabel label = new UILabel();
+                        label_list.Add(label);
+                        label_list[j].BorderStyle = BorderStyle.FixedSingle;
+                        label_list[j].StyleCustomMode = true;
+                        label_list[j].Font = new Font("华文中宋", 10f);
+                        label_list[j].BackColor = System.Drawing.Color.FromArgb(232, 242, 239);
+                        label_list[j].Width = panel_width;
+                        label_list[j].Height = panel_height;
+                        label_list[j].Text = data_list[i][1][j];
+                        this.Controls.Add(label_list[j]);
+                        label_list[j].Top = 5 + (i + 1) * (panel_height);
+                        if (j == 0)
+                            label_list[j].Left = 5 + (j + 1) * (panel_width + 5);
+                        else
+                            label_list[j].Left = 10 + (j + 1) * panel_width + (j) * (panel_height * 4 / 3);
+                    }
+                }
+                labels.Add(label_list);
+                images.Add(img_list);
+            }
+        }
+        
+        public void init_bottom_btn()
+        {
+            for(int i = 0; i < data_list[0][1].Count; i++)
+            {
+                UIButton ls_btn = new UIButton();
+                UIButton rs_btn = new UIButton();
+                UIButton del_btn = new UIButton();
+                ls_btn.Height = panel_height;
+                ls_btn.Width = (panel_width - 20) / 3;
+                rs_btn.Height = panel_height;
+                rs_btn.Width = (panel_width - 20) / 3;
+                del_btn.Height = panel_height;
+                del_btn.Width = (panel_width - 20) / 3;
+                ls_btn.Text = "←";
+                rs_btn.Text = "→";
+                del_btn.Text = "×";
+                ls_btn.Font = new Font("华文中宋", 15f, FontStyle.Bold);
+                rs_btn.Font = new Font("华文中宋", 15f, FontStyle.Bold);
+                del_btn.Font = new Font("华文中宋", 15f, FontStyle.Bold);
+
+                ls_btn.StyleCustomMode = true;
+                ls_btn.FillColor = Color.FromArgb(85, 115, 98);
+                ls_btn.ForeColor = Color.White;
+                rs_btn.StyleCustomMode = true;
+                rs_btn.FillColor = Color.FromArgb(85, 115, 98);
+                rs_btn.ForeColor = Color.White;
+                del_btn.StyleCustomMode = true;
+                del_btn.FillColor = Color.FromArgb(85, 115, 98);
+                del_btn.ForeColor = Color.White;
+
+                if (i == 0)
+                    ls_btn.Left = 5 + (i + 1) * (panel_width + 5);
+                else
+                    ls_btn.Left = 10 + (i + 1) * panel_width + (i) * (panel_height * 4 / 3);
+                ls_btn.Top = 10 + (data_list.Count + 1) * (panel_height);
+                if (i == 0)
+                    del_btn.Left = 5 + (i + 1) * (panel_width + 5) + 10 + ls_btn.Width;
+                else
+                    del_btn.Left = 10 + (i + 1) * panel_width + (i) * (panel_height * 4 / 3) + 10 + ls_btn.Width;
+                //del_btn.Left = 5 + (i + 1) * (panel_width + 5) + 10 + ls_btn.Width;
+                del_btn.Top = 10 + (data_list.Count + 1) * (panel_height);
+                if (i == 0)
+                    rs_btn.Left = 5 + (i + 1) * (panel_width + 5) + 10 + ls_btn.Width + 10 + del_btn.Width;
+                else
+                    rs_btn.Left = 10 + (i + 1) * panel_width + (i) * (panel_height * 4 / 3) + 10 + ls_btn.Width + 10 + del_btn.Width;
+                //rs_btn.Left = 5 + (i + 1) * (panel_width + 5) + 10 + ls_btn.Width + 10 + del_btn.Width;
+                rs_btn.Top = 10 + (data_list.Count + 1) * (panel_height);
+                ls_btn.Click += new System.EventHandler(this.left_shift_event);
+                rs_btn.Click += new System.EventHandler(this.right_shift_event);
+                del_btn.Click += new System.EventHandler(this.del_event);
+                del_btn.BackColor = Color.Red;
+                this.Controls.Add(ls_btn);
+                this.Controls.Add(del_btn);
+                this.Controls.Add(rs_btn);
+                left_shift.Add(ls_btn);
+                right_shift.Add(rs_btn);
+                del_btns.Add(del_btn);
+            }
+        }
+
+        public void init_arrow()
+        {
+            Image img = Image.FromFile("arrow.png");
+            for (int i = 0; i < loop_num - 1; i++)
+            {
+                UILabel arrow = new UILabel();
+                arrows.Add(arrow);
+                arrows[i].Width = panel_height;
+                arrows[i].Height = panel_height * 2 / 3;
+                arrows[i].Image = img;
+                this.Controls.Add(arrows[i]);
+                arrows[i].Top = 5 + panel_height / 6;
+                arrows[i].Left = 10 + (i + 2) * panel_width + 10 + i * (panel_height * 4 / 3);
+            }
+        }
+        
+        private void del_event(object sender, System.EventArgs e)
+        {
+            int index = -1;
+            for (int i = 0; i < del_btns.Count; i++)
+            {
+                if (sender.Equals(del_btns[i]))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            
+            for(int i = 0; i < labels.Count; i++)
+            {
+                for(int j = index; j < labels[i].Count - 1; j++)
+                {
+                    labels[i][j].Text = labels[i][j + 1].Text;
+                    if(images[i].Count - 1 > j)
+                    {
+                        images[i][j].Image = images[i][j + 1].Image;
+                    }
+                }
+            }
+            for (int i = 0; i < labels.Count; i++)
+            {
+                data_list[i][1].RemoveAt(index);
+                data_list[i][0].RemoveAt(index);
+                img_whole_list[i].RemoveAt(index);
+                if(images[i].Count == labels[i].Count)
+                {
+                    //Console.WriteLine(images[i].Count);
+                    this.Controls.Remove(images[i][images[i].Count - 1]);
+                    //Console.WriteLine(images.Count);
+                    images[i].RemoveAt(images[i].Count - 1);
+                }
+                this.Controls.Remove(labels[i][labels[i].Count - 1]);
+                labels[i].RemoveAt(labels[i].Count - 1);
+            }
+            this.Controls.Remove(right_shift[right_shift.Count - 1]);
+            this.Controls.Remove(left_shift[left_shift.Count - 1]);
+            this.Controls.Remove(del_btns[del_btns.Count - 1]);
+            this.Controls.Remove(loop_title[loop_title.Count - 1]);
+            right_shift.RemoveAt(right_shift.Count - 1);
+            left_shift.RemoveAt(left_shift.Count - 1);
+            del_btns.RemoveAt(del_btns.Count - 1);
+            loop_title.RemoveAt(loop_title.Count - 1);
+            this.width -= (panel_width + 5);
+            resize();
+        }
+        
+        private void left_shift_event(object sender, System.EventArgs e)
+        {
+            int index = -1;
+            for (int i = 0; i < left_shift.Count; i++)
+            {
+                if (sender.Equals(left_shift[i]))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            Console.WriteLine("left shift event, index: " + index.ToString());
+            if (index > 0 && index < labels[0].Count)
+            {
+                for(int i = 0; i < labels.Count; i++)
+                {
+                    string temp = data_list[i][1][index - 1];
+                    data_list[i][1][index - 1] = data_list[i][1][index];
+                    data_list[i][1][index] = temp;
+                    temp = labels[i][index - 1].Text;
+                    labels[i][index - 1].Text = labels[i][index].Text;
+                    labels[i][index].Text = temp;
+                    if(img_whole_list[i].Count > 0)
+                    {
+                        Image t_img = null;
+                        t_img = images[i][index - 1].Image;
+                        images[i][index - 1].Image = images[i][index].Image;
+                        images[i][index].Image = t_img;
+                    }
+                }
+            }
+            this.resize();
+        }
+        //TODO:添加图片上下移动，更改大小图片更清晰（边缘扩大） DONE
+        private void right_shift_event(object sender, System.EventArgs e)
+        {
+            int index = -1;
+            for (int i = 0; i < right_shift.Count; i++)
+            {
+                if (sender.Equals(right_shift[i]))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            Console.WriteLine("right shift event, index: " + index.ToString());
+            if (index >= 0 && index < labels[0].Count - 1)
+            {
+                for (int i = 0; i < labels.Count; i++)
+                {
+                    string temp = data_list[i][1][index + 1];
+                    data_list[i][1][index + 1] = data_list[i][1][index];
+                    data_list[i][1][index] = temp;
+                    temp = labels[i][index + 1].Text;
+                    labels[i][index + 1].Text = labels[i][index].Text;
+                    labels[i][index].Text = temp;
+                    if (img_whole_list[i].Count > 0)
+                    {
+                        Image t_img = null;
+                        t_img = images[i][index + 1].Image;
+                        images[i][index + 1].Image = images[i][index].Image;
+                        images[i][index].Image = t_img;
+                    }
+                }
+            }
+            this.resize();
+        }
+
+        public void resize()
+        {
+            this.Width = width;
+            this.Height = height;
+        }
+    
+        //将第index次循环的操作标记为已复现（变深绿，标题改变）
+        public void execution(int index)
+        {
+            loop_title[index].BorderStyle = BorderStyle.FixedSingle;
+            loop_title[index].Width = panel_width;
+            loop_title[index].Height = panel_height;
+            //loop_title[i].BackColor = System.Drawing.Color.FromArgb(232, 242, 239);
+            loop_title[index].BackColor = System.Drawing.Color.FromArgb(85, 115, 98);
+            loop_title[index].Text = data_list[0][0][index] + "(已做)";
+            loop_title[index].StyleCustomMode = true;
+            loop_title[index].ForeColor = Color.White;
+            this.Controls.Remove(loop_title[index]);
+            this.Controls.Add(loop_title[index]);
+            loop_title[index].Top = 5;
+            if (index == 0)
+                loop_title[index].Left = 5 + (index + 1) * (panel_width + 5);
+            else
+                loop_title[index].Left = 10 + (index + 1) * panel_width + (index) * (panel_height * 4 / 3);
+
+            for (int i = 0; i < data_list.Count; i++)
+            {
+                //第i个operation
+                List<UILabel> label_list = new List<UILabel>();
+                List<UILabel> img_list = new List<UILabel>();
+                int j = index;
+                if (img_whole_list[i].Count == data_list[i][1].Count)
+                {
+                    labels[i][j].BorderStyle = BorderStyle.FixedSingle;
+                    labels[i][j].StyleCustomMode = true;
+                    labels[i][j].Width = panel_width / 2;
+                    labels[i][j].Height = panel_height;
+                    labels[i][j].BackColor = System.Drawing.Color.FromArgb(85, 115, 98);
+                    labels[i][j].ForeColor = System.Drawing.Color.White;
+                    labels[i][j].Text = data_list[i][1][j];
+                    this.Controls.Remove(labels[i][j]);
+                    this.Controls.Add(labels[i][j]);
+                    labels[i][j].Top = 5 + (i + 1) * (panel_height);
+                    if (j == 0)
+                        labels[i][j].Left = 5 + (j + 1) * (panel_width + 5);
+                    else
+                        labels[i][j].Left = 10 + (j + 1) * panel_width + (j) * (panel_height * 4 / 3);
+                    images[i][j].BorderStyle = BorderStyle.FixedSingle;
+                    images[i][j].StyleCustomMode = true;
+                    images[i][j].BackColor = System.Drawing.Color.FromArgb(85, 115, 98);
+                    images[i][j].Width = panel_width / 2;
+                    images[i][j].Height = panel_height;
+                    images[i][j].Image = img_whole_list[i][j];
+                    this.Controls.Remove(images[i][j]);
+                    this.Controls.Add(images[i][j]);
+                    images[i][j].Top = 5 + (i + 1) * (panel_height);
+                    if (j == 0)
+                        images[i][j].Left = 5 + (j + 1) * (panel_width + 5) + panel_width / 2;
+                    else
+                        images[i][j].Left = 10 + (j + 1) * panel_width + (j) * (panel_height * 4 / 3) + panel_width / 2;
+                }
+                else
+                {
+                    labels[i][j].BorderStyle = BorderStyle.FixedSingle;
+                    labels[i][j].StyleCustomMode = true;
+                    labels[i][j].BackColor = System.Drawing.Color.FromArgb(85, 115, 98);
+                    labels[i][j].ForeColor = Color.White;
+                    labels[i][j].Width = panel_width;
+                    labels[i][j].Height = panel_height;
+                    labels[i][j].Text = data_list[i][1][j];
+                    this.Controls.Remove(labels[i][j]);
+                    this.Controls.Add(labels[i][j]);
+                    labels[i][j].Top = 5 + (i + 1) * (panel_height);
+                    if (j == 0)
+                        labels[i][j].Left = 5 + (j + 1) * (panel_width + 5);
+                    else
+                        labels[i][j].Left = 10 + (j + 1) * panel_width + (j) * (panel_height * 4 / 3);
+                }
+            }
         }
     }
 }

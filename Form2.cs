@@ -76,6 +76,10 @@ namespace WinEvents {
 
         public void build_ui() {
             if (loopTask.iter_params != null && loopTask.iter_params.Count > 0) {
+                List<string> type_list = new List<string>();
+                List<List<List<string>>> data_list = new List<List<List<string>>>();
+                List<List<Image>> img_whole_list = new List<List<Image>>();
+
                 for (int i = 0; i < loopTask.iter_params.Count; i++) {
                     //if (loopTask.iter_params[i].Count == 0) continue;
                     //int op_index = (int)loopTask.iter_params[i][0]["op_event_index1"];
@@ -124,7 +128,8 @@ namespace WinEvents {
                         title.Add("操作对象");
                         data.Add(loop);
                         data.Add(autoid);
-                    } else {
+                    } 
+                    else {
                         Console.WriteLine("no extended param");
 
                         int loop1 = loopTask.all_pairs[i].Item1;
@@ -151,7 +156,8 @@ namespace WinEvents {
                                 img_list.Add(img);
 
                             }
-                        } else if (op_param.ContainsKey("from_element")) {
+                        } 
+                        else if (op_param.ContainsKey("from_element")) {
                             // done: 如果参数是from_element 和to_element
                             JObject from_element = (JObject)op_param["from_element"];
                             JObject to_element = (JObject)op_param["from_element"];
@@ -167,7 +173,8 @@ namespace WinEvents {
                                 Image img = getImageFromIterParam(from_element_ontree, (int)uitree1["event_index"]);
                                 img_list.Add(img);
                             }
-                        } else if (op_param.ContainsKey("window")) {
+                        } 
+                        else if (op_param.ContainsKey("window")) {
                             // done: 如果参数是窗口
                             JObject window = (JObject)op_param["window"];
                             autoid.Add(window["autoids"][0]["name"].ToString());
@@ -175,7 +182,8 @@ namespace WinEvents {
                                 Image img = getImageFromIterParam(null, (int)uitree1["event_index"]);
                                 img_list.Add(img);
                             }
-                        } else {
+                        } 
+                        else {
                             autoid.Add("无");
                         }
                         title.Add("循环");
@@ -183,13 +191,19 @@ namespace WinEvents {
                         data.Add(loop);
                         data.Add(autoid);
                     }
+                    data_list.Add(data);
+                    type_list.Add(type);
+                    img_whole_list.Add(img_list);
+                    
                     UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i, true, img_list);
                     //op_temp.Click += new System.EventHandler(this.panel_Click);
                     op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
                     op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
-                    control_list.Add(op_temp);
-                    uiFlowLayoutPanel1.Add(op_temp);
+                    //control_list.Add(op_temp);
+                    //uiFlowLayoutPanel1.Add(op_temp);
                 }
+                UIAdvanced ui_test = new UIAdvanced(type_list, data_list, img_whole_list);
+                uiFlowLayoutPanel1.Add(ui_test);
             }
 
 

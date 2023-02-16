@@ -29,9 +29,9 @@ namespace WinEvents {
         int buffer_len = 100; //每buffer_len个item清空一次
         int safe_len = 50; // 过safe_len个item后前面的不再改动
         Form1 form = null;
-        LoopTask extraction = null;
-
         public LoopTask extraction = null;
+
+        //public LoopTask extraction = null;
 
 
         // 主线程通信
