@@ -2,6 +2,7 @@ obj/
 .vs/
 bin/Debug/*
 !bin/Debug/best.onnx
+!bin/Debug/arrow.png
 bin/Release/
 git
 loop/*.json
