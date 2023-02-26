@@ -434,8 +434,8 @@ namespace WinEvents {
 
                     //string data = get_last_text();
                     string data = get_last_text((JObject)current_event["text_edited"]);
-                    element.Add("data", data);
-                    element.Add("text", text_edited["text"]);
+                    //element.Add("data", data);
+                    //element.Add("text", text_edited["text"]);
                     //element.Add("text", current_event["text_edited"]["text"]);
                     //element.Add("time", element_obj["time"]);
 
@@ -451,7 +451,7 @@ namespace WinEvents {
                             element.Add("autoids", text_edited["autoids"]);
                     } else
                         element.Add("autoids", text_edited["autoids"]);
-                    op_object.Add("data", text_edited["text"]);
+                    //op_object.Add("data", text_edited["text"]);
                     op_object.Add("element", element);
                     op_object.Add("window", current_event["window"]);
                     op_object.Add("top_window", current_event["top_window"]);
@@ -463,7 +463,7 @@ namespace WinEvents {
                         param.Add("element", element);
                     else
                         param.Add("element", new JObject());
-                    param.Add("text", text_edited["text"]);
+                    param.Add("text", data);
                     op_object.Add("param", param);
                     this.insert(op_object);
                     //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
@@ -698,9 +698,9 @@ namespace WinEvents {
             /// 补充上一个TextInput的内容
             if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && current_op["type"].ToString() != Operation.TextInput.ToString()) {
                 if (current_op["type"].ToString() == Operation.Event.ToString()) {
-                    last_op_1["data"] = current_op["data"]["focused_element"]["text"];
+                    last_op_1["param"]["text"] = current_op["data"]["focused_element"]["text"];
                 } else {
-                    last_op_1["data"] = current_op["focused_element"]["text"];
+                    last_op_1["param"]["text"] = current_op["focused_element"]["text"];
                 }
             }
 
