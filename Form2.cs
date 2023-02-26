@@ -190,7 +190,7 @@ namespace WinEvents {
                         //根据循环次数复制数据
                         for (int j = 1; j < loopTask.min_iter_num; j++) {
                             loop.Add(loop[0]);
-                            autoid.Add(autoid[1]);
+                            autoid.Add(autoid[0]);
                         }
 
                         title.Add("循环");
@@ -202,10 +202,10 @@ namespace WinEvents {
                     type_list.Add(type);
                     img_whole_list.Add(img_list);
                     
-                    UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i, true, img_list);
+                    //UIBase op_temp = new UIBase(type, 2 + data[0].Count, title.Count, title, data, 620, i, true, img_list);
                     //op_temp.Click += new System.EventHandler(this.panel_Click);
-                    op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
-                    op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
+                    //op_temp.control_up_btn.Click += new System.EventHandler(panel_up);
+                    //op_temp.control_down_btn.Click += new System.EventHandler(panel_down);
                     //control_list.Add(op_temp);
                     //uiFlowLayoutPanel1.Add(op_temp);
                 }

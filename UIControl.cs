@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Drawing;
 using Sunny.UI;
 using System.Windows.Forms;
+using System.IO;
 
 namespace WinEvents
 {
@@ -191,6 +192,8 @@ namespace WinEvents
                 name1.Text = "粘贴";
             else if (operation == "DoubleClick")
                 name1.Text = "双击";
+            else if (operation == "RightClick")
+                name1.Text = "右键菜单";
             else if (operation == "WindowFocusChange")
                 name1.Text = "切换焦点";
             else if (operation == "WindowOpen")
@@ -205,6 +208,8 @@ namespace WinEvents
                 name1.Text = "拖拽";
             else if (operation == "Save")
                 name1.Text = "保存";
+            else if (operation == "Enter")
+                name1.Text = "回车";
             else
                 name1.Text = "事件";
             name1.Width = (w - 20) / 3;
@@ -676,6 +681,8 @@ for (int i = 0; i < info.Count; i++)
                     operation = "粘贴";
                 else if (type_list[i] == "DoubleClick")
                     operation = "双击";
+                else if (type_list[i] == "RightClick")
+                    operation = "右键菜单";
                 else if (type_list[i] == "WindowFocusChange")
                     operation = "切换焦点";
                 else if (type_list[i] == "WindowOpen")
@@ -690,6 +697,8 @@ for (int i = 0; i < info.Count; i++)
                     operation = "拖拽";
                 else if (type_list[i] == "Save")
                     operation = "保存";
+                else if (type_list[i] == "Enter")
+                    operation = "回车";
                 else
                     operation = "事件";
                 op[i].Text = operation;
@@ -832,7 +841,7 @@ for (int i = 0; i < info.Count; i++)
 
         public void init_arrow()
         {
-            Image img = Image.FromFile("arrow.png");
+            Image img = Image.FromFile(Path.Combine(Global.root_dir,"arrow.png"));
             for (int i = 0; i < loop_num - 1; i++)
             {
                 UILabel arrow = new UILabel();

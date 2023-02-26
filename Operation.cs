@@ -421,6 +421,7 @@ namespace WinEvents {
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 op_object.Add("focused_element", current_event["focused_element"]);
+                op_object.Add("param", new JObject());
                 this.insert(op_object);
             } else if (current_event["text_edited"] != null) { // 暂时无视enter换行键
                 JObject text_edited = (JObject)current_event["text_edited"];
