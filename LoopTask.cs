@@ -1475,10 +1475,12 @@ namespace WinEvents {
         public void build_executable_json_test(List<int> op_index, List<List<JObject>> test_iter_param)
         {
             Console.WriteLine("build json");
-            /*
-            for(int i = 0; i < op_index.Count; i++) {
-                print(op_index[i].ToString());
+
+            // 一轮操作的顺序暂时不变
+            for(int i = 0; i < all_pairs.Count; i++) {
+                op_index.Add(i);
             }
+            /*
             for(int j = 0; j < test_iter_param.Count; j++)
             {
                 for(int k = 0; k < test_iter_param[j].Count; k++)

@@ -156,7 +156,7 @@ namespace WinEvents {
                                 img_list.Add(img);
 
                             }
-                        } 
+                        }
                         else if (op_param.ContainsKey("from_element")) {
                             // done: 如果参数是from_element 和to_element
                             JObject from_element = (JObject)op_param["from_element"];
@@ -186,6 +186,13 @@ namespace WinEvents {
                         else {
                             autoid.Add("无");
                         }
+
+                        //根据循环次数复制数据
+                        for (int j = 1; j < loopTask.min_iter_num; j++) {
+                            loop.Add(loop[0]);
+                            autoid.Add(autoid[1]);
+                        }
+
                         title.Add("循环");
                         title.Add("操作对象");
                         data.Add(loop);
