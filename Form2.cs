@@ -137,7 +137,7 @@ namespace WinEvents {
 
 
 
-                        loop.Add("固定");
+                        //loop.Add("固定");
                         // 提取参数
                         JObject op_param = loopTask.opdata_list[loop1];
                         if (op_param.ContainsKey("element")) {
@@ -189,8 +189,10 @@ namespace WinEvents {
 
                         //根据循环次数复制数据
                         for (int j = 1; j < loopTask.min_iter_num; j++) {
-                            loop.Add(loop[0]);
                             autoid.Add(autoid[0]);
+                        }
+                        for (int j = 0; j < loopTask.min_iter_num; j++) {
+                            loop.Add("第" + (j + 1).ToString() + "次循环");
                         }
 
                         title.Add("循环");
