@@ -15,7 +15,7 @@ namespace WinEvents {
         static public string screenshot_suffix = ".jpg";
         static public string screenshot_diff_prefix = "diff_";
 
-        static public bool cv_speedup = true;
+        static public bool cv_speedup = false;
 
         static public int max_iter_num = 100;
 

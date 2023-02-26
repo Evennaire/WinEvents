@@ -713,6 +713,7 @@ namespace WinEvents {
 
         static int last_top_window = int.MinValue;
         public static void record_uitree(List<JObject> uitree_arr, int event_idx, int mouse_x, int mouse_y, AutomationElement top_window, bool iskeyboard=false, JObject top_window_info = null) {
+            Thread.Sleep(100);
             Stopwatch watch = new Stopwatch();
             Stopwatch alltime = new Stopwatch();
             watch.Start();//开始或继续测量运行时间。
