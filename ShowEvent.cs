@@ -813,6 +813,25 @@ namespace WinEvents
                 return true;
 
 
+            } else {
+                AutomationElement current_element = AutomationElement.FocusedElement;
+                if (current_element != null) {
+                    object curPattern = null;
+                    if (current_element.TryGetCurrentPattern(TextPattern.Pattern, out curPattern)) {
+                        //current_element.SetFocus();
+                        do_click(current_element);
+                        ((TextPattern)curPattern).DocumentRange.Select();
+                        SendKeys.SendWait("{BACKSPACE}");
+                    }
+                    // todo: 剪切板中其它数据格式
+                    string backup = Clipboard.GetText();
+                    if (backup == null) { backup = ""; }
+                    //if(current_text != null)
+                    Clipboard.SetText(current_text);
+                    SendKeys.SendWait("^v");
+                    //if(backup != null)
+                    Clipboard.SetText(backup);
+                }
             }
             return false;
         }

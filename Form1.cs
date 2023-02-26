@@ -1118,6 +1118,7 @@ namespace WinEvents
             //button_auto_pause.Enabled = true;
             hook_auto_control.Start();
             execute_script_thread = new Thread(execute_script_run);
+            execute_script_thread.SetApartmentState(ApartmentState.STA);
             execute_script_thread.Start();
         }
 
