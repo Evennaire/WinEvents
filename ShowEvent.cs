@@ -269,11 +269,11 @@ namespace WinEvents
                                 if (!if_succeed) fail_list.Add(op);
                                 break;
                             case "TextInput":
-                                if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && op["data"].ToString() != null)
+                                if(op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element") && ((JObject)op["param"]).ContainsKey("text"))
                                 {
                                     JObject element = (JObject)op["param"]["element"];
                                     string process_name = op["top_window"]["process_name"].ToString();
-                                    string current_text = op["data"].ToString();
+                                    string current_text = op["param"]["text"].ToString();
                                     if_succeed = textInput(current_text, element, process_name);
                                 } else if (op.ContainsKey("param") && ((JObject)op["param"]).ContainsKey("element_chrome")) {
                                     if_succeed = do_chrome_operation(op["type"].ToString(), (JObject)op["param"]);
