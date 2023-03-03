@@ -558,7 +558,7 @@ namespace WinEvents {
 
             if (!is_up) {
                 Thread t1 = new Thread(new ThreadStart(() => 
-                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, top_window_info: top_window_info)));
+                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"))));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
                 
@@ -625,7 +625,7 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             Thread t = new Thread(new ThreadStart(() =>
-                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), e.X, e.Y, top_window, top_window_info: top_window_info)));
+                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"))));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
         }
@@ -797,6 +797,12 @@ namespace WinEvents {
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, iskeyboard:true);
+
+
+            Thread t1 = new Thread(new ThreadStart(() =>
+                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"))));
+            t1.SetApartmentState(ApartmentState.STA);
+            t1.Start();
         }
 
         ///通过autoids查找目标元素

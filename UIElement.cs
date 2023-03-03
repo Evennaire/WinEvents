@@ -898,7 +898,40 @@ namespace WinEvents {
             System.Diagnostics.Debug.WriteLine("总执行时间：" + at.ToString());
         }
 
-       
+
+
+        public static void record_uitree(List<JObject> uitree_arr, int event_idx) {
+            Thread.Sleep(100);
+            string this_frame = UITree.capture_screen(event_idx);
+
+            // get top window
+            IntPtr handle = GetForegroundWindow();
+            while (true) {
+                IntPtr parent = GetParent(handle);
+                if (parent != IntPtr.Zero) {
+                    handle = parent;
+                } else break;
+            }
+            AutomationElement top_window = null;
+            if (handle != null && handle != IntPtr.Zero) {
+                try {
+                    top_window = AutomationElement.FromHandle(handle);
+                } catch { }
+            }
+            
+            // check top window
+            if (top_window == null) return;
+            JObject top_window_info = get_top_window(ref top_window);
+            if (top_window_info != null && (top_window_info["process_name"].ToString() == "chrome" || top_window_info["title"].ToString() == "PCHelper")) {
+                return;
+            }
+
+            // record
+            record_uitree_run(top_window, uitree_arr, event_idx);
+ 
+        }
+
+
 
         /// <summary>
         /// 全部重新遍历
