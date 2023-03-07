@@ -757,10 +757,10 @@ namespace WinEvents {
                     // 获取之前点击进入编辑状态的单元格,存在bug：如果未双击进入编辑状态？目前中断
                     JArray element_autoids = null;
 
-                    if (t["element"] != null && t["element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid") {
+                    if (t["element"] != null && t["element"]["autoids"][0]["control_type"].ToString() == "ControlType.DataItem" && t["element"]["autoids"][1]["autoid"].ToString() == "Grid") {
                         element_autoids = (JArray)t["element"]["autoids"];
                     }
-                    if (t["focused_element"] != null && t["focused_element"]["autoids"] != null && t["focused_element"]["autoids"].ToString() != "[]" && t["focused_element"]["autoids"][0]["controltype"].ToString() == "ControlType.DataItem" && t["focused_element"]["autoids"][1]["autoid"].ToString() == "Grid") {
+                    if (t["focused_element"] != null && t["focused_element"]["autoids"] != null && t["focused_element"]["autoids"].ToString() != "[]" && t["focused_element"]["autoids"][0]["control_type"].ToString() == "ControlType.DataItem" && t["focused_element"]["autoids"][1]["autoid"].ToString() == "Grid") {
                         element_autoids = (JArray)t["focused_element"]["autoids"];
                     }
                     if (element_autoids != null) {

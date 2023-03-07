@@ -848,7 +848,7 @@ namespace WinEvents {
                     //特判：点击任务栏，直接type改为focuschange
                     if(last_op_1["type"].ToString() == Operation.Click.ToString() && ((JArray)last_op_1["element"]["autoids"]).Count>1 
                         && last_op_1["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass" 
-                        && last_op_1["element"]["autoids"][1]["controltype"].ToString() == ControlType.ToolBar.ProgrammaticName) {
+                        && last_op_1["element"]["autoids"][1]["control_type"].ToString() == ControlType.ToolBar.ProgrammaticName) {
                         last_op_1["type"]=Operation.WindowFocusChange.ToString();
                         last_op_1["top_window"]["changed"] = "false";
 

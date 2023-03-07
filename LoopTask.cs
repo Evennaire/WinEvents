@@ -341,7 +341,7 @@ namespace WinEvents {
                 if (((JObject)param1["element"]).ContainsKey("autoids") && ((JObject)param2["element"]).ContainsKey("autoids")) {
                     if (param1["element"]["autoids"].Count() > 0 && param2["element"]["autoids"].Count() > 0) {
                         float cnt = 0;
-                        if (param1["element"]["autoids"][0]["controltype"].ToString() == param2["element"]["autoids"][0]["controltype"].ToString()) {
+                        if (param1["element"]["autoids"][0]["control_type"].ToString() == param2["element"]["autoids"][0]["control_type"].ToString()) {
                             cnt += 1;
                         }
                         if (param1["element"]["autoids"][0]["autoid"].ToString() == param2["element"]["autoids"][0]["autoid"].ToString()) {
@@ -783,10 +783,10 @@ namespace WinEvents {
             switch (type){ 
                 case"element":
                     //比较第一层autoid的controltype,若controltyp不等则返回false
-                    if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["controltype"]!= null
-                        && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["controltype"]!= null){
-                        //Console.WriteLine(data1["element"]["autoids"][0]["controltype"].ToString() + " ==? " + data2["element"]["autoids"][0]["controltype"].ToString());
-                        if(data1["element"]["autoids"][0]["controltype"].ToString() != data2["element"]["autoids"][0]["controltype"].ToString()) {
+                    if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["control_type"]!= null
+                        && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["control_type"]!= null){
+                        //Console.WriteLine(data1["element"]["autoids"][0]["control_type"].ToString() + " ==? " + data2["element"]["autoids"][0]["control_type"].ToString());
+                        if(data1["element"]["autoids"][0]["control_type"].ToString() != data2["element"]["autoids"][0]["control_type"].ToString()) {
                             return false;
                         } else
                             return true;
@@ -810,9 +810,9 @@ namespace WinEvents {
                     
                     break;
                 case "focused_element":
-                    if(data1["focused_element"]!=null && data1["focused_element"]["autoids"]!=null && ((JArray)data1["focused_element"]["autoids"]).Count > 0 && data1["focused_element"]["autoids"][0]["controltype"]!= null
-                        && data2["focused_element"]!=null && data2["focused_element"]["autoids"]!=null && ((JArray)data2["focused_element"]["autoids"]).Count > 0 && data2["focused_element"]["autoids"][0]["controltype"]!= null){
-                        if(data1["focused_element"]["autoids"][0]["controltype"].ToString() != data2["focused_element"]["autoids"][0]["controltype"].ToString())
+                    if(data1["focused_element"]!=null && data1["focused_element"]["autoids"]!=null && ((JArray)data1["focused_element"]["autoids"]).Count > 0 && data1["focused_element"]["autoids"][0]["control_type"]!= null
+                        && data2["focused_element"]!=null && data2["focused_element"]["autoids"]!=null && ((JArray)data2["focused_element"]["autoids"]).Count > 0 && data2["focused_element"]["autoids"][0]["control_type"]!= null){
+                        if(data1["focused_element"]["autoids"][0]["control_type"].ToString() != data2["focused_element"]["autoids"][0]["control_type"].ToString())
                             return false;
                         else
                             return true;
@@ -964,12 +964,12 @@ namespace WinEvents {
                 JObject new_res = new JObject();
                 new_res.Add("index",i);
                 new_res.Add("name",cur_layer_autoids["name"]);
-                new_res.Add("controltype",cur_layer_autoids["controltype"]);
+                new_res.Add("control_type",cur_layer_autoids["control_type"]);
                 new_res.Add("type","none");
                 //1.根据该层control_type，初步判断list/table
-                if(cur_layer_autoids["controltype"]!= null && (cur_layer_autoids["controltype"].ToString() == "ControlType.ListItem" || cur_layer_autoids["controltype"].ToString() == "ControlType.TabItem"))
+                if(cur_layer_autoids["control_type"]!= null && (cur_layer_autoids["control_type"].ToString() == "ControlType.ListItem" || cur_layer_autoids["control_type"].ToString() == "ControlType.TabItem"))
                     new_res["type"] = "list";
-                else if(cur_layer_autoids["controltype"]!= null && cur_layer_autoids["controltype"].ToString() == "ControlType.DataItem")
+                else if(cur_layer_autoids["control_type"]!= null && cur_layer_autoids["control_type"].ToString() == "ControlType.DataItem")
                     new_res["type"] = "table";
                 //2.否则进一步判断
                 else{

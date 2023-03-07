@@ -168,7 +168,11 @@ namespace WinEvents {
                     temp.Add("autoid", autoid);
                     temp.Add("name", name);
                     temp.Add("classname", classname);
-                    temp.Add("controltype", controltype);
+                    temp.Add("control_type", controltype);
+                    temp.Add("left", element.Current.BoundingRectangle.Left);
+                    temp.Add("right", element.Current.BoundingRectangle.Right);
+                    temp.Add("top", element.Current.BoundingRectangle.Top);
+                    temp.Add("bottom", element.Current.BoundingRectangle.Bottom);
                     //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
                     autoids.Add(temp);
 
