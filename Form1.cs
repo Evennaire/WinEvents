@@ -236,7 +236,7 @@ namespace WinEvents {
                     op_list = new OperationList(this, ref event_list, op_file);
                     op_list.callback += loop_info;
 
-                    rec = new Recorder(new RecorderParams("./log/out.avi", 10, 0, 70)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+                    rec = new Recorder(new RecorderParams(Global.log_dir + "log_" + timestamp + "_rec.avi", 10, 0, 70)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
