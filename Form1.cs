@@ -23,6 +23,7 @@ using System.Drawing.Drawing2D;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using System.Drawing;
 using System.Runtime.Remoting.Messaging;
+using Captura;
 
 namespace WinEvents {
     public partial class Form1 : Form {
@@ -76,6 +77,9 @@ namespace WinEvents {
         // execute
         public ShowEvent script = null;
         bool script_pause = true;
+
+        // record screen
+        Recorder rec = null;
 
 
         public Form1() {
@@ -232,6 +236,8 @@ namespace WinEvents {
                     op_list = new OperationList(this, ref event_list, op_file);
                     op_list.callback += loop_info;
 
+                    rec = new Recorder(new RecorderParams("./log/out.avi", 10, 0, 70)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
                 } else {
@@ -303,6 +309,12 @@ namespace WinEvents {
 
                 //last_frame = null;
                 event_idx = 0;
+
+                if (rec != null) {
+                    rec.Dispose();
+                    rec = null;
+                }
+                
 
 
             } else {

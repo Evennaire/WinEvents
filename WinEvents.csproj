@@ -78,6 +78,7 @@
     <Compile Include="ParamSpace.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="RecorderParams.cs" />
     <Compile Include="ShowEvent.cs" />
     <Compile Include="TrayIcon.cs" />
     <Compile Include="UIControl.cs">
@@ -87,7 +88,7 @@
     <Compile Include="UITree.cs" />
     <Compile Include="WebSocket.cs" />
     <Compile Include="ImageRecognition.cs" />
-	<Compile Include="WordExtension.cs" />
+    <Compile Include="WordExtension.cs" />
     <EmbeddedResource Include="Form1.resx">
       <DependentUpon>Form1.cs</DependentUpon>
     </EmbeddedResource>
@@ -138,6 +139,9 @@
     </PackageReference>
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.1</Version>
+    </PackageReference>
+    <PackageReference Include="SharpAvi">
+      <Version>3.0.1</Version>
     </PackageReference>
     <PackageReference Include="SunnyUI">
       <Version>3.2.3.1</Version>
