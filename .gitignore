@@ -3,6 +3,7 @@ obj/
 bin/Debug/*
 !bin/Debug/best.onnx
 !bin/Debug/arrow.png
+!bin/Debug/cursor.ico
 bin/Release/
 git
 loop/*.json

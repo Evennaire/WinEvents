@@ -39,7 +39,6 @@ namespace Captura {
 
         public IAviVideoStream CreateVideoStream(AviWriter writer) {
             // Select encoder type based on FOURCC of codec
-            Console.WriteLine(Codec.ToString());
             if (true)//Codec == KnownFourCCs.Codecs.Uncompressed)
                 return writer.AddUncompressedVideoStream(Width, Height);
             /*
