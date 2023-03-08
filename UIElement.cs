@@ -500,15 +500,18 @@ namespace WinEvents {
             {
                 try {
                     top_window = AutomationElement.FromHandle(handle);
-                } catch { }
                 
-                if (top_window != null) {
-                    autoids = getAutoIds(top_window);
+                
+                    if (top_window != null) {
+                        autoids = getAutoIds(top_window);
                     
-                    Process p = Process.GetProcessById(top_window.Current.ProcessId);
-                    process_name = p.ProcessName;
-                    title = p.MainWindowTitle;
-                    path = p.MainModule.FileName;
+                        Process p = Process.GetProcessById(top_window.Current.ProcessId);
+                        process_name = p.ProcessName;
+                        title = p.MainWindowTitle;
+                        path = p.MainModule.FileName;
+                    }
+                } catch {
+                    top_window = null;
                 }
 
             }
@@ -929,7 +932,7 @@ namespace WinEvents {
             if (top_window_info != null && (top_window_info["process_name"].ToString() == "chrome" || top_window_info["title"].ToString() == "PCHelper")) {
                 return;
             }
-
+            if (top_window == null) return;
             // record
             record_uitree_run(top_window, uitree_arr, event_idx);
  

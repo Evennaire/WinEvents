@@ -67,10 +67,9 @@ namespace WinEvents {
                         Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
                     }
 
-                    extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
-                    int res = extraction.extract_loop_online();
-                    if (callback != null) callback(res);
-                    //Global.manualResetEvent.WaitOne();
+                    //extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
+                    //int res = extraction.extract_loop_online();
+                    //if (callback != null) callback(res);
 
                     tail += 1;
 
@@ -1288,7 +1287,8 @@ namespace WinEvents {
                 //if (last_op_1 != null && last_op_1["x"] != null && last_op_1["y"] != null) {
                     //if ((last_op_1["x"].ToString() != current_op["data"]["x"].ToString()) || (last_op_1["y"].ToString() != current_op["data"]["y"].ToString())) {
                         JObject op_object = new JObject();
-                        if (current_op["data"]["element"]["path"].ToString() == last_op_1["element"]["path"].ToString() && last_op_1["element"]["path"].ToString() != "")
+                        if (((JObject)current_op["data"]["element"]).ContainsKey("path") && ((JObject)last_op_1["data"]["element"]).ContainsKey("path") &&
+                            current_op["data"]["element"]["path"].ToString() == last_op_1["element"]["path"].ToString() && last_op_1["element"]["path"].ToString() != "")
                             op_object.Add("type", Operation.MultiSelect.ToString());
                         else
                         {
