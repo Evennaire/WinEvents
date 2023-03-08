@@ -1287,10 +1287,10 @@ namespace WinEvents {
                 //if (last_op_1 != null && last_op_1["x"] != null && last_op_1["y"] != null) {
                     //if ((last_op_1["x"].ToString() != current_op["data"]["x"].ToString()) || (last_op_1["y"].ToString() != current_op["data"]["y"].ToString())) {
                         JObject op_object = new JObject();
-                        if (((JObject)current_op["data"]["element"]).ContainsKey("path") && ((JObject)last_op_1["data"]["element"]).ContainsKey("path") &&
-                            current_op["data"]["element"]["path"].ToString() == last_op_1["element"]["path"].ToString() && last_op_1["element"]["path"].ToString() != "")
-                            op_object.Add("type", Operation.MultiSelect.ToString());
-                        else
+                        //if (((JObject)current_op["data"]["element"]).ContainsKey("path") && ((JObject)last_op_1["data"]["element"]).ContainsKey("path") &&
+                        //    current_op["data"]["element"]["path"].ToString() == last_op_1["element"]["path"].ToString() && last_op_1["element"]["path"].ToString() != "")
+                        //    op_object.Add("type", Operation.MultiSelect.ToString());
+                        //else
                         {
                             //Console.WriteLine(current_op["data"]["element"]["autoids"].ToString());
                             if(current_op["data"]["element"]["autoids"].Count() > 1 && current_op["data"]["element"]["autoids"][1]["autoid"].ToString() == "Grid")
