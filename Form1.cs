@@ -802,8 +802,7 @@ namespace WinEvents {
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, iskeyboard:true);
-
-            if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return") {
+            if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return" || e.KeyData.ToString() == "Space") {
                 Thread t1 = new Thread(new ThreadStart(() =>
                     AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
                 t1.SetApartmentState(ApartmentState.STA);
