@@ -569,11 +569,13 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                Thread t1 = new Thread(new ThreadStart(() => 
-                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"))));
+                
+                Thread t1 = new Thread(new ThreadStart(() =>
+                    AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
                 
+                //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
             }
 
             //和word通讯
@@ -636,18 +638,19 @@ namespace WinEvents {
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
+            
             Thread t = new Thread(new ThreadStart(() =>
-                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"))));
+                    AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
+            
+            //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
         /// MiddleClick事件处理
         /// </summary>
         private void middle_click(JObject event_object, MouseEventArgs e, long timestamp) {
-            //System.Diagnostics.Debug.WriteLine("执行middle click");
-
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -656,7 +659,6 @@ namespace WinEvents {
             event_object.Add("y", e.Y);
             event_object.Add("uncomplete", 1);
 
-            //TODO 需要额外记录些什么信息吗
             event_object.Add("delta", e.Delta);
 
             JObject element_fromcursor = new JObject();
@@ -757,9 +759,8 @@ namespace WinEvents {
             event_object.Add("focused_element", element_focused);
             ui.getFocusedElementInfo(element_focused);
             event_object.Add("context", ui.getContext());
+
             JObject text_edited = ui.getEditedText();
-            Stopwatch watch = new Stopwatch();
-            watch.Start();
             if (text_edited != null && (bool)text_edited["is_excel_edit"]) {
                 //记录下当前的坐标同时获取该坐标的text
                 int num = event_list.Count;
@@ -777,18 +778,13 @@ namespace WinEvents {
                     }
                     if (element_autoids != null) {
                         Stopwatch watch1 = new Stopwatch();
-                        watch1.Start();
                         text_edited.Add("autoids", element_autoids);
                         if (element_autoids != autoid_for_textedit) {
                             autoid_for_textedit = element_autoids;
                             element_for_textedit = TryFindElementByAutoIds(autoid_for_textedit);
                         }
-                        watch1.Stop();
                         string text = ui.isText(element_for_textedit);
 
-                        TimeSpan ts1 = watch1.Elapsed; //获取当前测量得出的总运行时间。
-                        double exe1 = ts1.TotalMilliseconds;//毫秒
-                        System.Diagnostics.Debug.WriteLine("iTryFindElementByAutoIds时间：" + exe1.ToString());
                         if (text != null)
                             text_edited.Add("text", text);
                         text_edited.Add("original_text", "");
@@ -796,10 +792,7 @@ namespace WinEvents {
                     }
                 }
             }
-            watch.Stop();
-            TimeSpan ts = watch.Elapsed; //获取当前测量得出的总运行时间。
-            double exe = ts.TotalMilliseconds;//毫秒
-            //System.Diagnostics.Debug.WriteLine("excel textedit时间：" + exe.ToString());
+
             event_object.Add("text_edited", text_edited);
 
             AutomationElement top_window = null;
@@ -812,7 +805,7 @@ namespace WinEvents {
 
 
             Thread t1 = new Thread(new ThreadStart(() =>
-                    UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"))));
+                    AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
             t1.SetApartmentState(ApartmentState.STA);
             t1.Start();
         }

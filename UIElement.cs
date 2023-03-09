@@ -26,6 +26,7 @@ using System.Drawing;
 
 
 
+
 namespace WinEvents {
     public delegate void Entrust(JObject o);
     public class UIElement {
@@ -909,6 +910,11 @@ namespace WinEvents {
 
         public static void record_uitree(List<JObject> uitree_arr, int event_idx) {
             Thread.Sleep(100);
+
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
+
+
             string this_frame = UITree.capture_screen(event_idx);
 
             // get top window
@@ -935,7 +941,12 @@ namespace WinEvents {
             if (top_window == null) return;
             // record
             record_uitree_run(top_window, uitree_arr, event_idx);
- 
+
+
+            alltime.Stop();
+            TimeSpan tt = alltime.Elapsed;
+            double at = tt.TotalMilliseconds;
+            Console.WriteLine("总执行时间：" + at.ToString());
         }
 
 
