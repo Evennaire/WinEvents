@@ -141,7 +141,7 @@ namespace WinEvents {
                 obj.Add("name", element.CachedName);
                 obj.Add("classname", element.CachedClassName);
                 obj.Add("autoid", element.CachedAutomationId);
-                obj.Add("control_type", element.CachedControlType);//todo: UIA_ControlTypeIds
+                obj.Add("control_type", getControlTypeStringbyId(element.CachedControlType));// ref: UIA_ControlTypeIds
                 obj.Add("left", element.CachedBoundingRectangle.left);
                 obj.Add("right", element.CachedBoundingRectangle.right);
                 obj.Add("top", element.CachedBoundingRectangle.top);
@@ -153,5 +153,141 @@ namespace WinEvents {
                 obj.Add("text", text);
             }
         }
+
+        public static string getControlTypeStringbyId(int id) {
+            string type = "";
+            switch (id) {
+                case 50000:
+                    type = "Button";
+                    break;
+                case 50001:
+                    type = "Calendar";
+                    break;
+                case 50002:
+                    type = "CheckBox";
+                    break;
+                case 50003:
+                    type = "ComboBox";
+                    break;
+                case 50004:
+                    type = "Edit";
+                    break;
+                case 50005:
+                    type = "Hyperlink";
+                    break;
+                case 50006:
+                    type = "Image";
+                    break;
+                case 50007:
+                    type = "ListItem";
+                    break;
+                case 50008:
+                    type = "List";
+                    break;
+                case 50009:
+                    type = "Menu";
+                    break;
+                case 50010:
+                    type = "MenuBar";
+                    break;
+                case 50011:
+                    type = "MenuItem";
+                    break;
+                case 50012:
+                    type = "ProgressBar";
+                    break;
+                case 50013:
+                    type = "RadioButton";
+                    break;
+                case 50014:
+                    type = "ScrollBar";
+                    break;
+                case 50015:
+                    type = "Slider";
+                    break;
+                case 50016:
+                    type = "Spinner";
+                    break;
+                case 50017:
+                    type = "StatusBar";
+                    break;
+                case 50018:
+                    type = "TabControl";
+                    break;
+                case 50019:
+                    type = "TabItem";
+                    break;
+                case 50020:
+                    type = "Text";
+                    break;
+                case 50021:
+                    type = "ToolBar";
+                    break;
+                case 50022:
+                    type = "ToolTip";
+                    break;
+                case 50023:
+                    type = "Tree";
+                    break;
+                case 50024:
+                    type = "TreeItem";
+                    break;
+                case 50025:
+                    type = "Custom";
+                    break;
+                case 50026:
+                    type = "Group";
+                    break;
+                case 50027:
+                    type = "Thumb";
+                    break;
+                case 50028:
+                    type = "DataGrid";
+                    break;
+                case 50029:
+                    type = "DataItem";
+                    break;
+                case 50030:
+                    type = "Document";
+                    break;
+                case 50031:
+                    type = "SplitButton";
+                    break;
+                case 50032:
+                    type = "Window";
+                    break;
+                case 50033:
+                    type = "Pane";
+                    break;
+                case 50034:
+                    type = "Header";
+                    break;
+                case 50035:
+                    type = "HeaderItem";
+                    break;
+                case 50036:
+                    type = "Table";
+                    break;
+                case 50037:
+                    type = "TitleBar";
+                    break;
+                case 50038:
+                    type = "Separator";
+                    break;
+                case 50039:
+                    type = "SemanticZoom";
+                    break;
+                case 50040:
+                    type = "AppBar";
+                    break;
+                default:
+                    type = "Unknown";
+                    break;
+            }
+            return type;
+        }
     }
+
+    
+
 }
