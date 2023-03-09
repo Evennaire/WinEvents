@@ -196,6 +196,15 @@ namespace WinEvents {
             return;
         }
 
+
+        public static bool IsFunctionalKey(string inputStr) {
+            string[] functionalKeys = { 
+                "Tab", "Capital", "LShiftKey", "LControlKey", "LWin", "LMenu", "RMenu", "RControlKey", 
+                "RWin", "Left", "Up", "Down", "Right", "RShiftKey", "Back", "Delete", 
+                "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
+            return Array.IndexOf(functionalKeys, inputStr) != -1;
+        }
+
         /// <summary>
         /// 向前找到同为Textinput事件且编辑栏autoid相同的op，获取element的text内容作为last text
         /// </summary>
@@ -321,7 +330,7 @@ namespace WinEvents {
                 ((JObject)current_event["top_window"])["changed"] = "true";
             }
 
-            if (current_event["keydata"].ToString() == "Tab" || current_event["keydata"].ToString() == "Capital" || current_event["keydata"].ToString() == "LShiftKey" || current_event["keydata"].ToString() == "LControlKey" || current_event["keydata"].ToString() == "LWin" || current_event["keydata"].ToString() == "LMenu" || current_event["keydata"].ToString() == "RMenu" || current_event["keydata"].ToString() == "RControlKey" || current_event["keydata"].ToString() == "RWin" || current_event["keydata"].ToString() == "Left" || current_event["keydata"].ToString() == "Up" || current_event["keydata"].ToString() == "Down" || current_event["keydata"].ToString() == "Right" || current_event["keydata"].ToString() == "RShiftKey" || current_event["keydata"].ToString() == "Back" || current_event["keydata"].ToString() == "Delete" || current_event["keydata"].ToString() == "F1" || current_event["keydata"].ToString() == "F2" || current_event["keydata"].ToString() == "F3" || current_event["keydata"].ToString() == "F4" || current_event["keydata"].ToString() == "F5" || current_event["keydata"].ToString() == "F6" || current_event["keydata"].ToString() == "F7" || current_event["keydata"].ToString() == "F8" || current_event["keydata"].ToString() == "F9" || current_event["keydata"].ToString() == "F10" || current_event["keydata"].ToString() == "F11" || current_event["keydata"].ToString() == "F12") {
+            if (IsFunctionalKey(current_event["keydata"].ToString())) {
                 JObject op_object = new JObject();
                 op_object.Add("type", Operation.FunctionKey.ToString());
                 op_object.Add("keydata", current_event["keydata"]);

@@ -314,7 +314,7 @@ namespace WinEvents {
                     rec.Dispose();
                     rec = null;
                 }
-                
+
 
 
             } else {
@@ -569,12 +569,12 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-                
+
                 Thread t1 = new Thread(new ThreadStart(() =>
                     AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
-                
+
                 //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
             }
 
@@ -638,12 +638,12 @@ namespace WinEvents {
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
-            
+
             Thread t = new Thread(new ThreadStart(() =>
                     AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-            
+
             //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
@@ -803,11 +803,12 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, iskeyboard:true);
 
-
-            Thread t1 = new Thread(new ThreadStart(() =>
+            if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return") {
+                Thread t1 = new Thread(new ThreadStart(() =>
                     AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
-            t1.SetApartmentState(ApartmentState.STA);
-            t1.Start();
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
         }
 
         ///通过autoids查找目标元素
