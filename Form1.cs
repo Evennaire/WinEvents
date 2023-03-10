@@ -908,17 +908,17 @@ namespace WinEvents {
         }
 
         public void record_uitree(List<JObject> ui_list, int event_index) {
-            var element_arr = AutomationTree.cache_uitree(event_index);
-
+            //var element_arr = AutomationTree.cache_uitree(event_index);
+            //AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+            
             Thread t = new Thread(
                 new ThreadStart(
-                    () => AutomationTree.record_uitree_run(element_arr, ui_list, event_index)
+                    () => AutomationTree.thread_run(ui_list, event_index)
                 )
             );
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-
-            //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            
         }
 
 

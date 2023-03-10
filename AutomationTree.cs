@@ -43,6 +43,12 @@ namespace WinEvents {
             return text;
         }
 
+        static public void thread_run(List<JObject> ui_list, int event_index) {
+            Thread.Sleep(200);
+            var element_arr = AutomationTree.cache_uitree(event_index);
+            AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+        }
+
         static public IUIAutomationElementArray cache_uitree(int event_idx) {
             
             string this_frame = UITree.capture_screen(event_idx);
@@ -84,8 +90,12 @@ namespace WinEvents {
 
             IUIAutomationCondition condition = cui.CreateTrueCondition();
 
-            IUIAutomationElementArray element_arr = top_window.FindAllBuildCache(TreeScope.TreeScope_Element, condition, request);
-            if (element_arr.Length == 0) return null;
+            IUIAutomationElementArray element_arr = null;
+            try {
+                element_arr = top_window.FindAllBuildCache(TreeScope.TreeScope_Element, condition, request);
+            } catch (Exception e) { Console.WriteLine(e.Message); }
+            
+            if (element_arr == null || element_arr.Length == 0) return null;
 
 
 
