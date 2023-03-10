@@ -43,11 +43,8 @@ namespace WinEvents {
             return text;
         }
 
-        static public void record_uitree(List<JObject> uitree_arr, int event_idx) {
-            Thread.Sleep(100);
-            Stopwatch alltime = new Stopwatch();
-            alltime.Start();
-
+        static public IUIAutomationElementArray cache_uitree(int event_idx) {
+            
             string this_frame = UITree.capture_screen(event_idx);
 
             // get top window
@@ -66,26 +63,15 @@ namespace WinEvents {
             }
 
             // check top window
-            if (top_window == null) return;
+            if (top_window == null) return null;
             Process p = Process.GetProcessById(top_window.CurrentProcessId);
             string process_name = p.ProcessName;
-            //string title = p.MainWindowTitle;
-            if (process_name == "chrome") return;
-            if (top_window == null) return;
+            string title = p.MainWindowTitle;
+            if (process_name == "chrome" || title == "PCHelper") return null;
+            if (top_window == null) return null;
 
 
-            // record
-            record_uitree_run(top_window, uitree_arr, event_idx);
-
-
-            alltime.Stop();
-            TimeSpan tt = alltime.Elapsed;
-            double at = tt.TotalMilliseconds;
-            Console.WriteLine("RECORD total run time: " + at.ToString());
-        }
-
-        public static void record_uitree_run(IUIAutomationElement top_window, List<JObject> uitree_arr, int event_idx) {
-
+            // cache top window
             IUIAutomationCacheRequest request = cui.CreateCacheRequest();
             request.TreeScope = TreeScope.TreeScope_Element | TreeScope.TreeScope_Descendants;
             request.AddProperty(UIA_PropertyIds.UIA_NamePropertyId);
@@ -99,12 +85,27 @@ namespace WinEvents {
             IUIAutomationCondition condition = cui.CreateTrueCondition();
 
             IUIAutomationElementArray element_arr = top_window.FindAllBuildCache(TreeScope.TreeScope_Element, condition, request);
-            //Console.WriteLine("cached element num: " + element_arr.Length);
-            if (element_arr.Length == 0) return;
+            if (element_arr.Length == 0) return null;
+
+
+
+            return element_arr;
+            // record
+            //record_uitree_run(element_arr, uitree_arr, event_idx);
+
+
+            
+        }
+
+        public static void record_uitree_run(IUIAutomationElementArray element_arr, List<JObject> uitree_arr, int event_idx) {
+            if (element_arr == null) return;
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
 
             JObject uitree = new JObject();
             uitree.Add("type", "accessibility");
             Console.WriteLine("RECORD uitree " + element_arr.GetElement(0).CachedName + " RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
+            
             try {
                 dump_element_info(element_arr.GetElement(0), ref uitree);
                 record_uitree_recursively_cache(element_arr.GetElement(0), 1, ref uitree);
@@ -117,6 +118,11 @@ namespace WinEvents {
             uitree_obj.Add("uitree", uitree);
             uitree_arr.Add(uitree_obj);
             Console.WriteLine("RECORD uitree end " + Thread.CurrentThread.ManagedThreadId.ToString());
+
+            alltime.Stop();
+            TimeSpan tt = alltime.Elapsed;
+            double at = tt.TotalMilliseconds;
+            Console.WriteLine("RECORD total run time: " + at.ToString());
         }
 
         public static void record_uitree_recursively_cache(IUIAutomationElement node, int level, ref JObject obj) {

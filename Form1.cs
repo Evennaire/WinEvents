@@ -569,13 +569,7 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
             if (!is_up) {
-
-                Thread t1 = new Thread(new ThreadStart(() =>
-                    AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
-                t1.SetApartmentState(ApartmentState.STA);
-                t1.Start();
-
-                //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
+                record_uitree(ui_list, event_object.Value<int>("event_index"));
             }
 
             //和word通讯
@@ -639,12 +633,7 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
 
-            Thread t = new Thread(new ThreadStart(() =>
-                    AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-
-            //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
+            record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -687,7 +676,7 @@ namespace WinEvents {
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
+            //record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
         /// <summary>
@@ -738,7 +727,7 @@ namespace WinEvents {
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             /// 双击时不记录，因为上一个单击事件已经记录了
-            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow);
+            //record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
 
@@ -801,12 +790,10 @@ namespace WinEvents {
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //UIElement.record_uitree(ui_list, event_object.Value<int>("event_index"), topwindow, iskeyboard:true);
+
+
             if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return" || e.KeyData.ToString() == "Space") {
-                Thread t1 = new Thread(new ThreadStart(() =>
-                    AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"))));
-                t1.SetApartmentState(ApartmentState.STA);
-                t1.Start();
+                record_uitree(ui_list, event_object.Value<int>("event_index"));
             }
         }
 
@@ -918,6 +905,20 @@ namespace WinEvents {
             var ts = DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, 0);
             long times = Convert.ToInt64(ts.TotalMilliseconds);
             return times;
+        }
+
+        public void record_uitree(List<JObject> ui_list, int event_index) {
+            var element_arr = AutomationTree.cache_uitree(event_index);
+
+            Thread t = new Thread(
+                new ThreadStart(
+                    () => AutomationTree.record_uitree_run(element_arr, ui_list, event_index)
+                )
+            );
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+
+            //AutomationTree.record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
 
 
@@ -1212,30 +1213,6 @@ namespace WinEvents {
             }
 
         }
-
-
-    }
-
-
-
-
-
-    public class Record_UI {
-
-        public List<JObject> ui_list = new List<JObject>();
-
-        public Record_UI() {
-
-        }
-
-        public void run(AutomationElement top_window) {
-            UIElement.record_uitree(ui_list, -1, -1, -1, top_window, top_window_info: null);
-        }
-
-        public void save() {
-            Global.write_json("test_uiree.json", Global.List2JArray(ui_list));
-        }
-
 
 
     }
