@@ -88,7 +88,7 @@ namespace WinEvents {
                     text = valuePattern.Current.Value;
                 }
                 else {
-                    text = element.Current.Name;
+                    text = "";
                 }
             }
             catch (COMException) { }
@@ -199,14 +199,14 @@ namespace WinEvents {
         
         JObject current_focused_element_info = new JObject();
 
-        public bool getFocusedElementInfo(JObject element_obj, bool thread=false) {
+        public AutomationElement getFocusedElementInfo(JObject element_obj, bool thread=false) {
             AutomationElement element = getFocusedElement();
             if (element == null) {
 
                 if (thread) {
                     element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
                 }
-                return false;
+                return null;
 
             }
             
@@ -219,7 +219,7 @@ namespace WinEvents {
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
-            return true;
+            return element;
         }
 
 
@@ -228,98 +228,30 @@ namespace WinEvents {
         /// 获取文本编辑结果
         /// </summary>
         /// <returns></returns>
-        public JObject getEditedText() {
-            AutomationElement element = getFocusedElement();                
+        public JObject getEditedText(AutomationElement element) {
             if (element != null) {
-
-                if (element.Current.ClassName.ToString() == "EXCEL6") {
-                    // excel无法直接从这里拿到，先记录下单元格然后再拿
+                string text = getText(element);
+                if (text != null) {
                     JObject element_obj = new JObject();
-                    element_obj.Add("is_excel_edit", true);
-                    return element_obj;
-                }
 
-                string text = isText(element);
-                if (text != null) { // removed: && text != ""
-                    JObject element_obj = new JObject();
                     element_obj.Add("text", text);
                     element_obj.Add("original_text", current_focused_element_info["text"]);
                     element_obj.Add("autoids", getAutoIds(element));
-                    element_obj.Add("is_excel_edit", false);
+
+
+                    // 对于excel特别判断
+                    if (element.Current.ClassName.ToString() == "EXCEL6") {
+                        element_obj.Add("is_excel_edit", true);
+                    } else {
+                        element_obj.Add("is_excel_edit", false);
+                    }
+
                     return element_obj;
                 }
 
             }                
             return null;
-
         }
-
-        /// <summary>
-        /// 获取正在编辑的文本
-        /// </summary>
-        /// <param name="element"></param>
-        /// <returns></returns>
-        public string isText(AutomationElement element) {
-            string text = getTextOnly(element);
-            try { 
-            if (text == null) {
-                text = "";
-                if(element != null) { 
-                var elementCollection = element.FindAll(TreeScope.Children, Condition.TrueCondition);
-                if (elementCollection != null) {
-                    //System.Diagnostics.Debug.WriteLine("children is not null -----");
-                    foreach (AutomationElement e in elementCollection) {
-                        text += getTextOnly(e);
-                    }
-                }
-                }
-            }
-            }
-            catch { }
-            //System.Diagnostics.Debug.WriteLine("ELEMENT");
-            //System.Diagnostics.Debug.WriteLine(text);
-            //System.Diagnostics.Debug.WriteLine("------------------");
-            return text;
-        }
-
-        /// <summary>
-        /// 得到元素的Text
-        /// </summary>
-        /// <param name="element"></param>
-        /// <returns></returns>
-        public string getTextOnly(AutomationElement element) {
-            string text = null;
-            try {
-                if (element != null) {
-                    object patternObj;
-                    if (element.TryGetCurrentPattern(TextPattern.Pattern, out patternObj)) {                    
-                        var textPattern = (TextPattern)patternObj;
-                        text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                    }
-
-                    if(text == null)
-                    {
-                        //System.Diagnostics.Debug.WriteLine("try get element valuepattern");
-                        if (element.TryGetCurrentPattern(ValuePattern.Pattern, out patternObj))
-                        {
-                            //System.Diagnostics.Debug.WriteLine("can get element valuepattern");
-                            //var textPattern = (TextPattern)patternObj;
-                            //text = textPattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
-                        }
-                    }
-                }
-            }
-            catch (COMException) {
-                System.Diagnostics.Debug.WriteLine("COMException");
-            } 
-            catch (ElementNotAvailableException) {
-                System.Diagnostics.Debug.WriteLine("ElementNotAvailableException");
-            }
-            return text;
-        }
-
-
-
 
         /// <summary>
         /// 获取当前鼠标位置的元素
@@ -1142,7 +1074,7 @@ namespace WinEvents {
              try { 
                 
                 UIElement ui = new UIElement();
-                string text = ui.isText(element);
+                string text = getText(element);
                 obj.Add("text", text);
                 if(text != "") { 
                     //System.Diagnostics.Debug.Write("------text:");
