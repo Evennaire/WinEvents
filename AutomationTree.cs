@@ -20,6 +20,18 @@ namespace WinEvents {
         [DllImport("user32.dll", EntryPoint = "GetParent")]
         public static extern IntPtr GetParent(IntPtr hWnd);
 
+        public struct CursorPoint {
+            public int X;
+            public int Y;
+
+            public CursorPoint(int x, int y) {
+                X = x; Y = y;
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        internal static extern bool GetPhysicalCursorPos(ref CursorPoint lpPoint);
+
         public static string getText(IUIAutomationElement element) {
             string text = null;
             try {
@@ -42,6 +54,184 @@ namespace WinEvents {
             }
             return text;
         }
+
+        /*
+        public static string getPath(AutomationElement element) {
+            string path = "ERROR!";
+            try {
+                var window = GetParentWindow(element);
+                TreeWalker walker = TreeWalker.ControlViewWalker;
+                AutomationElement elementParent = walker.GetParent(element);
+                //桌面文件
+                if (elementParent != null && (elementParent.Current.Name == "桌面" || elementParent.Current.Name == "Desktop" || elementParent.Current.Name == "desktop")) {
+                    return "Desktop";
+                }
+                if (window == null || window.Current.ClassName != "CabinetWClass") {
+                    return null;
+                }
+                //文件夹中的文件
+                var listItem = TreeWalker.ControlViewWalker.GetParent(element);
+                if (listItem == null) { return path; }
+                string name = listItem.Current.Name;
+
+                var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
+                var progressBar = window.FindFirst(TreeScope.Descendants, condition);
+                if (progressBar != null) {
+                    condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Pane);
+                    var pane = progressBar.FindFirst(TreeScope.Children, condition);
+                    if (pane != null) {
+                        condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ToolBar);
+                        var toolBar = pane.FindFirst(TreeScope.Children, condition);
+                        if (toolBar != null) {
+                            path = toolBar.Current.Name;
+                            path = path.Split(new char[] { ' ' })[1];
+                            if (listItem != null) {
+                                path = path + "\\" + listItem.Current.Name;
+                            }
+                            Console.WriteLine(path);
+                        }
+                    }
+                }
+                return path;
+            } catch {
+                return path;
+            }
+        }
+
+        */
+
+        public static JArray getAutoIds(IUIAutomationElement element) {
+            //TryGetCurrentProperty; while? if-break
+            JArray autoids = new JArray();
+            try {
+                string autoid = element.CurrentAutomationId;
+                string name = element.CurrentName;
+                string classname = element.CurrentClassName;
+                string controltype = getControlTypeStringbyId(element.CurrentControlType);
+
+                while (autoid != "" || name != "" || classname != "") {
+                    //if (autoid == null && name == null) break;
+                    JObject temp = new JObject();
+                    temp.Add("autoid", autoid);
+                    temp.Add("name", name);
+                    temp.Add("classname", classname);
+                    temp.Add("control_type", controltype);
+                    temp.Add("left", element.CurrentBoundingRectangle.left);
+                    temp.Add("right", element.CurrentBoundingRectangle.right);
+                    temp.Add("top", element.CurrentBoundingRectangle.top);
+                    temp.Add("bottom", element.CurrentBoundingRectangle.bottom);
+                    //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
+                    autoids.Add(temp);
+
+                    // 如果是window下的，则只记录到window层
+                    if (controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId)) {
+                        break;
+                    }
+
+                    IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+                    element = walker.GetParentElement(element);
+                    if (element != null) {
+                        autoid = element.CurrentAutomationId;
+                        name = element.CurrentName;
+                        classname = element.CurrentClassName;
+                        controltype = getControlTypeStringbyId(element.CurrentControlType);
+                    } else {
+                        break;
+                    }
+                }
+            } catch { return new JArray(); }
+            return autoids;
+        }
+
+
+        public static IUIAutomationElement getElementFromCursor(int x, int y) {
+            CursorPoint cp = new CursorPoint(x, y);
+            GetPhysicalCursorPos(ref cp);
+            System.Windows.Point point = new System.Windows.Point(cp.X, cp.Y);
+            IUIAutomationElement element = null;
+
+            tagPOINT p = new tagPOINT();
+            p.x = (int)point.X;
+            p.y = (int)point.Y;
+            try {
+                element = cui.ElementFromPoint(p);
+            } catch (COMException) {
+                return null;
+            } catch (TimeoutException) {
+            } catch (Exception) {
+            }
+
+
+            //UIElement.highlight(element);
+            return element;
+        }
+
+
+        public static bool getElementInfoFromCursor(int x, int y, JObject element_obj, bool thread = false) {
+            IUIAutomationElement element = getElementFromCursor(x, y);
+            if (element == null) {
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return false;
+            }
+
+            element_obj.RemoveAll();
+            element_obj.Add("text", getText(element));
+            if (element_obj["text"].ToString() == "ERROR!") {
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return false;
+            }
+            string path = null;//getPath(element);
+            if (path != null) element_obj.Add("path", path);
+            else element_obj.Add("path", "");
+            //element_obj.Add("type", getType(element));
+            element_obj.Add("autoids", getAutoIds(element));
+            if (element_obj["autoids"].Count() > 0 && (element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
+                                                       element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) {
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return false;
+            }
+
+            //highlight(element);
+
+            //get_cursor_type();
+
+            if (thread) {
+                element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+            }
+
+            return true;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         static public void thread_run(List<JObject> ui_list, int event_index) {
             Thread.Sleep(200);
@@ -312,4 +502,6 @@ namespace WinEvents {
             return type;
         }
     }
+
+
 }

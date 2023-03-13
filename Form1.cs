@@ -534,9 +534,9 @@ namespace WinEvents {
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+            if (AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
+                Thread t1 = new Thread(new ThreadStart(() => AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -747,7 +747,7 @@ namespace WinEvents {
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
             AutomationElement focused_element = ui.getFocusedElementInfo(element_focused);
-            //event_object.Add("context", ui.getContext());
+            event_object.Add("context", ui.getContext());
 
 
             JObject text_edited = ui.getEditedText(focused_element);
@@ -782,6 +782,7 @@ namespace WinEvents {
                 JObject t = event_list[i];
                 if (t.ContainsKey("top_window")) {
                     event_object.Add("top_window", t["top_window"]);
+                    event_object["top_window"]["changed"] = false;
                     break;
                 }
             }

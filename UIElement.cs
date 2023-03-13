@@ -609,7 +609,13 @@ namespace WinEvents {
             JArray clipboard_obj = new JArray();
 
             // GetDataObject获取当前剪贴板上的数据
-            IDataObject data = Clipboard.GetDataObject();
+            IDataObject data;
+            try {
+                data = Clipboard.GetDataObject();
+            } catch {
+                return clipboard_obj;
+            }
+            
             string text = "";
             // 将数据与指定的格式进行匹配，返回bool
             if (data.GetDataPresent(DataFormats.Text)) {
