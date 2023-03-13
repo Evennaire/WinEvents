@@ -239,7 +239,7 @@ namespace WinEvents {
                 var element_arr = AutomationTree.cache_uitree(event_index);
                 AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
             });
-            if (!task.Wait(TimeSpan.FromMilliseconds(2000))) {
+            if (!task.Wait(TimeSpan.FromMilliseconds(200))) {
                 Console.WriteLine("RECORD thread timeout");
             }
             
