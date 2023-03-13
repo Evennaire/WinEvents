@@ -813,7 +813,6 @@ namespace WinEvents {
             );
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-            
         }
 
 

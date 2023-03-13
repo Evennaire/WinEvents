@@ -45,8 +45,14 @@ namespace WinEvents {
 
         static public void thread_run(List<JObject> ui_list, int event_index) {
             Thread.Sleep(200);
-            var element_arr = AutomationTree.cache_uitree(event_index);
-            AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+            Task task = Task.Run(() => {
+                var element_arr = AutomationTree.cache_uitree(event_index);
+                AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+            });
+            if (!task.Wait(TimeSpan.FromMilliseconds(2000))) {
+                Console.WriteLine("RECORD thread timeout");
+            }
+            
         }
 
         static public IUIAutomationElementArray cache_uitree(int event_idx) {
@@ -70,11 +76,14 @@ namespace WinEvents {
 
             // check top window
             if (top_window == null) return null;
-            Process p = Process.GetProcessById(top_window.CurrentProcessId);
-            string process_name = p.ProcessName;
-            string title = p.MainWindowTitle;
-            if (process_name == "chrome" || title == "PCHelper") return null;
-            if (top_window == null) return null;
+            try {
+                Process p = Process.GetProcessById(top_window.CurrentProcessId);
+                string process_name = p.ProcessName;
+                string title = p.MainWindowTitle;
+                if (process_name == "chrome" || title == "PCHelper") return null;
+                if (top_window == null) return null;
+            } catch { return null; }
+            
 
 
             // cache top window
@@ -114,9 +123,9 @@ namespace WinEvents {
 
             JObject uitree = new JObject();
             uitree.Add("type", "accessibility");
-            Console.WriteLine("RECORD uitree " + element_arr.GetElement(0).CachedName + " RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
             
             try {
+                Console.WriteLine("RECORD uitree " + element_arr.GetElement(0).CachedName + " RUN " + Thread.CurrentThread.ManagedThreadId.ToString());
                 dump_element_info(element_arr.GetElement(0), ref uitree);
                 record_uitree_recursively_cache(element_arr.GetElement(0), 1, ref uitree);
             } catch {
@@ -303,7 +312,4 @@ namespace WinEvents {
             return type;
         }
     }
-
-    
-
 }

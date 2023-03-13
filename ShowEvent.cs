@@ -529,11 +529,11 @@ namespace WinEvents
             AutomationElement to = null;
             //System.Diagnostics.Debug.WriteLine(from_element.ToString());
             if (from_element.ContainsKey("type") && from_element["type"].ToString() == "excel") {
-                from = findElementByExcel(from_element["controltype"].ToString(), from_element["autoid"].ToString());
-                to = findElementByExcel(to_element["controltype"].ToString(), to_element["autoid"].ToString());
+                from = findElementByExcel(from_element["control_type"].ToString(), from_element["autoid"].ToString());
+                to = findElementByExcel(to_element["control_type"].ToString(), to_element["autoid"].ToString());
             } else if (from_element.ContainsKey("type") && from_element["type"].ToString() == "explorer") {
-                from = findElementByExplorer(from_element["controltype"].ToString(), from_element["suffix"].ToString(), (Int32)from_element["order"]);
-                to = findElementByExplorer(to_element["controltype"].ToString(), to_element["suffix"].ToString(), (Int32)to_element["order"]);
+                from = findElementByExplorer(from_element["control_type"].ToString(), from_element["suffix"].ToString(), (Int32)from_element["order"]);
+                to = findElementByExplorer(to_element["control_type"].ToString(), to_element["suffix"].ToString(), (Int32)to_element["order"]);
             } else if (from_element.ContainsKey("parent") && to_element.ContainsKey("parent")){
                 from = findElementByParent(from_element);
                 to = findElementByParent(to_element);
@@ -1023,7 +1023,7 @@ namespace WinEvents
                 foreach (AutomationElement x in xs) {
                     List<AutomationElement> y = null;
                     Task findall = Task.Run(() => {
-                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["controltype"].ToString(), max_len, is_root);
+                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["control_type"].ToString(), max_len, is_root);
                     });
                     TimeSpan ts = TimeSpan.FromMilliseconds(3000);
                     if (findall.Wait(ts) == true && y != null) {
@@ -1428,7 +1428,7 @@ namespace WinEvents
             AutomationElement current_window = FindTopWindow();
             if (current_window != null && parent_autoids[parent_autoids.Count - 1]["classname"].ToString() == current_window.Current.ClassName) {
                 x = FindTreeViewDescendants(current_window, 0, parent_autoids[0]["name"].ToString(), parent_autoids[0]["autoid"].ToString(),
-                                            parent_autoids[0]["classname"].ToString(), parent_autoids[0]["controltype"].ToString(), 10, false);
+                                            parent_autoids[0]["classname"].ToString(), parent_autoids[0]["control_type"].ToString(), 10, false);
             } else {
                 //Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
             }
@@ -1449,7 +1449,7 @@ namespace WinEvents
 
                 /// 根据name和classname找
                 List<AutomationElement> childs = FindTreeViewDescendants(parent, 0, autoids[0]["name"].ToString(), autoids[0]["autoid"].ToString(),
-                                            autoids[0]["classname"].ToString(), autoids[0]["controltype"].ToString(), 10, false);
+                                            autoids[0]["classname"].ToString(), autoids[0]["control_type"].ToString(), 10, false);
                 AutomationElement child = null;
                 if (childs != null && childs.Count > 0) {
                     child = childs[0];
@@ -1467,7 +1467,7 @@ namespace WinEvents
                 if (child != null) {
                     foreach (JObject path_node in path) { /// 根据path往下找
                         int path_node_index = (Int32)path_node["index"];
-                        string control_type = path_node["controltype"].ToString();
+                        string control_type = path_node["control_type"].ToString();
 
                         child = TreeWalker.ControlViewWalker.GetFirstChild(child);
                         while (child != null && path_node_index > 0) {
