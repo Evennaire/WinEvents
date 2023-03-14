@@ -32,7 +32,35 @@ namespace WinEvents {
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         internal static extern bool GetPhysicalCursorPos(ref CursorPoint lpPoint);
 
+
         public static string getText(IUIAutomationElement element) {
+            string text = null;
+            try {
+                if (element != null) {
+                    var textPattern = element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
+                    var valuePattern = element.GetCurrentPattern(UIA_PatternIds.UIA_ValuePatternId);
+                    if (textPattern != null) {
+                        var textpattern = (IUIAutomationTextPattern)textPattern;
+                        text = textpattern.DocumentRange.GetText(-1).TrimEnd('\r'); // often there is an extra '\r' hanging off the end.
+                    } else if (valuePattern != null) {
+                        var valuepattern = (IUIAutomationValuePattern)valuePattern;
+                        text = valuepattern.CurrentValue;
+                    } else {
+                        text = ""; //element.CachedName;
+                    }
+                    return text;
+                }
+            } catch (COMException) {
+                text = "";
+            } catch (Exception) {
+                text = "";
+            }
+            return text;
+        }
+
+
+
+        public static string getTextCached(IUIAutomationElement element) {
             string text = null;
             try {
                 if (element != null) {
@@ -50,7 +78,9 @@ namespace WinEvents {
                     return text;
                 }
             } catch (COMException) {
+                text = "";
             } catch (Exception) {
+                text = "";
             }
             return text;
         }
@@ -363,7 +393,7 @@ namespace WinEvents {
                 obj.Add("bottom", element.CachedBoundingRectangle.bottom);
                 string text = "";
                 try {
-                    text = getText(element);
+                    text = getTextCached(element);
                 } catch { }
                 obj.Add("text", text);
             }
