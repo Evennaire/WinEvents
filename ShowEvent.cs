@@ -762,6 +762,7 @@ namespace WinEvents
         ///autoids类型
         public bool textInput(string current_text, JObject element, string process_name) {
             if (element == null) return false;
+            if (current_text == null) return false;
             AutomationElement x = null;
             if (element.ContainsKey("parent")) {
                 x = findElementByParent(element);
