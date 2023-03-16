@@ -533,21 +533,27 @@ namespace WinEvents {
 
                 //get hwnd
                 wnd.hWnd = hWnd;
-
+                
+                // 获取窗口的进程和线程id
+                uint dwHwndProcessID;
+                uint dwHwndThreadID = GetWindowThreadProcessId(hWnd, out dwHwndProcessID); 
 
                 //get window name
-                GetWindowTextW(hWnd, sb, sb.Capacity);
-                wnd.szWindowName = sb.ToString();
-                if (wnd.szWindowName.Length != 0 && IsAltTabWindow(wnd.hWnd))
-                    windows_list.Add(wnd.szWindowName);
-                
-                //get window class 
-                //GetClassNameW(hWnd, sb, sb.Capacity);
-                //wnd.szClassName = sb.ToString();
+                if (dwHwndProcessID != Process.GetCurrentProcess().Id || dwHwndThreadID == GetCurrentThreadId()) {
+                    GetWindowTextW(hWnd, sb, sb.Capacity);
+                    wnd.szWindowName = sb.ToString();
+                    if (wnd.szWindowName.Length != 0 && IsAltTabWindow(wnd.hWnd))
+                        windows_list.Add(wnd.szWindowName);
+                    //get window class 
+                    //GetClassNameW(hWnd, sb, sb.Capacity);
+                    //wnd.szClassName = sb.ToString();
+                }
+
+
+
 
                 return true;
             }, 0);
-
 
             //去掉“任务切换”窗口
             if (windows_list.Exists(t => t == "任务切换")) {
@@ -1256,10 +1262,15 @@ namespace WinEvents {
         [DllImport("user32.dll")]
         private static extern bool EnumWindows(WNDENUMPROC lpEnumFunc, int lParam);
 
+        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
         //获取窗口Text 
         [DllImport("user32.dll")]
         private static extern int GetWindowTextW(IntPtr hWnd, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder lpString, int nMaxCount);
+
+        [DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
 
         //获取窗口类名 
         [DllImport("user32.dll")]

@@ -177,8 +177,8 @@ namespace WinEvents {
                 hook.KeyUp += new KeyEventHandler(hook_KeyUp);
                 hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
                 hook.OnMouseUp += new MyMouseEventHandler(hook_MouseUp);
-
             }
+
             if (hook_auto_control == null) {
                 hook_auto_control = new GlobalHook();
                 hook_auto_control.KeyUp += new KeyEventHandler(Form1_KeyUp);
@@ -236,7 +236,7 @@ namespace WinEvents {
                     op_list = new OperationList(this, ref event_list, op_file);
                     op_list.callback += loop_info;
 
-                    rec = new Recorder(new RecorderParams(Global.log_dir + "log_" + timestamp + "_rec.avi", 10, 0, 70)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+                    rec = new Recorder(new RecorderParams(Global.log_dir + "log_" + timestamp + "_rec.avi", 10, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
@@ -531,7 +531,6 @@ namespace WinEvents {
             event_object.Add("uncomplete", 1);
 
 
-
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
             if (AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
@@ -560,14 +559,12 @@ namespace WinEvents {
             */
 
             event_object.Add("context", ui.getContext());
-
             AutomationElement top_window = null;
             JObject top_window_info = UIElement.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
-
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-
+            
             if (!is_up) {
                 record_uitree(ui_list, event_object.Value<int>("event_index"));
             }
@@ -806,7 +803,6 @@ namespace WinEvents {
         public void record_uitree(List<JObject> ui_list, int event_index) {
             //var element_arr = AutomationTree.cache_uitree(event_index);
             //AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
-            
             Thread t = new Thread(
                 new ThreadStart(
                     () => AutomationTree.thread_run(ui_list, event_index)

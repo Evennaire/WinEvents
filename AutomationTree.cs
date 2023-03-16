@@ -264,7 +264,6 @@ namespace WinEvents {
 
 
         static public void thread_run(List<JObject> ui_list, int event_index) {
-            
             Thread.Sleep(200);
             Task task = Task.Run(() => {
                 Stopwatch alltime = new Stopwatch();

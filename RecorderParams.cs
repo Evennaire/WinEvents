@@ -40,7 +40,7 @@ namespace Captura {
         public IAviVideoStream CreateVideoStream(AviWriter writer) {
             // Select encoder type based on FOURCC of codec
             if (true)//Codec == KnownFourCCs.Codecs.Uncompressed)
-                return writer.AddUncompressedVideoStream(Width, Height);
+                return writer.AddMJpegWpfVideoStream(Width, Height, Quality); // AddUncompressedVideoStream(Width, Height); //
             /*
             else if (Codec == KnownFourCCs.Codecs.MotionJpeg)
                 return writer.AddMotionJpegVideoStream(Width, Height, Quality);
@@ -110,10 +110,10 @@ namespace Captura {
 
                 // Wait for the previous frame is written
                 videoWriteTask?.Wait();
-
+                
                 // Start asynchronous (encoding and) writing of the new frame
                 videoWriteTask = videoStream.WriteFrameAsync(true, buffer, 0, buffer.Length);
-
+                
                 timeTillNextFrame = timestamp + frameInterval - DateTime.Now;
                 if (timeTillNextFrame < TimeSpan.Zero)
                     timeTillNextFrame = TimeSpan.Zero;
