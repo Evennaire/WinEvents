@@ -19,6 +19,9 @@ namespace WinEvents {
         Form1 mainForm = null;
         JsonSerializer _jsonSerializer = null;
         JsonSerializerSettings settings = null;
+
+        public string task_token = "undefined";
+
         public Extension(Form1 _mainForm) {
             mainForm = _mainForm;
             settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
@@ -71,7 +74,7 @@ namespace WinEvents {
 
                         // 记录uitree (DOM Tree)
                         if (mainForm.ui_list != null && jsonObject.ContainsKey("uitree")) {
-                            UITree.capture_screen((Int32)new_event["event_index"]);// todo: 采用上一帧的frame
+                            UITree.capture_screen(task_token, (Int32)new_event["event_index"]);// todo: 采用上一帧的frame
 
 
                             // 保存截图

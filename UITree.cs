@@ -11,6 +11,7 @@ using System.Windows.Forms;
 using Emgu.CV;
 using Emgu.CV.Structure;
 using Emgu.CV.CvEnum;
+using System.IO;
 
 namespace WinEvents {
     internal class UITree {
@@ -45,7 +46,7 @@ namespace WinEvents {
                     temp.Add("autoid", autoid);
                     temp.Add("name", name);
                     temp.Add("classname", classname);
-                    temp.Add("controltype", controltype);
+                    temp.Add("control_type", controltype);
                     //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
                     autoids.Add(temp);
 
@@ -279,7 +280,7 @@ namespace WinEvents {
                 }
                 JObject path_node = new JObject();
                 path_node.Add("index", cnt);
-                path_node.Add("controltype", child["control_type"].ToString());
+                path_node.Add("control_type", child["control_type"].ToString());
                 path.Insert(0, path_node);
                 child = UITree.get_parent(child);//TreeWalker.ControlViewWalker.GetParent(child);
             }
@@ -296,6 +297,7 @@ namespace WinEvents {
             JArray sheets = (JArray)sheet_children;
             foreach (JObject sheet in sheets) {
                 if (sheet["classname"].ToString() != "ExcelBookTabControl"
+                    && ((JObject)sheet).ContainsKey("children")
                     && ((JArray)sheet["children"]).Count > 0) {
                     return sheet["autoid"].ToString();
                 }
@@ -323,14 +325,14 @@ namespace WinEvents {
         }
 
 
-        public static string capture_screen(int id=-1) {
+        public static string capture_screen(string task_token, int id=-1) {
             Screen s = Screen.PrimaryScreen;
             Rectangle r = s.Bounds;
             int iWidth = r.Width;
             int iHeight = r.Height;
 
             string id_str; if (id == -1) id_str = Guid.NewGuid().ToString(); else id_str = id.ToString();
-            string path = Global.log_dir + Global.screenshot_prefix + id_str + Global.screenshot_suffix;
+            string path = Path.Combine(Global.log_dir, task_token, Global.screenshot_prefix + task_token + "_" + id_str + Global.screenshot_suffix);
 
             using (Bitmap img = new Bitmap(iWidth, iHeight)) {
                 Graphics g = Graphics.FromImage(img);

@@ -200,7 +200,7 @@ namespace WinEvents {
         public static bool IsFunctionalKey(string inputStr) {
             string[] functionalKeys = { 
                 "Tab", "Capital", "LShiftKey", "LControlKey", "LWin", "LMenu", "RMenu", "RControlKey", 
-                "RWin", "Left", "Up", "Down", "Right", "RShiftKey", "Back", "Delete", 
+                "RWin", "Left", "Up", "Down", "Right", "RShiftKey", "Delete", "Escape", //"Space", "Back",
                 "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
             return Array.IndexOf(functionalKeys, inputStr) != -1;
         }
@@ -216,6 +216,7 @@ namespace WinEvents {
             int ptr = op_list.Count - 1;
             while (ptr >= 0) {
                 JObject tem = op_list[ptr];
+                Console.WriteLine(tem.ToString());
                 if (tem["type"].ToString() == Operation.TextInput.ToString()
                     && ((JObject)tem["element"]).ContainsKey("autoids")
                     && tem["element"]["autoids"].ToString() == autoID) {
@@ -431,7 +432,7 @@ namespace WinEvents {
                 op_object.Add("focused_element", current_event["focused_element"]);
                 op_object.Add("param", new JObject());
                 this.insert(op_object);
-            } else if (current_event["text_edited"] != null) { // 暂时无视enter换行键
+            } else if (current_event["text_edited"] != null) {  // todo: 暂时Space和back都作为textinput的一部分（实际上退格和空格都可能有别的功能）
                 JObject text_edited = (JObject)current_event["text_edited"];
                 if (text_edited.Property("original_text") != null) {
                     JObject op_object = new JObject();
@@ -441,7 +442,7 @@ namespace WinEvents {
                     JObject element = new JObject();
 
                     //string data = get_last_text();
-                    string data = get_last_text((JObject)current_event["text_edited"]);
+                    //string data = get_last_text((JObject)current_event["text_edited"]);
                     //element.Add("data", data);
                     //element.Add("text", text_edited["text"]);
                     //element.Add("text", current_event["text_edited"]["text"]);
@@ -471,7 +472,7 @@ namespace WinEvents {
                         param.Add("element", element);
                     else
                         param.Add("element", new JObject());
-                    param.Add("text", data);
+                    param.Add("text", "fake data");
                     op_object.Add("param", param);
                     this.insert(op_object);
                     //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
@@ -1180,7 +1181,10 @@ namespace WinEvents {
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
             if (current_op != null && last_op_1 != null)
-            if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
+            if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && 
+                    (last_op_1["type"].ToString() == Operation.TextInput.ToString() || 
+                     (last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Back") ||
+                     (last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Space"))) {
                 //Console.WriteLine("merge textinput");
                 // Excel中的特殊情况？
                 //if (current_op["autoids"][0]["name"].ToString() == "编辑项目" 

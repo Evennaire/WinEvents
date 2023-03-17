@@ -65,14 +65,13 @@ namespace WinEvents {
         public string load_file_name = "undefined";
         public string uitree_path = "undefined";
 
+        public string task_token = "undefined";
+
         Bluetooth bt = null;
         public Extension extension = null;
         public WordExtension word_extension = null;
         Form2 task_form = null;
 
-        //string last_frame = null;
-        AutomationElement element_for_textedit;
-        JArray autoid_for_textedit;
 
         // execute
         public ShowEvent script = null;
@@ -195,6 +194,10 @@ namespace WinEvents {
             if (!Directory.Exists(Global.log_dir)) {
                 Directory.CreateDirectory(Global.log_dir);
             }
+
+            if (!Directory.Exists(Path.Combine(Global.log_dir, "tmp"))) {
+                Directory.CreateDirectory(Path.Combine(Global.log_dir, "tmp"));
+            }
         }
 
 
@@ -211,10 +214,17 @@ namespace WinEvents {
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     /// 设置记录文件
-                    String timestamp = get_timestamp_ms().ToString();
-                    String event_file = Global.log_dir + "log_" + timestamp + "_event.json";
-                    String op_file = Global.log_dir + "log_" + timestamp + "_op.json";
-                    String uitree_file = Global.log_dir + "log_" + timestamp + "_uitree.json";
+                    task_token = get_timestamp_ms().ToString(); // 根据时间戳随机生成task记录名，也可以自己指定
+                    extension.task_token = task_token;
+
+                    string task_log_path = Global.log_dir + task_token;
+                    if (!Directory.Exists(task_log_path)) {
+                        Directory.CreateDirectory(task_log_path);
+                    }
+
+                    string event_file = Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_event.json");
+                    string op_file = Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_op.json");
+                    string uitree_file = Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_uitree.json");
                     load_file_path = op_file;
                     uitree_path = uitree_file;
                     load_file_name = load_file_path.Split('\\').Last();
@@ -236,7 +246,7 @@ namespace WinEvents {
                     op_list = new OperationList(this, ref event_list, op_file);
                     op_list.callback += loop_info;
 
-                    rec = new Recorder(new RecorderParams(Global.log_dir + "log_" + timestamp + "_rec.avi", 10, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+                    rec = new Recorder(new RecorderParams(Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_rec.avi"), 10, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
@@ -566,7 +576,7 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             
             if (!is_up) {
-                record_uitree(ui_list, event_object.Value<int>("event_index"));
+                record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
             }
 
             //和word通讯
@@ -630,7 +640,7 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
 
 
-            record_uitree(ui_list, event_object.Value<int>("event_index"));
+            record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
         }
 
         /// <summary>
@@ -790,7 +800,7 @@ namespace WinEvents {
 
 
             if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return") {
-                record_uitree(ui_list, event_object.Value<int>("event_index"));
+                record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
             }
         }
 
@@ -800,12 +810,12 @@ namespace WinEvents {
             return times;
         }
 
-        public void record_uitree(List<JObject> ui_list, int event_index) {
+        public void record_uitree(List<JObject> ui_list, int event_index, string task_token) {
             //var element_arr = AutomationTree.cache_uitree(event_index);
             //AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
             Thread t = new Thread(
                 new ThreadStart(
-                    () => AutomationTree.thread_run(ui_list, event_index)
+                    () => AutomationTree.thread_run(ui_list, event_index, task_token)
                 )
             );
             t.SetApartmentState(ApartmentState.STA);
@@ -927,7 +937,7 @@ namespace WinEvents {
 
         private void execute_script_run() {
             script = new ShowEvent(this);
-            JArray gen_script = (JArray)Global.read_json(Global.log_dir + "gen.json");
+            JArray gen_script = (JArray)Global.read_json(Path.Combine(Global.log_dir, task_token, "gen.json"));
             JArray fail_list = script.showevent(gen_script);
             MessageBox.Show("已为您执行完毕！", "Loop Helper");
             script = null;
@@ -1025,6 +1035,7 @@ namespace WinEvents {
 
         private void button_loop_trigger_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
+                if (op_list.extraction == null) return;
                 /// 重新读取一下uitree
                 op_list.extraction.reset_uitree_dict(Global.List2JArray(ui_list));
                 btnUnInstall_Click(null, null);

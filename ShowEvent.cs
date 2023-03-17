@@ -1063,8 +1063,7 @@ namespace WinEvents
 
         ///通过image matching方式查找目标元素
         public Rectangle findElementByImage(string template_path, Rectangle template_rect) {
-            //进行当前页面的截图操作
-            string path1 = UITree.capture_screen();
+            string path1 = UITree.capture_screen("tmp");
             Image img1 = Image.FromFile(path1);
             Image img_template_whole = Image.FromFile(template_path);
             Image img_template1 = ImageRecognition.cutImage(img_template_whole, template_rect.Location, template_rect.Width, template_rect.Height);

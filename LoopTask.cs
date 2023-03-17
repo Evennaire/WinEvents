@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using System.Windows.Automation;
 using System.Drawing;
 using System.Diagnostics;
+using System.IO;
 
 namespace WinEvents {
 
@@ -29,7 +30,10 @@ namespace WinEvents {
         Dictionary<int, JObject> uitree_dict = null;
         JArray op_list_extend = null;
 
-        public LoopTask(JArray op_list, JArray uitree) {
+        public string task_token = "undefined";
+
+        public LoopTask(JArray op_list, JArray uitree, string ts) {
+            task_token = ts;
             op_list_origin = op_list;
             //ui_tree = uitree;
            
@@ -126,7 +130,8 @@ namespace WinEvents {
         /// <summary>
         /// 实时抽取循环
         /// </summary>
-        public int extract_loop_online() {            
+        public int extract_loop_online() {
+            Console.WriteLine("extract");
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
             opdata_list = new List<JObject>();
@@ -180,7 +185,7 @@ namespace WinEvents {
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
                 optopwindow_list.Add(top_window);
-                //Console.WriteLine(i.ToString() + " " + op_name);
+                Console.WriteLine(i.ToString() + " " + op_name);
             }
 
 
@@ -194,6 +199,7 @@ namespace WinEvents {
 
             for (last_index = op_list_origin.Count - 1; last_index > left_bound; last_index--) {
                 // 对于窗口内的每一个操作，都把它作为最后一个操作，找到配对后进行一遍dp，找到最优的pairs
+                Console.WriteLine("last index = " + last_index);
                 bool has_pair = false;
                 for (int k = left_bound; k < last_index; k++) {
                     if (op_sim(k, last_index) > 0.4) {
@@ -492,8 +498,16 @@ namespace WinEvents {
                     topwindow_loop1_list.Add(loop1_topwindow);
                     topwindow_loop2_list.Add(loop2_topwindow);
                     //找到截图路径
-                    string screen_cap_1 = Global.log_dir+"cap_"+op_list_origin[loop1]["event_index"].ToString()+".jpg";
-                    string screen_cap_2= Global.log_dir+"cap_"+op_list_origin[loop2]["event_index"].ToString()+".jpg";
+                    string screen_cap_1 = Path.Combine(
+                        Global.log_dir, 
+                        task_token, 
+                        Global.screenshot_prefix+task_token+"_"+op_list_origin[loop1]["event_index"].ToString()+Global.screenshot_suffix
+                    );
+                    string screen_cap_2 = Path.Combine(
+                        Global.log_dir, 
+                        task_token, 
+                        Global.screenshot_prefix+task_token+"_"+op_list_origin[loop2]["event_index"].ToString()+Global.screenshot_suffix
+                    );
                     string event_index1 = op_list_origin[loop1]["event_index"].ToString();
                     string event_index2 = op_list_origin[loop2]["event_index"].ToString();
 
@@ -1469,7 +1483,7 @@ namespace WinEvents {
                     op_list_extend.Add(op);
                 }
             }
-            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+            Global.write_json(Path.Combine(Global.log_dir, task_token, "gen.json"), op_list_extend);
         }
 
         public void build_executable_json_test(List<int> op_index, List<List<JObject>> test_iter_param)
@@ -1515,7 +1529,7 @@ namespace WinEvents {
                         op_list_extend.Add(op);
                 }
             }
-            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+            Global.write_json(Path.Combine(Global.log_dir, task_token, "gen.json"), op_list_extend);
         }
 
         public JObject get_uitree_from_loopindex(int loop1)

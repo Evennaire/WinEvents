@@ -25,6 +25,8 @@ namespace WinEvents {
         List<UIBase> control_list = new List<UIBase>();
         int panel_index = -1;
 
+        string task_token = "undefined";
+
         //TODO:添加图片，在looptask里面补上eventindex并和event list对应，补充图片处理类型并放入
         public Form2(Form1 _mainForm) {
             InitializeComponent();
@@ -34,7 +36,7 @@ namespace WinEvents {
 
             this.Resize += new EventHandler(Form2_SizeChanged);
         }
-        public void run(String jsonfile, String uitreefile) {
+        public void run(string jsonfile, string uitreefile) {
             ///读取已保存文件
             JArray op_list_from_file = null;
             using (StreamReader file = File.OpenText(jsonfile)) {
@@ -50,9 +52,11 @@ namespace WinEvents {
                 uitree_from_file = (JArray)JsonConvert.DeserializeObject<JArray>(raw, settings).ToObject(typeof(object), _jsonSerializer); //JArray.Parse(raw);
             }
 
+            /// 获取文件对应的task timestamp
+            task_token = jsonfile.Split('_')[1];
 
             /// 从文件构建循环任务
-            loopTask = new LoopTask(op_list_from_file, uitree_from_file);
+            loopTask = new LoopTask(op_list_from_file, uitree_from_file, task_token);
             int res = loopTask.extract_loop_online();
             if (res > 0) {
                 loopTask.parameterize();
@@ -241,7 +245,7 @@ namespace WinEvents {
                 string uitree_index;
                 if (index != -1) uitree_index = index.ToString();
                 else uitree_index = element["event_index"].ToString();
-                string path = Global.log_dir + "cap_" + uitree_index + ".jpg";
+                string path = Path.Combine(Global.log_dir, task_token, Global.screenshot_prefix + task_token + "_" + uitree_index + Global.screenshot_suffix);
                 using (Image t_img = Image.FromFile(path)) { 
                     int t_left = (int)element["left"] > 5 ? (int)element["left"] - 5 : 0;
                     int t_top = (int)element["top"] > 5 ? (int)element["top"] - 5 : 0;

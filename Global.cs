@@ -11,8 +11,8 @@ namespace WinEvents {
         static public string process_name = "WinEvents";
         static public string root_dir = Application.StartupPath;
         static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
-        static public string screenshot_prefix = "cap_";
-        static public string screenshot_suffix = ".jpg";
+        static public string screenshot_prefix = "log_";
+        static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
 
         static public bool cv_speedup = false;

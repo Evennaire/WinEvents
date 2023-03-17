@@ -263,30 +263,43 @@ namespace WinEvents {
 
 
 
-        static public void thread_run(List<JObject> ui_list, int event_index) {
+        static public void thread_run(List<JObject> ui_list, int event_index, string task_token) {
             Thread.Sleep(200);
-            Task task = Task.Run(() => {
-                Stopwatch alltime = new Stopwatch();
-                alltime.Start();
-                
-                var element_arr = AutomationTree.cache_uitree(event_index);
-                AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
 
-                alltime.Stop();
-                TimeSpan tt = alltime.Elapsed;
-                double at = tt.TotalMilliseconds;
-                Console.WriteLine("RECORD total run time: " + at.ToString());
+            Thread t = null;
+            Task task = Task.Run(() => {
+                t = Thread.CurrentThread;
+
+                try {
+                    Stopwatch alltime = new Stopwatch();
+                    alltime.Start();
+
+                    var element_arr = AutomationTree.cache_uitree(event_index, task_token);
+                    AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+
+                    alltime.Stop();
+                    TimeSpan tt = alltime.Elapsed;
+                    double at = tt.TotalMilliseconds;
+                    Console.WriteLine("RECORD total run time: " + at.ToString());
+                } catch (AccessViolationException) {
+                    Console.WriteLine("RECORD canceled");
+                }
+                
 
             });
             if (!task.Wait(TimeSpan.FromMilliseconds(500))) {
                 Console.WriteLine("RECORD thread timeout");
+                //if (t != null) {
+                    //t.Abort();
+                    //Console.WriteLine("RECORD aborted");
+                //}
             }
             
             
         }
 
-        static public IUIAutomationElementArray cache_uitree(int event_idx) {
-            string this_frame = UITree.capture_screen(event_idx);
+        static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token) {
+            string this_frame = UITree.capture_screen(task_token, event_idx);
 
             // get top window
             IntPtr handle = GetForegroundWindow();
@@ -310,6 +323,12 @@ namespace WinEvents {
                 string process_name = p.ProcessName;
                 string title = p.MainWindowTitle;
                 if (process_name == "chrome" || title == "PCHelper") return null;
+
+                // 去掉无法记录的窗口
+                //Console.WriteLine(process_name);
+                //Console.WriteLine(title);
+                if (process_name == "Notion" || process_name == "Code") return null;
+
                 if (top_window == null) return null;
             } catch { return null; }
 
