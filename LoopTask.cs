@@ -131,7 +131,6 @@ namespace WinEvents {
         /// 实时抽取循环
         /// </summary>
         public int extract_loop_online() {
-            Console.WriteLine("extract");
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
             opdata_list = new List<JObject>();
@@ -185,7 +184,7 @@ namespace WinEvents {
                 optype_list.Add(op_name);
                 opdata_list.Add(data);
                 optopwindow_list.Add(top_window);
-                Console.WriteLine(i.ToString() + " " + op_name);
+                //Console.WriteLine(i.ToString() + " " + op_name);
             }
 
 
@@ -199,7 +198,6 @@ namespace WinEvents {
 
             for (last_index = op_list_origin.Count - 1; last_index > left_bound; last_index--) {
                 // 对于窗口内的每一个操作，都把它作为最后一个操作，找到配对后进行一遍dp，找到最优的pairs
-                Console.WriteLine("last index = " + last_index);
                 bool has_pair = false;
                 for (int k = left_bound; k < last_index; k++) {
                     if (op_sim(k, last_index) > 0.4) {

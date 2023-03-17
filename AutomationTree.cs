@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -19,6 +20,11 @@ namespace WinEvents {
 
         [DllImport("user32.dll", EntryPoint = "GetParent")]
         public static extern IntPtr GetParent(IntPtr hWnd);
+
+        [DllImport("User32.dll")]
+        public static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("User32.dll")]
+        public static extern void ReleaseDC(IntPtr hwnd, IntPtr dc);
 
         public struct CursorPoint {
             public int X;
@@ -139,7 +145,9 @@ namespace WinEvents {
                 string classname = element.CurrentClassName;
                 string controltype = getControlTypeStringbyId(element.CurrentControlType);
 
-                while (autoid != "" || name != "" || classname != "") {
+                Console.WriteLine(autoid + " " + name + " " + classname + " " + controltype);
+
+                while (autoid != "" || name != "" || classname != "" || controltype != "") {
                     //if (autoid == null && name == null) break;
                     JObject temp = new JObject();
                     temp.Add("autoid", autoid);
@@ -169,7 +177,10 @@ namespace WinEvents {
                         break;
                     }
                 }
-            } catch { return new JArray(); }
+            } catch (Exception e){ 
+                Console.WriteLine(e);
+                return new JArray(); 
+            }
             return autoids;
         }
 
@@ -218,7 +229,11 @@ namespace WinEvents {
             if (path != null) element_obj.Add("path", path);
             else element_obj.Add("path", "");
             //element_obj.Add("type", getType(element));
+
+
             element_obj.Add("autoids", getAutoIds(element));
+
+
             if (element_obj["autoids"].Count() > 0 && (element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
                                                        element_obj["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow")) {
                 if (thread) {
@@ -227,6 +242,7 @@ namespace WinEvents {
                 return false;
             }
 
+            //Console.WriteLine(element_obj.ToString());
             //highlight(element);
 
             //get_cursor_type();
@@ -238,6 +254,25 @@ namespace WinEvents {
             return true;
         }
 
+
+        public static void highlight(IUIAutomationElement element, string color = "red") {
+            try {
+                Color c = Color.Red;
+                if (color == "red") {
+                    c = Color.Red;
+                } else if (color == "blue") {
+                    c = Color.Blue;
+                }
+
+                IntPtr desktopPtr = GetDC(IntPtr.Zero);
+                Graphics g = Graphics.FromHdc(desktopPtr);
+                Pen b = new Pen(c, 2);
+                g.DrawRectangle(b, new Rectangle((int)element.CurrentBoundingRectangle.left, (int)element.CurrentBoundingRectangle.top, (int)element.CurrentBoundingRectangle.right - element.CurrentBoundingRectangle.left, (int)element.CurrentBoundingRectangle.bottom - element.CurrentBoundingRectangle.top));
+
+                g.Dispose();
+                ReleaseDC(IntPtr.Zero, desktopPtr);
+            } catch { }
+        }
 
 
 
