@@ -246,6 +246,11 @@ namespace WinEvents {
                         element_obj.Add("is_excel_edit", false);
                     }
 
+                    // 判断输入法
+                    //Console.WriteLine(InputLanguage.CurrentInputLanguage.LayoutName + " " + InputLanguage.CurrentInputLanguage.Culture.Name
+                    //    + " " + InputLanguage.CurrentInputLanguage.Handle + " " + InputLanguage.CurrentInputLanguage.Culture.DisplayName);
+                    //element_obj.Add("input_lang", InputLanguage.CurrentInputLanguage.Culture.Name);
+
                     return element_obj;
                 }
 

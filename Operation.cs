@@ -198,9 +198,9 @@ namespace WinEvents {
 
 
         public static bool IsFunctionalKey(string inputStr) {
-            string[] functionalKeys = { 
-                "Tab", "Capital", "LShiftKey", "LControlKey", "LWin", "LMenu", "RMenu", "RControlKey", 
-                "RWin", "Left", "Up", "Down", "Right", "RShiftKey", "Delete", "Escape", //"Space", "Back",
+            string[] functionalKeys = {
+                "Tab", "LControlKey", "LWin", "LMenu", "RMenu", "RControlKey", 
+                "RWin", "Delete", "Escape", //"Space", "Back", "Left", "Up", "Down", "Right","RShiftKey","Capital", "LShiftKey",
                 "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
             return Array.IndexOf(functionalKeys, inputStr) != -1;
         }
@@ -418,6 +418,7 @@ namespace WinEvents {
                 //
                 this.insert(op_object);
             } else if (current_event["keydata"].ToString() == "Return") {
+                //&& (current_event["text_edited"] == null || current_event["text_edited"]["input_lang"].ToString() != "zh-CN")) {
                 //&& current_event["focused_element"] != null
                 //&& current_event["focused_element"]["type"] != null
                 //&& current_event["focused_element"]["type"].ToString() == "Button") {
@@ -684,9 +685,13 @@ namespace WinEvents {
             JObject last_op_1 = null;
             if (op_list.Count > 1)
                 last_op_1 = op_list[op_list.Count - 2];
+
+            JObject last_op_2 = null;
+            if (op_list.Count > 2)
+                last_op_2 = op_list[op_list.Count - 3];
             //JObject last_op_2 = (JObject)op_list.Last.Previous.Previous;
 
-            
+
             /// chrome：切换到别的页面，增加WindowFocusChange
             if ((!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome") &&
                 last_op_1 != null && last_op_1.ContainsKey("src") && last_op_1["src"].ToString() == "chrome") {
@@ -704,14 +709,33 @@ namespace WinEvents {
                 this.insert(new_op);
             }
 
-            /// 补充上一个TextInput的内容
-            if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && current_op["type"].ToString() != Operation.TextInput.ToString()) {
+            /// 补充上一个TextInput的内容、上上个TextInput的内容
+            if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && (!last_op_1.ContainsKey("src") || last_op_1["src"].ToString() != "chrome") &&
+                current_op["type"].ToString() != Operation.TextInput.ToString()) {
                 if (current_op["type"].ToString() == Operation.Event.ToString()) {
                     last_op_1["param"]["text"] = current_op["data"]["focused_element"]["text"];
                 } else {
                     last_op_1["param"]["text"] = current_op["focused_element"]["text"];
                 }
             }
+            if (last_op_2 != null && last_op_2["type"].ToString() == Operation.TextInput.ToString() && 
+                last_op_1["type"].ToString() == Operation.Enter.ToString() && current_op["type"].ToString() != Operation.TextInput.ToString()) {
+                // 检查focused element是否变了
+                JObject focused_element;
+                if (current_op["type"].ToString() == Operation.Event.ToString()) {
+                    focused_element = (JObject)current_op["data"]["focused_element"];
+                } else {
+                    focused_element = (JObject)current_op["focused_element"];
+                }
+                // 如果没变，则补充Textinput的内容
+                if (((JObject)last_op_2["param"]).ContainsKey("element") &&
+                    focused_element.ContainsKey("autoids") && ((JObject)last_op_2["param"]["element"]).ContainsKey("autoids") &&
+                    focused_element["autoids"].ToString() == last_op_2["param"]["element"]["autoids"].ToString()) {
+                    last_op_2["param"]["text"] = focused_element["text"];
+                }
+
+            }
+
 
             //todo: data is empty?
             //Console.WriteLine(current_op["data"]);

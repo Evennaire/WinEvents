@@ -4,28 +4,38 @@ import openai
 from langchain.llms import OpenAI
 from langchain import PromptTemplate, FewShotPromptTemplate
 from langchain.prompts.example_selector import LengthBasedExampleSelector
+import chatgpt_wrapper
 from chatgpt_wrapper import ChatGPT
+from chatgpt_wrapper.config import Config
 os.environ["OPENAI_API_KEY"] = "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"
+# lab: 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
+from urllib3 import encode_multipart_formdata
+import requests
 
 log_dir = "../bin/Debug/log/"
 
+def gpt(prompt):
+    # 由于主机无法使用proxy，改用web接口调用GPT
 
-# === examples ===
+    url = "http://183.173.136.107:5005/chatgpt"
 
-# llm = OpenAI(
-#     model_name="text-davinci-003", 
-#     n=2, 
-#     best_of=2,
-#     temperature=0.5,
-#     max_tokens=800,
-#     top_p=1.0,
-#     frequency_penalty=0.0,
-#     presence_penalty=0.0,
-# )
+    data = {
+        "prompt": prompt,
+    }
 
-# print(llm(prompt))
+    header = {"Content-Type": "multipart/form-data"}
+    # 转换data数据的类型
 
-# exit()
+    encode_data = encode_multipart_formdata(data)
+    data = encode_data[0]
+    header['Content-Type'] = encode_data[1]
+    res = requests.post(url=url, headers=header, data=data)
+    res = json.loads(res.content.decode('utf-8'))
+
+
+    return res["payload"]['text']['data']
+
+
 
 def text_process(text):
     text = text.replace("\r", "\n")
@@ -217,8 +227,8 @@ def output_process(uitree):
         return leaves
     elif uitree["type"] == "dom":
         print(uitree["root_info"]["nodeName"])
-        print(uitree)
-    
+        #print(uitree)
+
 
 def process_log_file(dir):
     op_filename = None
@@ -273,33 +283,35 @@ def process_log_file(dir):
                 break
             elif ui["event_index"] > event_index:
                 break
-        
-        if output_ui is None:
+
+        if output_ui is None and len(log_ui) > 0:
             i = i - 1 if i > 0 and ui["event_index"] > event_index else i
             output_ui = log_ui[i]
-        print(output_ui["event_index"])
         
+        if output_ui is not None:
 
-        # 生成output
-        output_ui = output_ui["uitree"]
-        ui_leaves = output_process(output_ui)
-        if ui_leaves == None:
-            ui_leaves = []
-        outputs.append(ui_leaves)
+            print(output_ui["event_index"])
 
-        #ui_leaves_last = merge_output(ui_leaves_last, ui_leaves)
+            # 生成output
+            output_ui = output_ui["uitree"]
+            ui_leaves = output_process(output_ui)
+            if ui_leaves == None:
+                ui_leaves = []
+            outputs.append(ui_leaves)
 
-        #print([element2text(leaf) for leaf in ui_leaves])
-        
-        # ui_new, ui_changed = compare_change(ui_leaves_last, ui_leaves)
-        # print(ui_new, ui_changed)
+            #ui_leaves_last = merge_output(ui_leaves_last, ui_leaves)
 
-        ui_leaves_last = ui_leaves
-        
+            #print([element2text(leaf) for leaf in ui_leaves])
+            
+            # ui_new, ui_changed = compare_change(ui_leaves_last, ui_leaves)
+            # print(ui_new, ui_changed)
 
-        # for ui in log_ui:
-        #     print(ui["event_index"])
-        #     print(ui["uitree"]["type"])
+            ui_leaves_last = ui_leaves
+            
+
+            # for ui in log_ui:
+            #     print(ui["event_index"])
+            #     print(ui["uitree"]["type"])
 
     return inputs
 
@@ -395,47 +407,94 @@ print(response.choices[0].text)
 
 
 
+
+
+
+class TaskGraph:
+    relations = []
+    def ask_gpt(self, prompt):
+
+
+        # llm = OpenAI(
+        #     model_name="text-davinci-003", 
+        #     n=2, 
+        #     best_of=2,
+        #     temperature=0.5,
+        #     max_tokens=800,
+        #     top_p=1.0,
+        #     frequency_penalty=0.0,
+        #     presence_penalty=0.0,
+        # )
+
+        # print(llm.get_num_tokens(prompt))
+        # response = llm(prompt)
+
+
+        response = gpt(prompt)
+
+
+
+        # openai.api_key = os.getenv("OPENAI_API_KEY")
+        # response = openai.ChatCompletion.create(
+        #     model="gpt-3.5-turbo", 
+        #     messages=[{"role": "user", "content": prompt}]
+        # )
+        # print(response)
+
+
+
+        # bot = ChatGPT()
+        # config = Config()
+        # config.set('chat.model', 'gpt4')
+        # response = bot.ask(prompt)
+
+        return response
+    
+
+
+    def parse_gptres(self, res):
+        print(res)
+        return res
+
+
 if __name__ == "__main__":
 
     # 找到最新的任务
-    lists = os.listdir(log_dir)
+    lists = [f for f in os.listdir(log_dir) if os.path.isdir(os.path.join(log_dir, f))]
     lists.sort(key=lambda fn: os.path.getctime(log_dir + "/" + fn))
     file = lists[-1]
+    filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-
-    print("Process task {file}...")
-
-    res = process_log_file(os.path.join(log_dir, file))
-
-    if res == None:
-        exit()
+    filelist = ["search-0", "search-1"]
 
 
-    # prompt_file = os.path.join(os.path.dirname(__file__), 'prompt.txt')
-    # prompt = open(prompt_file, 'r', encoding='utf-8').read().strip()
-    prompt = ""
-    print(prompt)
+    for file in filelist:
+        print("Process task {file}...")
 
-    # prompt = "Here is a sequence of user actions:\n"
-    for i, input in enumerate(res):
-        prompt += f"{i}. {input}\n"
+        res = process_log_file(os.path.join(log_dir, file))
 
-    prompt += "\nOutput:\n"
+        if res == None:
+            exit()
 
-    print(prompt)
-    # print(llm.get_num_tokens(prompt))
-    # print(llm(prompt))
+        prompt_file = os.path.join(os.path.dirname(__file__), 'prompt.txt')
+        prompt = open(prompt_file, 'r', encoding='utf-8').read().strip()
+        prompt += "\n"
+        # prompt = ""
+        # print(prompt)
 
-    # openai.api_key = os.getenv("OPENAI_API_KEY")
-    # completion = openai.ChatCompletion.create(
-    #   model="gpt-3.5-turbo", 
-    #   messages=[{"role": "user", "content": prompt}]
-    # )
+        # prompt = "Here is a sequence of user actions:\n"
+        for i, input in enumerate(res):
+            prompt += f"{i}. {input}\n"
 
-    # print(completion)
+        prompt += "\nOutput:\n"
 
-    # bot = ChatGPT()
-    # response = bot.ask(prompt)
+        print(prompt)
+
+        task_graph = TaskGraph()
+        gpt_res = task_graph.ask_gpt(prompt)
+        task_graph.parse_gptres(gpt_res)
+        print(task_graph.relations)
+        
 
 
     

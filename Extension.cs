@@ -85,8 +85,8 @@ namespace WinEvents {
                                 MemoryStream memoryStream = new MemoryStream(byteBuffer);
                                 memoryStream.Position = 0;
                                 using (Bitmap image = (Bitmap)Bitmap.FromStream(memoryStream)) { //image =  Global.Base64StringToBitmap(base64)
-                                    string path = Global.log_dir + Global.screenshot_prefix + (Int32)new_event["event_index"] + ".jpeg";
-                                    image.Save(path, ImageFormat.Jpeg);
+                                    string path = Path.Combine(Global.log_dir, task_token, Global.screenshot_prefix + task_token + "_" + (Int32)new_event["event_index"] + Global.screenshot_suffix);
+                                    image.Save(path);
                                 }
                                 memoryStream.Close();
                                 memoryStream = null;
