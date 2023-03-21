@@ -24,7 +24,7 @@ if __name__ == "__main__":
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
     # filelist = ["cite-1"] #, "search-1"]1_学生.xlsx
-    # filelist = lists
+    filelist = lists
 
 
     # extract task
@@ -37,34 +37,36 @@ if __name__ == "__main__":
             log.process_log_file()
             print(log.indexed_inputs())
 
+        if log.has_gt():
             log.task_segment()
             task_list.extend(log.tasks)
 
 
 
 
-    # validate
-    tp, tn, fp, fn = 0, 0, 0, 0
-    for task in task_list:
+    if len(task_list) > 0:
+        # validate
+        tp, tn, fp, fn = 0, 0, 0, 0
+        for task in task_list:
 
-        print(task.indexed_inputs())
+            print(task.indexed_inputs())
 
-        gpt_res = task.ask_gpt()
-        if gpt_res == None:
-            continue
-        task.parse_gptres(gpt_res)
-        _tp, _tn, _fp, _fn = task.valid()
-        tp += _tp
-        tn += _tn
-        fp += _fp
-        fn += _fn
-    # calculate precision, recall, f1
-    precision = tp / (tp + fp)
-    recall = tp / (tp + fn)
-    f1 = 2 * precision * recall / (precision + recall)
-    print(f"precision: {precision}")
-    print(f"recall: {recall}")
-    print(f"f1: {f1}")
+            gpt_res = task.ask_gpt()
+            if gpt_res == None:
+                continue
+            task.parse_gptres(gpt_res)
+            _tp, _tn, _fp, _fn = task.valid()
+            tp += _tp
+            tn += _tn
+            fp += _fp
+            fn += _fn
+        # calculate precision, recall, f1
+        precision = tp / (tp + fp)
+        recall = tp / (tp + fn)
+        f1 = 2 * precision * recall / (precision + recall)
+        print(f"precision: {precision}")
+        print(f"recall: {recall}")
+        print(f"f1: {f1}")
 
 
 

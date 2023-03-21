@@ -453,8 +453,15 @@ class LogProcesser:
         # print(self.task_token)
     
     def is_valid(self):
-        if self.op_filename == None or self.ui_filename == None or self.gt_filename == None:
+        if self.op_filename == None or self.ui_filename == None:
             print("log file not found")
+            return False
+        else:
+            return True
+    
+    def has_gt(self):
+        if self.op_filename == None or self.ui_filename == None or self.gt_filename == None:
+            print("gt file not found")
             return False
         else:
             return True
