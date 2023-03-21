@@ -2,6 +2,7 @@ obj/
 .vs/
 git
 bin/Debug/log/*
+bin/Release/log/*
 loop/*.json
 loop/tempCodeRunnerFile.py
 loop/*.xlsx
