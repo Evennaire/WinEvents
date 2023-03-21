@@ -1,11 +1,7 @@
 obj/
 .vs/
-bin/Debug/*
-!bin/Debug/best.onnx
-!bin/Debug/arrow.png
-!bin/Debug/cursor.ico
-bin/Release/
 git
+bin/Debug/log/*
 loop/*.json
 loop/tempCodeRunnerFile.py
 loop/*.xlsx
