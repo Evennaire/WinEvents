@@ -90,10 +90,20 @@ namespace WinEvents {
             //this.ControlBox = false;
             //this.FormBorderStyle = FormBorderStyle.None;
 
+            
+
         }
 
         private void Form1_Load(object sender, EventArgs e) {
             SetProcessDPIAware();
+
+
+            int x = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Width - this.Width;
+            int y = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Height - this.Height;
+            Point p = new Point(x, y);
+            this.PointToScreen(p);
+            this.Location = p;
+
 
             TopMost = true;
             btnInstallHook.Enabled = true;

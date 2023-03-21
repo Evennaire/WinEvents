@@ -13,7 +13,7 @@ from urllib3 import encode_multipart_formdata
 import requests
 from TaskGraph import TaskGraph, LogProcesser
 
-log_dir = "../bin/Debug/log/"
+log_dir = "../bin/Release/log/"
 
 if __name__ == "__main__":
 
