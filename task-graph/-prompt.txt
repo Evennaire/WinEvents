@@ -1,0 +1,15 @@
+(D) Check: the pivot text is the result of checking if the other strings are the same, e.g. from text "11" and "11" of two actions to "yes"
+
+Input:
+1. Click. Text: "11". Element: DataItem named "A2".
+2. Click. Text: "11". Element: DataItem named "B2".
+3. Click. Element: DataItem named "C2".
+4. Input text. Text: "yes". Element: DataItem named "C2"
+5. Press. Key: Enter
+
+Output:
+The text of action 2 has no relation with previous parameters.
+Action 3 has no text parameter.
+Because the user intends to check if the text "11" (the parameter of action 1) of the cell A2 and the text "11" (the parameter of action 2) of cell B2 and input into cell C2, the text of action 4 comes from the text of action 1 and action 2. 
+So all the results are: 4 = Check(1,2)
+

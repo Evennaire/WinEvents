@@ -1,53 +1,31 @@
-I will give you a sequence of user actions, and for each action (if with parameter), you should find out if the parameter comes from the parameter of other actions, and explain why.
-The relations between the parameters only include:
-
-1. t = sameText(t), find the element with the same text as the previous element parameter, or input the same text as previous text
-2. t = relatedText(t), find the element with the similar text as the previous element parameter, or input the similar text as previous text
-3. t = format(t), find the element with the reformat text from the previous element parameter
-4. t = check(t1, t2), check if two texts are the same
-5. t = summarize(t), summarize a text into another text
-6. t = keywords(t), extract the keywords of a text
-7. t = translate(t), translate the text into another language
-8. t = answer(Q), answer the question in the text
-9. x = add(a, b), calculate the sum of two numbers in the text
-10. x = minus(a, b), calculate the difference between two numbers in the text
-11. x = max(a, b, c, …), find the maximum of two numbers in the text
-12. x = min(a, b, c, …), find the minimum of two numbers in the text
-
+I will give you a sequence of user actions and their parameters, and for each action with the text parameter, you should find out if the pivot text has relation with the parameter of other actions. You should give the final results after the sentence "So all the results are:". The relations only include:
+(A) Same: the pivot text is the same as another action's text , e.g. from "log.txt" to "log.txt"
+(B) Relate: the pivot text is related to another action's text, e.g. from "log.txt" to "log.md"
+(C) Summarize: the pivot text is the summarization of another action's text, e.g. from "In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds." to "Toolformer, use external tools via simple APIs"
+(E) Translate: the pivot text is the translation of another action's text, e.g. from "hello" to "你好"
+(F) Format: the pivot text is the reformatted string of another action's text, e.g. from "log.txt" to "LOG.txt"
+(G) Expand: the pivot text is an expansion of another action's text, e.g. from "Toolformer, use external tools via simple APIs" to "In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds."
+(H) Answer: the pivot text is the answer of another action's text, which is a question, e.g. from "what's the smallest country" to "Vatican City"
 For example:
 
 Input:
-1.Click. Parameter: the DataItem named "A2" with text "11".
-2.Click. Parameter: the DataItem named "B2" with text "8".
-3.Click. Parameter: the DataItem named "C2" without text.
-4.Input text. Parameter: "19" in the DataItem named "C2" without text.
-5.Press. Parameter: Enter key.
+1.Select. Text: "Toolformer: Language Models Can Teach Themselves to Use Tools". Element: DataItem named "A1". Window: Excel file "papers.xlsx".
+2.Copy. Window: Excel file "papers.xlsx".
+3.Select. Element: Input node with XPath "/html/body/div/div[7]/div[1]/div[2]/form/div/input". Window: Chrome.
+4.Paste. Window: Chrome.
+5.Select. Text: "搜索". Element: span node with XPath "/html/body/div/div[7]/div[1]/div[2]/form/button/span/span[1]". Window: Chrome.
+6.Select. Text: "Language models (LMs) exhibit remarkable abilities to solve new tasks from just a few examples or textual instructions, especially at scale. They also, paradoxically, struggle with basic functionality, such as arithmetic or factual lookup, where much simpler and smaller models excel. In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds. We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API. We incorporate a range of tools, including a calculator, a Q&A system, a search engine, a translation system, and a calendar. Toolformer achieves substantially improved zero-shot performance across a variety of downstream tasks, often competitive with much larger models, without sacrificing its core language modeling abilities." Element: span node with XPath "/html/body/div/div[7]/div[1]/div[2]/form/button/span/div/p[1]". Window: Chrome.
+7.Select. Element: DataItem named "B1". Window: Excel file "papers.xlsx".
+8.Input text. Text: "This paper introduced Toolformer, a model trained to use external tools via simple APIs to improve performance of Language models". Element: DataItem named "B1". Window: Excel file "papers.xlsx".
 
 Output:
-Because the user intends to select the cell B2 (the parameter of action 2) which is adjacent to cell A2 (the parameter of action 1), the parameter of action 2 comes from the parameter of action 1.
-Because the user intends to select the cell C2 (the parameter of action 2) which is adjacent to cell B2 (the parameter of action 1), the parameter of action 3 comes from the parameter of action 2.
-Because the user intends to calculate the sum 19 (the parameter of action 4) of the grid A2 (the parameter of action 1) and grid B2 (the parameter of action 2), and input into grid C2, the parameter of action 4 comes from the parameter of action 1 and action 2.
-So the result is: 2 = adjacentItem(1), 3 = adjacentItem(2), 4 = add(1,2)
-
-Input:
-1.Select. Parameter: grid A1. Window: Excel file “papers.xlsx”.
-2.Copy. Parameter: none. Window: Excel file “papers.xlsx”.
-3.Select. Parameter: Input field. Window: Chrome.
-4.Paste. Parameter: Empty. Window: Chrome.
-5.Select. Parameter: Button “Search”. Window: Chrome.
-6.Select. Parameter: Text “Language models (LMs) exhibit remarkable abilities to solve new tasks from just a few examples or textual instructions, especially at scale. They also, paradoxically, struggle with basic functionality, such as arithmetic or factual lookup, where much simpler and smaller models excel. In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both
-worlds. We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API. We incorporate a range of tools, including a calculator, a Q&A system, a search engine, a translation system, and a calendar. Toolformer achieves substantially improved zero-shot performance across a variety of downstream tasks, often competitive with much larger models, without sacrificing its core language modeling abilities.“
-7.Select. Parameter: Grid B1. Window: Excel file “papers.xlsx”.
-8.Input text. Parameter: “This paper introduced Toolformer, a model trained to use external tools via simple APIs to improve performance of Language models”. Window: Excel file “papers.xlsx”.
-
-Output:
-Action 2 has no parameter.
-The parameter of action 3 has no relation with previous parameters.
-Action 4 has no parameter.
-The parameter of action 5 has no relation with previous parameters.
-The parameter of action 6 has no relation with previous parameters.
-Because the user intends to select the cell B1 (the parameter of action 7) which is adjacent to cell A1 (the parameter of action 1), the parameter of action 7 comes from the parameter of action 1.
-Because the user intends to summarize the long text (the parameter of action 6) and input the summarized text (the paramter of action 8) into grid B1, the input text of action 8 comes from the parameter of action 6.
-So the result is: 7 = adjacentItem(1), 8 = summarize(6)
+Action 2 has no text parameter.
+Action 3 has no text parameter.
+Action 4 has no text parameter.
+The text of action 5 has no relation with previous parameters.
+The text of action 6 has no relation with previous parameters.
+Action 7 has no text parameter.
+Because the user intends to summarize the long text (the text of action 6) and input the summarized text (the text of action 8) into cell B1, the input text of action 8 comes from the parameter of action 6.
+So all the results are: 8 = Summarize(6)
 
 Input:

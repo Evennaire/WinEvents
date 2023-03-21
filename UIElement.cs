@@ -200,6 +200,9 @@ namespace WinEvents {
         JObject current_focused_element_info = new JObject();
 
         public AutomationElement getFocusedElementInfo(JObject element_obj, bool thread=false) {
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
+
             AutomationElement element = getFocusedElement();
             if (element == null) {
 
@@ -209,7 +212,14 @@ namespace WinEvents {
                 return null;
 
             }
-            
+
+
+            alltime.Stop();
+            TimeSpan tt = alltime.Elapsed;
+            double at = tt.TotalMilliseconds;
+            Console.WriteLine("get focused element split run time: " + at.ToString());
+            alltime.Restart();
+
             element_obj.Add("text", getText(element));
             element_obj.Add("path", getPath(element));
             //element_obj.Add("type", getType(element));
@@ -219,6 +229,13 @@ namespace WinEvents {
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
+            
+
+            alltime.Stop();
+            tt = alltime.Elapsed;
+            at = tt.TotalMilliseconds;
+            Console.WriteLine("get focused element total run time: " + at.ToString());
+
             return element;
         }
 
@@ -321,7 +338,7 @@ namespace WinEvents {
                 element = AutomationElement.FocusedElement;
             } catch (COMException) {
                 //return null;
-                Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
+                //Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             } catch (ArgumentException) { } 
             catch (ElementNotAvailableException) { }
 

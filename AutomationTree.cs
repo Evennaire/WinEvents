@@ -145,8 +145,6 @@ namespace WinEvents {
                 string classname = element.CurrentClassName;
                 string controltype = getControlTypeStringbyId(element.CurrentControlType);
 
-                Console.WriteLine(autoid + " " + name + " " + classname + " " + controltype);
-
                 while (autoid != "" || name != "" || classname != "" || controltype != "") {
                     //if (autoid == null && name == null) break;
                     JObject temp = new JObject();
@@ -207,6 +205,19 @@ namespace WinEvents {
             return element;
         }
 
+        public static IUIAutomationElement getFocusedElement() {
+            IUIAutomationElement element = null;
+            try {
+                element = cui.GetFocusedElement();
+            } catch (COMException) {
+                //return null;
+                Task.Factory.StartNew(() => { element = cui.GetFocusedElement(); }).Wait();
+            } catch (ArgumentException) { } catch (Exception) { }
+
+
+            return element;
+        }
+
 
         public static bool getElementInfoFromCursor(int x, int y, JObject element_obj, bool thread = false) {
             IUIAutomationElement element = getElementFromCursor(x, y);
@@ -252,6 +263,78 @@ namespace WinEvents {
             }
 
             return true;
+        }
+
+        JObject current_focused_element_info = new JObject();
+        public static IUIAutomationElement getFocusedElementInfo(JObject element_obj, bool thread = false) {
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
+
+            IUIAutomationElement element = getFocusedElement();
+            if (element == null) {
+
+                if (thread) {
+                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+                }
+                return null;
+
+            }
+
+
+            alltime.Stop();
+            TimeSpan tt = alltime.Elapsed;
+            double at = tt.TotalMilliseconds;
+            Console.WriteLine("get focused element split run time: " + at.ToString());
+            alltime.Restart();
+
+            element_obj.Add("text", getText(element));
+            //element_obj.Add("path", getPath(element));
+            //element_obj.Add("type", getType(element));
+            element_obj.Add("autoids", getAutoIds(element));
+            //current_focused_element_info = element_obj;
+
+            if (thread) {
+                element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
+            }
+
+
+            alltime.Stop();
+            tt = alltime.Elapsed;
+            at = tt.TotalMilliseconds;
+            Console.WriteLine("get focused element total run time: " + at.ToString());
+
+            return element;
+        }
+
+
+        public static JObject getEditedText(IUIAutomationElement element) {
+            if (element != null) {
+                string text = getText(element);
+                if (text != null) {
+                    JObject element_obj = new JObject();
+
+                    element_obj.Add("text", text);
+                    //element_obj.Add("original_text", current_focused_element_info["text"]);
+                    element_obj.Add("autoids", getAutoIds(element));
+
+
+                    // 对于excel特别判断
+                    if (element.CurrentClassName.ToString() == "EXCEL6") {
+                        element_obj.Add("is_excel_edit", true);
+                    } else {
+                        element_obj.Add("is_excel_edit", false);
+                    }
+
+                    // 判断输入法
+                    //Console.WriteLine(InputLanguage.CurrentInputLanguage.LayoutName + " " + InputLanguage.CurrentInputLanguage.Culture.Name
+                    //    + " " + InputLanguage.CurrentInputLanguage.Handle + " " + InputLanguage.CurrentInputLanguage.Culture.DisplayName);
+                    //element_obj.Add("input_lang", InputLanguage.CurrentInputLanguage.Culture.Name);
+
+                    return element_obj;
+                }
+
+            }
+            return null;
         }
 
 

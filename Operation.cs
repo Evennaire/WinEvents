@@ -433,51 +433,30 @@ namespace WinEvents {
                 op_object.Add("focused_element", current_event["focused_element"]);
                 op_object.Add("param", new JObject());
                 this.insert(op_object);
-            } else if (current_event["text_edited"] != null) {  // todo: 暂时Space和back都作为textinput的一部分（实际上退格和空格都可能有别的功能）
-                JObject text_edited = (JObject)current_event["text_edited"];
-                if (text_edited.Property("original_text") != null) {
-                    JObject op_object = new JObject();
-                    op_object.Add("type", Operation.TextInput.ToString());
-                    op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
-                    op_object.Add("event_index", current_event["event_index"]);
-                    JObject element = new JObject();
+            } else { // 剩下的都是textinput // todo: 暂时Space和back都作为textinput的一部分（实际上退格和空格都可能有别的功能）
 
-                    //string data = get_last_text();
-                    //string data = get_last_text((JObject)current_event["text_edited"]);
-                    //element.Add("data", data);
-                    //element.Add("text", text_edited["text"]);
-                    //element.Add("text", current_event["text_edited"]["text"]);
-                    //element.Add("time", element_obj["time"]);
+                JObject op_object = new JObject();
+                op_object.Add("type", Operation.TextInput.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
 
-                    if (current_event.Property("window") != null) {
-                        //Console.WriteLine("Has window!");
-                        if (current_event["window"]["name"] != null
-                            && (current_event["window"]["name"].ToString().Contains(".xlsx - Excel")
-                            || current_event["window"]["name"].ToString().Contains(".xls - Excel"))) {
-                            //Console.WriteLine("Excel!");
-                            //op_object.Add("autoids", element_obj["window"]["element"]);
-                            element.Add("autoids", current_event["window"]["element"]);
-                        } else
-                            element.Add("autoids", text_edited["autoids"]);
-                    } else
-                        element.Add("autoids", text_edited["autoids"]);
-                    //op_object.Add("data", text_edited["text"]);
-                    op_object.Add("element", element);
-                    op_object.Add("window", current_event["window"]);
-                    op_object.Add("top_window", current_event["top_window"]);
-                    op_object.Add("context", current_event["context"]);
-                    op_object.Add("focused_element", current_event["focused_element"]);
-                    //操作的参数
-                    JObject param = new JObject();
-                    if (element != null)
-                        param.Add("element", element);
-                    else
-                        param.Add("element", new JObject());
-                    param.Add("text", "fake data");
-                    op_object.Add("param", param);
-                    this.insert(op_object);
-                    //Console.WriteLine("new_event_edit: {0}", element_obj["text"].ToString());
+                JObject element = new JObject();
+                if (current_event["text_edited"] != null && current_event["text_edited"].ToString() != "") {
+                    JObject text_edited = (JObject)current_event["text_edited"];
+                    element.Add("autoids", text_edited["autoids"]);
                 }
+
+                op_object.Add("element", element);
+                op_object.Add("top_window", current_event["top_window"]);
+                op_object.Add("context", current_event["context"]);
+                op_object.Add("focused_element", current_event["focused_element"]);
+                
+                //操作的参数
+                JObject param = new JObject();
+                param.Add("element", element);
+                param.Add("text", "fake data");
+                op_object.Add("param", param);
+                this.insert(op_object);
             }
             check_merge();
             //auto_merge_unintended();
@@ -710,15 +689,24 @@ namespace WinEvents {
             }
 
             /// 补充上一个TextInput的内容、上上个TextInput的内容
-            if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && (!last_op_1.ContainsKey("src") || last_op_1["src"].ToString() != "chrome") &&
+            if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && 
+                (!last_op_1.ContainsKey("src") || last_op_1["src"].ToString() != "chrome") &&
                 current_op["type"].ToString() != Operation.TextInput.ToString()) {
+
+                JObject focused_element;
                 if (current_op["type"].ToString() == Operation.Event.ToString()) {
-                    last_op_1["param"]["text"] = current_op["data"]["focused_element"]["text"];
+                    focused_element = (JObject)current_op["data"]["focused_element"];
                 } else {
-                    last_op_1["param"]["text"] = current_op["focused_element"]["text"];
+                    focused_element = (JObject)current_op["focused_element"];
                 }
+
+                if (focused_element.ContainsKey("text")) {
+                    last_op_1["param"]["text"] = focused_element["text"];
+                }
+                
             }
             if (last_op_2 != null && last_op_2["type"].ToString() == Operation.TextInput.ToString() && 
+                (!last_op_2.ContainsKey("src") || last_op_2["src"].ToString() != "chrome") && 
                 last_op_1["type"].ToString() == Operation.Enter.ToString() && current_op["type"].ToString() != Operation.TextInput.ToString()) {
                 // 检查focused element是否变了
                 JObject focused_element;
@@ -730,9 +718,20 @@ namespace WinEvents {
                 // 如果没变，则补充Textinput的内容
                 if (((JObject)last_op_2["param"]).ContainsKey("element") &&
                     focused_element.ContainsKey("autoids") && ((JObject)last_op_2["param"]["element"]).ContainsKey("autoids") &&
-                    focused_element["autoids"].ToString() == last_op_2["param"]["element"]["autoids"].ToString()) {
+                    focused_element["autoids"].ToString() == last_op_2["param"]["element"]["autoids"].ToString() &&
+                    focused_element.ContainsKey("text")) {
                     last_op_2["param"]["text"] = focused_element["text"];
                 }
+
+                // 对excel特殊处理
+                if (last_op_2.ContainsKey("focused_element") && last_op_2["focused_element"].ToString() != "" &&
+                    focused_element.ContainsKey("autoids") && ((JObject)last_op_2["focused_element"]).ContainsKey("autoids") &&
+                    focused_element["autoids"].ToString() == last_op_2["focused_element"]["autoids"].ToString() &&
+                    focused_element.ContainsKey("text")) {
+                    last_op_2["param"]["text"] = focused_element["text"];
+                }
+
+
 
             }
 

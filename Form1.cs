@@ -529,6 +529,11 @@ namespace WinEvents {
         /// LeftClick事件处理
         /// </summary>
         private void left_click(JObject event_object, MouseEventArgs e, long timestamp, bool is_up) {
+
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
+            
+
             event_object.Add("timestamp_ms", timestamp);
             if (is_up)
                 event_object.Add("type", "mouse_up");
@@ -588,12 +593,20 @@ namespace WinEvents {
                 msg.Add("request", "word_info");
                 word_extension.send(msg.ToString());
             }
+
+            alltime.Stop();
+            TimeSpan tt = alltime.Elapsed;
+            double at = tt.TotalMilliseconds;
+            Console.WriteLine("left click total run time: " + at.ToString());
         }
 
         /// <summary>
         /// RightClick事件处理
         /// </summary>
         private void right_click(JObject event_object, MouseEventArgs e, long timestamp) {
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
+
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -641,6 +654,11 @@ namespace WinEvents {
 
 
             record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
+
+            alltime.Stop();
+            TimeSpan tt = alltime.Elapsed;
+            double at = tt.TotalMilliseconds;
+            Console.WriteLine("right click total run time: " + at.ToString());
         }
 
         /// <summary>
@@ -690,6 +708,9 @@ namespace WinEvents {
         /// 双击事件处理
         /// </summary>
         private void double_click(JObject event_object, MouseEventArgs e, long timestamp) {
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
+
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -735,6 +756,8 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             /// 双击时不记录，因为上一个单击事件已经记录了
             //record_uitree(ui_list, event_object.Value<int>("event_index"));
+
+            
         }
 
 
@@ -742,6 +765,10 @@ namespace WinEvents {
         /// keyboard事件处理
         /// </summary>
         private void key_input(object _event_object, object _e, long timestamp) {
+
+            Stopwatch alltime = new Stopwatch();
+            alltime.Start();
+
             KeyEventArgs e = (KeyEventArgs)_e;
             JObject event_object = (JObject)_event_object;
 
@@ -753,9 +780,8 @@ namespace WinEvents {
 
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
-            AutomationElement focused_element = ui.getFocusedElementInfo(element_focused);
+            var focused_element = ui.getFocusedElementInfo(element_focused); // 耗时太久
             event_object.Add("context", ui.getContext());
-
 
             JObject text_edited = ui.getEditedText(focused_element);
             if (text_edited != null && (bool)text_edited["is_excel_edit"]) {
@@ -802,6 +828,11 @@ namespace WinEvents {
             if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return") {
                 record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
             }
+
+            alltime.Stop();
+            TimeSpan tt = alltime.Elapsed;
+            double at = tt.TotalMilliseconds;
+            Console.WriteLine("key input total run time: " + at.ToString());
         }
 
         public static long get_timestamp_ms() {
@@ -813,6 +844,7 @@ namespace WinEvents {
         public void record_uitree(List<JObject> ui_list, int event_index, string task_token) {
             //var element_arr = AutomationTree.cache_uitree(event_index);
             //AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+            //return;
             Thread t = new Thread(
                 new ThreadStart(
                     () => AutomationTree.thread_run(ui_list, event_index, task_token)
