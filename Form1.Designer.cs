@@ -32,9 +32,9 @@
             this.tableLayoutPanel8 = new System.Windows.Forms.TableLayoutPanel();
             this.tableLayoutPanel9 = new System.Windows.Forms.TableLayoutPanel();
             this.btnUnInstall = new System.Windows.Forms.Button();
-            this.button_bgrec = new System.Windows.Forms.Button();
             this.button_loop = new System.Windows.Forms.Button();
             this.btnInstallHook = new System.Windows.Forms.Button();
+            this.label_process = new System.Windows.Forms.Label();
             this.tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
             this.textBox_auto = new System.Windows.Forms.TextBox();
             this.button_auto_pause = new System.Windows.Forms.Button();
@@ -71,12 +71,12 @@
             this.tableLayoutPanel9.ColumnCount = 4;
             this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 10F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
             this.tableLayoutPanel9.Controls.Add(this.btnUnInstall, 1, 0);
-            this.tableLayoutPanel9.Controls.Add(this.button_bgrec, 3, 0);
             this.tableLayoutPanel9.Controls.Add(this.button_loop, 2, 0);
             this.tableLayoutPanel9.Controls.Add(this.btnInstallHook, 0, 0);
+            this.tableLayoutPanel9.Controls.Add(this.label_process, 3, 0);
             this.tableLayoutPanel9.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel9.Location = new System.Drawing.Point(3, 3);
             this.tableLayoutPanel9.Name = "tableLayoutPanel9";
@@ -99,19 +99,6 @@
             this.btnUnInstall.UseVisualStyleBackColor = true;
             this.btnUnInstall.Click += new System.EventHandler(this.btnUnInstall_Click);
             // 
-            // button_bgrec
-            // 
-            this.button_bgrec.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button_bgrec.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_bgrec.BackgroundImage")));
-            this.button_bgrec.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_bgrec.DialogResult = System.Windows.Forms.DialogResult.Yes;
-            this.button_bgrec.Location = new System.Drawing.Point(200, 8);
-            this.button_bgrec.Name = "button_bgrec";
-            this.button_bgrec.Size = new System.Drawing.Size(30, 30);
-            this.button_bgrec.TabIndex = 6;
-            this.button_bgrec.UseVisualStyleBackColor = true;
-            this.button_bgrec.Click += new System.EventHandler(this.button_bgrec_Click);
-            // 
             // button_loop
             // 
             this.button_loop.Anchor = System.Windows.Forms.AnchorStyles.None;
@@ -119,9 +106,9 @@
             this.button_loop.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop.BackgroundImage")));
             this.button_loop.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.button_loop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_loop.Location = new System.Drawing.Point(137, 8);
+            this.button_loop.Location = new System.Drawing.Point(125, 8);
             this.button_loop.Name = "button_loop";
-            this.button_loop.Size = new System.Drawing.Size(30, 30);
+            this.button_loop.Size = new System.Drawing.Size(18, 30);
             this.button_loop.TabIndex = 5;
             this.button_loop.UseVisualStyleBackColor = true;
             this.button_loop.Visible = false;
@@ -139,6 +126,18 @@
             this.btnInstallHook.TabIndex = 0;
             this.btnInstallHook.UseVisualStyleBackColor = true;
             this.btnInstallHook.Click += new System.EventHandler(this.btnInstallHook_Click);
+            // 
+            // label_process
+            // 
+            this.label_process.AutoSize = true;
+            this.label_process.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label_process.Font = new System.Drawing.Font("微软雅黑", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.label_process.Location = new System.Drawing.Point(149, 0);
+            this.label_process.Name = "label_process";
+            this.label_process.Size = new System.Drawing.Size(95, 46);
+            this.label_process.TabIndex = 6;
+            this.label_process.Text = "app";
+            this.label_process.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // tableLayoutPanel3
             // 
@@ -270,6 +269,7 @@
             this.Paint += new System.Windows.Forms.PaintEventHandler(this.Form1_Paint);
             this.tableLayoutPanel8.ResumeLayout(false);
             this.tableLayoutPanel9.ResumeLayout(false);
+            this.tableLayoutPanel9.PerformLayout();
             this.tableLayoutPanel3.ResumeLayout(false);
             this.tableLayoutPanel3.PerformLayout();
             this.tableLayoutPanel1.ResumeLayout(false);
@@ -284,7 +284,6 @@
         private System.Windows.Forms.Button btnInstallHook;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel8;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel9;
-        private System.Windows.Forms.Button button_bgrec;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel3;
         private System.Windows.Forms.Button button_auto_pause;
         private System.Windows.Forms.Button button_auto_skip;
@@ -293,6 +292,7 @@
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
         private System.Windows.Forms.Label label_loop_info;
         private System.Windows.Forms.Button button_loop_trigger;
+        private System.Windows.Forms.Label label_process;
     }
 }
 

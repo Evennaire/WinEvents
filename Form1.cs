@@ -90,7 +90,7 @@ namespace WinEvents {
             //this.ControlBox = false;
             //this.FormBorderStyle = FormBorderStyle.None;
 
-            
+
 
         }
 
@@ -127,6 +127,16 @@ namespace WinEvents {
         }
 
         public void call_refresh() {
+        }
+
+        public void update_app(string app_name) {
+
+            if (label_process.InvokeRequired) { //判断当前线程是否和控件所属线程为同一线程
+                label_process.Invoke(new Action<String>(update_app), app_name);  //不为同一线程，则使用委托执行该方法本身
+            } else {
+                label_process.Text = app_name;
+            }
+            
         }
 
 
@@ -385,29 +395,36 @@ namespace WinEvents {
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
                     if ((e.Y - mouseVerticalPosition == 0) && (e.X - mouseHorizontalPosition == 0) && (DateTime.Now - clickedTime < DOUBLECLICK_THRESHOLD)) {
                         /// 双击事件
-                        JObject event_object = new JObject();
-                        event_list_add(event_object);
-                        double_click(event_object, e, get_timestamp_ms());
-                        /*
-                        Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
-                        t.SetApartmentState(ApartmentState.STA);
-                        t.Start();
-                        */
+                        try {
+                            JObject event_object = new JObject();
+                            event_list_add(event_object);
+                            double_click(event_object, e, get_timestamp_ms());
+                            /*
+                            Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
+                            t.SetApartmentState(ApartmentState.STA);
+                            t.Start();
+                            */
+                        } catch (Exception x) { MessageBox.Show("mouse double click error: " + x.ToString()); }
+
 
                     } else {
-                        /// 单击事件
-                        clickedTime = DateTime.Now;
-                        mouseVerticalPosition = e.Y;
-                        mouseHorizontalPosition = e.X;
-                        JObject event_object = new JObject();
-                        event_list_add(event_object);
-                        left_click(event_object, e, get_timestamp_ms(), false);
+                        try {
+                            /// 单击事件
+                            clickedTime = DateTime.Now;
+                            mouseVerticalPosition = e.Y;
+                            mouseHorizontalPosition = e.X;
+                            JObject event_object = new JObject();
+                            event_list_add(event_object);
+                            left_click(event_object, e, get_timestamp_ms(), false);
 
-                        /*
-                        Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
-                        t.SetApartmentState(ApartmentState.STA);
-                        t.Start();
-                        */
+                            /*
+                            Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
+                            t.SetApartmentState(ApartmentState.STA);
+                            t.Start();
+                            */
+                        } catch (Exception x) { MessageBox.Show("mouse left click error: " + x.ToString()); }
+                        
+
                     }
 
                 } else if (e.Button == MouseButtons.Right & e.Clicks == 1) { /// 右键按下
@@ -421,14 +438,14 @@ namespace WinEvents {
                         t.SetApartmentState(ApartmentState.STA);
                         t.Start();
                         */
-                    } catch { }
+                    } catch (Exception x) { MessageBox.Show("mouse right click error: " + x.ToString()); }
                 } else if (e.Button == MouseButtons.Left & e.Clicks == -1) {// ?
                 } else if (record_middle && e.Button == MouseButtons.Middle) {
                     try {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
                         middle_click(event_object, e, get_timestamp_ms());
-                    } catch { }
+                    } catch (Exception x) { MessageBox.Show("mouse middle error: " + x.ToString()); }
                 }
             }
         }
@@ -462,8 +479,8 @@ namespace WinEvents {
                             event_list_add(event_object);
                             left_click(event_object, e, get_timestamp_ms(), true);
                         }
-                    } catch {
-                        System.Diagnostics.Debug.WriteLine("在event list中识别插入mouseup事件错误");
+                    } catch (Exception x) {
+                        MessageBox.Show("在event list中识别插入mouseup事件错误: " + x.ToString());
                     }
                 }
             }
@@ -474,54 +491,49 @@ namespace WinEvents {
         /// 键盘按下
         /// </summary>
         void hook_KeyDown(object sender, KeyEventArgs e) {
-            bool contains = false;
-            foreach (JToken key in down_keys) {
-                if (key.ToString() == e.KeyData.ToString()) {
-                    contains = true;
-                    break;
+            try {
+                bool contains = false;
+                foreach (JToken key in down_keys) {
+                    if (key.ToString() == e.KeyData.ToString()) {
+                        contains = true;
+                        break;
+                    }
                 }
-            }
-            if (!contains) {
-                down_keys.Add(e.KeyData.ToString());
-            }
+                if (!contains) {
+                    down_keys.Add(e.KeyData.ToString());
+                }
 
-            if (UIElement.get_process() == "chrome") {
-                return;
-            }
+                if (UIElement.get_process() == "chrome") {
+                    return;
+                }
 
-            JObject event_object = new JObject();
-            event_list_add(event_object);
-            key_input(event_object, e, get_timestamp_ms());
-
-            if (e.KeyValue != 27 && e.KeyValue != 8 && e.KeyValue != 9 && e.KeyValue != 91 && e.KeyValue != 92
-               && !(e.KeyValue >= 160 && e.KeyValue <= 165) && e.KeyValue != 20
-               && !(e.KeyValue >= 112 && e.KeyValue <= 123) && !(e.KeyValue >= 37 && e.KeyValue <= 40)
-               && e.KeyValue != 44 && e.KeyValue != 145 && e.KeyValue != 19 && e.KeyValue != 46 && e.KeyValue != 35
-               && e.KeyValue != 34 && false) {
-                //让它这个不要因为ctrl c/v等触发textinput
-                /*
-                esc:27，tab:9，back:8，大写:20，shift:160 161，ctrl:162 163，win:91 92，alt:164 165，enter:13，f1-f12:112-123，上下左右:37 38 39 40，六个功能键:44 145 19 46  35 34
-                 */
-                // 记录
-                //JObject event_object = new JObject();
-                //event_list_add(event_object);
-                //key_input(event_object, e, get_timestamp_ms());
+                JObject event_object = new JObject();
+                event_list_add(event_object);
+                key_input(event_object, e, get_timestamp_ms());
+            } catch (Exception x) {
+                MessageBox.Show("key down error: " + x.Message);
             }
+            
         }
 
         /// <summary>
         /// 键盘抬起
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e) {
-            foreach (JToken key in down_keys) {
-                if (key.ToString() == e.KeyData.ToString()) {
-                    down_keys.Remove(key);
-                    break;
+            try {
+                foreach (JToken key in down_keys) {
+                    if (key.ToString() == e.KeyData.ToString()) {
+                        down_keys.Remove(key);
+                        break;
+                    }
                 }
+            } catch (Exception x) {
+                MessageBox.Show("key up error: " + x.Message);
             }
 
 
-        }
+
+}
         /// <summary>
         /// 键盘输入
         /// </summary>
@@ -759,8 +771,6 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             /// 双击时不记录，因为上一个单击事件已经记录了
             //record_uitree(ui_list, event_object.Value<int>("event_index"));
-
-            
         }
 
 
@@ -850,7 +860,7 @@ namespace WinEvents {
             //return;
             Thread t = new Thread(
                 new ThreadStart(
-                    () => AutomationTree.thread_run(ui_list, event_index, task_token)
+                    () => AutomationTree.thread_run(ui_list, event_index, task_token, this)
                 )
             );
             t.SetApartmentState(ApartmentState.STA);
@@ -942,18 +952,6 @@ namespace WinEvents {
             }
 
         }
-
-        // 背景记录
-        private void button_bgrec_Click(object sender, EventArgs e) {
-
-        }
-
-
-
-
-
-
-
 
 
 

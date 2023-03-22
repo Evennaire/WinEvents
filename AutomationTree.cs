@@ -381,7 +381,7 @@ namespace WinEvents {
 
 
 
-        static public void thread_run(List<JObject> ui_list, int event_index, string task_token) {
+        static public void thread_run(List<JObject> ui_list, int event_index, string task_token, Form1 form) {
             Thread.Sleep(200);
 
             Thread t = null;
@@ -392,7 +392,7 @@ namespace WinEvents {
                     Stopwatch alltime = new Stopwatch();
                     alltime.Start();
 
-                    var element_arr = AutomationTree.cache_uitree(event_index, task_token);
+                    var element_arr = AutomationTree.cache_uitree(event_index, task_token, form);
                     AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
 
                     alltime.Stop();
@@ -416,7 +416,7 @@ namespace WinEvents {
             
         }
 
-        static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token) {
+        static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token, Form1 form) {
             string this_frame = UITree.capture_screen(task_token, event_idx);
             List<string> disabled_process = new List<string> { 
                 "WeChat", 
@@ -447,10 +447,13 @@ namespace WinEvents {
                 Process p = Process.GetProcessById(top_window.CurrentProcessId);
                 string process_name = p.ProcessName;
                 string title = p.MainWindowTitle;
+
+                form.update_app(process_name);
+
                 if (process_name == "chrome" || title == "PCHelper") return null;
 
                 // 去掉无法记录的窗口
-                Console.WriteLine(process_name);
+                //Console.WriteLine(process_name);
                 //Console.WriteLine(title);
                 if (disabled_process.Contains(process_name)) {
                     return null;
