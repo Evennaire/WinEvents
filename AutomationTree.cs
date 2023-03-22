@@ -418,6 +418,13 @@ namespace WinEvents {
 
         static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token) {
             string this_frame = UITree.capture_screen(task_token, event_idx);
+            List<string> disabled_process = new List<string> { 
+                "WeChat", 
+                "Notion", 
+                "Code",  
+                "Typora"
+            };
+
 
             // get top window
             IntPtr handle = GetForegroundWindow();
@@ -443,9 +450,11 @@ namespace WinEvents {
                 if (process_name == "chrome" || title == "PCHelper") return null;
 
                 // 去掉无法记录的窗口
-                //Console.WriteLine(process_name);
+                Console.WriteLine(process_name);
                 //Console.WriteLine(title);
-                if (process_name == "Notion" || process_name == "Code") return null;
+                if (disabled_process.Contains(process_name)) {
+                    return null;
+                }
 
                 if (top_window == null) return null;
             } catch { return null; }

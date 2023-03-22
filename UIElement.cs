@@ -502,6 +502,36 @@ namespace WinEvents {
             
         }
 
+
+        public static string get_process() {
+            IntPtr handle = GetForegroundWindow();
+            while (true) {
+                IntPtr parent = GetParent(handle);
+                if (parent != IntPtr.Zero) {
+                    handle = parent;
+                } else break;
+            }
+
+            if (handle != null && handle != IntPtr.Zero) {
+                try {
+                    AutomationElement top_window = AutomationElement.FromHandle(handle);
+                    if (top_window != null) {
+                        Process p = Process.GetProcessById(top_window.Current.ProcessId);
+                        string process_name = p.ProcessName;
+                        return process_name;
+                    }
+                } catch {
+                    return "";
+                }
+
+            }
+
+            return "";
+
+        }
+
+
+
         public JObject getContext()
         {
             

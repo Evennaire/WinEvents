@@ -377,10 +377,7 @@ namespace WinEvents {
         /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp) {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
-
-                AutomationElement top_window = null;
-                JObject top_window_info = UIElement.get_top_window(ref top_window);
-                if (top_window_info["process_name"].ToString() == "chrome") {
+                if (UIElement.get_process() == "chrome") {
                     return;
                 }
 
@@ -444,9 +441,7 @@ namespace WinEvents {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
                 //fillLastBitOfTextInput();
 
-                AutomationElement top_window = null;
-                JObject top_window_info = UIElement.get_top_window(ref top_window);
-                if (top_window_info["process_name"].ToString() == "chrome") {
+                if (UIElement.get_process() == "chrome") {
                     return;
                 }
 
@@ -490,9 +485,7 @@ namespace WinEvents {
                 down_keys.Add(e.KeyData.ToString());
             }
 
-            AutomationElement top_window = null;
-            JObject top_window_info = UIElement.get_top_window(ref top_window);
-            if (top_window_info["process_name"].ToString() == "chrome") {
+            if (UIElement.get_process() == "chrome") {
                 return;
             }
 
