@@ -17,7 +17,7 @@ Decisions = [
     "same",
     "relate",
     "summarize",
-    "check",
+    "compare",
     "translate",
     "format",
     "expand",
@@ -62,7 +62,7 @@ def gpt(prompt):
     
     # 由于主机无法使用proxy，改用web接口调用GPT
 
-    url = "http://183.173.137.49:5005/chatgpt"
+    url = "http://183.173.142.94:5005/chatgpt"
 
     data = {
         "prompt": prompt,
@@ -211,7 +211,7 @@ def input2text(input_dict):
         elif "element1" in param_dict and "text" in param_dict["element1"] and param_dict["element1"]["text"] != "":
             text = param_dict["element1"]["text"]
             ret += f" Text: \"{text}\"."
-    
+
         if "element1" in param_dict:
             element = element2text(param_dict['element1'])
             ret += f" Element: {element}."
@@ -226,6 +226,24 @@ def input2text(input_dict):
         return ret
     else:
         raise Exception(f"input type {type} not found")
+
+def input2textonly(input_dict):
+    type = input_dict["type"]
+    param_dict = input_dict["param"]
+
+    ret = ""
+
+    if type == "Copy" or type == "Paste" or type == "Cut":
+        return ret
+
+    if "text" in param_dict and param_dict["text"] != "":
+        text = param_dict["text"]
+        ret = f"\"{text}\"."
+    elif "element1" in param_dict and "text" in param_dict["element1"] and param_dict["element1"]["text"] != "":
+        text = param_dict["element1"]["text"]
+        ret = f"\"{text}\"."
+
+    return ret
 
 
 def process_element(_element): # type, info, text, xpath, bbox
@@ -341,8 +359,9 @@ class TaskGraph:
     def indexed_inputs(self):
         text = ""
         for i, input in enumerate(self.inputs):
-            input_nl = input2text(input)
-            text += f"{i}. {input_nl}\n"
+            input_nl = input2textonly(input)
+            if input_nl != "":
+                text += f"{i}. {input_nl}\n"
         return text
 
     def ask_gpt(self):
@@ -368,18 +387,17 @@ class TaskGraph:
         # 标准生成
         if "results are:" in res:
             res = res.split("results are")[1]
-        
             print(res)
 
-            for relation in re.findall(r'(\d+)=(\w+)\((\d+)[,(\d+)]*\)', res.replace(" ", "")):
+            for relation in re.findall(r'(\d+)=(\w+)\((\d+)(,\d+)*\)', res.replace(" ", "")):
                 print(relation)
                 pivot = int(relation[0])
                 decision = str(relation[1]).lower()
-                params = [int(i) for i in relation[2:] if i != '' and int(i) < pivot]
+                params = [int(i.strip(',')) for i in relation[2:] if i != '' and int(i.strip(',')) < pivot]
 
                 # print(str(decision).lower())
-                # 过滤不在集合范围内的decision，以及参数不符合规范的decision
-                if decision in Decisions and len(params) > 0:
+                # 过滤不在集合范围内的decision，以及参数不符合规范的decision，以及y不是textinput的操作
+                if decision in Decisions and len(params) > 0 and self.inputs[pivot]["type"] == "TextInput":
                     self.relations.append((pivot, decision, params))
         else:
             # 没生成完，继续生成
@@ -545,11 +563,11 @@ class LogProcesser:
             # 解析relation
             relations_gt = []
             # example: 3=check(1,2)
-            for relation in re.findall(r'(\d+)=(\w+)\((\d+)[,(\d+)]*\)', " ".join(relations)):
+            for relation in re.findall(r'(\d+)=(\w+)\((\d+)(,\d+)*\)', " ".join(relations)):
                 # print(relation)
                 pivot = int(relation[0])
                 decision = relation[1]
-                params = [int(i) for i in relation[2:] if i != '' and int(i) < pivot]
+                params = [int(i.strip(',')) for i in relation[2:] if i != '' and int(i.strip(',')) < pivot]
 
                 # 过滤不在集合范围内的decision，以及参数不符合规范的decision
                 if str(decision).lower() in Decisions and len(params) > 0:
@@ -557,7 +575,3 @@ class LogProcesser:
 
             task = TaskGraph(self.inputs[start:end+1], task_token, relations_gt)
             self.tasks.append(task)
-            
-
-    
-    

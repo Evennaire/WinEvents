@@ -13,7 +13,7 @@ from urllib3 import encode_multipart_formdata
 import requests
 from TaskGraph import TaskGraph, LogProcesser
 
-log_dir = "../bin/Release/log/"
+log_dir = "../bin/Debug/log/"
 
 if __name__ == "__main__":
 
@@ -23,7 +23,7 @@ if __name__ == "__main__":
     file = lists[-1]
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-    # filelist = ["cite-1"] #, "search-1"]1_学生.xlsx
+    # filelist = ["birth"] #, "search-1"]
     filelist = lists
 
 
@@ -43,7 +43,7 @@ if __name__ == "__main__":
 
 
 
-
+    print(f"Find {len(task_list)} tasks.")
     if len(task_list) > 0:
         # validate
         tp, tn, fp, fn = 0, 0, 0, 0

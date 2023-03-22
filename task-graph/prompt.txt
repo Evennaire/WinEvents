@@ -1,31 +1,34 @@
-I will give you a sequence of user actions and their parameters, and for each action with the text parameter, you should find out if the pivot text has relation with the parameter of other actions. You should give the final results after the sentence "So all the results are:". The relations only include:
-(A) Same: the pivot text is the same as another action's text , e.g. from "log.txt" to "log.txt"
-(B) Relate: the pivot text is related to another action's text, e.g. from "log.txt" to "log.md"
-(C) Summarize: the pivot text is the summarization of another action's text, e.g. from "In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds." to "Toolformer, use external tools via simple APIs"
-(E) Translate: the pivot text is the translation of another action's text, e.g. from "hello" to "你好"
-(F) Format: the pivot text is the reformatted string of another action's text, e.g. from "log.txt" to "LOG.txt"
-(G) Expand: the pivot text is an expansion of another action's text, e.g. from "Toolformer, use external tools via simple APIs" to "In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds."
-(H) Answer: the pivot text is the answer of another action's text, which is a question, e.g. from "what's the smallest country" to "Vatican City"
+I will give you a sequence of text parameters of user actions, and for each text parameter, you should find out if the pivot text has relation with the parameter of other text. The relations only include:
+(A) Same: the pivot text is the same as another  text , e.g. from "log.txt" to "og.txt"
+(B) Relate: the pivot text is related to another text, e.g. from "330522199905091000" to "1999.5.9"
+(C) Summarize: the pivot text is the summarization of another text, e.g. from "In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds." to "Toolformer, use external tools via simple APIs"
+(D) Compare: the pivot text is the result of checking if two strings of text are the same, e.g. from "11" and "11" to "yes"
+(E) Translate: the pivot text is the translation of another text, e.g. from "hello" to "你好"
+(F) Format: the pivot text is the reformatted string of another text, e.g. from "log.txt" to "LOG.txt"
+(G) Expand: the pivot text is an expansion of another text, e.g. from "Toolformer, use external tools via simple APIs" to "In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds."
+(H) Answer: the pivot text is the answer of another text, which is a question, e.g. from "what's the smallest country" to "Vatican City"
 For example:
 
 Input:
-1.Select. Text: "Toolformer: Language Models Can Teach Themselves to Use Tools". Element: DataItem named "A1". Window: Excel file "papers.xlsx".
-2.Copy. Window: Excel file "papers.xlsx".
-3.Select. Element: Input node with XPath "/html/body/div/div[7]/div[1]/div[2]/form/div/input". Window: Chrome.
-4.Paste. Window: Chrome.
-5.Select. Text: "搜索". Element: span node with XPath "/html/body/div/div[7]/div[1]/div[2]/form/button/span/span[1]". Window: Chrome.
-6.Select. Text: "Language models (LMs) exhibit remarkable abilities to solve new tasks from just a few examples or textual instructions, especially at scale. They also, paradoxically, struggle with basic functionality, such as arithmetic or factual lookup, where much simpler and smaller models excel. In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds. We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API. We incorporate a range of tools, including a calculator, a Q&A system, a search engine, a translation system, and a calendar. Toolformer achieves substantially improved zero-shot performance across a variety of downstream tasks, often competitive with much larger models, without sacrificing its core language modeling abilities." Element: span node with XPath "/html/body/div/div[7]/div[1]/div[2]/form/button/span/div/p[1]". Window: Chrome.
-7.Select. Element: DataItem named "B1". Window: Excel file "papers.xlsx".
-8.Input text. Text: "This paper introduced Toolformer, a model trained to use external tools via simple APIs to improve performance of Language models". Element: DataItem named "B1". Window: Excel file "papers.xlsx".
+1. "11"
+2. "11"
+4. "yes"
 
 Output:
-Action 2 has no text parameter.
-Action 3 has no text parameter.
-Action 4 has no text parameter.
-The text of action 5 has no relation with previous parameters.
-The text of action 6 has no relation with previous parameters.
-Action 7 has no text parameter.
-Because the user intends to summarize the long text (the text of action 6) and input the summarized text (the text of action 8) into cell B1, the input text of action 8 comes from the parameter of action 6.
-So all the results are: 8 = Summarize(6)
+Action 2: The text has no relation with previous parameters.
+Action 4: Because text "yes" is the result of checking if the text "11" (action 1) and the text "11" (action 2), the text "yes" of action 4 comes from the text of action 1 and action 2.
+So all the results are: 4=compare(1,2)
+
+Input:
+1. "Toolformer: Language Models Can Teach Themselves to Use Tools"
+5. "搜索"
+6. "Language models (LMs) exhibit remarkable abilities to solve new tasks from just a few examples or textual instructions, especially at scale. They also, paradoxically, struggle with basic functionality, such as arithmetic or factual lookup, where much simpler and smaller models excel. In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds. We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API. We incorporate a range of tools, including a calculator, a Q&A system, a search engine, a translation system, and a calendar. Toolformer achieves substantially improved zero-shot performance across a variety of downstream tasks, often competitive with much larger models, without sacrificing its core language modeling abilities."
+8. "This paper introduced Toolformer, a model trained to use external tools via simple APIs to improve performance of Language models"
+
+Output:
+Action 5: The text has no relation with previous parameters.
+Action 6: The text of action 6 has no relation with previous parameters.
+Action 8: Because the text is the summary of the long text (action 6), the text of action 8 comes from the text of action 6.
+So all the results are: 8=summarize(6)
 
 Input:
