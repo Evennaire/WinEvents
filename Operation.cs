@@ -205,28 +205,6 @@ namespace WinEvents {
             return Array.IndexOf(functionalKeys, inputStr) != -1;
         }
 
-        /// <summary>
-        /// 向前找到同为Textinput事件且编辑栏autoid相同的op，获取element的text内容作为last text
-        /// </summary>
-        /// <param name="text_edited"></param>
-        /// <returns></returns>
-        public string get_last_text(JObject text_edited) {
-            string data = "";
-            string autoID = text_edited["autoids"].ToString();
-            int ptr = op_list.Count - 1;
-            while (ptr >= 0) {
-                JObject tem = op_list[ptr];
-                Console.WriteLine(tem.ToString());
-                if (tem["type"].ToString() == Operation.TextInput.ToString()
-                    && ((JObject)tem["element"]).ContainsKey("autoids")
-                    && tem["element"]["autoids"].ToString() == autoID) {
-                    data = (string)tem["element"]["text"];
-                    break;
-                }
-                ptr--;
-            }
-            return data;
-        }
 
         ///新增event时判断alt-tab切换窗口
         /*public bool check_alt_tab(JArray event_list, int tail)
@@ -439,22 +417,20 @@ namespace WinEvents {
                 op_object.Add("type", Operation.TextInput.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
                 op_object.Add("event_index", current_event["event_index"]);
-
-                JObject element = new JObject();
-                if (current_event["text_edited"] != null && current_event["text_edited"].ToString() != "") {
-                    JObject text_edited = (JObject)current_event["text_edited"];
-                    element.Add("autoids", text_edited["autoids"]);
-                }
-
-                op_object.Add("element", element);
+                op_object.Add("element", current_event["focused_element"]);
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 op_object.Add("focused_element", current_event["focused_element"]);
-                
+
                 //操作的参数
+                string text = "fake data";
+                if (current_event["focused_element"] != null && current_event["focused_element"].ToString() != "" && 
+                    ((JObject)current_event["focused_element"]).ContainsKey("text")) {
+                    text = current_event["focused_element"]["text"].ToString();
+                }
                 JObject param = new JObject();
-                param.Add("element", element);
-                param.Add("text", "fake data");
+                param.Add("element", current_event["focused_element"]);
+                param.Add("text", text);
                 op_object.Add("param", param);
                 this.insert(op_object);
             }
@@ -700,7 +676,7 @@ namespace WinEvents {
                     focused_element = (JObject)current_op["focused_element"];
                 }
 
-                if (focused_element.ContainsKey("text")) {
+                if (focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {
                     last_op_1["param"]["text"] = focused_element["text"];
                 }
                 
@@ -715,25 +691,42 @@ namespace WinEvents {
                 } else {
                     focused_element = (JObject)current_op["focused_element"];
                 }
-                // 如果没变，则补充Textinput的内容
+                // 如果没变（当前的focused element和textinput的param element一样），则补充Textinput的内容
                 if (((JObject)last_op_2["param"]).ContainsKey("element") &&
                     focused_element.ContainsKey("autoids") && ((JObject)last_op_2["param"]["element"]).ContainsKey("autoids") &&
                     focused_element["autoids"].ToString() == last_op_2["param"]["element"]["autoids"].ToString() &&
-                    focused_element.ContainsKey("text")) {
+                    focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {
                     last_op_2["param"]["text"] = focused_element["text"];
                 }
 
-                // 对excel特殊处理
+                // 对excel特殊处理（当前的focused element和textinput的focused element一样）
                 if (last_op_2.ContainsKey("focused_element") && last_op_2["focused_element"].ToString() != "" &&
                     focused_element.ContainsKey("autoids") && ((JObject)last_op_2["focused_element"]).ContainsKey("autoids") &&
                     focused_element["autoids"].ToString() == last_op_2["focused_element"]["autoids"].ToString() &&
-                    focused_element.ContainsKey("text")) {
+                    focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {
                     last_op_2["param"]["text"] = focused_element["text"];
                 }
-
-
-
             }
+            
+
+            // 对excel 点击两次的特殊处理：把param element（编辑项目）替换成上一个操作的element
+            if (current_op["type"].ToString() == Operation.TextInput.ToString() &&
+                (!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome") &&
+                current_op["param"].ToString() != "" && ((JObject)current_op["param"]).ContainsKey("element") &&
+                current_op["param"]["element"].ToString() != "" && ((JObject)current_op["param"]["element"]).ContainsKey("autoids") &&
+                current_op["param"]["element"]["autoids"].ToString() != null && ((JArray)current_op["param"]["element"]["autoids"]).Count() > 0 &&
+
+                current_op["param"]["element"]["autoids"][0]["classname"].ToString() == "EXCEL6" &&
+
+                last_op_1 != null && 
+                last_op_1.ContainsKey("element") &&
+                last_op_1["element"].ToString() != "" && ((JObject)last_op_1["element"]).ContainsKey("autoids") &&
+                last_op_1["element"]["autoids"].ToString() != null && ((JArray)last_op_1["element"]["autoids"]).Count() > 0 &&
+                last_op_1["element"]["autoids"][0]["classname"].ToString() != "EXCEL6") {
+
+                current_op["param"]["element"] = last_op_1["element"].DeepClone();
+            }
+            
 
 
             //todo: data is empty?
@@ -1237,6 +1230,7 @@ namespace WinEvents {
                 if (flag) {
                     //Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["element"]["text"].ToString(),current_op["element"]["text"].ToString());
                     current_op["element"] = last_op_1["element"];
+                    current_op["param"]["element"] = last_op_1["param"]["element"];
                     op_list.Remove(last_op_1);
                 }
                 return true;

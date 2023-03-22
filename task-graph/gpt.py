@@ -24,7 +24,7 @@ if __name__ == "__main__":
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
     # filelist = ["birth"] #, "search-1"]
-    filelist = lists
+    # filelist = lists
 
 
     # extract task

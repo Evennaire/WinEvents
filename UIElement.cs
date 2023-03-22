@@ -336,8 +336,9 @@ namespace WinEvents {
             AutomationElement element = null;
             try {
                 element = AutomationElement.FocusedElement;
-            } catch (COMException) {
+            } catch (COMException e) {
                 //return null;
+                Console.WriteLine(e.Message);
                 //Task.Factory.StartNew(() => { element = AutomationElement.FocusedElement; }).Wait();
             } catch (ArgumentException) { } 
             catch (ElementNotAvailableException) { }

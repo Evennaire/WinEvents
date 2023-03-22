@@ -449,7 +449,7 @@ namespace WinEvents {
                 string title = p.MainWindowTitle;
 
                 form.update_app(process_name);
-
+ 
                 if (process_name == "chrome" || title == "PCHelper") return null;
 
                 // 去掉无法记录的窗口

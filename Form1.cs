@@ -793,10 +793,20 @@ namespace WinEvents {
 
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
-            var focused_element = ui.getFocusedElementInfo(element_focused); // 耗时太久
+            //var focused_element = ui.getFocusedElementInfo(element_focused); // 耗时太久
+
+            if (ui.getFocusedElementInfo(element_focused) == null) {
+                event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
+                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
+                t1.SetApartmentState(ApartmentState.STA);
+                t1.Start();
+            }
+            
             event_object.Add("context", ui.getContext());
 
-            JObject text_edited = ui.getEditedText(focused_element);
+            //JObject text_edited = ui.getEditedText(focused_element);
+
+            /*
             if (text_edited != null && (bool)text_edited["is_excel_edit"]) {
                 int num = event_list.Count;
                 for (int i = num - 2; i >= 0; i--) {
@@ -816,9 +826,9 @@ namespace WinEvents {
                     }
                 }
             }
+            */
 
-
-            event_object.Add("text_edited", text_edited);
+            //event_object.Add("text_edited", text_edited);
 
             //AutomationElement top_window = null;
             //JObject top_window_info = UIElement.get_top_window(ref top_window);
