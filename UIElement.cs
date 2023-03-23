@@ -323,7 +323,6 @@ namespace WinEvents {
             } catch (Exception) {
             }
 
-            
             //UIElement.highlight(element);
             return element;
         }

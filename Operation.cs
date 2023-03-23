@@ -19,7 +19,7 @@ namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, 
                      Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move, Cut, 
                      NewTab, UpdateTab, CloseTab }
-    class OperationList {
+    public class OperationList {
         public List<JObject> op_list = null;
         public readonly List<JObject> event_list = null;
         public Thread thread = null;
@@ -50,6 +50,64 @@ namespace WinEvents {
             thread = new Thread(run);
             thread.Start();
         }
+
+
+        public OperationList(string _event_file_path, string _op_file_path) {
+            form = null;
+            op_sw = File.CreateText(_op_file_path);
+            op_json = new JsonTextWriter(op_sw);
+            op_json.Formatting = Formatting.Indented;
+            op_list = new List<JObject>();
+
+            // from event path to event list
+            JArray jarray = (JArray)Global.read_json(_event_file_path);
+            List<JObject> list = new List<JObject>();
+            foreach (JObject obj in jarray) {
+                list.Add(obj);
+            }
+
+            event_list = list;
+            Console.WriteLine("total events: " + list.Count.ToString());
+            event_num = list.Count;
+
+            int tail = 0;
+            op_json.WriteStartArray();
+            while (event_num == -1 || tail < event_num) {
+                // check eventlist
+                if (event_list.Count > tail && ((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0) {
+                    if (event_list[tail]["type"].ToString() == "mouse" || event_list[tail]["type"].ToString() == "mouse_up")
+                        new_event(event_list, tail);
+                    else if (event_list[tail]["type"].ToString() == "keyboard") {
+                        new_event_keyboard(event_list, tail);
+                    } else if (event_list[tail]["type"].ToString() == "chrome") {
+                        new_event_chrome(event_list, tail);
+                    } else {
+                        Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
+                    }
+
+                    //extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
+                    //int res = extraction.extract_loop_online();
+                    //if (callback != null) callback(res);
+
+                    tail += 1;
+
+                }
+
+            }
+            //Clear();
+            //op_list.WriteTo(op_json);
+            //op_json.Flush();
+            for (int i = 0; i < op_list.Count; i++) {
+                if (op_list[i]["type"].ToString() != Operation.Event.ToString()) {
+                    op_list[i].WriteTo(op_json);
+                    op_json.Flush();
+                }
+            }
+            op_json.WriteEndArray();
+            op_sw.Close();
+        }
+
+
 
         public void run() {
             int tail = 0;
@@ -735,13 +793,16 @@ namespace WinEvents {
             //Console.WriteLine(current_op["data"]);
             if (last_op_1 != null &&
                 last_op_1.ContainsKey("param") &&
+                last_op_1["param"].ToString() != "" &&
                 ((JObject)last_op_1["param"]).ContainsKey("element") &&
                 last_op_1["param"]["element"] != null &&
+                last_op_1["param"]["element"].ToString() != "" &&
                 ((JObject)last_op_1["param"]["element"]).ContainsKey("autoids") &&
                 last_op_1["param"]["element"]["autoids"].Count() > 0 &&
                 (last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
                 last_op_1["param"]["element"]["autoids"][0]["autoid"].ToString() == "ThreadedWaitDialogWindow") &&
-                current_op.ContainsKey("data") && ((JObject)current_op["data"]).ContainsKey("focused_element"))
+                current_op.ContainsKey("data") && current_op["data"].ToString() != "" &&
+                ((JObject)current_op["data"]).ContainsKey("focused_element"))
             {
                 last_op_1["param"]["element"] = current_op["data"]["focused_element"];
             }
@@ -1331,7 +1392,7 @@ namespace WinEvents {
                         op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                         op_object.Add("event_index", current_op["event_index"]);
                         JObject temp_element1 = (JObject)current_op["data"]["element"];
-                        temp_element1.Add("type", "autoids");
+                        //temp_element1.Add("type", "autoids");
                         op_object.Add("to_element", temp_element1);
                         op_object.Add("top_window", current_op["data"]["top_window"]);
                         op_object.Add("context", current_op["data"]["context"]);
@@ -1339,7 +1400,7 @@ namespace WinEvents {
                         op_object.Add("focused_element", current_op["data"]["focused_element"]);
                         
                         JObject temp_element2 = (JObject)last_op_1["element"];
-                        temp_element2.Add("type", "autoids");
+                        //temp_element2.Add("type", "autoids");
                         op_object.Add("from_element", last_op_1["element"]);
                         op_object.Add("from_x", last_op_1["x"]);
                         op_object.Add("from_y", last_op_1["y"]);

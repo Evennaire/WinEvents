@@ -23,7 +23,7 @@ if __name__ == "__main__":
     file = lists[-1]
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-    # filelist = ["birth"] #, "search-1"]
+    filelist = ["sum"] #, "search-1"]
     # filelist = lists
 
 

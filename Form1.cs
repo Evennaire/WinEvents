@@ -263,8 +263,8 @@ namespace WinEvents {
                     ui_json.Formatting = Formatting.Indented;
                     ui_list = new List<JObject>();
 
-                    op_list = new OperationList(this, ref event_list, op_file);
-                    op_list.callback += loop_info;
+                    // op_list = new OperationList(this, ref event_list, op_file);
+                    // op_list.callback += loop_info;
 
                     rec = new Recorder(new RecorderParams(Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_rec.avi"), 10, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
 
@@ -1078,7 +1078,7 @@ namespace WinEvents {
 
         private void button_loop_trigger_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
-                if (op_list.extraction == null) return;
+                if (op_list == null || op_list.extraction == null) return;
                 /// 重新读取一下uitree
                 op_list.extraction.reset_uitree_dict(Global.List2JArray(ui_list));
                 btnUnInstall_Click(null, null);

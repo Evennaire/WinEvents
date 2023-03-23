@@ -7,6 +7,7 @@ I will give you a sequence of text parameters of user actions, and for each text
 (F) Format: the pivot text is the reformatted string of another text, e.g. from "log.txt" to "LOG.txt"
 (G) Expand: the pivot text is an expansion of another text, e.g. from "Toolformer, use external tools via simple APIs" to "In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds."
 (H) Answer: the pivot text is the answer of another text, which is a question, e.g. from "what's the smallest country" to "Vatican City"
+(I) Sum: the pivot text is a number, and is the sum of another two numbers, e.g. from "1" and "2" to "3" because 1+2=3
 For example:
 
 Input:

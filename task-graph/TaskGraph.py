@@ -22,6 +22,7 @@ Decisions = [
     "format",
     "expand",
     "answer",
+    "sum"
 ]
 
 
