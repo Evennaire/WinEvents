@@ -63,7 +63,7 @@ def gpt(prompt):
     
     # 由于主机无法使用proxy，改用web接口调用GPT
 
-    url = "http://183.173.142.94:5005/chatgpt"
+    url = "http://183.173.137.241:5005/chatgpt"
 
     data = {
         "prompt": prompt,
@@ -123,14 +123,18 @@ def get_param_dict(param): # element: type, info, text, xpath, bbox
     if "element_chrome" in param.keys():
         param_dict["element1"] = process_element(param["element_chrome"])
 
-
-    if "window" in param.keys() and "autoids" in param["window"].keys() and len(param["window"]["autoids"]) > 0:
+    if "window" in param.keys() and param["window"] is dict and "autoids" in param["window"].keys() and len(param["window"]["autoids"]) > 0:
         title = param["window"]["title"] if param["window"]["title"] != "" else param["window"]["autoids"][0]["name"]
         process = param["window"]["process_name"]
         param_dict["window"] = f"the window of process {process} named \"{title}\""
 
-    if "text" in param.keys():
+    
+    # 优先看text_append
+    if "text_append" in param.keys() and param["text_append"] != "":
+        param_dict["text"] = text_process(param["text_append"])
+    elif "text" in param.keys():
         param_dict["text"] = text_process(param["text"])
+    
 
     if "url" in param.keys():
         param_dict["url"] = param["url"]
@@ -388,7 +392,7 @@ class TaskGraph:
         # 标准生成
         if "results are:" in res:
             res = res.split("results are")[1]
-            print(res)
+            # print(res)
 
             for relation in re.findall(r'(\d+)=(\w+)\((\d+)(,\d+)*\)', res.replace(" ", "")):
                 print(relation)

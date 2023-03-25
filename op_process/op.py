@@ -1,12 +1,17 @@
 import os
 import clr
-clr.FindAssembly("./WinEvents.dll")
+import System.Reflection
+
+dll_path = "../bin/Release/WinEvents.dll"
+asm = System.Reflection.Assembly.LoadFrom(dll_path)
+
+# clr.FindAssembly("./WinEvents.dll")
 clr.AddReference("WinEvents")
 
 from WinEvents import *
 
 # 把该文件夹下的所有log都从event转换成op
-log_dir = "../bin/Release/log/" 
+log_dir = "../bin/Debug/log/" 
 
 
 lists = [f for f in os.listdir(log_dir) if os.path.isdir(os.path.join(log_dir, f))]
@@ -15,8 +20,8 @@ lists.sort(key=lambda fn: os.path.getctime(log_dir + "/" + fn))
 # file = lists[-1]
 # filelist = [file]
 # 或自定义要分析的任务名（文件夹名）
-# filelist = ["sum"] #, "search-1"]
-filelist = lists
+filelist = ["yjm"] #, "search-1"]
+# filelist = lists
 
 
 for file in filelist:
@@ -30,7 +35,7 @@ for file in filelist:
     if event_filename != None:
         op_filename = event_filename.replace("_event.json", "_op.json")
         print(f"============== Process file {file}...")
-        
+
 
         event_path = os.path.join(dir, event_filename)
         op_path = os.path.join(dir, op_filename)

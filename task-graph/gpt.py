@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import openai
 from langchain.llms import OpenAI
 from langchain import PromptTemplate, FewShotPromptTemplate
@@ -23,14 +24,14 @@ if __name__ == "__main__":
     file = lists[-1]
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-    filelist = ["sum"] #, "search-1"]
+    filelist = ["yjm"] #, "search-1"]
     # filelist = lists
 
 
     # extract task
     task_list = []
     for file in filelist:
-        print(f"============== Process file {file}...")
+        print(f"\n============== Process file {file}...")
 
         log = LogProcesser(log_dir, file)
         if log.is_valid():
@@ -48,7 +49,7 @@ if __name__ == "__main__":
         # validate
         tp, tn, fp, fn = 0, 0, 0, 0
         for task in task_list:
-
+            print("\n~~~~~~~~~~~~~~~~~ Asking GPT for task " + task.task_token)
             print(task.indexed_inputs())
 
             gpt_res = task.ask_gpt()
@@ -60,6 +61,10 @@ if __name__ == "__main__":
             tn += _tn
             fp += _fp
             fn += _fn
+
+            # sleep for 2 second
+            time.sleep(2)
+
         # calculate precision, recall, f1
         precision = tp / (tp + fp)
         recall = tp / (tp + fn)

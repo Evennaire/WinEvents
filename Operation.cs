@@ -489,6 +489,8 @@ namespace WinEvents {
                 JObject param = new JObject();
                 param.Add("element", current_event["focused_element"]);
                 param.Add("text", text);
+                param.Add("text_before", text);
+                param.Add("text_append", "");
                 op_object.Add("param", param);
                 this.insert(op_object);
             }
@@ -722,6 +724,29 @@ namespace WinEvents {
                 this.insert(new_op);
             }
 
+
+
+
+
+            // 对excel 点击两次的特殊处理：把param element（编辑项目）替换成上一个操作的element
+            if (current_op["type"].ToString() == Operation.TextInput.ToString() &&
+                (!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome") &&
+                current_op["param"].ToString() != "" && ((JObject)current_op["param"]).ContainsKey("element") &&
+                current_op["param"]["element"].ToString() != "" && ((JObject)current_op["param"]["element"]).ContainsKey("autoids") &&
+                current_op["param"]["element"]["autoids"].ToString() != null && ((JArray)current_op["param"]["element"]["autoids"]).Count() > 0 &&
+
+                current_op["param"]["element"]["autoids"][0]["classname"].ToString() == "EXCEL6" &&
+
+                last_op_1 != null &&
+                last_op_1.ContainsKey("element") &&
+                last_op_1["element"].ToString() != "" && ((JObject)last_op_1["element"]).ContainsKey("autoids") &&
+                last_op_1["element"]["autoids"].ToString() != null && ((JArray)last_op_1["element"]["autoids"]).Count() > 0 &&
+                last_op_1["element"]["autoids"][0]["classname"].ToString() != "EXCEL6") {
+
+                current_op["param"]["element"] = last_op_1["element"].DeepClone();
+            }
+
+
             /// 补充上一个TextInput的内容、上上个TextInput的内容
             if (last_op_1 != null && last_op_1["type"].ToString() == Operation.TextInput.ToString() && 
                 (!last_op_1.ContainsKey("src") || last_op_1["src"].ToString() != "chrome") &&
@@ -736,9 +761,10 @@ namespace WinEvents {
 
                 if (focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {
                     last_op_1["param"]["text"] = focused_element["text"];
+                    last_op_1["param"]["text_append"] = get_text_append(last_op_1["param"]["text_before"].ToString(), last_op_1["param"]["text"].ToString());
                 }
-                
             }
+
             if (last_op_2 != null && last_op_2["type"].ToString() == Operation.TextInput.ToString() && 
                 (!last_op_2.ContainsKey("src") || last_op_2["src"].ToString() != "chrome") && 
                 last_op_1["type"].ToString() == Operation.Enter.ToString() && current_op["type"].ToString() != Operation.TextInput.ToString()) {
@@ -755,36 +781,31 @@ namespace WinEvents {
                     focused_element["autoids"].ToString() == last_op_2["param"]["element"]["autoids"].ToString() &&
                     focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {
                     last_op_2["param"]["text"] = focused_element["text"];
+                    last_op_2["param"]["text_append"] = get_text_append(last_op_2["param"]["text_before"].ToString(), last_op_2["param"]["text"].ToString());
                 }
 
-                // 对excel特殊处理（当前的focused element和textinput的focused element一样）
+                // 对excel特殊处理1（当前的focused element和textinput的focused element一样）
                 if (last_op_2.ContainsKey("focused_element") && last_op_2["focused_element"].ToString() != "" &&
                     focused_element.ContainsKey("autoids") && ((JObject)last_op_2["focused_element"]).ContainsKey("autoids") &&
                     focused_element["autoids"].ToString() == last_op_2["focused_element"]["autoids"].ToString() &&
                     focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {
                     last_op_2["param"]["text"] = focused_element["text"];
+                    last_op_2["param"]["text_append"] = get_text_append(last_op_2["param"]["text_before"].ToString(), last_op_2["param"]["text"].ToString());
+                }
+
+               
+                // 对excel特殊处理2（当前focused element和上一个enter的focused element一样
+                if (focused_element != null && focused_element.ContainsKey("autoids") &&
+                    focused_element["autoids"].ToString() != null && ((JArray)focused_element["autoids"]).Count() > 0 &&
+                    focused_element["autoids"][0]["classname"].ToString() == "EXCEL6" &&
+                    focused_element["text"].ToString() != "") 
+                {
+                    last_op_2["param"]["text"] = focused_element["text"];
+                    last_op_2["param"]["text_append"] = get_text_append(last_op_2["param"]["text_before"].ToString(), last_op_2["param"]["text"].ToString());
                 }
             }
-            
 
-            // 对excel 点击两次的特殊处理：把param element（编辑项目）替换成上一个操作的element
-            if (current_op["type"].ToString() == Operation.TextInput.ToString() &&
-                (!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome") &&
-                current_op["param"].ToString() != "" && ((JObject)current_op["param"]).ContainsKey("element") &&
-                current_op["param"]["element"].ToString() != "" && ((JObject)current_op["param"]["element"]).ContainsKey("autoids") &&
-                current_op["param"]["element"]["autoids"].ToString() != null && ((JArray)current_op["param"]["element"]["autoids"]).Count() > 0 &&
 
-                current_op["param"]["element"]["autoids"][0]["classname"].ToString() == "EXCEL6" &&
-
-                last_op_1 != null && 
-                last_op_1.ContainsKey("element") &&
-                last_op_1["element"].ToString() != "" && ((JObject)last_op_1["element"]).ContainsKey("autoids") &&
-                last_op_1["element"]["autoids"].ToString() != null && ((JArray)last_op_1["element"]["autoids"]).Count() > 0 &&
-                last_op_1["element"]["autoids"][0]["classname"].ToString() != "EXCEL6") {
-
-                current_op["param"]["element"] = last_op_1["element"].DeepClone();
-            }
-            
 
 
             //todo: data is empty?
@@ -1257,11 +1278,11 @@ namespace WinEvents {
             }
             /// 判断TextInput
             /// 检查此次操作和上次操作均为TextInput
-            if (current_op != null && last_op_1 != null)
-            if (last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && 
-                    (last_op_1["type"].ToString() == Operation.TextInput.ToString() || 
-                     (last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Back") ||
-                     (last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Space"))) {
+            if (current_op != null && 
+                last_op_1 != null && current_op["type"].ToString() == Operation.TextInput.ToString() && 
+                (last_op_1["type"].ToString() == Operation.TextInput.ToString() || 
+                    (last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Back") ||
+                    (last_op_1["type"].ToString() == Operation.FunctionKey.ToString() && last_op_1["keydata"].ToString() == "Space"))) {
                 //Console.WriteLine("merge textinput");
                 // Excel中的特殊情况？
                 //if (current_op["autoids"][0]["name"].ToString() == "编辑项目" 
@@ -1292,10 +1313,14 @@ namespace WinEvents {
                     //Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["element"]["text"].ToString(),current_op["element"]["text"].ToString());
                     current_op["element"] = last_op_1["element"];
                     current_op["param"]["element"] = last_op_1["param"]["element"];
+                    current_op["param"]["text_before"] = last_op_1["param"]["text_before"];
                     op_list.Remove(last_op_1);
                 }
                 return true;
             }
+
+
+
             ///判断RightClick
             if (current_op["type"].ToString() == Operation.Event.ToString() && current_op["data"]["type"].ToString() == "mouse" &&
                 current_op["data"]["button"].ToString() == "Right"){
@@ -1466,6 +1491,46 @@ namespace WinEvents {
 
             return true;
         }
+
+
+
+        public static string get_text_append(string before, string after) {
+            int index = 0;
+            while (index < before.Length && index < after.Length && before[index] == after[index]) {
+                index++;
+            }
+
+            if (index == before.Length && index == after.Length) {
+                return "";
+            } else {
+                return after.Substring(index);
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        // ================ Unintentional Operation =================
+
 
         public bool auto_merge_unintended()
         {
