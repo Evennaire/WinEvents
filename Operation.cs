@@ -18,7 +18,7 @@ using System.Drawing.Imaging;
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, 
                      Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move, Cut, 
-                     NewTab, UpdateTab, CloseTab }
+                     NewTab, UpdateTab, CloseTab, SwitchTab, SelectText }
     public class OperationList {
         public List<JObject> op_list = null;
         public readonly List<JObject> event_list = null;
@@ -192,7 +192,6 @@ namespace WinEvents {
                 op_list.Add(new_op);
                 return null;
             }
-
 
             int i = op_list.Count - 1;
             while (i >= 0 && (long)op_list[i]["timestamp_ms"] >= (long)new_op["timestamp_ms"]) {
@@ -585,7 +584,16 @@ namespace WinEvents {
                 param.Add("text", current_event["data"]);
                 op_object.Add("param", param);
 
-            } else if (current_event["type_from_chrome"].ToString() == "drop") {
+            } else if (current_event["type_from_chrome"].ToString() == "drop") { //todo: drop事件暂时作为drag事件来处理
+                op_object.Add("type", Operation.Drag.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
+                op_object.Add("element", current_event["element"]);
+                op_object.Add("focused_element", current_event["focused_element"]);
+                JObject param = new JObject();
+                param.Add("element_chrome", current_event["element"]);
+                param.Add("text", current_event["data"]);
+                op_object.Add("param", param);
 
             } else if (current_event["type_from_chrome"].ToString() == "newTab") {
                 op_object.Add("type", Operation.NewTab.ToString());
@@ -608,6 +616,20 @@ namespace WinEvents {
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
                 op_object.Add("event_index", current_event["event_index"]);
                 JObject param = new JObject();
+                op_object.Add("param", param);
+            } else if (current_event["type_from_chrome"].ToString() == "switchTab") {
+                op_object.Add("type", Operation.SwitchTab.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
+                JObject param = new JObject();
+                param.Add("url", current_event["tab_url"]);
+                op_object.Add("param", param);
+            } else if (current_event["type_from_chrome"].ToString() == "selectText") {
+                op_object.Add("type", Operation.SelectText.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
+                JObject param = new JObject();
+                param.Add("text", current_event["text"]);
                 op_object.Add("param", param);
             }
 
@@ -1311,9 +1333,11 @@ namespace WinEvents {
                 */
                 if (flag) {
                     //Console.WriteLine("remove edit: 0{0}, 1{1}", last_op_1["element"]["text"].ToString(),current_op["element"]["text"].ToString());
-                    current_op["element"] = last_op_1["element"];
-                    current_op["param"]["element"] = last_op_1["param"]["element"];
-                    current_op["param"]["text_before"] = last_op_1["param"]["text_before"];
+                    if (!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome") { 
+                        current_op["element"] = last_op_1["element"];
+                        current_op["param"]["element"] = last_op_1["param"]["element"];
+                        current_op["param"]["text_before"] = last_op_1["param"]["text_before"];
+                    }
                     op_list.Remove(last_op_1);
                 }
                 return true;

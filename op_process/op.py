@@ -17,10 +17,10 @@ log_dir = "../bin/Debug/log/"
 lists = [f for f in os.listdir(log_dir) if os.path.isdir(os.path.join(log_dir, f))]
 lists.sort(key=lambda fn: os.path.getctime(log_dir + "/" + fn))
 # 找最新的任务
-# file = lists[-1]
-# filelist = [file]
+file = lists[-1]
+filelist = [file]
 # 或自定义要分析的任务名（文件夹名）
-filelist = ["yjm"] #, "search-1"]
+# filelist = ["yjm-3"] #, "search-1"]
 # filelist = lists
 
 

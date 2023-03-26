@@ -1,3 +1,11 @@
+var tabStore = {};         // <-- Collection of tabs
+chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
+    tabStore[tabId] = tab;
+});
+chrome.tabs.onRemoved.addListener(function(tabId) {
+    delete tabStore[tabId];
+});
+
 /// newTab
 chrome.tabs.onCreated.addListener(function(tab) {
     timestamp_ms = new Date().getTime()
@@ -37,15 +45,48 @@ chrome.webNavigation.onCommitted.addListener(function(details) {
 /// closeTab
 chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
     timestamp_ms = new Date().getTime()
+
+    var url = ""
+    var title = ""
+    if (tabId in tabStore) {
+        url = tabStore[tabId].url
+        title = tabStore[tabId].title
+    }
+
     var data = {}
     data["type_from_chrome"] = "closeTab"
     data["timestamp_ms"] = timestamp_ms
     data["tab_id"] = tabId
-    data["tab_url"] = null
-    data["tab_title"] = null
+    data["tab_url"] = url
+    data["tab_title"] = title
     send({cmd:"AddEvent", data:data})
     
     //console.log('close tab ' + tabId)
+});
+
+/// switchTab
+chrome.tabs.onActivated.addListener(function(activeInfo) {
+    timestamp_ms = new Date().getTime()
+
+    var tabId = activeInfo.tabId
+    var url = ""
+    var title = ""
+    if (tabId in tabStore) {
+        url = tabStore[tabId].url
+        title = tabStore[tabId].title
+    }
+        
+
+    var data = {}
+    data["type_from_chrome"] = "switchTab"
+    data["timestamp_ms"] = timestamp_ms
+    data["tab_id"] = tabId
+    data["tab_url"] = url
+    data["tab_title"] = title
+    send({cmd:"AddEvent", data:data})
+
+    
+    
 });
 
 
@@ -64,6 +105,7 @@ chrome.tabs.onUpdated.addListener(function (tabId , info) {
       // your code ...
     }
 });
+
 
 
 

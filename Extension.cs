@@ -43,7 +43,7 @@ namespace WinEvents {
         }
 
         public void receive(string message) {
-            Console.WriteLine("received: " + message);
+            //Console.WriteLine("received: " + message);
             Trace.WriteLine("received by extension : " + message);
             try {
 
@@ -52,6 +52,7 @@ namespace WinEvents {
                 if (received["cmd"].ToString() == "AddEvent") {
 
                     JObject jsonObject = (JObject)received["data"];
+                    
                     /// 输出
                     JObject tmp = new JObject(jsonObject);
                     tmp.Remove("uitree");

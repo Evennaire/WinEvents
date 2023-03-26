@@ -196,12 +196,15 @@ def input2text(input_dict):
         "Save": "Save.",
         "NewTab": "Open a new tab.",
         "UpdateTab": "Update the web url.",
+        "CloseTab": "Close the tab. ",
         "WindowOpen": "Open file.",
         "MultiSelect": "Select multiple elements.",
         "Drag": "Drag.",
         "FunctionKey": "Press.",
         "Enter": "Press.",
         "WindowClose": "Close window.",
+        "SwitchTab": "Switch tab.",
+        "SelectText": "Select text.",
     }
 
     if type in type_map.keys():

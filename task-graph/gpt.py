@@ -24,7 +24,7 @@ if __name__ == "__main__":
     file = lists[-1]
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-    filelist = ["yjm"] #, "search-1"]
+    # filelist = ["yjm-3"] #, "search-1"]
     # filelist = lists
 
 

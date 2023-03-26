@@ -124,6 +124,24 @@ document.addEventListener("drop", record_action, true)
 //document.addEventListener("dblclick", record_action, true)
 
 
+//获取选择文本事件
+function highlightHandler(e) {
+  // get the highlighted text
+  var text = document.getSelection();
+  // check if anything is actually highlighted
+  if(text !== '') {
+      // we've got a highlight, now do your stuff here
+      doStuff(text);
+  }
+}
+
+
+document.onmouseup = highlightHandler;
+
+function doStuff(text) {
+  // do something cool
+}
+
 
 
 /// 记录一个action
@@ -145,7 +163,15 @@ function record_action(e) {
   if (e.type == "click") {
     data["x"] = e.screenX
     data["y"] = e.screenY
+
+    var text = document.getSelection()
+    if (text != "") { // 改成选择事件
+      data["text"] = text.toString()
+      data["type_from_chrome"] = "selectText"
+    }
   }
+
+
 
   if (e.type != "input") {
     dom_tree = get_dom()
@@ -337,4 +363,5 @@ function getElement(element_info) {
   console.log("found element: " + element)
   return element
 }
+
 
