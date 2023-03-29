@@ -1,17 +1,8 @@
 import os
 import json
 import time
-import openai
-from langchain.llms import OpenAI
-from langchain import PromptTemplate, FewShotPromptTemplate
-from langchain.prompts.example_selector import LengthBasedExampleSelector
-import chatgpt_wrapper
-from chatgpt_wrapper import ChatGPT
-from chatgpt_wrapper.config import Config
 os.environ["OPENAI_API_KEY"] = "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"
 # lab: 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
-from urllib3 import encode_multipart_formdata
-import requests
 from TaskGraph import TaskGraph, LogProcesser
 
 log_dir = "../bin/Debug/log/"
@@ -24,7 +15,7 @@ if __name__ == "__main__":
     file = lists[-1]
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-    # filelist = ["yjm"] #, "search-1"]
+    filelist = ["copysum-1"] #, "search-1"]
     # filelist = lists
 
 

@@ -5,13 +5,8 @@ import openai
 from langchain.llms import OpenAI
 from langchain import PromptTemplate, FewShotPromptTemplate
 from langchain.prompts.example_selector import LengthBasedExampleSelector
-import chatgpt_wrapper
-from chatgpt_wrapper import ChatGPT
-from chatgpt_wrapper.config import Config
 os.environ["OPENAI_API_KEY"] = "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"
 # lab: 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
-from urllib3 import encode_multipart_formdata
-import requests
 
 Decisions = [
     "same",
@@ -33,55 +28,14 @@ def gpt(prompt):
         print("prompt too long: " + str(prompt_len))
         return None
 
-    # llm = OpenAI(
-    #     model_name="text-davinci-003", 
-    #     n=2, 
-    #     best_of=2,
-    #     temperature=0.5,
-    #     max_tokens=800,
-    #     top_p=1.0,
-    #     frequency_penalty=0.0,
-    #     presence_penalty=0.0,
-    # )\
-    # print(llm.get_num_tokens(prompt))
-    # response = llm(prompt)
-
-    # openai.api_key = os.getenv("OPENAI_API_KEY")
-    # response = openai.ChatCompletion.create(
-    #     model="gpt-3.5-turbo", 
-    #     messages=[{"role": "user", "content": prompt}]
-    # )
-    # print(response)
-
-    # bot = ChatGPT()
-    # config = Config()
-    # config.set('chat.model', 'gpt4')
-    # response = bot.ask(prompt)
-
-    
-
-    
-    # 由于主机无法使用proxy，改用web接口调用GPT
-
-    url = "http://183.173.137.241:5005/chatgpt"
-
-    data = {
-        "prompt": prompt,
-    }
-
-    header = {"Content-Type": "multipart/form-data"}
-    # 转换data数据的类型
-
-    encode_data = encode_multipart_formdata(data)
-    data = encode_data[0]
-    header['Content-Type'] = encode_data[1]
-    res = requests.post(url=url, headers=header, data=data)
-    content = res.content.decode('utf-8')
-    # print(content)
-    res = json.loads(content)
+    openai.api_key = os.getenv("OPENAI_API_KEY")
+    response = openai.ChatCompletion.create(
+        model="gpt-3.5-turbo", 
+        messages=[{"role": "user", "content": prompt}]
+    ).choices[0].message.content
 
 
-    return res["payload"]['text']['data']
+    return response
 
 
 
