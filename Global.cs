@@ -9,6 +9,7 @@ using System;
 namespace WinEvents {
     class Global {
         static public string process_name = "WinEvents";
+        static public string window_name = "PCHelper";
         static public string root_dir = Application.StartupPath;
         static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
         static public string screenshot_prefix = "log_";

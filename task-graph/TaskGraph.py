@@ -101,7 +101,7 @@ def text_process(text):
 
 def get_param_dict(param): # element: type, info, text, xpath, bbox
     param_dict = {}
-    if "element" in param.keys():
+    if "element" in param.keys() and param["element"] is not None:
         if "autoids" in param["element"].keys() and len(param["element"]["autoids"]) > 0:
             param_dict["element1"] = process_element(param["element"])
 

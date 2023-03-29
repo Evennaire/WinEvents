@@ -594,16 +594,12 @@ namespace WinEvents {
                 if (dwHwndProcessID != Process.GetCurrentProcess().Id || dwHwndThreadID == GetCurrentThreadId()) {
                     GetWindowTextW(hWnd, sb, sb.Capacity);
                     wnd.szWindowName = sb.ToString();
-                    if (wnd.szWindowName.Length != 0 && IsAltTabWindow(wnd.hWnd))
+                    if (wnd.szWindowName.Length != 0 && IsAltTabWindow(wnd.hWnd) && wnd.szWindowName != Global.window_name)
                         windows_list.Add(wnd.szWindowName);
                     //get window class 
                     //GetClassNameW(hWnd, sb, sb.Capacity);
                     //wnd.szClassName = sb.ToString();
                 }
-
-
-
-
                 return true;
             }, 0);
 

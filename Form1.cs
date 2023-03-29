@@ -470,6 +470,7 @@ namespace WinEvents {
 
                     try {
                         int distance = 10;//允许click按下和抬起间的差距 不被识别成拖拽的最小距离
+                        if (event_list.Count == 0) { return; }
                         JToken last = event_list.Last();
                         while (last != null && last["type"].ToString() != "mouse") {
                             last = last.Previous;

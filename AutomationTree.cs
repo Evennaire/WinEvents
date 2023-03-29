@@ -422,7 +422,8 @@ namespace WinEvents {
                 "WeChat", 
                 "Notion", 
                 "Code",  
-                "Typora"
+                "Typora",
+                "MATLAB",
             };
 
 
