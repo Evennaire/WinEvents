@@ -337,7 +337,10 @@ namespace WinEvents {
             using (Bitmap img = new Bitmap(iWidth, iHeight)) {
                 Graphics g = Graphics.FromImage(img);
                 g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
-                g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
+                try {
+                    g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
+                } catch { }
+                
 
                 //Console.WriteLine(path);
                 using (var img_t = new Bitmap(img)) {

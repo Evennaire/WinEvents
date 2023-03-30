@@ -122,17 +122,21 @@ namespace Captura {
             // Wait for the last frame is written
             videoWriteTask?.Wait();
         }
-
+        
         public void Screenshot(byte[] Buffer) {
             using (var BMP = new Bitmap(Params.Width, Params.Height)) {
                 using (var g = Graphics.FromImage(BMP)) {
-                    g.CopyFromScreen(Point.Empty, Point.Empty, new Size(Params.Width, Params.Height), CopyPixelOperation.SourceCopy);
-                    g.DrawIcon(new Icon("./cursor.ico"), Cursor.Position.X, Cursor.Position.Y);
-                    g.Flush();
+                    try {
+                        g.CopyFromScreen(Point.Empty, Point.Empty, new Size(Params.Width, Params.Height), CopyPixelOperation.SourceCopy);
+                        g.DrawIcon(new Icon("./cursor.ico"), Cursor.Position.X, Cursor.Position.Y);
+                        g.Flush();
 
-                    var bits = BMP.LockBits(new Rectangle(0, 0, Params.Width, Params.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
-                    Marshal.Copy(bits.Scan0, Buffer, 0, Buffer.Length);
-                    BMP.UnlockBits(bits);
+                        var bits = BMP.LockBits(new Rectangle(0, 0, Params.Width, Params.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+                        Marshal.Copy(bits.Scan0, Buffer, 0, Buffer.Length);
+                        BMP.UnlockBits(bits);
+                    } catch (Exception e) {
+                        Console.WriteLine(e.ToString());
+                    }
                 }
             }
         }
