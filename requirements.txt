@@ -1,0 +1,4 @@
+pythonnet
+langchain
+openai
+pandas

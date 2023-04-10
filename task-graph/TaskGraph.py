@@ -1,7 +1,9 @@
 import os
 import json
 import re
+import time
 import openai
+import pandas as pd
 from langchain.llms import OpenAI
 from langchain import PromptTemplate, FewShotPromptTemplate
 from langchain.prompts.example_selector import LengthBasedExampleSelector
@@ -77,10 +79,11 @@ def get_param_dict(param): # element: type, info, text, xpath, bbox
     if "element_chrome" in param.keys():
         param_dict["element1"] = process_element(param["element_chrome"])
 
-    if "window" in param.keys() and param["window"] is dict and "autoids" in param["window"].keys() and len(param["window"]["autoids"]) > 0:
+    if "window" in param.keys() and type(param["window"]) is dict and "autoids" in param["window"].keys() and len(param["window"]["autoids"]) > 0:
+        
         title = param["window"]["title"] if param["window"]["title"] != "" else param["window"]["autoids"][0]["name"]
         process = param["window"]["process_name"]
-        param_dict["window"] = f"the window of process {process} named \"{title}\""
+        param_dict["window"] = {"process": process, "title": title}#f"process {process} named \"{title}\""
 
     
     # 优先看text_append
@@ -100,10 +103,22 @@ def get_param_dict(param): # element: type, info, text, xpath, bbox
 
 
 def get_input_dict(op):
-    type = op["type"]
+    op_type = op["type"]
+    timeArray = time.localtime(float(op["timestamp_ms"]/1000)) 
+    timestamp = time.strftime("%Y-%m-%d %H:%M:%S", timeArray)
     param = op["param"] if "param" in op.keys() else {}
     param_dict = get_param_dict(param)
-    return {"type": type, "param": param_dict, "op_json": op}
+
+    # 提取窗口信息
+    if "top_window" in op.keys() and type(op["top_window"]) is dict and "autoids" in op["top_window"].keys() and len(op["top_window"]["autoids"]) > 0:
+        
+        title = op["top_window"]["title"] if op["top_window"]["title"] != "" else op["top_window"]["autoids"][0]["name"]
+        process = op["top_window"]["process_name"]
+    else:
+        title = ""
+        process = ""
+
+    return {"type": op_type, "timestamp": timestamp, "param": param_dict, "op_json": op, "process": process, "title": title}
 
 
 # from input_dict to natural language
@@ -210,6 +225,7 @@ def input2textonly(input_dict):
 
 def process_element(_element): # type, info, text, xpath, bbox
     if _element == {}: return {}
+    if _element == None: return {}
     element = _element.copy()
     processed_element = {}
     if "autoids" in element.keys() and len(element["autoids"]) > 0:
@@ -218,7 +234,7 @@ def process_element(_element): # type, info, text, xpath, bbox
     
 
     if "control_type" in element.keys(): 
-        processed_element["type"] = element["control_type"]#.replace("ControlType.", "")
+        processed_element["type"] = element["control_type"].replace("ControlType.", "")
         processed_element["info"] = element["name"]# + " " + element["classname"] + " " + element["autoid"]
         processed_element["xpath"] = ""
         processed_element["bbox"] = (element["left"], element["right"], element["top"], element["bottom"])
@@ -411,6 +427,7 @@ class LogProcesser:
         self.op_filename = None
         self.ui_filename = None
         self.gt_filename = None
+        self.excel_filename = None
 
         self.inputs = []
         self.tasks = []
@@ -422,6 +439,7 @@ class LogProcesser:
         for f in os.listdir(dir):
             if f.endswith("_op.json"):
                 self.op_filename = f
+                self.excel_filename = f.replace("_op.json", ".xlsx")
             elif f.endswith("_uitree.json"):
                 self.ui_filename = f
             elif f == "gt.txt":
@@ -537,3 +555,85 @@ class LogProcesser:
 
             task = TaskGraph(self.inputs[start:end+1], task_token, relations_gt)
             self.tasks.append(task)
+
+    # 操作输出到excel可视化
+    def export_excel(self):
+        op_items = {"index": [], 
+                    "timestamp": [],
+                    "APP名称": [],
+                    "窗口名称": [],
+                    "操作类型": [], 
+                    "操作文本": [],
+                    "操作元素类型": [], 
+                    "操作元素信息": [], 
+                    "操作元素文本": [], 
+                    # "操作元素xpath": [], 
+                    # "操作元素bbox": [],
+                    "keydata": [],
+                    "url": [],
+                    "操作元素2类型": [], 
+                    "操作元素2信息": [], 
+                    "操作元素2文本": [], 
+                    # "操作元素2xpath": [], 
+                    # "操作元素2bbox": []
+                    }
+        for input in self.inputs:
+            index = input["index"]
+            timestamp = input["timestamp"]
+            type = input["type"]
+            param = input["param"]
+
+            window = param["window"] if "window" in param.keys() else {}
+            if window != {}:
+                process = window["process"] if "process" in window.keys() else ""
+                title = window["title"] if "title" in window.keys() else ""
+            else:
+                process = input["process"] if "process" in input.keys() else ""
+                title = input["title"] if "title" in input.keys() else ""
+
+            
+            
+            text = param["text"] if "text" in param.keys() else ""
+            element1 = param["element1"] if "element1" in param.keys() else {}
+            #element: type, info, text, xpath, bbox
+            element1_type = element1["type"] if "type" in element1.keys() else ""
+            element1_info = element1["info"] if "info" in element1.keys() else ""
+            element1_text = element1["text"] if "text" in element1.keys() else ""
+            element1_xpath = element1["xpath"] if "xpath" in element1.keys() else ""
+            element1_bbox = element1["bbox"] if "bbox" in element1.keys() else ""
+            
+
+            element2 = param["element2"] if "element2" in param.keys() else {}
+            element2_type = element2["type"] if "type" in element2.keys() else ""
+            element2_info = element2["info"] if "info" in element2.keys() else ""
+            element2_text = element2["text"] if "text" in element2.keys() else ""
+            element2_xpath = element2["xpath"] if "xpath" in element2.keys() else ""
+            element2_bbox = element2["bbox"] if "bbox" in element2.keys() else ""
+
+            
+            keydata = param["keydata"] if "keydata" in param.keys() else ""
+            url = param["url"] if "url" in param.keys() else ""
+
+
+            op_items["index"].append(index)
+            op_items["timestamp"].append(str(timestamp))
+            op_items["操作类型"].append(type)
+            op_items["操作文本"].append(text)
+            op_items["操作元素类型"].append(element1_type)
+            op_items["操作元素信息"].append(element1_info)
+            op_items["操作元素文本"].append(element1_text)
+            # op_items["操作元素xpath"].append(element1_xpath)
+            # op_items["操作元素bbox"].append(element1_bbox)
+            op_items["操作元素2类型"].append(element2_type)
+            op_items["操作元素2信息"].append(element2_info)
+            op_items["操作元素2文本"].append(element2_text)
+            # op_items["操作元素2xpath"].append(element2_xpath)
+            # op_items["操作元素2bbox"].append(element2_bbox)
+            op_items["keydata"].append(keydata)
+            op_items["APP名称"].append(process)
+            op_items["窗口名称"].append(title)
+            op_items["url"].append(url)
+
+        df = pd.DataFrame(op_items)
+        excel_path = os.path.join(self.task_dir, self.excel_filename)
+        df.to_excel(excel_path, index=False)

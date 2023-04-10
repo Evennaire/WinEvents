@@ -1002,8 +1002,8 @@ namespace WinEvents {
                             op_object.Add("element", last_op_1["data"]["element"]);
                             op_object.Add("top_window", last_op_1["data"]["top_window"]);
 
-                            if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
-                                op_object["data"]["top_window"]["changed"] = "false";
+                            // 设置下一个操作的changed是false
+                            current_op["data"]["top_window"]["changed"] = "false";
 
                             op_object.Add("context", last_op_1["data"]["context"]);
                             op_object.Add("focused_element", last_op_1["data"]["focused_element"]);
@@ -1030,7 +1030,9 @@ namespace WinEvents {
                                 op_object.Add("data", current_op["data"]["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
                             op_object.Add("element", last_op_1["element"]);
                             op_object.Add("top_window", last_op_1["top_window"]);
-                            op_object["top_window"]["changed"] = "false";
+                            if (op_object["top_window"].ToString() != "") {
+                                op_object["top_window"]["changed"] = "false";
+                            }
                             op_object.Add("context", last_op_1["context"]);
                             op_object.Add("focused_element", last_op_1["focused_element"]);
                             if(((JObject)last_op_1).ContainsKey("x"))
@@ -1051,7 +1053,7 @@ namespace WinEvents {
             }
             ///判断focuschange（键盘事件记录的）
             if (current_op["type"].ToString() != Operation.Event.ToString() && current_op["type"].ToString() != Operation.WindowFocusChange.ToString() && (!current_op.ContainsKey("src") || current_op["src"].ToString() != "chrome")) { //todo:去掉reserved
-                if (current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
+                if (current_op["top_window"].ToString() != "" && current_op["top_window"]["changed"].ToString() == "true" && current_op["context"]["changed"].ToString() == "false") {
                     if(last_op_1["type"].ToString() == Operation.Event.ToString()){
                         JObject op_object = new JObject();
                         op_object.Add("type", Operation.WindowFocusChange.ToString());

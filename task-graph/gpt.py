@@ -6,6 +6,7 @@ os.environ["OPENAI_API_KEY"] = "sk-QHuVANpfIBB15Ndtm71OT3BlbkFJNOpaIaCp9LrSRqs6E
 from TaskGraph import TaskGraph, LogProcesser
 
 log_dir = "../bin/Debug/log/"
+# log_dir = "D:\download\实验数据-一周"
 
 if __name__ == "__main__":
 
@@ -15,8 +16,8 @@ if __name__ == "__main__":
     file = lists[-1]
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-    filelist = ["copysum-1"] #, "search-1"]
-    # filelist = lists
+    # filelist = ["copysum-1"] #, "search-1"]
+    filelist = lists
 
 
     # extract task
@@ -27,7 +28,8 @@ if __name__ == "__main__":
         log = LogProcesser(log_dir, file)
         if log.is_valid():
             log.process_log_file()
-            print(log.indexed_inputs())
+            #print(log.indexed_inputs())
+            log.export_excel()
 
         if log.has_gt():
             log.task_segment()
