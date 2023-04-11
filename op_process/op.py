@@ -13,7 +13,6 @@ from WinEvents import *
 # 把该文件夹下的所有log都从event转换成op
 log_dir = "../bin/Debug/log/"
 
-
 lists = [f for f in os.listdir(log_dir) if os.path.isdir(os.path.join(log_dir, f))]
 lists.sort(key=lambda fn: os.path.getctime(log_dir + "/" + fn))
 # 找最新的任务

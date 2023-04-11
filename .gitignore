@@ -1,6 +1,7 @@
 obj/
 .vs/
 git
+*/__pycache__
 bin/Debug/log/*
 bin/Release/log/*
 loop/*.json

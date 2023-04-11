@@ -261,8 +261,8 @@ def process_element(_element): # type, info, text, xpath, bbox
         else:
             processed_element["text"] = ""
 
-        
-    processed_element["text"] = text_process(processed_element["text"])
+    if "text" in processed_element.keys():
+        processed_element["text"] = text_process(processed_element["text"])
     return processed_element
 
 def element2text(element):
