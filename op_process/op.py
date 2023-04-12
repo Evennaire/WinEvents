@@ -19,7 +19,7 @@ lists.sort(key=lambda fn: os.path.getctime(log_dir + "/" + fn))
 file = lists[-1]
 filelist = [file]
 # 或自定义要分析的任务名（文件夹名）
-# filelist = ["xwx-1"] #, "search-1"]
+# filelist = ["chrome"] #, "search-1"]
 filelist = lists
 
 

@@ -1,10 +1,56 @@
+/// 记录当前所有tab
 var tabStore = {};         // <-- Collection of tabs
 chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
     tabStore[tabId] = tab;
+    update_current_tab()
 });
-chrome.tabs.onRemoved.addListener(function(tabId) {
-    delete tabStore[tabId];
-});
+
+/// 初始化tabStore
+chrome.tabs.query({}, function(tabs) {
+    for (var i = 0; i < tabs.length; i++) {
+        tabStore[tabs[i].id] = tabs[i]
+    }
+})
+
+/// 获取当前打开的所有tab
+function get_all_tabs() {
+    const tabs_info = []
+    //遍历字典tabStore
+    for (var id in tabStore) {
+        var tab_info = {}
+        tab_info["tab_id"] = id
+        tab_info["tab_url"] = tabStore[id].url
+        tab_info["tab_title"] = tabStore[id].title
+        tabs_info.push(tab_info)
+    }
+    return tabs_info
+}
+
+/// 记录当前tab
+current_tab = {"tab_id":0, "tab_url":"", "tab_title":""}
+function update_current_tab() {
+    chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+        current_tab = tabs[0]
+    });
+}
+// 初始化current_tab
+update_current_tab()
+
+// 获取当前tab信息
+function get_current_tab() {
+    var tab_id = current_tab.id
+    var tab_url = current_tab.url
+    var tab_title = current_tab.title
+    return {"tab_id": tab_id, "tab_url": tab_url, "tab_title": tab_title}
+}
+
+
+
+
+
+
+
+
 
 /// newTab
 chrome.tabs.onCreated.addListener(function(tab) {
@@ -14,12 +60,14 @@ chrome.tabs.onCreated.addListener(function(tab) {
         var data = {}
         data["type_from_chrome"] = "newTab"
         data["timestamp_ms"] = timestamp_ms
+        data["context"] = get_all_tabs()
+        data["top_tab"] = get_current_tab()
         data["tab_id"] = tab.id
         data["tab_url"] = tab.pendingUrl
         data["tab_title"] = tab.title
         send({cmd:"AddEvent", data:data})
     }
-
+    update_current_tab()
     //console.log('new tab ' + tab.id + " " + tab.url + " " + tab.title)
 });
 
@@ -34,11 +82,14 @@ chrome.webNavigation.onCommitted.addListener(function(details) {
         var data = {}
         data["type_from_chrome"] = "updateTab"
         data["timestamp_ms"] = timestamp_ms
+        data["context"] = get_all_tabs()
+        data["top_tab"] = get_current_tab()
         data["tab_id"] = details.tabId
         data["tab_url"] = details.url
         send({cmd:"AddEvent", data:data})
 
         //console.log("++++++++++++++++++++++ navigation " + timestamp_ms + " " + details.transitionType + details.url)
+        update_current_tab()
     }
 })
 
@@ -56,11 +107,15 @@ chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
     var data = {}
     data["type_from_chrome"] = "closeTab"
     data["timestamp_ms"] = timestamp_ms
+    data["context"] = get_all_tabs()
+    data["top_tab"] = get_current_tab()
     data["tab_id"] = tabId
     data["tab_url"] = url
     data["tab_title"] = title
     send({cmd:"AddEvent", data:data})
-    
+
+    update_current_tab()
+    delete tabStore[tabId];
     //console.log('close tab ' + tabId)
 });
 
@@ -75,18 +130,17 @@ chrome.tabs.onActivated.addListener(function(activeInfo) {
         url = tabStore[tabId].url
         title = tabStore[tabId].title
     }
-        
 
     var data = {}
     data["type_from_chrome"] = "switchTab"
     data["timestamp_ms"] = timestamp_ms
+    data["context"] = get_all_tabs()
+    data["top_tab"] = get_current_tab()
     data["tab_id"] = tabId
     data["tab_url"] = url
     data["tab_title"] = title
     send({cmd:"AddEvent", data:data})
-
-    
-    
+    update_current_tab()
 });
 
 
@@ -326,16 +380,27 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
         
         capture = null
         chrome.tabs.captureVisibleTab(null, {}, function (image) {
+            // 加入截图
             capture = image
             //console.log("captured" + image)
             //saveScreenshot(image)
             request.message.data["capture"] = capture
+
+            // 加入当前tab的信息
+            request.message.data["top_tab"] = get_current_tab()
+            
+            // 加入当前context
+            request.message.data["context"] = get_all_tabs()
+
             send(request.message)
             
         });
         
     }
 });
+
+
+            
 
 
 
