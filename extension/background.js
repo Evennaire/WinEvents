@@ -27,7 +27,7 @@ function get_all_tabs() {
 }
 
 /// 记录当前tab
-current_tab = {"tab_id":0, "tab_url":"", "tab_title":""}
+current_tab = {"id":0, "url":"", "title":""}
 function update_current_tab() {
     chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
         current_tab = tabs[0]
@@ -198,7 +198,7 @@ function webSocketInit(service) {
     };
     ws.onmessage = function (result) {
         console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
-        receive(result.data)
+        receive(result.data, send)
     };
     ws.onerror = function(error){
         console.log("ws ERROR! " +error)
@@ -223,7 +223,7 @@ function reconnect(service) {
 
 function send(data) {
     //console.log("ready state: "+ connection.readyState)
-    if (connection.readyState > 1) {
+    if (connection.readyState != 1) {
     } else {
         console.log("sent " + data)
         connection.send(JSON.stringify(data));
@@ -284,8 +284,9 @@ function wait(ms) {
 
 
 
-
-async function receive(data){
+// request: {type: "automate", op: "Click", param: {}}
+async function receive(data, callback_send){
+    console.log(data)
     var request = JSON.parse(data);
     console.log("bg received: " + request)
     if (request.type === 'get') {
@@ -294,7 +295,7 @@ async function receive(data){
             
             function (response) {
                 console.log('来自content的回复：'+JSON.stringify(response));
-                send(response)
+                callback_send(response)
             }
         );
     } else if (request.type === 'automate') {
@@ -324,7 +325,7 @@ async function receive(data){
             console.log("send to content.")
             sendMessageToContentScript(request, function (response) { // response: {cmd: "AutomateDone", data: "data todo"}
                 console.log('来自content的回复：'+JSON.stringify(response));
-                send(response)
+                callback_send(response)
                 return true
             })
 
@@ -345,7 +346,7 @@ async function receive(data){
             }
             var data = {op: request.op, success: true}
             var response = {cmd: "AutomateDone", data: data}
-            send(response)
+            callback_send(response)
         }
 
     }

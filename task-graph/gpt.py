@@ -16,8 +16,8 @@ if __name__ == "__main__":
     file = lists[-1]
     filelist = [file]
     # 或自定义要分析的任务名（文件夹名）
-    # filelist = ["chrome"] #, "search-1"]
-    filelist = lists
+    filelist = ["填表"] #, "search-1"]
+    # filelist = lists
 
 
     # extract task
@@ -28,7 +28,7 @@ if __name__ == "__main__":
         log = LogProcesser(log_dir, file)
         if log.is_valid():
             log.process_log_file()
-            #print(log.indexed_inputs())
+            print(log.indexed_inputs())
             log.export_excel()
 
         if log.has_gt():

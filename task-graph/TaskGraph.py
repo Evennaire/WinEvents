@@ -55,7 +55,9 @@ def text_process(text):
     return text
 
 
-def get_param_dict(param): # element: type, info, text, xpath, bbox
+# param: element1, element2, window, text, url, keydata
+# element: type, info, text, xpath, bbox
+def get_param_dict(param): 
     param_dict = {}
     if "element" in param.keys() and param["element"] is not None:
         if "autoids" in param["element"].keys() and len(param["element"]["autoids"]) > 0:
@@ -233,14 +235,13 @@ def process_element(_element): # type, info, text, xpath, bbox
         element.update(autoid)
     
 
-    if "control_type" in element.keys(): 
+    if "control_type" in element.keys():
         processed_element["type"] = element["control_type"].replace("ControlType.", "")
         processed_element["info"] = element["name"]# + " " + element["classname"] + " " + element["autoid"]
-        processed_element["xpath"] = ""
+        processed_element["xpath"] = element["autoids"] if "autoids" in element.keys() else []
         processed_element["bbox"] = (element["left"], element["right"], element["top"], element["bottom"])
         processed_element["text"] = element["text"] if "text" in element.keys() else ""
-        
-        
+
 
 
     elif "XPath" in element.keys():
@@ -248,7 +249,7 @@ def process_element(_element): # type, info, text, xpath, bbox
         text = element["text"] if "text" in element.keys() else ""
         value = element["value"] if "value" in element.keys() else ""
         xpath = element['XPath']
-
+     
 
         processed_element["type"] = "html node " + node_name
         processed_element["info"] = ""
@@ -310,18 +311,14 @@ def output_process(uitree):
     # print(f"token_num: {llm.get_num_tokens(str(uitree))}") # 10w ~ 18w
     if "type" not in uitree.keys():
         return None
-    if uitree["type"] == "accessibility":
+    if uitree["type"] == "accessibility": # windows 系统 无障碍信息
         print(uitree["name"])
         leaves = []
         parse_tree(uitree, leaves)
         # print(leaves)
-        return leaves
-    elif uitree["type"] == "dom":
+        return uitree
+    elif uitree["type"] == "dom": # web html 网页信息
         print(uitree["root_info"]["nodeName"])
-        #print(uitree)
-
-
-
 
 
 
@@ -431,6 +428,7 @@ class LogProcesser:
 
         self.inputs = []
         self.tasks = []
+        self.outputs = []
 
 
         # 初始化
@@ -470,7 +468,7 @@ class LogProcesser:
             input_nl = input2text(input)
             text += f"{i}. {input_nl}\n"
         return text
-        
+
 
     def process_log_file(self):
         log_file_op = os.path.join(self.task_dir, self.op_filename)
@@ -485,18 +483,17 @@ class LogProcesser:
         # ui_leaves_last = []
 
         for i, op in enumerate(log_op): # 每个op生成一个dict
-            # print("===== " + str(i))
-            # print(op["event_index"])
-
             # 生成input
             input = get_input_dict(op)
             input["index"] = i # 记录每个op的index，便于把gpt生成结果的index和原本的index对应起来进行比对
             self.inputs.append(input)
 
+            print(str(i), end=". ")
+            # print(op["event_index"])
+            print(input2text(input))
 
 
-            ### 对ui context进行处理
-
+            # # 处理UI
             # # 找到对应ui(简易版本)
             # event_index = int(op["event_index"])
 
@@ -514,21 +511,23 @@ class LogProcesser:
 
             
             # if output_ui is not None:
-            #     print(output_ui["event_index"])
+            #     print("UI index: " + str(output_ui["event_index"]))
             #     # 生成output
             #     output_ui = output_ui["uitree"]
             #     ui_leaves = output_process(output_ui)
             #     if ui_leaves == None:
             #         ui_leaves = []
-            #     outputs.append(ui_leaves)
+            #     self.outputs.append(output_ui)
 
-            #     
+            #     if "element1" in input["param"].keys():
+            #         get_ui_info(input["param"]["element1"], output_ui)
+
+                
             #     # ui_leaves_last = merge_output(ui_leaves_last, ui_leaves)
             #     # ui_new, ui_changed = compare_change(ui_leaves_last, ui_leaves)
             #     # print(ui_new, ui_changed)
-            #     ui_leaves_last = ui_leaves
+            #     # ui_leaves_last = ui_leaves
 
-    
     def task_segment(self):
         gt_file = os.path.join(self.task_dir, self.gt_filename)
         gt = open(gt_file, 'r', encoding='utf-8').readlines()

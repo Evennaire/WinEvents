@@ -234,7 +234,8 @@ namespace WinEvents {
                 }
 
                 //判断窗口数量是否变化
-                if (current_event["context"] != null && current_event["context"]["windows_cnt"] != null && last_event["context"] != null && last_event["context"]["windows_cnt"] != null) {
+                if (current_event["context"] != null && current_event["context"] is JObject && current_event["context"]["windows_cnt"] != null 
+                    && last_event["context"] != null && last_event["context"] is JObject && last_event["context"]["windows_cnt"] != null) {
                     int last_cnt = int.Parse(last_event["context"]["windows_cnt"].ToString());
                     int cur_cnt = int.Parse(current_event["context"]["windows_cnt"].ToString());
                     if (last_cnt < cur_cnt)

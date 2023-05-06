@@ -3,6 +3,7 @@
 chrome.runtime.onMessage.addListener(
 	function(request, sender, sendResponse)
 	{
+    console.log("content received:" + request)
 		console.log("content received:" + JSON.stringify(request))
     if (request.type === "get") {
       if (request.cmd === 'getElementFromCursor') {
