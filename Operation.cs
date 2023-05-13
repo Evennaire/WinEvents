@@ -94,7 +94,6 @@ namespace WinEvents {
                     tail += 1;
 
                 }
-
             }
             //Clear();
             //op_list.WriteTo(op_json);

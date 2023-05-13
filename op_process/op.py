@@ -33,12 +33,17 @@ for file in filelist:
 
     if event_filename != None:
         op_filename = event_filename.replace("_event.json", "_op.json")
-        
+        ui_filename = event_filename.replace("_event.json", "_uitree.json")
+        data_filename = event_filename.replace("_event.json", "_data.json")
 
 
         event_path = os.path.join(dir, event_filename)
         op_path = os.path.join(dir, op_filename)
+        ui_path = os.path.join(dir, ui_filename)
+        data_path = os.path.join(dir, data_filename)
 
         print(f"============== Process file {event_path}...")
 
         op = OperationList(event_path, op_path) # 调用C#类从event文件生成op文件
+
+        data = UIExtractor(op_path, ui_path, data_path)

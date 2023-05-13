@@ -90,6 +90,7 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="UIElement.cs" />
+    <Compile Include="UIExtractor.cs" />
     <Compile Include="UITree.cs" />
     <Compile Include="WebSocket.cs" />
     <Compile Include="ImageRecognition.cs" />

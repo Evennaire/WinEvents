@@ -25,6 +25,8 @@ namespace WinEvents {
 
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
 
+        
+        
 
 
         static public void write_json(string file_path, JToken json) {
@@ -38,10 +40,13 @@ namespace WinEvents {
 
 
         static public JToken read_json(string file_path) {
+            JsonSerializerSettings settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
+            JsonSerializer _jsonSerializer = JsonSerializer.Create(settings);
+
+
             using (StreamReader file = File.OpenText(file_path)) {
-                using (JsonTextReader reader = new JsonTextReader(file)) {
-                    return JToken.ReadFrom(reader);
-                }
+                string file_content = file.ReadToEnd();
+                return (JToken)JsonConvert.DeserializeObject<JToken>(file_content, settings).ToObject(typeof(object), _jsonSerializer);
             }
 
         }

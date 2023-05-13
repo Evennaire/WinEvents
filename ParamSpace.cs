@@ -22,6 +22,7 @@ namespace WinEvents {
             //数据不全，返回false
             if (top_window == null || top_window["autoids"] == null || top_window["autoids"].ToString() == "[]" || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"] == null || uitree["children"].ToString() == "[]")
                 return false;
+            if (uitree["type"].ToString() != "accessibility") return false;
             //name、classname、control_type如果非空，就要进行比较
             //只要存在一次比较不相等，就返回false
             if (top_window["autoids"][0]["name"].ToString() != "" && uitree.ContainsKey("name") && uitree["name"] != null &&  uitree["name"].ToString() != ""){

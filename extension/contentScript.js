@@ -110,6 +110,7 @@ chrome.runtime.onMessage.addListener(
 
 /// Record ///
 
+
 /// 事件监听
 document.addEventListener("click", record_action, true)
 // document.addEventListener("select", record_action, true)
@@ -123,6 +124,35 @@ document.addEventListener("cut", record_action, true)
 //document.addEventListener("drag", record_action, true)
 document.addEventListener("drop", record_action, true)
 //document.addEventListener("dblclick", record_action, true)
+
+
+
+
+// 为iframe添加事件监听
+setTimeout(function() {
+  add_listener_for_iframe()
+}, 1000);
+
+function add_listener_for_iframe() {
+  var iframes = document.getElementsByTagName('iframe');
+  console.log(iframes.length)
+  for (var i = 0; i < iframes.length; i++) {
+    console.log(iframes[i].contentWindow.document)
+    iframes[i].contentWindow.document.addEventListener("click", record_action, true)
+    // iframes[i].contentWindow.document.addEventListener("select", record_action, true)
+    // iframes[i].contentWindow.document.addEventListener("focusin", record_action, true)
+    iframes[i].contentWindow.document.addEventListener("input", record_action, true)
+    iframes[i].contentWindow.document.addEventListener("copy", record_action, true)
+    iframes[i].contentWindow.document.addEventListener("paste", record_action, true)
+    iframes[i].contentWindow.document.addEventListener("cut", record_action, true)
+    //iframes[i].contentWindow.document.addEventListener("change", record_action, true)
+    //iframes[i].contentWindow.document.addEventListener("drag", record_action, true)
+    iframes[i].contentWindow.document.addEventListener("drop", record_action, true)
+    //iframes[i].contentWindow.document.addEventListener("dblclick", record_action, true)
+  }
+}
+
+
 
 
 //获取选择文本事件
@@ -148,8 +178,6 @@ function doStuff(text) {
 /// 记录一个action
 function record_action(e) {
   console.log("new action " + e.type + " value: " + e.target.value);
-
-
 	timestamp_ms = new Date().getTime()
 	element_info = get_element_info(addressable_parent(e.target))
   focused_element_info = get_element_focused()
@@ -217,7 +245,12 @@ function get_element_info(element){
 
   element_info["XPath"] = readXPath(element)
 
-	text = element.textContent || element.innerText
+	//text = element.firstChild.nodeValue.trim() //element.textContent || element.innerText
+  text = ""
+  for (var i = 0; i < element.childNodes.length; ++i)
+    if (element.childNodes[i].nodeType === Node.TEXT_NODE)
+      text += element.childNodes[i].textContent;
+
   /// 过滤冗余text
   if (nodeName == "BODY" || 
       nodeName == "HTML" ||
@@ -279,8 +312,20 @@ function get_dom() {
 function get_dom_recursive(root, dom_tree) {
   dom_tree["root_info"] = get_element_info(root)
   dom_tree["children"] = []
+  var children = []
   for (var i = 0; i < root.children.length; i++) {
-    var child = root.children[i]
+    children.push(root.children[i])
+  }
+
+  // 针对iframe特别处理
+  if (dom_tree["root_info"]["nodeName"] === "IFRAME") {
+    try {
+      children.push(root.contentWindow.document.documentElement)
+    } catch {}
+  }
+
+  for (var i = 0; i < children.length; i++) {
+    var child = children[i]
 
     var child_info = {}
     get_dom_recursive(child, child_info)

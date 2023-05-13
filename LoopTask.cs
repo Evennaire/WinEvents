@@ -45,7 +45,7 @@ namespace WinEvents {
             uitree_dict = build_uitree_dict(uitree);
         }
 
-        public Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
+        public static Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
             var dic = new Dictionary<int, JObject>();
             foreach (JToken item in uitree.Children()) {
                 JObject ui_item = item as JObject;
