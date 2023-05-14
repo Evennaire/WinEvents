@@ -46,4 +46,4 @@ for file in filelist:
 
         op = OperationList(event_path, op_path) # 调用C#类从event文件生成op文件
 
-        data = UIExtractor(op_path, ui_path, data_path)
+        #data = UIExtractor(op_path, ui_path, data_path)
