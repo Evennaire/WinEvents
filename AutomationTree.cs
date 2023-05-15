@@ -39,6 +39,14 @@ namespace WinEvents {
         internal static extern bool GetPhysicalCursorPos(ref CursorPoint lpPoint);
 
 
+        public static bool check_empty(IUIAutomationElement element) {
+            string autoid = element.CurrentAutomationId;
+            string name = element.CurrentName;
+            string classname = element.CurrentClassName;
+            return autoid == "" && name == "" && classname == "";
+        }
+
+
         public static string getText(IUIAutomationElement element) {
             string text = null;
             try {
@@ -152,6 +160,7 @@ namespace WinEvents {
                     temp.Add("name", name);
                     temp.Add("classname", classname);
                     temp.Add("control_type", controltype);
+                    //temp.Add("text", getText(element));
                     temp.Add("left", element.CurrentBoundingRectangle.left);
                     temp.Add("right", element.CurrentBoundingRectangle.right);
                     temp.Add("top", element.CurrentBoundingRectangle.top);
@@ -219,13 +228,18 @@ namespace WinEvents {
         }
 
 
-        public static bool getElementInfoFromCursor(int x, int y, JObject element_obj, bool thread = false) {
+        public static IUIAutomationElement getElementInfoFromCursor(int x, int y, JObject element_obj, bool thread = false) {
             IUIAutomationElement element = getElementFromCursor(x, y);
             if (element == null) {
                 if (thread) {
                     element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
                 }
-                return false;
+                return null;
+            }
+
+            while (check_empty(element)) {
+                IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+                element = walker.GetParentElement(element);
             }
 
             element_obj.RemoveAll();
@@ -234,7 +248,7 @@ namespace WinEvents {
                 if (thread) {
                     element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
                 }
-                return false;
+                return null;
             }
             string path = null;//getPath(element);
             if (path != null) element_obj.Add("path", path);
@@ -250,7 +264,7 @@ namespace WinEvents {
                 if (thread) {
                     element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
                 }
-                return false;
+                return null;
             }
 
             //Console.WriteLine(element_obj.ToString());
@@ -261,6 +275,28 @@ namespace WinEvents {
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
+
+            return element;
+        }
+
+        public static bool getElementInfo(IUIAutomationElement element, JObject element_obj) {
+            if (element == null) {
+                return false;
+            }
+
+            while (check_empty(element)) {
+                IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+                element = walker.GetParentElement(element);
+            }
+
+            element_obj.RemoveAll();
+            element_obj.Add("text", getText(element));
+
+            string path = null;//getPath(element);
+            if (path != null) element_obj.Add("path", path);
+            else element_obj.Add("path", "");
+
+            element_obj.Add("autoids", getAutoIds(element));
 
             return true;
         }

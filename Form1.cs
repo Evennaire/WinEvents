@@ -24,6 +24,7 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 using System.Drawing;
 using System.Runtime.Remoting.Messaging;
 using Captura;
+using UIAutomationClient;
 
 namespace WinEvents {
     public partial class Form1 : Form {
@@ -79,6 +80,9 @@ namespace WinEvents {
 
         // record screen
         Recorder rec = null;
+
+        // 记录点击element
+        IUIAutomationElement clicked = null;
 
 
         public Form1() {
@@ -564,9 +568,9 @@ namespace WinEvents {
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == false) {
+            if ((clicked = AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
+                Thread t1 = new Thread(new ThreadStart(() => clicked = AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -796,11 +800,15 @@ namespace WinEvents {
             event_object.Add("focused_element", element_focused);
             //var focused_element = ui.getFocusedElementInfo(element_focused); // 耗时太久
 
-            if (ui.getFocusedElementInfo(element_focused) == null) {
-                event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
-                t1.SetApartmentState(ApartmentState.STA);
-                t1.Start();
+            if (label_process.Text == "POWERPNT") {// 对于特定app，用上一次点击的元素作为当前正在编辑输入的元素
+                AutomationTree.getElementInfo(clicked, element_focused);
+            } else { // 否则用focused element作为当前正在编辑元素
+                if (ui.getFocusedElementInfo(element_focused) == null) {
+                    event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
+                    Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
+                    t1.SetApartmentState(ApartmentState.STA);
+                    t1.Start();
+                }
             }
             
             event_object.Add("context", ui.getContext());
