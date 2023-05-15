@@ -2,3 +2,4 @@ pythonnet
 langchain
 openai
 pandas
+streamlit==1.0.0

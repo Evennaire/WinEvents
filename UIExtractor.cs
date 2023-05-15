@@ -168,9 +168,9 @@ namespace WinEvents {
                     // 有没有element
                     
                     List<JObject> element_list = new List<JObject>();
-                    if (param.ContainsKey("element") && param["element"] is JObject) {
+                    if (param != null && param.ContainsKey("element") && param["element"] is JObject) {
                         element_list.Add((JObject)param["element"]);
-                    } else if (param.ContainsKey("element_chrome") && param["element_chrome"] is JObject) {
+                    } else if (param != null && param.ContainsKey("element_chrome") && param["element_chrome"] is JObject) {
                         element_list.Add((JObject)param["element_chrome"]);
                     }
 
@@ -194,7 +194,7 @@ namespace WinEvents {
                 data.Add("src", op["src"]);
                 data.Add("type", op["type"]);
                 
-                if (op["top_window"] != null) {
+                if (op["top_window"] != null && op["top_window"].ToString() != "") {
                     JObject top_window_new = new JObject();
                     if (((JObject)op["top_window"]).ContainsKey("process_name")) {
                         top_window_new.Add("process_name", op["top_window"]["process_name"]);
@@ -218,7 +218,7 @@ namespace WinEvents {
                 if (elements.HasValues) {
                     param_new["element"] = elements;
                 }
-                if (param.ContainsKey("text")) {
+                if (param != null && param.ContainsKey("text")) {
                     param_new["text"] = param["text"];
                 }
 
@@ -351,7 +351,7 @@ namespace WinEvents {
                 if (true) { //name != "" || text != ""
                     //Console.WriteLine(depth + " | " + name + " | " + type + " | " + text);
 
-                    element.id = type + name + classname + autoid;
+                    element.id = string.Join("+", (type + name + classname + autoid).Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
                     element.type = type;
                     element.text = text;
                     element.name = name;
@@ -425,7 +425,8 @@ namespace WinEvents {
                 //if (size > 0 && has_pos && (text_trim != "" || type == "INPUT" || type == "TEXTAREA")) {
                 //Console.WriteLine(depth + " | " + type + " | " + name +  " | " + text + " | " + xpath);
                 if (true) {
-                    element.id = xpath.Replace("/", "+");
+
+                    element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
                     element.type = type;
                     element.text = text;
                     element.name = name;
@@ -498,18 +499,21 @@ namespace WinEvents {
             if (element_treenode != null) {
                 //Console.WriteLine("found element");
                 // 找到元素图像
-                if (cap_path != "") {
+                if (cap_path != "" && (int)element_treenode.right - (int)element_treenode.left > 0 
+                                   && (int)element_treenode.bottom - (int)element_treenode.top > 0) {
                     // 根据BB截取并保存元素图像，把保存路径留在element_treenode里
                     using (Image img = Image.FromFile(cap_path)) {
-                        Image element_img = ImageRecognition.cutImage(img, 
+                        using (Image element_img = ImageRecognition.cutImage(img,
                             new System.Drawing.Point((int)element_treenode.left, (int)element_treenode.top),
                             (int)element_treenode.right - (int)element_treenode.left,
-                            (int)element_treenode.bottom - (int)element_treenode.top);
-                        string element_img_path = cap_path.Replace(Global.screenshot_suffix, element_treenode.id + ".jpg");
-                        if (!File.Exists(element_img_path)) {
-                            element_img.Save(element_img_path);
+                            (int)element_treenode.bottom - (int)element_treenode.top)) {
+
+                            string element_img_path = cap_path.Replace(Global.screenshot_suffix, element_treenode.id + ".jpg");
+                            if (!File.Exists(element_img_path)) {
+                                element_img.Save(element_img_path);
+                            }
+                            element_treenode.img_path = Path.GetFileName(element_img_path);
                         }
-                        element_treenode.img_path = Path.GetFileName(element_img_path);
                     }
                 }
 
