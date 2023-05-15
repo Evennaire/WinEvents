@@ -18,6 +18,8 @@ using System.Windows.Automation;
 using System.Windows;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.TextBox;
 using Emgu.CV.Structure;
+using System.Drawing;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.TaskbarClock;
 
 namespace WinEvents {
     public class UIExtractor {
@@ -41,6 +43,8 @@ namespace WinEvents {
             public float bottom = -1;
             public float left = -1;
             public float right = -1;
+
+            public string img_path = "";
 
             public JObject origin_info = null;
             public JObject list = new JObject();
@@ -82,6 +86,7 @@ namespace WinEvents {
                     { "name", this.name },
                     { "text", this.text },
                     { "description", this.description },
+                    { "img_path", this.img_path },
                     { "origin_info", this.origin_info },
                     { "list", this.list },
                 };
@@ -137,12 +142,23 @@ namespace WinEvents {
                 JObject op = op_list[tail];
                 JObject data = new JObject();
                 //Console.WriteLine("================== " + tail.ToString() + op["type"].ToString());
+                // 找到op对应的ui
                 JObject ui = null;
                 if (op["type"].ToString() != Operation.WindowFocusChange.ToString()) {
-                    // 找到op对应的ui
+                    
                     ui = get_uitree(op, ui_dict);
                     //Console.WriteLine(op["top_window"]["title"]);
                 }
+
+                // 找到op对应的图片
+                int event_index = op.Value<int>("event_index");
+                string cap_path = _op_file_path.Replace("_op.json", "_" + event_index + Global.screenshot_suffix);
+                if (!File.Exists(cap_path)) {
+                    cap_path = "";
+                }
+
+
+                JObject param = (JObject)op["param"];
 
                 JArray elements = new JArray();
                 if (ui != null) {
@@ -150,7 +166,7 @@ namespace WinEvents {
                     //Console.WriteLine(ui["root_info"]);
 
                     // 有没有element
-                    JObject param = (JObject)op["param"];
+                    
                     List<JObject> element_list = new List<JObject>();
                     if (param.ContainsKey("element") && param["element"] is JObject) {
                         element_list.Add((JObject)param["element"]);
@@ -160,7 +176,7 @@ namespace WinEvents {
 
                     // 找到op所含的element
                     foreach (JObject element in element_list) {
-                        JObject element_full = element_info(element, ui);
+                        JObject element_full = element_info(element, ui, cap_path);
                         elements.Add(element_full);
                     }
                     
@@ -202,8 +218,11 @@ namespace WinEvents {
                 if (elements.HasValues) {
                     param_new["element"] = elements;
                 }
+                if (param.ContainsKey("text")) {
+                    param_new["text"] = param["text"];
+                }
+
                 data.Add("param", param_new);
-                
 
 
 
@@ -406,7 +425,7 @@ namespace WinEvents {
                 //if (size > 0 && has_pos && (text_trim != "" || type == "INPUT" || type == "TEXTAREA")) {
                 //Console.WriteLine(depth + " | " + type + " | " + name +  " | " + text + " | " + xpath);
                 if (true) {
-                    element.id = xpath;
+                    element.id = xpath.Replace("/", "+");
                     element.type = type;
                     element.text = text;
                     element.name = name;
@@ -471,18 +490,30 @@ namespace WinEvents {
 
 
         // 输入：element，UI；输出：element的所有信息
-        public JObject element_info(JObject element, JObject ui) {
+        public JObject element_info(JObject element, JObject ui, string cap_path="") {
             
             List<TreeNode> elements = ui2elements(ui);
             TreeNode element_treenode = locate_element(element, elements);
            
             if (element_treenode != null) {
                 //Console.WriteLine("found element");
-                
+                // 找到元素图像
+                if (cap_path != "") {
+                    // 根据BB截取并保存元素图像，把保存路径留在element_treenode里
+                    using (Image img = Image.FromFile(cap_path)) {
+                        Image element_img = ImageRecognition.cutImage(img, 
+                            new System.Drawing.Point((int)element_treenode.left, (int)element_treenode.top),
+                            (int)element_treenode.right - (int)element_treenode.left,
+                            (int)element_treenode.bottom - (int)element_treenode.top);
+                        string element_img_path = cap_path.Replace(Global.screenshot_suffix, element_treenode.id + ".jpg");
+                        if (!File.Exists(element_img_path)) {
+                            element_img.Save(element_img_path);
+                        }
+                        element_treenode.img_path = Path.GetFileName(element_img_path);
+                    }
+                }
 
                 // 提取该元素所在列表信息
-
-
                 var ret = param_element(element, ui, 10);
                 if (ret != null) {
                     // 定位parent
@@ -494,6 +525,8 @@ namespace WinEvents {
                 } else {
                     element_treenode.list = new JObject();
                 }
+
+
 
                 //Console.WriteLine(element_treenode.json_object());
                 return element_treenode.json_object();

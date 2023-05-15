@@ -572,6 +572,7 @@ namespace WinEvents {
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
                 op_object.Add("event_index", current_event["event_index"]);
                 JObject param = new JObject();
+                param.Add("element_chrome", current_event["element"]);
                 param.Add("text", current_event["text"]);
                 op_object.Add("param", param);
             }
@@ -580,18 +581,12 @@ namespace WinEvents {
             JObject top_window_chrome = new JObject();
             top_window_chrome.Add("process_name", "Chrome");
             op_object.Add("top_window", top_window_chrome);
-
             op_object.Add("context", (JArray)current_event["context"]);
-
-
-
+            this.insert(op_object);
+            int index = op_list.IndexOf(op_object);
 
 
             /// merge for chrome events only
-
-            //JObject last_op = this.insert(op_object);
-            this.insert(op_object);
-            int index = op_list.IndexOf(op_object);
             JObject last_op = null;
             if (index > 0) last_op = op_list[index - 1];
             JObject last_op_2 = null;
@@ -631,13 +626,6 @@ namespace WinEvents {
                 }
             }
 
-            /// 如果前一个是paste，去掉当前textinput
-            if (op_object["type"].ToString() == Operation.TextInput.ToString() &&
-                last_op != null &&
-                last_op["src"].ToString() == "chrome" &&
-                last_op["type"].ToString() == Operation.Paste.ToString()) {
-                op_list.Remove(op_object);
-            }
 
             /// 如果前一个是click，内容有复制，去掉当前copy
             if (op_object["type"].ToString() == Operation.Copy.ToString() &&
@@ -1316,6 +1304,20 @@ namespace WinEvents {
 
             /// -1.来自chrome的operation
             if (current_op["src"].ToString() == "chrome") {
+
+                /// 如果上一个是paste，去掉当前textinput
+                if (current_op["type"].ToString() == Operation.TextInput.ToString() &&
+                    last_op_1 != null &&
+                    last_op_1["src"].ToString() == "chrome" &&
+                    last_op_1["type"].ToString() == Operation.Paste.ToString()) {
+                    if (Math.Abs(((long)current_op["timestamp_ms"] - (long)last_op_1["timestamp_ms"])) < 500) {
+                        op_list.Remove(current_op);
+                        return true;
+
+                    }
+                }
+
+
                 /// 替代前面时间戳与其相近的操作
                 long current_ts_ms = (long)current_op["timestamp_ms"];
                 int i = op_list.Count - 2;
