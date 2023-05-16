@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.IO;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace WinEvents
 {
@@ -18,7 +19,7 @@ namespace WinEvents
 
         private int totalCnt = 0;
 
-        public void switchingWindow(string currentTopWindow) {
+        public void switchingWindow(JObject currentTopWindowInfo) {
             //when the top window is changed, we need to update the transitionCnt
             if (lastWindow != null)
             {

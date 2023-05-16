@@ -23,9 +23,7 @@ using Emgu.CV.Util;
 using Emgu.CV.Structure;
 using Emgu.CV.CvEnum;
 using System.Drawing;
-
-
-
+using System.Runtime.CompilerServices;
 
 namespace WinEvents {
     public delegate void Entrust(JObject o);
@@ -498,6 +496,8 @@ namespace WinEvents {
             top_window_info.Add("path", path);
             top_window_info.Add("changed", "false");
             top_window_info.Add("sheet", sheet_name);
+
+            SmartRecommender.getInstance().updateTopWindow(top_window_info);
             return top_window_info;
             
         }
@@ -608,6 +608,7 @@ namespace WinEvents {
                 windows_list.Remove("任务切换");
             }
             o.Add("windows_cnt", windows_list.Count); //当前窗口数量
+            SmartRecommender.getInstance().updateOpeningWindows(windows_list);
             JArray windows_array = new JArray(windows_list);
             o.Add("windows_list", windows_array);
             o.Add("changed", "false");

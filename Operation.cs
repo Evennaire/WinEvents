@@ -39,6 +39,11 @@ namespace WinEvents {
         //委托声明
         public ThreadCallBackDelegate callback;
 
+        public OperationList(List<JObject> _event_list) {
+            op_list = new List<JObject>();
+            event_list = _event_list;
+        }
+
         public OperationList(Form1 _form, ref List<JObject> _event_list, String _op_file_path) {
             form = _form;
             op_sw = File.CreateText(_op_file_path);
@@ -105,6 +110,76 @@ namespace WinEvents {
             }
             op_json.WriteEndArray();
             op_sw.Close();
+        }
+
+        public List<JObject> execute() {
+            int tail = 0;
+            op_json.WriteStartArray();
+            while (event_num == -1 || tail < event_num)
+            {
+                // check eventlist
+                if (event_list.Count > tail && ((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0)
+                {
+                    if (event_list[tail]["type"].ToString() == "mouse" || event_list[tail]["type"].ToString() == "mouse_up")
+                        new_event(event_list, tail);
+                    else if (event_list[tail]["type"].ToString() == "keyboard")
+                    {
+                        new_event_keyboard(event_list, tail);
+                    }
+                    else if (event_list[tail]["type"].ToString() == "chrome")
+                    {
+                        new_event_chrome(event_list, tail);
+                    }
+                    else
+                    {
+                        Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
+                    }
+
+                    //extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
+                    //int res = extraction.extract_loop_online();
+                    //if (callback != null) callback(res);
+
+                    tail += 1;
+
+
+                    //Console.WriteLine(op_list.Count);
+
+                    if (op_list.Count > buffer_len + safe_len)
+                    {
+                        for (int i = 0; i < buffer_len; i++)
+                        {
+                            if (op_list[i]["type"].ToString() != Operation.Event.ToString())
+                            {
+                                op_list[i].WriteTo(op_json);
+                                op_json.Flush();
+                            }
+
+                        }
+                        List<JObject> rest = new List<JObject>();
+                        for (int i = buffer_len; i < op_list.Count; i++)
+                        {
+                            rest.Add(op_list[i]);
+                        }
+                        op_list.Clear();
+                        op_list = rest;
+                    }
+                }
+
+                Thread.Sleep(50);
+
+            }
+            //Clear();
+            //op_list.WriteTo(op_json);
+            //op_json.Flush();
+            List<JObject> result = new List<JObject>();
+            for (int i = 0; i < op_list.Count; i++)
+            {
+                if (op_list[i]["type"].ToString() != Operation.Event.ToString())
+                {
+                    result.Add(op_list[i]);
+                }
+            }
+            return result;
         }
 
 
@@ -234,7 +309,9 @@ namespace WinEvents {
                 }
 
                 //判断窗口数量是否变化
-                if (current_event["context"] != null && current_event["context"]["windows_cnt"] != null && last_event["context"] != null && last_event["context"]["windows_cnt"] != null) {
+                if (current_event["context"] != null && current_event["context"] is JObject && current_event["context"]["windows_cnt"] != null
+                    && last_event["context"] != null && last_event["context"] is JObject && last_event["context"]["windows_cnt"] != null)
+                {
                     int last_cnt = int.Parse(last_event["context"]["windows_cnt"].ToString());
                     int cur_cnt = int.Parse(current_event["context"]["windows_cnt"].ToString());
                     if (last_cnt < cur_cnt)
@@ -321,7 +398,9 @@ namespace WinEvents {
             //System.Diagnostics.Debug.WriteLine(current_event["keydata"].ToString());
 
             ///判断windowopen和windowclose
-            if (last_event != null && current_event["context"] != null && current_event["context"]["windows_cnt"] != null && last_event["context"] != null && last_event["context"]["windows_cnt"] != null) {
+            if (current_event["context"] != null && current_event["context"] is JObject && current_event["context"]["windows_cnt"] != null
+                    && last_event["context"] != null && last_event["context"] is JObject && last_event["context"]["windows_cnt"] != null)
+            {
                 int last_cnt = int.Parse(last_event["context"]["windows_cnt"].ToString());
                 int cur_cnt = int.Parse(current_event["context"]["windows_cnt"].ToString());
                 if (last_cnt < cur_cnt) {///windowopen
@@ -720,6 +799,9 @@ namespace WinEvents {
             JObject current_op = op_list.Last();
             if (current_op == null) return true;
             JObject last_op_1 = null;
+            if (op_list == null) {
+                return false;
+            }
             if (op_list.Count > 1)
                 last_op_1 = op_list[op_list.Count - 2];
 

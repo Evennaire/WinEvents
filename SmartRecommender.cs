@@ -2,18 +2,34 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
-using System.Threading.Tasks;
+using System.Threading;
 
 namespace WinEvents
 {
     public class SmartRecommender
     {
+
+        //make it a singleton class
+        private static SmartRecommender instance;
+
+        //lock for recentEvents
+        private static object listLock = new object();
+
+        public static SmartRecommender getInstance() { 
+            if (instance == null) {
+                instance = new SmartRecommender();
+            }
+            return instance;
+        }
         //a list of recent events
-        private Queue<JObject> recentEvents = new Queue<JObject>();
-        private int maxRecentEvents = 10;
+        private List<JObject> recentEvents = null;
+        private Queue<JObject> recentOperations = null;
+        private int maxRecentEvents = 10000;
+        private int maxRecentOperations = 100;
         public List<String> openingWindows = new List<String>();
-        public String topWindow = null;
+        public JObject topWindow = null;
 
 
         //a event transition object to record the transition probabilities
@@ -22,9 +38,9 @@ namespace WinEvents
 
 
         // the initialize function
-        public SmartRecommender()
+        private SmartRecommender()
         {
-            recentEvents = new Queue<JObject>();
+            recentEvents = new List<JObject>();
             openingWindows = new List<String>();
             topWindow = null;
             windowTransition = new WindowTransition();
@@ -39,15 +55,43 @@ namespace WinEvents
         {
             if (recentEvents.Count >= maxRecentEvents)
             {
-                recentEvents.Dequeue();
+                flushEventAndConvertToOperation();
             }
-            recentEvents.Enqueue(newEvent);
+            lock (listLock) {
+                recentEvents.Add(newEvent);
+            }
         }
 
-        public void updateTopWindow(String topWindow)
+        public void updateTopWindow(JObject topWindow)
         {   
             this.topWindow = topWindow;
             this.windowTransition.switchingWindow(topWindow);
+        }
+
+        private void flushEventAndConvertToOperation() {
+            Thread thread = new Thread(runConvertion);
+            thread.Start();
+        }
+
+        private void runConvertion() {
+            OperationList operationList = new OperationList(this.recentEvents);
+            List<JObject> result = operationList.execute();
+            // add result operation list into recent operations 
+            if (result.Count > 0)
+            {
+                if (this.recentOperations.Count >= this.maxRecentOperations)
+                {
+                    this.recentOperations.Dequeue();
+                }
+                foreach (JObject operation in result) {
+                    this.recentOperations.Enqueue(operation);
+                }
+            }
+
+            lock (listLock) { 
+                this.recentEvents.Clear();
+            }
+            
         }
 
 

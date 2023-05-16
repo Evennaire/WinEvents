@@ -358,6 +358,7 @@ namespace WinEvents {
             if (event_list != null) {
                 event_obj.Add("event_index", event_idx++);
                 event_list.Add(event_obj);
+                SmartRecommender.getInstance().addNewRecentEvents(event_obj);
             }
 
             /*
