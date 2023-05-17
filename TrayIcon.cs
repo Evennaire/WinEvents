@@ -161,11 +161,7 @@ namespace WinEvents {
         }
 
         private void OpenFileMenuItem_Click(Object sender, EventArgs e) {
-            if (mainForm.load_file_path == "undefined") {
-                MessageBox.Show("未选择文件!", "错误");
-            } else {
-                System.Diagnostics.Process.Start(mainForm.load_file_path);
-            }
+            //TODO: check if deletion is good
         }
 
         private void ReplayMenuItem_Click(object sender, EventArgs e) {

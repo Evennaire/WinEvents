@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Windows.Automation;
 
 namespace WinEvents
 {
@@ -49,6 +50,8 @@ namespace WinEvents
         public void updateOpeningWindows(List<String> windows)  
         {
             this.openingWindows = windows;
+            //print the count of current opening windows
+            Console.WriteLine( "[Window List] Updating opening windows, windows cnt: "+windows.Count);
         }
 
         public void addNewRecentEvents(JObject newEvent)
@@ -57,6 +60,11 @@ namespace WinEvents
             {
                 flushEventAndConvertToOperation();
             }
+            //print the new event when incoming:
+            if(newEvent != null)
+            {
+                Console.WriteLine("[Event] Adding new events, event type: " + newEvent["type"].ToString());
+            }else { Console.WriteLine("Null new events"); }
             lock (listLock) {
                 recentEvents.Add(newEvent);
             }
@@ -65,12 +73,13 @@ namespace WinEvents
         public void updateTopWindow(JObject topWindow)
         {   
             this.topWindow = topWindow;
-            this.windowTransition.switchingWindow(topWindow);
+            Console.WriteLine("[Top Window] Changing top window: " + topWindow["title"].ToString());
+            //this.windowTransition.switchingWindow(topWindow);
         }
 
         private void flushEventAndConvertToOperation() {
-            Thread thread = new Thread(runConvertion);
-            thread.Start();
+            //Thread thread = new Thread(runConvertion);
+            //thread.Start();
         }
 
         private void runConvertion() {

@@ -104,6 +104,7 @@ namespace WinEvents {
                         }
 
                         new_event.Add("uncomplete", 0);
+                        SmartRecommender.getInstance().addNewRecentEvents(new_event);
                     }
                 } else if (received["cmd"].ToString() == "AutomateDone") { 
                     Console.WriteLine(received.ToString());

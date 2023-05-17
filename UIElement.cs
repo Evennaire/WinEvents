@@ -215,7 +215,7 @@ namespace WinEvents {
             alltime.Stop();
             TimeSpan tt = alltime.Elapsed;
             double at = tt.TotalMilliseconds;
-            Console.WriteLine("get focused element split run time: " + at.ToString());
+            //Console.WriteLine("get focused element split run time: " + at.ToString());
             alltime.Restart();
 
             element_obj.Add("text", getText(element));
@@ -232,7 +232,7 @@ namespace WinEvents {
             alltime.Stop();
             tt = alltime.Elapsed;
             at = tt.TotalMilliseconds;
-            Console.WriteLine("get focused element total run time: " + at.ToString());
+            //Console.WriteLine("get focused element total run time: " + at.ToString());
 
             return element;
         }

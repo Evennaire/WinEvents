@@ -398,7 +398,7 @@ namespace WinEvents {
                     alltime.Stop();
                     TimeSpan tt = alltime.Elapsed;
                     double at = tt.TotalMilliseconds;
-                    Console.WriteLine("RECORD total run time: " + at.ToString());
+                    //Console.WriteLine("RECORD total run time: " + at.ToString());
                 } catch (AccessViolationException) {
                     Console.WriteLine("RECORD canceled");
                 }

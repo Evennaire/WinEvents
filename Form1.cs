@@ -34,12 +34,7 @@ namespace WinEvents {
         GlobalHook hook = null;
         GlobalHook hook_auto_control = null;
         UIElement ui = null;
-        JsonWriter json = null;
-        StreamWriter streamWriter = null;
         List<JObject> event_list = null;
-
-        JsonWriter ui_json = null;
-        StreamWriter ui_streamWriter = null;
         public List<JObject> ui_list = null;
 
         OperationList op_list = null;
@@ -61,9 +56,6 @@ namespace WinEvents {
         //是否记录鼠标中键
         public bool record_middle = false;
 
-        public string load_file_path = "undefined";
-        public string load_file_name = "undefined";
-        public string uitree_path = "undefined";
 
         public string task_token = "undefined";
 
@@ -77,8 +69,7 @@ namespace WinEvents {
         public ShowEvent script = null;
         bool script_pause = true;
 
-        // record screen
-        Recorder rec = null;
+        
 
 
         public Form1() {
@@ -110,8 +101,6 @@ namespace WinEvents {
             btnUnInstall.Enabled = false;
             this.AutoScaleMode = AutoScaleMode.Dpi;
 
-
-            load_file_name = load_file_path.Split('\\').Last();
             initialize();
 
 
@@ -242,31 +231,17 @@ namespace WinEvents {
                         Directory.CreateDirectory(task_log_path);
                     }
 
-                    string event_file = Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_event.json");
-                    string op_file = Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_op.json");
-                    string uitree_file = Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_uitree.json");
-                    load_file_path = op_file;
-                    uitree_path = uitree_file;
-                    load_file_name = load_file_path.Split('\\').Last();
+         
 
-                    /// 设置event记录文件
-
-                    streamWriter = File.CreateText(event_file);
-                    json = new JsonTextWriter(streamWriter);
-                    json.Formatting = Formatting.Indented;
-                    json.WriteStartArray();
+                 
                     event_list = new List<JObject>();
-
-                    /// 设置uitree记录文件
-                    ui_streamWriter = File.CreateText(uitree_file);
-                    ui_json = new JsonTextWriter(ui_streamWriter);
-                    ui_json.Formatting = Formatting.Indented;
                     ui_list = new List<JObject>();
 
                     // op_list = new OperationList(this, ref event_list, op_file);
                     // op_list.callback += loop_info;
 
-                    rec = new Recorder(new RecorderParams(Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_rec.avi"), 10, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+                    //modified to disable jpg storage
+                    //rec = new Recorder(new RecorderParams(Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_rec.avi"), 10, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
@@ -306,29 +281,6 @@ namespace WinEvents {
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
 
-                // 保存文件
-                for (int i = 0; i < event_list.Count; i++) {
-                    event_list[i].WriteTo(json);
-                    json.Flush();
-                }
-                json.WriteEndArray();
-                //event_list.WriteTo(json);
-                json.Flush();
-                streamWriter.Close();
-
-
-                // 记录UI树
-                //JObject uitree_end = UIElement.DumpUIATree(System.Windows.Automation.AutomationElement.RootElement);
-                //ui_list.Add(uitree_end);
-                ui_json.WriteStartArray();
-                for (int i = 0; i < ui_list.Count; i++) {
-                    ui_list[i].WriteTo(ui_json);
-                    ui_json.Flush();
-                }
-                ui_json.WriteEndArray();
-                ui_json.Flush();
-                ui_streamWriter.Close();
-
                 ui_list.Clear();
                 ui_list = null;
 
@@ -339,11 +291,6 @@ namespace WinEvents {
 
                 //last_frame = null;
                 event_idx = 0;
-
-                if (rec != null) {
-                    rec.Dispose();
-                    rec = null;
-                }
 
 
 
@@ -357,29 +304,10 @@ namespace WinEvents {
         public void event_list_add(JObject event_obj) {
             if (event_list != null) {
                 event_obj.Add("event_index", event_idx++);
-                event_list.Add(event_obj);
-                SmartRecommender.getInstance().addNewRecentEvents(event_obj);
+                //do not really record event here
+                //event_list.Add(event_obj);
+                //SmartRecommender.getInstance().addNewRecentEvents(event_obj);
             }
-
-            /*
-            if (event_list.Count > buffer_len + safe_len) {
-                is_flush = true; // 加锁
-
-                for (int i = 0; i < buffer_len; i++) {
-                    event_list[i].WriteTo(json);
-                    json.Flush();
-                }
-                List<JObject> rest = new List<JObject>();
-
-                for (int i = buffer_len; i < event_list.Count; i++) {
-                    rest.Add(event_list[i]);
-                }
-                event_list.Clear();
-                event_list = rest;
-
-                is_flush = false; // 解锁
-            }
-            */
 
         }
 
@@ -400,6 +328,7 @@ namespace WinEvents {
                             JObject event_object = new JObject();
                             event_list_add(event_object);
                             double_click(event_object, e, get_timestamp_ms());
+                            SmartRecommender.getInstance().addNewRecentEvents(event_object);
                             /*
                             Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
                             t.SetApartmentState(ApartmentState.STA);
@@ -417,7 +346,7 @@ namespace WinEvents {
                             JObject event_object = new JObject();
                             event_list_add(event_object);
                             left_click(event_object, e, get_timestamp_ms(), false);
-
+                            SmartRecommender.getInstance().addNewRecentEvents(event_object);
                             /*
                             Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
                             t.SetApartmentState(ApartmentState.STA);
@@ -433,6 +362,7 @@ namespace WinEvents {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
                         right_click(event_object, e, get_timestamp_ms());
+                        SmartRecommender.getInstance().addNewRecentEvents(event_object);
 
                         /*
                         Thread t = new Thread(new ThreadStart(() => right_click(event_object, e, get_timestamp_ms())));
@@ -446,6 +376,7 @@ namespace WinEvents {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
                         middle_click(event_object, e, get_timestamp_ms());
+                        SmartRecommender.getInstance().addNewRecentEvents(event_object);
                     } catch (Exception x) { MessageBox.Show("mouse middle error: " + x.ToString()); }
                 }
             }
@@ -480,6 +411,7 @@ namespace WinEvents {
                             JObject event_object = new JObject();
                             event_list_add(event_object);
                             left_click(event_object, e, get_timestamp_ms(), true);
+                            SmartRecommender.getInstance().addNewRecentEvents(event_object);
                         }
                     } catch (Exception x) {
                         MessageBox.Show("在event list中识别插入mouseup事件错误: " + x.ToString());
@@ -512,6 +444,7 @@ namespace WinEvents {
                 JObject event_object = new JObject();
                 event_list_add(event_object);
                 key_input(event_object, e, get_timestamp_ms());
+                SmartRecommender.getInstance().addNewRecentEvents(event_object);
             } catch (Exception x) {
                 MessageBox.Show("key down error: " + x.Message);
             }
@@ -614,7 +547,7 @@ namespace WinEvents {
             alltime.Stop();
             TimeSpan tt = alltime.Elapsed;
             double at = tt.TotalMilliseconds;
-            Console.WriteLine("left click total run time: " + at.ToString());
+            //Console.WriteLine("left click total run time: " + at.ToString());
         }
 
         /// <summary>
@@ -882,44 +815,6 @@ namespace WinEvents {
 
         public void replay() {
             script = new ShowEvent(this);
-
-            //以后会加上
-            /*if (op_list == null)
-            {
-                MessageBox.Show("没有可以复现的操作！");
-                return;
-            }*/
-
-            JArray o = null;
-            string jsonfile = load_file_path;
-            if (load_file_path == "undefined") {
-                MessageBox.Show("未选择文件!", "错误");
-                return;
-            }
-
-            /*
-            /// 复现最新的json文件
-            DateTime lastHigh = new DateTime(1900, 1, 1);
-            foreach (string subdir in Directory.GetFiles("./log/")) {
-                DirectoryInfo fi1 = new DirectoryInfo(subdir);
-                DateTime created = fi1.LastWriteTime;
-                if (subdir.EndsWith("_op.json") && subdir.CompareTo(jsonfile) > 0) {// created > lastHigh) {
-                    jsonfile = subdir;
-                    lastHigh = created;
-                }
-            }
-            */
-            //Console.WriteLine(jsonfile);
-
-            using (StreamReader file = File.OpenText(jsonfile)) {
-                using (JsonTextReader reader = new JsonTextReader(file)) {
-                    o = (JArray)JToken.ReadFrom(reader);
-                }
-            }
-
-            JArray fail_list = script.showevent(o);
-            MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
-            script = null;
         }
 
         public void bluetooth_start() {
@@ -931,29 +826,18 @@ namespace WinEvents {
         }
 
         public void button_loop_Click(object sender, EventArgs e) {
-            if (load_file_path == "undefined") {
-                MessageBox.Show("未选择文件!", "错误");
-                return;
-            }
-            task_form = new Form2(this);
-            task_form.run(load_file_path, uitree_path);
+            //TODO:check if this deletion is good
 
         }
 
         public void choose_file() {
+            //TODO: check if I need to remove this one
             OpenFileDialog dialog = new OpenFileDialog();
             dialog.Multiselect = true;      //该值确定是否可以选择多个文件
             dialog.Title = "请选择要加载的log文件";     //弹窗的标题
             dialog.InitialDirectory = ".\\log";       //默认打开的文件夹的位置
             dialog.Filter = "log文件(*.json)|*.json";       //筛选文件
             dialog.ShowHelp = true;     //是否显示“帮助”按钮
-
-            if (dialog.ShowDialog() == DialogResult.OK) {
-                load_file_path = dialog.FileName;
-                load_file_name = load_file_path.Split('\\').Last();
-                uitree_path = load_file_path.Replace("_op", "_uitree");
-                Console.WriteLine("Load " + load_file_path);
-            }
         }
 
         public void set_replay_text(string op) {
@@ -1097,13 +981,6 @@ namespace WinEvents {
                 btnInstallHook.Enabled = false;
                 */
 
-            } else {
-                if (load_file_path == "undefined") {
-                    MessageBox.Show("未选择文件!", "错误");
-                    return;
-                }
-                task_form = new Form2(this);
-                task_form.run(load_file_path, uitree_path);
             }
 
         }
