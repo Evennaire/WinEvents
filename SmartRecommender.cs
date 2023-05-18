@@ -17,6 +17,7 @@ namespace WinEvents
 
         //lock for recentEvents
         private static object listLock = new object();
+        private bool isConverting = false;
 
         public static SmartRecommender getInstance() { 
             if (instance == null) {
@@ -27,7 +28,7 @@ namespace WinEvents
         //a list of recent events
         private List<JObject> recentEvents = null;
         private Queue<JObject> recentOperations = null;
-        private int maxRecentEvents = 10000;
+        private int maxRecentEvents = 10;
         private int maxRecentOperations = 100;
         public List<String> openingWindows = new List<String>();
         public JObject topWindow = null;
@@ -42,6 +43,7 @@ namespace WinEvents
         private SmartRecommender()
         {
             recentEvents = new List<JObject>();
+            this.recentOperations = new Queue<JObject>();
             openingWindows = new List<String>();
             topWindow = null;
             windowTransition = new WindowTransition();
@@ -56,8 +58,9 @@ namespace WinEvents
 
         public void addNewRecentEvents(JObject newEvent)
         {
-            if (recentEvents.Count >= maxRecentEvents)
+            if (recentEvents.Count >= maxRecentEvents && !isConverting)
             {
+                isConverting = true;
                 flushEventAndConvertToOperation();
             }
             //print the new event when incoming:
@@ -73,26 +76,29 @@ namespace WinEvents
         public void updateTopWindow(JObject topWindow)
         {   
             this.topWindow = topWindow;
-            Console.WriteLine("[Top Window] Changing top window: " + topWindow["title"].ToString());
+            Console.WriteLine("[Top Window] Changing top window: " + topWindow["process_name"].ToString());
             //this.windowTransition.switchingWindow(topWindow);
         }
 
         private void flushEventAndConvertToOperation() {
-            //Thread thread = new Thread(runConvertion);
-            //thread.Start();
+            Thread thread = new Thread(runConvertion);
+            thread.Start();
         }
 
         private void runConvertion() {
+            Console.WriteLine("[Convertion] event cnt: "+this.recentEvents.Count);
             OperationList operationList = new OperationList(this.recentEvents);
             List<JObject> result = operationList.execute();
             // add result operation list into recent operations 
             if (result.Count > 0)
             {
-                if (this.recentOperations.Count >= this.maxRecentOperations)
+                foreach (JObject operation in result)
                 {
-                    this.recentOperations.Dequeue();
-                }
-                foreach (JObject operation in result) {
+                    Console.WriteLine("[Operation] converted operation: " + operation["type"].ToString() );
+                    if (this.recentOperations.Count >= this.maxRecentOperations)
+                    {
+                        this.recentOperations.Dequeue();
+                    }
                     this.recentOperations.Enqueue(operation);
                 }
             }
@@ -100,7 +106,7 @@ namespace WinEvents
             lock (listLock) { 
                 this.recentEvents.Clear();
             }
-            
+            isConverting = false;
         }
 
 

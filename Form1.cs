@@ -35,7 +35,6 @@ namespace WinEvents {
         GlobalHook hook_auto_control = null;
         UIElement ui = null;
         List<JObject> event_list = null;
-        public List<JObject> ui_list = null;
 
         OperationList op_list = null;
         int buffer_len = 100; //每buffer_len个item清空一次
@@ -235,7 +234,6 @@ namespace WinEvents {
 
                  
                     event_list = new List<JObject>();
-                    ui_list = new List<JObject>();
 
                     // op_list = new OperationList(this, ref event_list, op_file);
                     // op_list.callback += loop_info;
@@ -280,9 +278,6 @@ namespace WinEvents {
                 hook.Stop();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
-
-                ui_list.Clear();
-                ui_list = null;
 
 
                 if (op_list != null) {
@@ -529,10 +524,6 @@ namespace WinEvents {
             event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            
-            if (!is_up) {
-                record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
-            }
 
             //和word通讯
             if (top_window_info != null && top_window_info["autoids"] != null && top_window_info["autoids"].ToString() != "[]"
@@ -601,9 +592,6 @@ namespace WinEvents {
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-
-
-            record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
 
             alltime.Stop();
             TimeSpan tt = alltime.Elapsed;
@@ -781,11 +769,6 @@ namespace WinEvents {
 
             event_object.Add("clipboard", ui.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-
-
-            if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return") {
-                record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
-            }
 
             alltime.Stop();
             TimeSpan tt = alltime.Elapsed;
@@ -966,7 +949,6 @@ namespace WinEvents {
             if (btnUnInstall.Enabled == true) {
                 if (op_list == null || op_list.extraction == null) return;
                 /// 重新读取一下uitree
-                op_list.extraction.reset_uitree_dict(Global.List2JArray(ui_list));
                 btnUnInstall_Click(null, null);
                 //btnUnInstall.Enabled = false;
                 //btnInstallHook.Enabled = true;

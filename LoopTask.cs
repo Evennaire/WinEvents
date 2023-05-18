@@ -41,9 +41,7 @@ namespace WinEvents {
 
         }
 
-        public void reset_uitree_dict(JArray uitree) {
-            uitree_dict = build_uitree_dict(uitree);
-        }
+       
 
         public Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
             var dic = new Dictionary<int, JObject>();

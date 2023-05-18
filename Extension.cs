@@ -72,37 +72,6 @@ namespace WinEvents {
                         new_event.Add("type", "chrome");
                         new_event.Remove("uitree");
 
-
-                        // 记录uitree (DOM Tree)
-                        if (mainForm.ui_list != null && jsonObject.ContainsKey("uitree")) {
-                            UITree.capture_screen(task_token, (Int32)new_event["event_index"]);// todo: 采用上一帧的frame
-
-
-                            // 保存截图
-                            if (jsonObject.ContainsKey("capture")) {
-                                string base64 = jsonObject["capture"].ToString();
-                                base64 = base64.Substring(base64.IndexOf(',') + 1);
-                                byte[] byteBuffer = Convert.FromBase64String(base64);
-                                MemoryStream memoryStream = new MemoryStream(byteBuffer);
-                                memoryStream.Position = 0;
-                                using (Bitmap image = (Bitmap)Bitmap.FromStream(memoryStream)) { //image =  Global.Base64StringToBitmap(base64)
-                                    string path = Path.Combine(Global.log_dir, task_token, Global.screenshot_prefix + task_token + "_" + (Int32)new_event["event_index"] + Global.screenshot_suffix);
-                                    image.Save(path);
-                                }
-                                memoryStream.Close();
-                                memoryStream = null;
-                                byteBuffer = null;
-                            }
-
-
-
-                            JObject uitree_item = new JObject();
-                            uitree_item.Add("event_index", new_event["event_index"]);
-                            uitree_item.Add("uitree", jsonObject["uitree"]);
-                            ((JObject)uitree_item["uitree"]).Add("type", "dom");
-                            mainForm.ui_list.Add(uitree_item);
-                        }
-
                         new_event.Add("uncomplete", 0);
                         SmartRecommender.getInstance().addNewRecentEvents(new_event);
                     }

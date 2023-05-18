@@ -42,6 +42,7 @@ namespace WinEvents {
         public OperationList(List<JObject> _event_list) {
             op_list = new List<JObject>();
             event_list = _event_list;
+            event_num = event_list.Count;
         }
 
         public OperationList(Form1 _form, ref List<JObject> _event_list, String _op_file_path) {
@@ -114,7 +115,6 @@ namespace WinEvents {
 
         public List<JObject> execute() {
             int tail = 0;
-            op_json.WriteStartArray();
             while (event_num == -1 || tail < event_num)
             {
                 // check eventlist
@@ -140,31 +140,8 @@ namespace WinEvents {
                     //if (callback != null) callback(res);
 
                     tail += 1;
-
-
-                    //Console.WriteLine(op_list.Count);
-
-                    if (op_list.Count > buffer_len + safe_len)
-                    {
-                        for (int i = 0; i < buffer_len; i++)
-                        {
-                            if (op_list[i]["type"].ToString() != Operation.Event.ToString())
-                            {
-                                op_list[i].WriteTo(op_json);
-                                op_json.Flush();
-                            }
-
-                        }
-                        List<JObject> rest = new List<JObject>();
-                        for (int i = buffer_len; i < op_list.Count; i++)
-                        {
-                            rest.Add(op_list[i]);
-                        }
-                        op_list.Clear();
-                        op_list = rest;
-                    }
+                    //Console.WriteLine("new operation converted " + tail);
                 }
-
                 Thread.Sleep(50);
 
             }
