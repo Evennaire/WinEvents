@@ -371,6 +371,7 @@ namespace WinEvents {
             JObject last_event = null;
             if (tail > 0)
                 last_event = (JObject)event_list[tail - 1];
+            if (last_event==null) return;
 
             //System.Diagnostics.Debug.WriteLine(current_event["keydata"].ToString());
 
@@ -1034,7 +1035,7 @@ namespace WinEvents {
                     && current_op["data"]["context"]["changed"].ToString() == "false" 
                     && last_op_1["type"].ToString() != Operation.WindowFocusChange.ToString()) {
                     //特判：点击任务栏，直接type改为focuschange
-                    if(last_op_1["type"].ToString() == Operation.Click.ToString() && ((JArray)last_op_1["element"]["autoids"]).Count>1 
+                    if(last_op_1["type"].ToString() == Operation.Click.ToString() && last_op_1["element"] !=null && last_op_1["element"]["autoids"]!=null && ((JArray)last_op_1["element"]["autoids"]).Count>1 
                         && last_op_1["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass" 
                         && last_op_1["element"]["autoids"][1]["control_type"].ToString() == ControlType.ToolBar.ProgrammaticName) {
                         last_op_1["type"]=Operation.WindowFocusChange.ToString();
@@ -1124,7 +1125,7 @@ namespace WinEvents {
                             op_object.Add("data", current_op["top_window"]["autoids"]);   //data记录切换后的窗口的autoid
                         op_object.Add("element", last_op_1["data"]["element"]);
                         op_object.Add("top_window", last_op_1["data"]["top_window"]);
-                        if(op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
+                        if(op_object["data"] is JObject &&op_object["data"]["top_window"] != null && ((JObject)op_object["data"]["top_window"]).ContainsKey("changed"))
                         op_object["data"]["top_window"]["changed"] = "false";
                         op_object.Add("context", last_op_1["data"]["context"]);
                         op_object.Add("focused_element", last_op_1["data"]["focused_element"]);

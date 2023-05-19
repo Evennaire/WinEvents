@@ -31,10 +31,10 @@ namespace WinEvents
         private Queue<JObject> recentOperations = null;
         private string recentSummary = null;
         private List<JObject> currentRecommendation = null;
-        private int maxEventGap = 5000;
+        private int maxEventGap = 2000;
         private const int maxRecentOperations = 10;
         private int accumulateOperations = 0;
-        private int lastTimeStamp = -1;
+        private long lastTimeStamp = -1;
         public List<String> openingWindows = new List<String>();
         public JObject topWindow = null;
 
@@ -59,27 +59,31 @@ namespace WinEvents
         {
             this.openingWindows = windows;
             //print the count of current opening windows
-            Console.WriteLine( "[Window List] Updating opening windows, windows cnt: "+windows.Count);
+            //Console.WriteLine( "[Window List] Updating opening windows, windows cnt: "+windows.Count);
         }
 
         public void addNewRecentEvents(JObject newEvent)
         {
             //get the int timestamp element from JObject
-            int timeStamp = (int)newEvent["timestamp_ms"];
-            if ( (timeStamp<0 || timeStamp-lastTimeStamp>maxEventGap) && !isConverting && recentEvents.Count!=0)
+            //Console.WriteLine("event" + newEvent.ToString());
+            long timeStamp = newEvent["timestamp_ms"].Value<long>();
+            //print the new event when incoming:
+            if(newEvent != null)
+            {
+                Console.WriteLine("[Event] Adding new events, event type: " + newEvent["type"].Value<string>()+$" timegap: {timeStamp-lastTimeStamp} is converting {isConverting} recent event count: {recentEvents.Count}");
+                lock (listLock)
+                {
+                    recentEvents.Add(newEvent);
+                }
+            }
+            else { Console.WriteLine("Null new events"); }
+           
+            if ((timeStamp < 0 || timeStamp - lastTimeStamp > maxEventGap) && !isConverting && recentEvents.Count >1)
             {
                 isConverting = true;
                 flushEventAndConvertToOperation();
             }
             lastTimeStamp = timeStamp;
-            //print the new event when incoming:
-            if(newEvent != null)
-            {
-                Console.WriteLine("[Event] Adding new events, event type: " + newEvent["type"].ToString());
-            }else { Console.WriteLine("Null new events"); }
-            lock (listLock) {
-                recentEvents.Add(newEvent);
-            }
         }
 
         public void updateTopWindow(JObject topWindow)
@@ -126,7 +130,9 @@ namespace WinEvents
 
         private async void runOperationSummarization ()
         {
+            Console.WriteLine("**OpenAI summary**");
             this.recentSummary = await OpenAIUtils.getOperationSummarizations(this.recentOperations);
+            Console.WriteLine($"**OpenAI summary**: {this.recentSummary}");
             JObject recommendationResult = await OpenAIUtils.getRecommendations(this.recentSummary, this.openingWindows);
             if ((bool)recommendationResult["legal"])
             {
@@ -134,11 +140,12 @@ namespace WinEvents
                 this.currentRecommendation.Clear();
                 foreach (JObject recommend in recommendList)
                 {
-                    string next_window = recommend["predict"].ToString();
+                    string next_window = recommend["prediction"].ToString();
                     string reason = recommend["reason"].ToString();
                     double next_window_prob = (double)recommend["prob"];
                     double transition_prob = windowTransition.getTransitionProbability(topWindow["process_name"].ToString(), next_window);
-                    double synthesis_prob = next_window_prob * transition_prob;
+                    Console.WriteLine($"openai recommend {next_window}, reason {reason}, prob: {next_window_prob}, transition prob: {transition_prob}");
+                    double synthesis_prob = next_window_prob + transition_prob;
                     JObject synthesis_recommend = new JObject();
                     synthesis_recommend.Add("predict", next_window);
                     synthesis_recommend.Add("prob",(double)synthesis_prob);
@@ -154,7 +161,10 @@ namespace WinEvents
             return this.currentRecommendation;
         }
 
-        
+        public void saveTransitions()
+        {
+            this.windowTransition.saveToFile();
+        }
         
 
     }

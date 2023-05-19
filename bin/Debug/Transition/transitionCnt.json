@@ -1,0 +1,8 @@
+{
+  "(Code, explorer)": 1,
+  "(explorer, chrome)": 1,
+  "(chrome, Code)": 1,
+  "(Code, chrome)": 2,
+  "(chrome, conhost)": 1,
+  "(conhost, Code)": 1
+}

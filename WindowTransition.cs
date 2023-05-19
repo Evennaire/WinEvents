@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Emgu.CV.Aruco;
 
 namespace WinEvents
 {
@@ -22,10 +23,11 @@ namespace WinEvents
         public void switchingWindow(JObject currentTopWindowInfo) {
             //when the top window is changed, we need to update the transitionCnt
             String currentTopWindow  = getCurrentTopWindowFromInfo(currentTopWindowInfo);
-            if (lastWindow == currentTopWindow)
+            if (lastWindow == currentTopWindow || currentTopWindow == "")
             {
                 return;
             }
+            Console.WriteLine($"[Window Transition] recording transitions from {lastWindow} to {currentTopWindow}");
             if (lastWindow != null)
             {
                 if (transitionCnt.ContainsKey(new Tuple<string, string>(lastWindow, currentTopWindow)))
@@ -59,11 +61,14 @@ namespace WinEvents
             // return the transition probability from currentWindow to nextWindow
             if (transitionCnt.ContainsKey(new Tuple<string, string>(currentWindow, nextWindow)))
             {
-                return transitionCnt[new Tuple<string, string>(currentWindow, nextWindow)] / (double)windowOccurence[currentWindow];
+                
+                double transitionProbability = transitionCnt[new Tuple<string, string>(currentWindow, nextWindow)] / (double)windowOccurence[currentWindow];
+                //return the log transition probability
+                return Math.Log(transitionProbability);
             }
             else
             {
-                return 0.0f;
+                return -10.0f;
             }
         }
 
@@ -72,8 +77,8 @@ namespace WinEvents
         {
             if (File.Exists("Transition\\totalCnt.txt"))
             {
-                loadTransitionCnt();
                 loadWindowOccurence();
+                loadTransitionCnt();
                 loadTotalCnt();
             }
             else {
@@ -86,6 +91,8 @@ namespace WinEvents
 
         public void saveToFile()
         {
+            Console.WriteLine("save to file of window transitions");
+            Directory.CreateDirectory("Transition");
             saveTransitionCnt();
             saveWindowOccurence();
             saveTotalCnt();
@@ -102,10 +109,23 @@ namespace WinEvents
         {
             //load the transitionCnt from the file
             string fileName = "Transition\\transitionCnt.json";
-            string json = File.ReadAllText(fileName); 
-            this.transitionCnt = JsonConvert.DeserializeObject<Dictionary<Tuple<string, string>, int>>(json, new JsonSerializerSettings {
-                Converters = {new TupleConverter() }
-            });
+            string json = File.ReadAllText(fileName);
+            JObject jsonObject = JObject.Parse(json);
+            this.transitionCnt = new Dictionary<Tuple<string, string>, int>();
+            foreach (var pair in jsonObject)
+            {
+                // Each key is a string in the format "(string1, string2)".
+                // Split the key to get the two strings.
+                string[] parts = pair.Key.Trim('(', ')').Split(',');
+                string part1 = parts[0].Trim();
+                string part2 = parts[1].Trim();
+
+                // Convert the value to an integer.
+                int value = pair.Value.Value<int>();
+
+                // Add the tuple and the value to the dictionary.
+                this.transitionCnt.Add(new Tuple<string, string>(part1, part2), value);
+            }
         }
 
         private void saveTransitionCnt()
@@ -125,6 +145,7 @@ namespace WinEvents
             string fileName = "Transition\\windowOccurence.json";
             string json = File.ReadAllText(fileName);
             this.windowOccurence = JsonConvert.DeserializeObject<Dictionary<string, int>>(json);
+
         }
 
         private void saveWindowOccurence()

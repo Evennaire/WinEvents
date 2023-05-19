@@ -592,15 +592,18 @@ namespace WinEvents {
                 uint dwHwndThreadID = GetWindowThreadProcessId(hWnd, out dwHwndProcessID); 
 
                 //get process name
-                Process process = Process.GetProcessById((int)dwHwndProcessID);
-                process_name_list.Add(process.ProcessName);
+                
 
                 //get window name
                 if (dwHwndProcessID != Process.GetCurrentProcess().Id || dwHwndThreadID == GetCurrentThreadId()) {
                     GetWindowTextW(hWnd, sb, sb.Capacity);
                     wnd.szWindowName = sb.ToString();
                     if (wnd.szWindowName.Length != 0 && IsAltTabWindow(wnd.hWnd) && wnd.szWindowName != Global.window_name)
+                    {
                         windows_list.Add(wnd.szWindowName);
+                        Process process = Process.GetProcessById((int)dwHwndProcessID);
+                        process_name_list.Add(process.ProcessName);
+                    }
                     //get window class 
                     //GetClassNameW(hWnd, sb, sb.Capacity);
                     //wnd.szClassName = sb.ToString();

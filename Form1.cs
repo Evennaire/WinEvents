@@ -274,6 +274,8 @@ namespace WinEvents {
         /// <param name="sender"></param>
         /// <param name="e"></param>
         public void btnUnInstall_Click(object sender, EventArgs e) {
+            Console.WriteLine("uninstall click");
+            SmartRecommender.getInstance().saveTransitions();
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
                 btnUnInstall.Enabled = false;
