@@ -578,6 +578,7 @@ namespace WinEvents {
 
             //List<WindowInfo> wndList = new List<WindowInfo>();
             List<string> windows_list = new List<string>();
+            List<string> process_name_list = new List<string>();
             //enum all desktop windows 
             EnumWindows(delegate (IntPtr hWnd, int lParam) {
                 WindowInfo wnd = new WindowInfo();
@@ -589,6 +590,10 @@ namespace WinEvents {
                 // 获取窗口的进程和线程id
                 uint dwHwndProcessID;
                 uint dwHwndThreadID = GetWindowThreadProcessId(hWnd, out dwHwndProcessID); 
+
+                //get process name
+                Process process = Process.GetProcessById((int)dwHwndProcessID);
+                process_name_list.Add(process.ProcessName);
 
                 //get window name
                 if (dwHwndProcessID != Process.GetCurrentProcess().Id || dwHwndThreadID == GetCurrentThreadId()) {
@@ -608,7 +613,7 @@ namespace WinEvents {
                 windows_list.Remove("任务切换");
             }
             o.Add("windows_cnt", windows_list.Count); //当前窗口数量
-            SmartRecommender.getInstance().updateOpeningWindows(windows_list);
+            SmartRecommender.getInstance().updateOpeningWindows(process_name_list);
             JArray windows_array = new JArray(windows_list);
             o.Add("windows_list", windows_array);
             o.Add("changed", "false");

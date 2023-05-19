@@ -1,12 +1,170 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Sunny.UI;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics.Eventing.Reader;
 using System.Linq;
+using System.Net.Http;
+using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace WinEvents
 {
-    internal class OpenAIUtils
+    public class OpenAIUtils
     {
+        private static readonly string API_KEY = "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";
+        private static readonly string URL = "https://api.openai.com/v1/completions";
+        private static async Task<string> callAPI(string _prompt, int _max_token = 100, double _temperature = 0.5, bool prob=true)
+        {
+            HttpClient client = new HttpClient();
+            //call openai completion api
+            string json = null;
+            if (prob)
+            {
+                var requestBody = new
+                {
+                    model = "text-davinci-003",
+                    prompt = _prompt,
+                    max_tokens = _max_token,
+                    temperature = _temperature,
+                    logprobs = 1
+                };
+                json = JsonConvert.SerializeObject(requestBody);
+                //client.DefaultRequestHeaders.Add("Content-Type", "application/json");
+            }
+            else
+            {
+                var requestBody = new
+                {
+                    model = "text-davinci-003",
+                    prompt = _prompt,
+                    max_tokens = _max_token,
+                    temperature = _temperature,
+                };
+                json = JsonConvert.SerializeObject(requestBody);
+                //client.DefaultRequestHeaders.Add("Content-Type", "application/json");
+            }
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {API_KEY}");
+            var response = await client.PostAsync(
+            URL,
+                    new StringContent(json, Encoding.UTF8, "application/json")
+                );
+            var responseJson = await response.Content.ReadAsStringAsync();
+            return responseJson;
+        }
+
+        public static async Task<JObject> getRecommendations(string recentSummary, List<string> currentOpeningWindows) {
+            string windowListString = String.Join(",", currentOpeningWindows);
+            string prompt = $"You are a process shifting recommender. We are providing you with the current user activity on the computer in a summary sentence and the current running processes. You help me to infer the possible processes that the user may want to shift to according to his/her current tasks (Be noticed that the desired process may not be on the opening process list). The process name will be and should be given in the form of default naming of Windows process name. Here is one example of how you should output a json form prediction according to given information:\r\n[User's current activity]: The user is making a ppt about robots and searching for related images on the internet.\r\n[Current processes]: [POWERPNT,chrome,conhost,WINWORD,WeChat,msedge]\r\n[Next process predictions]:[{{\"prediction\":\"chrome\",\"reason\":\"go to search for more images\"}},{{\"prediction\":\"WeChat\",\"reason\":\"go to communicate with partners on making ppt\"}},{{\"prediction\":\"PhotoShop\",\"reason\":\"process the image to fit ppt\"}}]\r\nNow here comes the  current activity summary and current running processes of another situation, make your prediction of the next process the user is most likely to use and give the corresponding reason.\r\n[User's current activity]:{recentSummary}\r\n[Current processes]:{windowListString}\r\n[Next process predictions]:";
+            string result = await callAPI(prompt);
+            JObject response = JObject.Parse(result);
+            string answerJsonStr = response["choices"][0]["text"].ToString();
+            JObject answerJson = JObject.Parse(answerJsonStr);
+            //JObject recommend = new JObject();
+            return answerJson;
+        }
+
+        public static async Task<string> getOperationSummarizations(Queue<JObject> operationList)
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (JObject operation in operationList)
+            {
+                string operationDesc = convertOperationToString(operation);
+                if(operationDesc != null)
+                {
+                    sb.Append('*');
+                    sb.Append(operationDesc);
+                    sb.Append('*');
+                    sb.Append("->");
+                }
+                sb.Remove(sb.Length - 2, 2);
+            }
+            string prompt = $"You are a computer activity expert. We are providing you with recent user activities on his/her computers. Your job is to identify and summarize what the user is doing on the Windows computer. The activities may tell you about what software the user is using through the process name (default Windows naming) and some detailed event types like Click or Copy and maybe some texts as hints. The activities are present in the same order as how they happened and connected with '->'. Here is one example:\r\n[User's Latest activities] : *window focus changed to explorer*->*click element in explorer the element text is \"\"\"思维导图.pptx \"\"\" *->*window focus changed to POWERRPNT*->*click element in POWERPNT the element text is \"\"\" 请输入文字\"\"\"  *->*input text in POWERPNT the content is \"\"\" human-AI interaction\"\"\" *->*window focus changed to chrome*->*input text in chrome the content is \"\"\" robot image\"\"\" *->*click element in explorer the element is \"\"\" robot \"\"\" *\r\n[User activity summarization] : The user is making a ppt about robots and searching for related images on internet.\r\nNow comes another user trace:\r\n[User's Latest activities]:{sb.ToString()}\r\n[User Activity summarization]: ";
+            string result = await callAPI(prompt);
+            //convert the result json string to json
+            string content = JObject.Parse(result)["choices"][0]["text"].ToString();
+            return content;
+        }
+
+        private static string convertOperationToString(JObject operation)
+        {
+            string type = operation["type"].ToString();
+            string src;
+            if (operation["src"] != null)
+            {
+                src = operation["src"].ToString();
+            }else
+            {
+                src = operation["top_window"]["process_name"].ToString();
+            }
+            string content;
+            if (operation["element"]!=null)
+            { // the operation with a element may have text descriptions
+                if (operation["param"]["text"] == null)
+                {
+
+                    content = truncateString(operation["param"]["element_chrome"]["text"].ToString());
+                }
+                else
+                {
+                    content = truncateString(operation["param"]["text"].ToString());
+                }
+            }
+            else
+            {
+                content = "";
+            }
+
+            if (type == "SelectText")
+            {
+                if (operation["param"] != null)
+                {
+                    string selectingText = truncateString(operation["param"]["text"].ToString());
+                    return $"select text: \"\"\" {selectingText} \"\"\" in chrome";
+                }
+            }
+            else if (type == "TextInput")
+            {
+
+                return $"input text in {src}, the content is \"\"\" {content} \"\"\" ";
+            }
+            else if (type == "Click")
+            {
+                string tempContent = content == "" ? "[missing]" : content;
+                return $"click element in {src} the element text is \"\"\" {tempContent}\"\"\"";
+            }
+            else if (type == "Copy")
+            {
+                return $"copy elements in {src}, copied {content}";
+            }
+            else if (type == "Paste")
+            {
+                return $"paste content in clipboard into {src}";
+            }
+            else if (type == "DoubleClick")
+            {
+                return $"double click in {src}";
+            }else if (type == "RightClick")
+            {
+                return $"right click in {src}";
+            }else if(type == "WindowFocusChange")
+            {
+                return $"window focus changed to {src}";
+            }
+            return null;
+        }
+
+        private static string truncateString(string originText, int threshold=25)
+        {
+            if (originText.Length > threshold)
+            {
+                string subText = originText.Substring(0, threshold);
+                subText = subText + "...";
+                return subText;
+            }
+            return originText;
+        }
     }
 }

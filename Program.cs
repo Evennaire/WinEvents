@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace WinEvents
@@ -14,7 +14,8 @@ namespace WinEvents
         [STAThread]
         static void Main()
         {
-
+            //Thread thread = new Thread(run);
+            //thread.Start();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             try {
@@ -23,6 +24,7 @@ namespace WinEvents
                 MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
             }
 
+            
             // 测试op.json的生成
             /*
             string event_path = "D:\\download\\实验数据-一周\\1681010985192\\log_1681010985192_event.json";
@@ -32,5 +34,13 @@ namespace WinEvents
             */
             
         }
+
+        /*
+        public static async void run() {
+            Console.WriteLine("calling openai");
+            var result = await OpenAIUtils.callAPI("tell me who is the first president of USA.");
+            Console.WriteLine(result);
+            Thread.Sleep(10000);
+        }*/
     }
 }

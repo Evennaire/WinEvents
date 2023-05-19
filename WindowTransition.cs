@@ -22,6 +22,10 @@ namespace WinEvents
         public void switchingWindow(JObject currentTopWindowInfo) {
             //when the top window is changed, we need to update the transitionCnt
             String currentTopWindow  = getCurrentTopWindowFromInfo(currentTopWindowInfo);
+            if (lastWindow == currentTopWindow)
+            {
+                return;
+            }
             if (lastWindow != null)
             {
                 if (transitionCnt.ContainsKey(new Tuple<string, string>(lastWindow, currentTopWindow)))
@@ -48,7 +52,7 @@ namespace WinEvents
         }
 
         private string getCurrentTopWindowFromInfo(JObject windowInfo) {
-            return windowInfo["type"].ToString();
+            return windowInfo["process_name"].ToString();
         }
 
         public double getTransitionProbability(string currentWindow, string nextWindow) {
