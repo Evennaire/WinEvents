@@ -16,7 +16,7 @@ namespace WinEvents
     {
         private static readonly string API_KEY = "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";
         private static readonly string URL = "https://api.openai.com/v1/completions";
-        private static async Task<string> callAPI(string _prompt, bool prob = true,int _max_token = 1000, double _temperature = 0.5)
+        private static async Task<string> callAPI(string _prompt, bool prob = true, int _max_token = 1000, double _temperature = 0.5)
         {
             HttpClient client = new HttpClient();
             //call openai completion api
@@ -47,12 +47,20 @@ namespace WinEvents
                 //client.DefaultRequestHeaders.Add("Content-Type", "application/json");
             }
             client.DefaultRequestHeaders.Add("Authorization", $"Bearer {API_KEY}");
-            var response = await client.PostAsync(
-            URL,
-                    new StringContent(json, Encoding.UTF8, "application/json")
-                );
-            var responseJson = await response.Content.ReadAsStringAsync();
-            return responseJson;
+            try
+            {
+                var response = await client.PostAsync(
+                    URL,
+                   new StringContent(json, Encoding.UTF8, "application/json")
+               );
+                var responseJson = await response.Content.ReadAsStringAsync();
+                return responseJson;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                return null;
+            }
         }
 
         public static async Task<JObject> getRecommendations(string recentSummary, List<string> currentOpeningWindows) {

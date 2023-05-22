@@ -161,6 +161,7 @@ namespace WinEvents
             return this.currentRecommendation;
         }
 
+
         public void saveTransitions()
         {
             this.windowTransition.saveToFile();

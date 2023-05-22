@@ -68,6 +68,7 @@ namespace WinEvents {
         public ShowEvent script = null;
         bool script_pause = true;
 
+        SelfHostedServer server = null;
         
 
 
@@ -217,6 +218,10 @@ namespace WinEvents {
         /// <param name="e"></param>
         public void btnInstallHook_Click(object sender, EventArgs e) {
             if (btnInstallHook.Enabled == true) {
+                server = new SelfHostedServer();
+                server.Establish();
+                var pythonRunner = new PythonRunner();
+                pythonRunner.RunPythonScript("");
                 bool r = hook.Start();
                 if (r) {
                     btnInstallHook.Enabled = false;
@@ -274,6 +279,7 @@ namespace WinEvents {
         /// <param name="sender"></param>
         /// <param name="e"></param>
         public void btnUnInstall_Click(object sender, EventArgs e) {
+            server.Close();
             Console.WriteLine("uninstall click");
             SmartRecommender.getInstance().saveTransitions();
             if (btnUnInstall.Enabled == true) {

@@ -18,12 +18,16 @@ namespace WinEvents
             //thread.Start();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            Thread t = new Thread(run);
+            t.Start();
+
             try {
                 Application.Run(new MyApplicationContext());
             } catch (Exception ex) {
                 MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
             }
-
+            
             
             // 测试op.json的生成
             /*
@@ -35,12 +39,9 @@ namespace WinEvents
             
         }
 
-        /*
-        public static async void run() {
-            Console.WriteLine("calling openai");
-            var result = await OpenAIUtils.callAPI("tell me who is the first president of USA.");
-            Console.WriteLine(result);
-            Thread.Sleep(10000);
-        }*/
+        
+        public static void run() {
+            WindowSwitcher.SwitchToWindow("Feishu");
+        }
     }
 }

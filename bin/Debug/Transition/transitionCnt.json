@@ -3,6 +3,12 @@
   "(explorer, chrome)": 1,
   "(chrome, Code)": 1,
   "(Code, chrome)": 2,
-  "(chrome, conhost)": 1,
-  "(conhost, Code)": 1
+  "(chrome, conhost)": 5,
+  "(conhost, Code)": 1,
+  "(conhost, chrome)": 3,
+  "(chrome, Feishu)": 1,
+  "(Feishu, chrome)": 2,
+  "(conhost, Feishu)": 2,
+  "(chrome, explorer)": 1,
+  "(explorer, conhost)": 1
 }
