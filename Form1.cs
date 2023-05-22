@@ -106,6 +106,7 @@ namespace WinEvents {
 
 
             extension = new Extension(this);
+            //Console.WriteLine("opening extensions");
             extension.start(50000);
             word_extension = new WordExtension();
             word_extension.start(50001);
@@ -218,12 +219,9 @@ namespace WinEvents {
         /// <param name="e"></param>
         public void btnInstallHook_Click(object sender, EventArgs e) {
             if (btnInstallHook.Enabled == true) {
-                server = new SelfHostedServer();
-                server.Establish();
-                var pythonRunner = new PythonRunner();
-                pythonRunner.RunPythonScript("");
                 bool r = hook.Start();
-                if (r) {
+                if (r) 
+                {
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     /// 设置记录文件
@@ -251,7 +249,17 @@ namespace WinEvents {
                 } else {
                     MessageBox.Show("安装钩子失败!");
                 }
+                Thread t = new Thread(initServerAndPython);
+                t.Start();
             }
+        }
+
+        private void initServerAndPython()
+        {
+            server = new SelfHostedServer();
+            server.Establish();
+            var pythonRunner = new PythonRunner();
+            pythonRunner.RunPythonScript("D:\\contextFlux\\winevents\\ui\\HoverWindow.py");
         }
 
         /*
@@ -279,9 +287,12 @@ namespace WinEvents {
         /// <param name="sender"></param>
         /// <param name="e"></param>
         public void btnUnInstall_Click(object sender, EventArgs e) {
-            server.Close();
+            if (server != null)
+            {
+                server.Close();
+                SmartRecommender.getInstance().saveTransitions();
+            }
             Console.WriteLine("uninstall click");
-            SmartRecommender.getInstance().saveTransitions();
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
                 btnUnInstall.Enabled = false;

@@ -19,9 +19,6 @@ namespace WinEvents
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            Thread t = new Thread(run);
-            t.Start();
-
             try {
                 Application.Run(new MyApplicationContext());
             } catch (Exception ex) {
@@ -29,9 +26,5 @@ namespace WinEvents
             }
         }
 
-        
-        public static void run() {
-            WindowSwitcher.SwitchToWindow("Feishu");
-        }
     }
 }

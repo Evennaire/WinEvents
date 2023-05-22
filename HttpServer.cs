@@ -59,12 +59,12 @@ namespace WinEvents
     {
         public JObject Post(JObject value)
         {
-            bool selected = (bool)value["selected"];
+            bool selected = (bool)value["select"];
             JObject response = new JObject();
             response.Add("recv", true);
             if (selected)
             {
-                string processName = (string)value["process_name"];
+                string processName = (string)value["select_process"];
                 WindowSwitcher.SwitchToWindow(processName);
             }
             return response;

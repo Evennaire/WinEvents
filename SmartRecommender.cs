@@ -31,7 +31,7 @@ namespace WinEvents
         private Queue<JObject> recentOperations = null;
         private string recentSummary = null;
         private List<JObject> currentRecommendation = null;
-        private int maxEventGap = 2000;
+        private int maxEventGap = 1200;
         private const int maxRecentOperations = 10;
         private int accumulateOperations = 0;
         private long lastTimeStamp = -1;
@@ -143,11 +143,18 @@ namespace WinEvents
                     string next_window = recommend["prediction"].ToString();
                     string reason = recommend["reason"].ToString();
                     double next_window_prob = (double)recommend["prob"];
-                    double transition_prob = windowTransition.getTransitionProbability(topWindow["process_name"].ToString(), next_window);
+                    double transition_prob = -10f;
+                    if (topWindow["process_name"].ToString()==next_window){
+                        transition_prob = -1f;
+                    }
+                    else
+                    {
+                        transition_prob = windowTransition.getTransitionProbability(topWindow["process_name"].ToString(), next_window);
+                    }
                     Console.WriteLine($"openai recommend {next_window}, reason {reason}, prob: {next_window_prob}, transition prob: {transition_prob}");
                     double synthesis_prob = next_window_prob + transition_prob;
                     JObject synthesis_recommend = new JObject();
-                    synthesis_recommend.Add("predict", next_window);
+                    synthesis_recommend.Add("process", next_window);
                     synthesis_recommend.Add("prob",(double)synthesis_prob);
                     synthesis_recommend.Add("reason", reason);
                     this.currentRecommendation.Add(synthesis_recommend);

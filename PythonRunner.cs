@@ -10,9 +10,9 @@ namespace WinEvents
             // python.exe needs to be in system PATH
             var startInfo = new ProcessStartInfo("python", scriptPath)
             {
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
+                RedirectStandardOutput = false,
+                UseShellExecute = true,
+                CreateNoWindow = false,
             };
 
             var process = new Process
@@ -22,12 +22,8 @@ namespace WinEvents
 
             process.Start();
 
+            Console.WriteLine("python process started");
             // Read the output (optional)
-            while (!process.StandardOutput.EndOfStream)
-            {
-                var line = process.StandardOutput.ReadLine();
-                Console.WriteLine(line);
-            }
         }
     }
 }

@@ -33,6 +33,7 @@ namespace WinEvents {
                 ws = new WebSocket();
             }
             ws.on_receive += new WebSocket.Receive(receive);
+            Console.WriteLine("starting on port");
             ws.run(port);
         }
 

@@ -1,7 +1,12 @@
 {
-  "Code": 3,
-  "explorer": 2,
-  "chrome": 10,
-  "conhost": 6,
-  "Feishu": 3
+  "Code": 5,
+  "explorer": 7,
+  "chrome": 13,
+  "conhost": 12,
+  "Feishu": 3,
+  "devenv": 1,
+  "WINWORD": 11,
+  "python": 8,
+  "WeChatStore": 4,
+  "SearchApp": 1
 }

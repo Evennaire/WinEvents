@@ -71,6 +71,7 @@ namespace WinEvents {
             server = new WebSocketServer("ws://" + address + ":"+port.ToString());
             status_info = "服务已启动，正在等待连接";
             refresh_ui();
+            //Console.WriteLine(status_info + "ws://" + address + ":" + port.ToString());
             server.Start(socket => {
                 socket.OnOpen = () => {
                     Console.WriteLine("Open!");
