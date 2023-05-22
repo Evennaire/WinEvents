@@ -27,16 +27,6 @@ namespace WinEvents
             } catch (Exception ex) {
                 MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
             }
-            
-            
-            // 测试op.json的生成
-            /*
-            string event_path = "D:\\download\\实验数据-一周\\1681010985192\\log_1681010985192_event.json";
-            string op_path = "D:\\download\\实验数据-一周\\1681026527919\\log_1681010985192_op.json";
-
-            OperationList op = new OperationList(event_path, op_path); // 从event文件生成op文件
-            */
-            
         }
 
         

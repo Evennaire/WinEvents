@@ -16,7 +16,7 @@ namespace WinEvents
     {
         private static readonly string API_KEY = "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";
         private static readonly string URL = "https://api.openai.com/v1/completions";
-        private static async Task<string> callAPI(string _prompt, bool prob = true, int _max_token = 1000, double _temperature = 0.5)
+        private static async Task<string> callAPI(string _prompt, bool prob = true, double _temperature = 0.5, int _max_token = 1000)
         {
             HttpClient client = new HttpClient();
             //call openai completion api
