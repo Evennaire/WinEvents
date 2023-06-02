@@ -42,6 +42,9 @@ namespace WinEvents
         //a event transition object to record the transition probabilities
         private WindowTransition windowTransition = null;
 
+        private List<string> process_filter = new List<string>() { "LogiOverlay", "HxOutlook", "ApplicationFrameHost", "SystemSettings",
+            "NVIDIA Share","TextInputHost","devenv","python"};
+
 
 
         // the initialize function
@@ -88,9 +91,12 @@ namespace WinEvents
 
         public void updateTopWindow(JObject topWindow)
         {   
-            this.topWindow = topWindow;
-            Console.WriteLine("[Top Window] Changing top window: " + topWindow["process_name"].ToString());
-            this.windowTransition.switchingWindow(topWindow);
+            if (!process_filter.Contains(topWindow["process_name"].ToString()))
+            {
+                this.topWindow = topWindow;
+                Console.WriteLine("[Top Window] Changing top window: " + topWindow["process_name"].ToString());
+                this.windowTransition.switchingWindow(topWindow);
+            }
         }
 
         private void flushEventAndConvertToOperation() {

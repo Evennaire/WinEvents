@@ -39,12 +39,18 @@ public static class WindowSwitcher
                     ShowWindow(handle, SW_RESTORE);
                     var result = SetForegroundWindow(handle);
                     SwitchToThisWindow(handle, true);
+                    
                     Console.WriteLine($"switch result: {result}");
                     break;
                 }
             }
             if(!hasIconic)
             {
+                handle = processList[0].MainWindowHandle;
+                ShowWindow(handle, SW_RESTORE);
+                var result = SetForegroundWindow(handle);
+                SwitchToThisWindow(handle, true);
+                Console.WriteLine($"switch result: {result}");
                 Console.WriteLine($"no iconic process of {processName}");
             }
             //Console.WriteLine("switched");

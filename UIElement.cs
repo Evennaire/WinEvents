@@ -579,6 +579,9 @@ namespace WinEvents {
             //List<WindowInfo> wndList = new List<WindowInfo>();
             List<string> windows_list = new List<string>();
             List<string> process_name_list = new List<string>();
+            //create a const list of processes that should not be put in the process name list
+            List<string> process_filter = new List<string>() { "LogiOverlay", "HxOutlook", "ApplicationFrameHost", "SystemSettings",
+            "NVIDIA Share","TextInputHost","devenv","python"};
             //enum all desktop windows 
             EnumWindows(delegate (IntPtr hWnd, int lParam) {
                 WindowInfo wnd = new WindowInfo();
@@ -602,7 +605,11 @@ namespace WinEvents {
                     {
                         windows_list.Add(wnd.szWindowName);
                         Process process = Process.GetProcessById((int)dwHwndProcessID);
-                        process_name_list.Add(process.ProcessName);
+                        if (!process_filter.Contains(process.ProcessName))
+                        {
+                            process_name_list.Add(process.ProcessName);
+                        }
+                        
                     }
                     //get window class 
                     //GetClassNameW(hWnd, sb, sb.Capacity);
