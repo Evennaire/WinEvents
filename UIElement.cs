@@ -161,7 +161,7 @@ namespace WinEvents {
                 string autoid = element.Current.AutomationId;
                 string name = element.Current.Name;
                 string classname = element.Current.ClassName;
-                string controltype = element.Current.ControlType.ProgrammaticName;
+                string controltype = element.Current.ControlType.ProgrammaticName.Replace("ControlType.", "");
 
                 while (autoid != "" || name != "" || classname != "") {
                     //if (autoid == null && name == null) break;
@@ -384,7 +384,7 @@ namespace WinEvents {
 
             //highlight(element);
 
-            //get_cursor_type();
+            get_cursor_type();
 
             if (thread) {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
@@ -695,7 +695,7 @@ namespace WinEvents {
 
 
 
-        string get_cursor_type() {
+        public static string get_cursor_type() {
             CURSORINFO vCurosrInfo;
             vCurosrInfo.cbSize = Marshal.SizeOf(typeof(CURSORINFO));
             GetCursorInfo(out vCurosrInfo);

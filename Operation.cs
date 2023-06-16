@@ -15,6 +15,7 @@ using System.Windows.Automation;
 using System.Threading;
 using System.Drawing.Imaging;
 using Sunny.UI;
+using System.Security.Cryptography;
 
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, 
@@ -76,22 +77,28 @@ namespace WinEvents {
             op_json.WriteStartArray();
             while (event_num == -1 || tail < event_num) {
                 // check eventlist
-                if (event_list.Count > tail && ((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0) {
-                    if (event_list[tail]["type"].ToString() == "mouse" || event_list[tail]["type"].ToString() == "mouse_up")
-                        new_event(event_list, tail);
-                    else if (event_list[tail]["type"].ToString() == "keyboard") {
-                        new_event_keyboard(event_list, tail);
-                    } else if (event_list[tail]["type"].ToString() == "chrome") {
-                        new_event_chrome(event_list, tail);
+                if (event_list.Count > tail) { //
+                    if (((JObject)event_list[tail]).ContainsKey("uncomplete") && (int)event_list[tail]["uncomplete"] == 0) {
+                        if (event_list[tail]["type"].ToString() == "mouse" || event_list[tail]["type"].ToString() == "mouse_up")
+                            new_event(event_list, tail);
+                        else if (event_list[tail]["type"].ToString() == "keyboard") {
+                            new_event_keyboard(event_list, tail);
+                        } else if (event_list[tail]["type"].ToString() == "chrome") {
+                            new_event_chrome(event_list, tail);
+                        } else {
+                            Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
+                        }
+                        tail += 1;
                     } else {
-                        Debug.WriteLine("undefined event type: " + event_list[tail]["type"].ToString());
+                        event_list.Remove(event_list[tail]);
+                        event_num -= 1;
                     }
-
+                    
                     //extraction = new LoopTask(Global.List2JArray(op_list), Global.List2JArray(form.ui_list));
                     //int res = extraction.extract_loop_online();
                     //if (callback != null) callback(res);
 
-                    tail += 1;
+                    
 
                 }
             }
@@ -1045,7 +1052,7 @@ namespace WinEvents {
                 && last_op_1["type"].ToString() == Operation.TextInput.ToString()) {
 
                 current_op["element"] = last_op_1["element"];
-                current_op["param"]["element"] = last_op_1["param"]["element"];
+                //current_op["param"]["element"] = last_op_1["param"]["element"];
                 current_op["param"]["text_before"] = last_op_1["param"]["text_before"];
                 op_list.Remove(last_op_1);
 
@@ -1242,10 +1249,35 @@ namespace WinEvents {
 
                 JObject op_object = new JObject();
                 op_object.Add("src", "win");
-                if (current_op["data"]["element"]["autoids"].Count() > 1 && current_op["data"]["element"]["autoids"][1]["autoid"].ToString() == "Grid")
-                    op_object.Add("type", Operation.MultiSelect.ToString());
-                else
+
+                JObject from_element = (JObject)last_op_1["element"];
+                JObject to_element = (JObject)current_op["data"]["element"];
+                if (compare_element(from_element, to_element)) {
+                    // drag 和 drop的元素是同一个，则为拖拽
                     op_object.Add("type", Operation.Drag.ToString());
+                } else if (((JObject)current_op["data"]["top_window"]).ContainsKey("process_name")
+                     && current_op["data"]["top_window"]["process_name"].ToString() == "explorer") {
+                    // 文件夹内
+                    if (to_element.ContainsKey("autoids")
+                        && to_element["autoids"].Count() > 1
+                        && to_element["autoids"][0]["classname"].ToString() == "UIItemsView") {
+                        op_object.Add("type", Operation.Drag.ToString());
+                    } else {
+                        // 文件移动
+                        op_object.Add("type", Operation.Move.ToString());
+                    }
+                } else { //其它窗口
+                    if (to_element.ContainsKey("autoids")
+                    && to_element["autoids"].Count() > 1
+                    && to_element["autoids"][1]["autoid"].ToString() == "Grid") {
+                        op_object.Add("type", Operation.MultiSelect.ToString());
+                    } else {
+                        op_object.Add("type", Operation.Drag.ToString());
+                    }
+                }
+
+
+                
                 op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                 op_object.Add("event_index", current_op["event_index"]);
                 op_object.Add("element", (JObject)current_op["data"]["element"]);
@@ -1362,6 +1394,29 @@ namespace WinEvents {
             } else {
                 return after.Substring(index);
             }
+        }
+
+        public static bool compare_element(JObject element1, JObject element2) {
+            if (element1 == null || element2 == null) { return false; }
+
+
+            if (element1.ContainsKey("autoids") && element2.ContainsKey("autoids")
+                && ((JArray)element1["autoids"]).Count > 0
+                && ((JArray)element2["autoids"]).Count == ((JArray)element1["autoids"]).Count) {
+
+                for (int i = 0; i < ((JArray)element1["autoids"]).Count; i++) {
+                    if (element1["autoids"][i]["classname"].ToString() != element2["autoids"][i]["classname"].ToString()
+                        || element1["autoids"][i]["name"].ToString() != element2["autoids"][i]["name"].ToString()
+                        || element1["autoids"][i]["autoid"].ToString() != element2["autoids"][i]["autoid"].ToString()
+                        ||  element1["autoids"][i]["control_type"].ToString() != element2["autoids"][i]["control_type"].ToString()) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+
+            return false;
         }
 
     }

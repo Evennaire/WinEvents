@@ -15,9 +15,7 @@ namespace WinEvents
         [STAThread]
         static void Main()
         {
-            //test_op();
-            //test_data();
-            //return;
+            //test_op();test_data();return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             try {
@@ -33,9 +31,9 @@ namespace WinEvents
             string log_dir = "./log";
             string[] dirs = Directory.GetDirectories(log_dir);
             foreach (string dir in dirs) {
-                //if (
-                //    dir.Split('\\')[1] != "填表2"
-                //) continue;
+                if (
+                    dir.Split('\\')[1] != "批量修改列表格式"
+                ) continue;
                 string[] files = Directory.GetFiles(dir);
                 foreach (string file in files) {
                     if (file.EndsWith("_event.json")) {
@@ -53,9 +51,9 @@ namespace WinEvents
             string log_dir = "./log";
             string[] dirs = Directory.GetDirectories(log_dir);
             foreach (string dir in dirs) {
-                //if (
-                //    dir.Split('\\')[1] != "填表2"
-                //) continue;
+                if (
+                    dir.Split('\\')[1] != "批量修改列表格式"
+                ) continue;
                 string[] files = Directory.GetFiles(dir);
                 foreach (string file in files) {
                     if (file.EndsWith("_op.json")) {

@@ -46,6 +46,7 @@ namespace WinEvents {
 
             using (StreamReader file = File.OpenText(file_path)) {
                 string file_content = file.ReadToEnd();
+                if (file_content == "") { return new JArray(); }
                 return (JToken)JsonConvert.DeserializeObject<JToken>(file_content, settings).ToObject(typeof(object), _jsonSerializer);
             }
 

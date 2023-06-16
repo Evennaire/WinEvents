@@ -157,13 +157,11 @@ namespace WinEvents {
                             flag = false;
                         }
                     }
-                    /*
                     if(target_autoid != ""){
                          if (target_autoid != elementNode["autoid"].ToString()) {
                                flag = false;
                          }
                     }
-                    */
                     if (target_classname != "") {
                         if (target_classname != elementNode["classname"].ToString()) {
                             flag = false;

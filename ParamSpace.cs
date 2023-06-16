@@ -19,6 +19,9 @@ namespace WinEvents {
         /// <param name="window2"></param>
         /// <returns></returns>
         public static bool compare_window(JObject uitree, JObject top_window) {
+            if (uitree.ContainsKey("type") && uitree["type"].ToString() == "dom" && top_window["process_name"].ToString() == "Chrome") {
+                return true;
+            }
             //数据不全，返回false
             if (top_window == null || top_window["autoids"] == null || top_window["autoids"].ToString() == "[]" || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"] == null || uitree["children"].ToString() == "[]")
                 return false;

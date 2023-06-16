@@ -270,7 +270,7 @@ namespace WinEvents {
                     // op_list = new OperationList(this, ref event_list, op_file);
                     // op_list.callback += loop_info;
 
-                    rec = new Recorder(new RecorderParams(Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_rec.avi"), 10, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+                    rec = new Recorder(new RecorderParams(Path.Combine(Global.log_dir, task_token, "log_" + task_token + "_rec.avi"), 5, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
@@ -800,12 +800,23 @@ namespace WinEvents {
             event_object.Add("focused_element", element_focused);
             //var focused_element = ui.getFocusedElementInfo(element_focused); // 耗时太久
 
-            if (label_process.Text == "POWERPNT") {// 对于特定app，用上一次点击的元素作为当前正在编辑输入的元素
+            // 检查上一次点击的元素是否还可用
+            bool is_valid = true;
+            try {
+                if (clicked != null) {
+                    var t = clicked.CurrentName;
+                } else {
+                    is_valid = false;
+                }
+            } catch (Exception) {
+                is_valid = false;
+            }
+            if (label_process.Text == "POWERPNT" && is_valid) {// 对于特定app，用上一次点击的元素作为当前正在编辑输入的元素
                 AutomationTree.getElementInfo(clicked, element_focused);
             } else { // 否则用focused element作为当前正在编辑元素
-                if (ui.getFocusedElementInfo(element_focused) == null) {
+                if (AutomationTree.getFocusedElementInfo(element_focused) == null) {
                     event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                    Thread t1 = new Thread(new ThreadStart(() => ui.getFocusedElementInfo(element_focused, true)));
+                    Thread t1 = new Thread(new ThreadStart(() => AutomationTree.getFocusedElementInfo(element_focused, true)));
                     t1.SetApartmentState(ApartmentState.STA);
                     t1.Start();
                 }

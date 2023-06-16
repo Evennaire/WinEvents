@@ -189,6 +189,10 @@ function record_action(e) {
 	data["element"] = element_info
   data["focused_element"] = focused_element_info
 
+  if (e.target.value == null) {
+    data["data"] = focused_element_info["text"]
+  }
+
   if (e.type == "click") {
     data["x"] = e.screenX
     data["y"] = e.screenY
