@@ -672,3 +672,64 @@
 [0617/212946.736:WARNING:chrome_browser_cloud_management_controller.cc(87)] Could not create policy manager as CBCM is not enabled.
 [0617/215541.186:WARNING:chrome_browser_cloud_management_controller.cc(87)] Could not create policy manager as CBCM is not enabled.
 [0617/215922.747:WARNING:chrome_browser_cloud_management_controller.cc(87)] Could not create policy manager as CBCM is not enabled.
+[0617/220404.959:WARNING:resource_bundle.cc(451)] locale_file_path.empty() for locale 
+[0617/220404.959:ERROR:alloy_main_delegate.cc(555)] Could not load locale pak for en-US
+[0617/220404.990:WARNING:chrome_browser_cloud_management_controller.cc(87)] Could not create policy manager as CBCM is not enabled.
+[0617/220405.001:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.001:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.002:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.003:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.004:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.004:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.090:WARNING:resource_bundle.cc(451)] locale_file_path.empty() for locale 
+[0617/220405.090:ERROR:alloy_main_delegate.cc(555)] Could not load locale pak for en-US
+[0617/220405.103:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.103:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.103:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.103:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.132:WARNING:resource_bundle.cc(451)] locale_file_path.empty() for locale 
+[0617/220405.132:ERROR:alloy_main_delegate.cc(555)] Could not load locale pak for en-US
+[0617/220405.158:WARNING:resource_bundle.cc(451)] locale_file_path.empty() for locale 
+[0617/220405.159:ERROR:alloy_main_delegate.cc(555)] Could not load locale pak for en-US
+[0617/220405.160:WARNING:resource_bundle.cc(451)] locale_file_path.empty() for locale 
+[0617/220405.160:ERROR:alloy_main_delegate.cc(555)] Could not load locale pak for en-US
+[0617/220405.256:WARNING:resource_bundle.cc(1166)] locale resources are not loaded
+[0617/220405.256:ERROR:alloy_content_client.cc(110)] No localized string available for id 300
+[0617/220405.342:WARNING:resource_bundle.cc(451)] locale_file_path.empty() for locale 
+[0617/220405.342:ERROR:alloy_main_delegate.cc(555)] Could not load locale pak for en-US
