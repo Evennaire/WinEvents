@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+    <head></head>
+    <body>
+        <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 500px; overflow-x: auto;"></div>
+        <button id="confirmButton" style="float: right;">Confirm</button>
+
+        <script src='https://unpkg.com/gojs@2.1.47/release/go.js'></script>
+        <script>
+            function initDiagram(nodes, links) {
+                var $ = go.GraphObject.make; 
+
+                var myDiagram = $(go.Diagram, "myDiagramDiv", 
+                    { 
+                        layout: $(go.GridLayout, { alignment: go.GridLayout.LeftToRight, spacing: new go.Size(20, 20) })
+                    },
+                    {
+                        "undoManager.isEnabled": true,
+                        "linkingTool.isEnabled": true // 启用LinkingTool
+                    }
+                );
+                
+
+                myDiagram.nodeTemplate =
+                $(go.Node, "Auto",
+                    // { locationSpot: go.Spot.Center },
+                    { movable: true },
+
+                    { fromSpot: go.Spot.AllSides, toSpot: go.Spot.AllSides },  // 允许从所有方向连接
+
+                    $(go.Shape, "Rectangle", { 
+                        fill: "lightblue", width: 100, height: 50,
+                        portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
+                        // allow all kinds of links from and to this port
+                        fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
+                        toLinkable: true, toLinkableSelfNode: false, toLinkableDuplicates: true }
+                    ),
+                    $(go.TextBlock, 
+                        { margin: 15, textAlign: "center", font: "bold 12px sans-serif" }, 
+                        new go.Binding("text", "type")
+                    ),
+
+                    
+                    
+                    
+                    { // this tooltip Adornment is shared by all nodes
+                        toolTip:
+                        $("ToolTip",
+                            $(go.TextBlock, { margin: 4 },  // the tooltip shows the result of calling nodeInfo(data)
+                            new go.Binding("text", "", nodeInfo))
+                        ),
+                    },
+
+                    
+                    {
+                        contextMenu: 
+                        $(go.Adornment, 'Vertical',
+                            $('ContextMenuButton',
+                                $(go.TextBlock, 'Edit'),
+                                { click: function(e, obj) { editNode(obj); } }),
+                            $('ContextMenuButton',
+                                $(go.TextBlock, 'Delete'),
+                                { click: function(e, obj) { deleteNode(obj); } })
+                        )
+                    }
+                );
+
+                myDiagram.linkTemplate =
+                $(go.Link,
+                    $(go.Shape),
+                    $(go.Shape, { toArrow: "Standard" }),
+                    $(go.TextBlock, new go.Binding("text", "info")),
+                    { 
+                        contextMenu: 
+                        $(go.Adornment, 'Vertical',
+                            $('ContextMenuButton',
+                                $(go.TextBlock, 'Edit'),
+                                { click: function(e, obj) { editLink(obj); } }),
+                            $('ContextMenuButton',
+                                $(go.TextBlock, 'Delete'),
+                                { click: function(e, obj) { deleteLink(obj); } })
+                        )
+                    }
+                );
+
+                function editNode(obj) {
+                    // implement the logic to edit a node
+                    // it can be a modal dialog that allows users to edit properties of a node
+                }
+
+                function deleteNode(obj) {
+                    myDiagram.startTransaction('delete node');
+                    myDiagram.remove(obj.part.adornedPart);
+                    myDiagram.commitTransaction('delete node');
+                }
+
+                function editLink(obj) {
+                    // implement the logic to edit a link
+                    // it can be a modal dialog that allows users to edit properties of a link
+                }
+
+                function deleteLink(obj) {
+                    myDiagram.startTransaction('delete link');
+                    myDiagram.remove(obj.part.adornedPart);
+                    myDiagram.commitTransaction('delete link');
+                }
+
+                function getDiagramData() {
+                    return myDiagram.model.toJson();
+                }
+
+                function exportDiagram() {
+                    var json = myDiagram.model.toJson();
+                    console.log(json);
+                }
+
+                function nodeInfo(d) {  // Tooltip info for a node data object
+                    var str = "Node " + d.key + ": " + d.type;
+                    str += "\ntext: " + d.text;
+                    str += "\nelement: " + d.element;
+                    str += "\nwindow: " + d.window;
+                    return str;
+                }
+
+                // 然后你可以在你的确认按钮的点击事件中调用这个函数：
+                document.getElementById('confirmButton').addEventListener('click', exportDiagram);
+
+                myDiagram.toolManager.linkingTool.isEnabled = true;  // 启用链接工具
+
+                // // 创建 LinkingTool
+                var linkingTool = new go.LinkingTool();
+                // // 将 LinkingTool 添加到图表的默认工具集中
+                myDiagram.toolManager.mouseMoveTools.insertAt(0, linkingTool);
+
+                // 监听 linkDrawn 事件，在边创建完成后进行处理
+                myDiagram.addDiagramListener("linkDrawn", function(e) {
+                    var link = e.subject;  // 获取创建的边对象
+                    // 设置边的样式
+                    // link.routing = go.Link.AvoidsNodes;
+                    link.curve = go.Link.Bezier;
+                    link.reshapable = true;
+                    link.relinkableFrom = true;
+                    link.relinkableTo = true;
+                    link.adjusting = go.Link.Stretch;
+                    link.toShortLength = 3;
+
+                });
+
+                linkingTool.linkValidation = function(fromnode, fromport, tonode, toport, link) {
+                    // 检查新增连线是否符合要求
+                    
+                    return true; // 允许连接
+                };
+
+                // 创建一个GraphLinksModel，并使用传入的参数作为节点和边的数据
+                var model = $(go.GraphLinksModel);
+                model.nodeDataArray = nodes;
+                model.linkDataArray = links;
+
+                var estimatedWidth = 600 + myDiagram.model.nodeDataArray.length * 120;
+                var container = document.getElementById("myDiagramDiv");
+                container.style.minWidth = estimatedWidth + "px";
+
+
+                // 将模型应用到图表中
+                myDiagram.model = model;
+
+                
+            }
+
+
+            var initialNodes = /*NODES*/;
+            var initialLinks = /*LINKS*/;
+            initDiagram(initialNodes, initialLinks);
+
+        </script>
+    </body>
+</html>

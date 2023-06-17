@@ -69,9 +69,9 @@
             // tableLayoutPanel9
             // 
             this.tableLayoutPanel9.ColumnCount = 4;
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 10F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
             this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
             this.tableLayoutPanel9.Controls.Add(this.btnUnInstall, 1, 0);
             this.tableLayoutPanel9.Controls.Add(this.button_loop, 2, 0);
@@ -92,7 +92,7 @@
             this.btnUnInstall.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnUnInstall.BackgroundImage")));
             this.btnUnInstall.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.btnUnInstall.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.btnUnInstall.Location = new System.Drawing.Point(76, 8);
+            this.btnUnInstall.Location = new System.Drawing.Point(58, 8);
             this.btnUnInstall.Name = "btnUnInstall";
             this.btnUnInstall.Size = new System.Drawing.Size(30, 30);
             this.btnUnInstall.TabIndex = 3;
@@ -106,12 +106,11 @@
             this.button_loop.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop.BackgroundImage")));
             this.button_loop.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.button_loop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_loop.Location = new System.Drawing.Point(125, 8);
+            this.button_loop.Location = new System.Drawing.Point(107, 8);
             this.button_loop.Name = "button_loop";
-            this.button_loop.Size = new System.Drawing.Size(18, 30);
+            this.button_loop.Size = new System.Drawing.Size(30, 30);
             this.button_loop.TabIndex = 5;
             this.button_loop.UseVisualStyleBackColor = true;
-            this.button_loop.Visible = false;
             this.button_loop.Click += new System.EventHandler(this.button_loop_Click);
             // 
             // btnInstallHook
@@ -120,7 +119,7 @@
             this.btnInstallHook.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnInstallHook.BackgroundImage")));
             this.btnInstallHook.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.btnInstallHook.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.btnInstallHook.Location = new System.Drawing.Point(15, 8);
+            this.btnInstallHook.Location = new System.Drawing.Point(9, 8);
             this.btnInstallHook.Name = "btnInstallHook";
             this.btnInstallHook.Size = new System.Drawing.Size(30, 30);
             this.btnInstallHook.TabIndex = 0;
@@ -132,9 +131,9 @@
             this.label_process.AutoSize = true;
             this.label_process.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label_process.Font = new System.Drawing.Font("微软雅黑", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.label_process.Location = new System.Drawing.Point(149, 0);
+            this.label_process.Location = new System.Drawing.Point(150, 0);
             this.label_process.Name = "label_process";
-            this.label_process.Size = new System.Drawing.Size(95, 46);
+            this.label_process.Size = new System.Drawing.Size(94, 46);
             this.label_process.TabIndex = 6;
             this.label_process.Text = "app";
             this.label_process.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;

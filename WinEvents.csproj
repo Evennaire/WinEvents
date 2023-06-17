@@ -78,6 +78,12 @@
     <Compile Include="Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
+    <Compile Include="Graph.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Graph.Designer.cs">
+      <DependentUpon>Graph.cs</DependentUpon>
+    </Compile>
     <Compile Include="LoopTask.cs" />
     <Compile Include="Operation.cs" />
     <Compile Include="ParamSpace.cs" />
@@ -100,6 +106,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Form2.resx">
       <DependentUpon>Form2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Graph.resx">
+      <DependentUpon>Graph.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
@@ -127,6 +136,9 @@
   <ItemGroup>
     <PackageReference Include="32feet.NET">
       <Version>3.5.0</Version>
+    </PackageReference>
+    <PackageReference Include="CefSharp.WinForms">
+      <Version>114.2.100</Version>
     </PackageReference>
     <PackageReference Include="Emgu.CV">
       <Version>4.5.5.4823</Version>

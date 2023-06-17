@@ -953,8 +953,29 @@ namespace WinEvents {
                 MessageBox.Show("未选择文件!", "错误");
                 return;
             }
+
+            string op_filename = load_file_path;
+            string event_filename = op_filename.Replace("_op.json", "_event.json");
+            string ui_filename = op_filename.Replace("_op.json", "_uitree.json");
+            string data_filename = op_filename.Replace("_op.json", "_data.json");
+            Console.WriteLine(op_filename);
+            OperationList op = new OperationList(event_filename, op_filename); // 从event文件生成op文件
+            UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename); // 从event文件生成op文件
+
+
+            // 按照gpt2.py 读取data文件，转化成文本
+            // gpt调用
+
+            // form2显示任务图，用户反馈机制
+
+            Graph task_graph = new Graph();
+            task_graph.init(data_filename);
+            task_graph.Show();
+
+            /*
             task_form = new Form2(this);
             task_form.run(load_file_path, uitree_path);
+            */
 
         }
 

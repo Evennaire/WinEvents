@@ -1,0 +1,4 @@
+[0617/215509.204:WARNING:chrome_browser_cloud_management_controller.cc(87)] Could not create policy manager as CBCM is not enabled.
+[0617/215509.246:ERROR:component_installer.cc(298)] Failed to verify installation for Widevine Content Decryption Module (C:\Users\even\AppData\Local\CEF\User Data\WidevineCdm\4.10.2652.1).: 系统找不到指定的路径。 (0x3)
+[0617/215608.486:WARNING:chrome_browser_cloud_management_controller.cc(87)] Could not create policy manager as CBCM is not enabled.
+[0617/215700.230:WARNING:chrome_browser_cloud_management_controller.cc(87)] Could not create policy manager as CBCM is not enabled.
