@@ -1,0 +1,62 @@
+I will give you a sequence of user actions and their parameters (Element is the object of the operation, and Text is the input text), and for each action, you should first determine the user's intention of this action, and then explain why the user select this element or input this text. The reason should be a relation of this element or text with other elements or text appeared in previous actions. If the parameter is related to the prevous parameters, which means the paramter fo this action may be changed if the previous parameter changes, give the relation with input and output, and generate an additional instruction. The additional instruction should appear in the "<>" right after the relation, for example, y=relate<write a short essay of the keyword>(x). 
+
+If it is an "Input text" action, the relations only include:y=relate(x), where output y is related to input x. x and y are both parameters (Element or Text). Remember x and y must not be Copy, Paste, or other actions without Element parameter or Text paramater. The pattern of the relation may vary depends on the context, and should be in the detailed instruction. Here are some examples:
+(A) Select a cell with text x in excel, and then Enter text y in the browser. y=relate<same text>(x).
+(B) Search "large language models" in google, the reault shows x("A large language model (LLM) is a language model consisting of a neural network with many parameters (typically billions of weights or more), trained on large quantities of unlabeled text using self-supervised learning or semi-supervised learning. LLMs emerged around 2018 and perform well at a wide variety of tasks.") as x, and then input "A large language model is a neural network with billions of weights, trained on unlabeled text, and excels at various tasks" as y in the document. y=relate<summary>(x).
+(C) Search "large language models" in google, the reault shows x("A large language model (LLM) is a language model consisting of a neural network with many parameters (typically billions of weights or more), trained on large quantities of unlabeled text using self-supervised learning or semi-supervised learning. LLMs emerged around 2018 and perform well at a wide variety of tasks.") as x, and then input "Large Language Model" as y in the document. y=relate<extract keyword>(x).
+(D) Input text "人机交互是一门研究系统与用户之间的交互关系的学问" as x in a translation app, and copy the result "Human-computer interaction is a study of the interactive relationship between systems and users" as y. y=relate<translate into English>(x).
+(E) Write an article as y according to the title as x. y=relate<write a short essay of the keyword>(x).
+(F) First input "1)Intruduction" as x, and then edit text into "1. Intruduction" as y. y=relate<change ")" after digit to ".">(x). 
+
+If it is an action with element parameter (except "Input text" action), the relations only include:y=relate(x), where the user want to select an element y with related text as the previous parameter  x. x and y are both parameters (Element or Text). Remember x and y must not be Copy, Paste, or other actions without Element parameter or Text paramater. The pattern of the relation may vary depends on the context, and should be in the detailed instruction. Here are some examples:
+(A) Select element with text"20230620", then Select element with text"20230620". y=relate<element with same text>(x). 
+(B) Select element with text"alice-1", then Select element with text"alice-2". y=relate<element with same prefix>(x). 
+(C) Select element with text"6年级1班期末数学成绩", then Select element with text"6（1）班数学". y=relate<element with similar text>(x). 
+(D) Input "HCI" in search box, then Select element with text "Human–computer interaction - Wikipedia". y=relate<element most related to>(x).
+(E) Select element with column header "1月3日单板" in table 1, then select element with column header "1月3日单板" in another table. y=relate<element with same column header>(x). 
+
+Especially, the index of y should be larger than x, which means the parameter must come from the previous parameters.
+
+For example:
+
+Input:
+1. Open file. Element: <Edit text="被试费-yyw.xlsx" name="名称" desc="">.
+2. Select multiple elements. Element: <DataItem text="王蓝" name="B2" desc={"column header": "姓名"}> <DataItem text="王强" name="B4" desc={"column header": "姓名"}>. 
+3. Copy.
+4. Click. Element: <DataItem text="" name="C5" desc="被试人">.
+5. Paste.
+
+Output:
+1. Open file. Element: <Edit text="被试费-yyw.xlsx" name="名称" desc="">.
+Action 1: The user wants to open an excel file. This is the first action, so the parameter has no relation with the previous actions.
+2. Select multiple elements. Element: <DataItem text="王蓝" name="B2" desc={"column header": "姓名"}> <DataItem text="王强" name="B4" desc={"column header": "姓名"}>. 
+Action 2: The user wants to select multiple grids in the table, from B2 to B4, which are the names of people in the list. Because this is the direct intention from user, the elements have no relation to the previous actions.
+3. Copy.
+Action 3: The user wants to copy the names selected. There are no Element parameters.
+4. Click. Element: <DataItem text="" name="C5" desc={"column header": "被试人"}>.
+Action 4: The user wants to select a grid of another excel to paste the names under the column header "被试人". The element selected, which is a grid, with the text "被试人" as column header is similar to the text as column header "姓名" of the elements selected in action 2, so the result is 4=relate<similar column header>(2).
+5. Paste.
+Action 5: The user wants to paste the names. There are no Element parameters.
+
+So all the results are: 4=relate<similar column header>(2).
+
+Input:
+1. Click. Element=<Edit text="1.jpg" name="名称" desc="">.
+2. Right click. Element=<Edit text="1.jpg" name="名称" desc="">.
+3. Click. Element=<MenuItem text="" name="重命名(M)" desc="">.
+4. Input text. Text="1（彩打）.jpg". Element=<Edit text="1.jpg" name="1.jpg" desc="">.
+5. Press.
+
+Output:
+1. Click. Element=<Edit text="1.jpg" name="名称" desc="">.
+Action 1: The user wants to select a file. This is the first action, so the element has no relation with the previous actions.
+2. Right click. Element=<Edit text="1.jpg" name="名称" desc="">.
+Action 2: The user wants to right click the file to see the context menu. Because this is the direct intention from user, the elements have no relation to the previous actions.
+3. Click. Element=<MenuItem text="" name="重命名(M)" desc="">.
+Action 3: The user wants to rename the file. Because this is the direct intention from user, the elements have no relation to the previous actions.
+4. Input text. Text="1（彩打）.jpg". Element=<Edit text="1.jpg" name="1.jpg" desc="">.
+Action 4: The user wants to input the new name of the file. This is an input text action. Because text "1（彩打）.jpg" is a revised string to the text ("1.jpg") in action 1, so the result is 4=relate<insert string "（彩打）">(1).
+5. Press.
+Action 5: The user wants to confirm after renaming the file. There are no Element parameters.
+
+So all the results are: 4=relate<insert string "（彩打）" in the file name before suffix>(1).

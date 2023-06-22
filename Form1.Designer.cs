@@ -43,6 +43,7 @@
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.button_loop_trigger = new System.Windows.Forms.Button();
             this.label_loop_info = new System.Windows.Forms.Label();
+            this.button_repo = new System.Windows.Forms.Button();
             this.tableLayoutPanel8.SuspendLayout();
             this.tableLayoutPanel9.SuspendLayout();
             this.tableLayoutPanel3.SuspendLayout();
@@ -68,15 +69,17 @@
             // 
             // tableLayoutPanel9
             // 
-            this.tableLayoutPanel9.ColumnCount = 4;
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
+            this.tableLayoutPanel9.ColumnCount = 5;
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 18F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 18F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 18F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 18F));
+            this.tableLayoutPanel9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 28F));
             this.tableLayoutPanel9.Controls.Add(this.btnUnInstall, 1, 0);
-            this.tableLayoutPanel9.Controls.Add(this.button_loop, 2, 0);
             this.tableLayoutPanel9.Controls.Add(this.btnInstallHook, 0, 0);
-            this.tableLayoutPanel9.Controls.Add(this.label_process, 3, 0);
+            this.tableLayoutPanel9.Controls.Add(this.label_process, 4, 0);
+            this.tableLayoutPanel9.Controls.Add(this.button_loop, 2, 0);
+            this.tableLayoutPanel9.Controls.Add(this.button_repo, 3, 0);
             this.tableLayoutPanel9.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel9.Location = new System.Drawing.Point(3, 3);
             this.tableLayoutPanel9.Name = "tableLayoutPanel9";
@@ -92,7 +95,7 @@
             this.btnUnInstall.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnUnInstall.BackgroundImage")));
             this.btnUnInstall.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.btnUnInstall.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.btnUnInstall.Location = new System.Drawing.Point(58, 8);
+            this.btnUnInstall.Location = new System.Drawing.Point(51, 8);
             this.btnUnInstall.Name = "btnUnInstall";
             this.btnUnInstall.Size = new System.Drawing.Size(30, 30);
             this.btnUnInstall.TabIndex = 3;
@@ -106,7 +109,7 @@
             this.button_loop.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop.BackgroundImage")));
             this.button_loop.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.button_loop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_loop.Location = new System.Drawing.Point(107, 8);
+            this.button_loop.Location = new System.Drawing.Point(95, 8);
             this.button_loop.Name = "button_loop";
             this.button_loop.Size = new System.Drawing.Size(30, 30);
             this.button_loop.TabIndex = 5;
@@ -119,7 +122,7 @@
             this.btnInstallHook.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnInstallHook.BackgroundImage")));
             this.btnInstallHook.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.btnInstallHook.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.btnInstallHook.Location = new System.Drawing.Point(9, 8);
+            this.btnInstallHook.Location = new System.Drawing.Point(7, 8);
             this.btnInstallHook.Name = "btnInstallHook";
             this.btnInstallHook.Size = new System.Drawing.Size(30, 30);
             this.btnInstallHook.TabIndex = 0;
@@ -131,9 +134,9 @@
             this.label_process.AutoSize = true;
             this.label_process.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label_process.Font = new System.Drawing.Font("微软雅黑", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.label_process.Location = new System.Drawing.Point(150, 0);
+            this.label_process.Location = new System.Drawing.Point(179, 0);
             this.label_process.Name = "label_process";
-            this.label_process.Size = new System.Drawing.Size(94, 46);
+            this.label_process.Size = new System.Drawing.Size(65, 46);
             this.label_process.TabIndex = 6;
             this.label_process.Text = "app";
             this.label_process.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -249,6 +252,20 @@
             this.label_loop_info.Text = "未检测到循环";
             this.label_loop_info.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
+            // button_repo
+            // 
+            this.button_repo.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.button_repo.AutoEllipsis = true;
+            this.button_repo.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_repo.BackgroundImage")));
+            this.button_repo.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
+            this.button_repo.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_repo.Location = new System.Drawing.Point(139, 8);
+            this.button_repo.Name = "button_repo";
+            this.button_repo.Size = new System.Drawing.Size(30, 30);
+            this.button_repo.TabIndex = 7;
+            this.button_repo.UseVisualStyleBackColor = true;
+            this.button_repo.Click += new System.EventHandler(this.button_repo_Click);
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
@@ -292,6 +309,7 @@
         private System.Windows.Forms.Label label_loop_info;
         private System.Windows.Forms.Button button_loop_trigger;
         private System.Windows.Forms.Label label_process;
+        private System.Windows.Forms.Button button_repo;
     }
 }
 

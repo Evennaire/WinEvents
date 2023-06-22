@@ -12,6 +12,7 @@ namespace WinEvents {
         static public string window_name = "PCHelper";
         static public string root_dir = Application.StartupPath;
         static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
+        static public string res_dir = Path.Combine(Application.StartupPath, ".\\resource\\");
         static public string screenshot_prefix = "log_";
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
@@ -25,8 +26,6 @@ namespace WinEvents {
 
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
 
-        
-        
 
 
         static public void write_json(string file_path, JToken json) {

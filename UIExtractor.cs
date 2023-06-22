@@ -903,7 +903,7 @@ namespace WinEvents {
             JObject parent1 = new JObject();
             JArray path1 = new JArray();
             for (int i = 0; i < check_res_list1.Count; i++) {
-                Console.WriteLine(check_res_list1[i]["type"].ToString());
+                //Console.WriteLine(check_res_list1[i]["type"].ToString());
                 if (check_res_list1[i]["type"].ToString() != "none") {
                     foreach (JObject ele in (JArray)element1["autoids"])
                         ele1_autoids.Add(ele);
@@ -912,9 +912,9 @@ namespace WinEvents {
                     cur_ele1 = UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
                     //Console.WriteLine(ele1_autoids);
                     if (cur_ele1 != null) {
-                        Console.WriteLine(cur_ele1["name"]);
+                        //Console.WriteLine(cur_ele1["name"]);
                     } else {
-                        Console.WriteLine("cur_ele1 is null");
+                        //Console.WriteLine("cur_ele1 is null");
                     }
                     parent1 = UITree.get_parent(cur_ele1);
 
@@ -923,7 +923,7 @@ namespace WinEvents {
                     break;
                 }
             }
-            if (parent1 != null) Console.WriteLine(parent1["name"]); else Console.WriteLine("parent 1 is null");
+            //if (parent1 != null) Console.WriteLine(parent1["name"]); else Console.WriteLine("parent 1 is null");
             // 找到parent，进行参数迭代
             if (parent1 != null) {
 

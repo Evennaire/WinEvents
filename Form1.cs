@@ -25,6 +25,8 @@ using System.Drawing;
 using System.Runtime.Remoting.Messaging;
 using Captura;
 using UIAutomationClient;
+using CefSharp.WinForms;
+using CefSharp;
 
 namespace WinEvents {
     public partial class Form1 : Form {
@@ -72,6 +74,8 @@ namespace WinEvents {
         public Extension extension = null;
         public WordExtension word_extension = null;
         Form2 task_form = null;
+        TaskSelectionForm taskSelectionForm = null;
+        Graph task_graph = null;
 
 
         // execute
@@ -949,15 +953,18 @@ namespace WinEvents {
         }
 
         public void button_loop_Click(object sender, EventArgs e) {
+            
             if (load_file_path == "undefined") {
-                MessageBox.Show("未选择文件!", "错误");
-                return;
+                load_file_path = "./log/test/log_1687251578863_op.json";
+                MessageBox.Show("未选择文件，已自动选择默认文件：论文摘要", "提示");
+                //return;
             }
 
             string op_filename = load_file_path;
             string event_filename = op_filename.Replace("_op.json", "_event.json");
             string ui_filename = op_filename.Replace("_op.json", "_uitree.json");
             string data_filename = op_filename.Replace("_op.json", "_data.json");
+            string graph_filename = op_filename.Replace("_op.json", "_graph.json");
             Console.WriteLine(op_filename);
             OperationList op = new OperationList(event_filename, op_filename); // 从event文件生成op文件
             UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename); // 从event文件生成op文件
@@ -965,13 +972,20 @@ namespace WinEvents {
 
             // 按照gpt2.py 读取data文件，转化成文本
             // gpt调用
-
+            DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
             // form2显示任务图，用户反馈机制
 
-            Graph task_graph = new Graph();
-            task_graph.init(data_filename);
-            task_graph.Show();
-
+            if (task_graph == null) {
+                task_graph = new Graph();
+                var settings = new CefSettings();
+                settings.CefCommandLineArgs.Add("disable-web-security", "1");
+                Cef.Initialize(settings);
+            } else {
+                task_graph.Dispose();
+                task_graph = new Graph();
+            }
+            task_graph.init(data_filename, graph_filename);
+            task_graph.ShowDialog();
             /*
             task_form = new Form2(this);
             task_form.run(load_file_path, uitree_path);
@@ -1200,7 +1214,42 @@ namespace WinEvents {
 
         }
 
+        private void button_repo_Click(object sender, EventArgs e) {
+            if (taskSelectionForm == null) {
+                taskSelectionForm = new TaskSelectionForm();
+            } else {
+                taskSelectionForm.refresh();
+            }
 
+
+            if (taskSelectionForm.ShowDialog() == DialogResult.No) { // Edit
+                string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
+                task_path = Path.Combine(Global.log_dir, task_path);
+                // 获取task_path里的op文件
+                string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
+                string data_filename = "";
+                if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
+
+                string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
+                string graph_filename = "";
+                if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
+
+                if (task_graph == null) {
+                    task_graph = new Graph();
+                    var settings = new CefSettings();
+                    settings.CefCommandLineArgs.Add("disable-web-security", "1");
+                    Cef.Initialize(settings);
+                } else {
+                    task_graph.Dispose();
+                    task_graph = new Graph();
+
+                }
+                task_graph.init(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
+                task_graph.ShowDialog();
+            } else {
+
+            }
+        }
     }
 
 }

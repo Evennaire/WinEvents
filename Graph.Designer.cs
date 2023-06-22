@@ -31,16 +31,18 @@
             this.chromiumWebBrowser1.ActivateBrowserOnCreation = false;
             this.chromiumWebBrowser1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.chromiumWebBrowser1.Location = new System.Drawing.Point(0, 0);
+            this.chromiumWebBrowser1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.chromiumWebBrowser1.Name = "chromiumWebBrowser1";
-            this.chromiumWebBrowser1.Size = new System.Drawing.Size(1390, 573);
+            this.chromiumWebBrowser1.Size = new System.Drawing.Size(1853, 872);
             this.chromiumWebBrowser1.TabIndex = 0;
             // 
             // Graph
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1390, 573);
+            this.ClientSize = new System.Drawing.Size(1853, 872);
             this.Controls.Add(this.chromiumWebBrowser1);
+            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.Name = "Graph";
             this.Text = "Graph";
             this.ResumeLayout(false);
