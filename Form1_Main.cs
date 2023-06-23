@@ -906,7 +906,7 @@ namespace WinEvents {
             UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename); 
 
             // 调用gpt发现依赖关系，生成graph文件
-            //DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
+            DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
             
             // 调用Form_Graph显示任务图，用户反馈
             if (task_graph == null) {
