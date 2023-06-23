@@ -11,18 +11,64 @@ using System.Windows.Forms;
 using Emgu.CV;
 using Emgu.CV.Structure;
 using Emgu.CV.CvEnum;
+using System.IO;
+using Sunny.UI.Win32;
 
 namespace WinEvents {
-    internal class UITree {
-        /// false: off-line ui data
-        /// true: on-line real time ui
-        //bool mode_online = false;
-        public UITree() {
+    public class UITree {
+        /// ======================================= off-line =======================================
 
+        public static string get_suffix(string ele_text) {
+            //用.分割字符串，返回最后一个
+            string[] words = ele_text.Split('.');
+            //case1: 没有后缀
+            if(words.Length == 1) {
+                return "";
+            }
+            //case2:有后缀
+            return words[words.Length - 1];
         }
 
+        /// 比较两个topwindow（标题，内容）是否相同，用于在窗口中重新找到元素
+        public static bool compare_window(JObject uitree, JObject top_window) {
+            if (uitree.ContainsKey("type") && uitree["type"].ToString() == "dom" && top_window["process_name"].ToString() == "Chrome") {
+                return true;
+            }
+            //数据不全，返回false
+            if (top_window == null || top_window["autoids"] == null || top_window["autoids"].ToString() == "[]" || top_window["autoids"][0] == null || uitree == null || uitree.ToString() == "{}" || uitree["children"] == null || uitree["children"].ToString() == "[]")
+                return false;
+            if (uitree["type"].ToString() != "accessibility") return false;
+            //name、classname、control_type如果非空，就要进行比较
+            //只要存在一次比较不相等，就返回false
+            if (top_window["autoids"][0]["name"].ToString() != "" && uitree.ContainsKey("name") && uitree["name"] != null && uitree["name"].ToString() != "") {
+                if (top_window["autoids"][0]["name"].ToString() != uitree["name"].ToString()) {
+                    return false;
+                }
 
-        /// ======================================= off-line =======================================
+            }
+            if (top_window["autoids"][0]["classname"].ToString() != "" && uitree.ContainsKey("classname") && uitree["classname"] != null && uitree["classname"].ToString() != "") {
+                if (top_window["autoids"][0]["classname"].ToString() != uitree["classname"].ToString()) {
+                    return false;
+                }
+            }
+            if (top_window["autoids"][0]["autoid"].ToString() != "" && uitree.ContainsKey("autoid") && uitree["autoid"] != null && uitree["autoid"].ToString() != "") {
+                if (top_window["autoids"][0]["autoid"].ToString() != uitree["autoid"].ToString()) {
+                    return false;
+                }
+            }
+
+
+            // todo:判断excel的sheet，sheet不同，window也不同
+            string sheet_name = top_window["sheet"].ToString();
+            string uitree_sheet = UITree.get_sheet(uitree);
+            if ((sheet_name != "" && uitree_sheet != "") && sheet_name != uitree_sheet) {
+                return false;
+            }
+
+            //否则返回true
+            return true;
+        }
+
 
         public static JArray getAutoIds(JObject element, JObject root) {
             //TryGetCurrentProperty; while? if-break
@@ -45,7 +91,7 @@ namespace WinEvents {
                     temp.Add("autoid", autoid);
                     temp.Add("name", name);
                     temp.Add("classname", classname);
-                    temp.Add("controltype", controltype);
+                    temp.Add("control_type", controltype);
                     //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
                     autoids.Add(temp);
 
@@ -156,13 +202,11 @@ namespace WinEvents {
                             flag = false;
                         }
                     }
-                    /*
                     if(target_autoid != ""){
                          if (target_autoid != elementNode["autoid"].ToString()) {
                                flag = false;
                          }
                     }
-                    */
                     if (target_classname != "") {
                         if (target_classname != elementNode["classname"].ToString()) {
                             flag = false;
@@ -279,7 +323,7 @@ namespace WinEvents {
                 }
                 JObject path_node = new JObject();
                 path_node.Add("index", cnt);
-                path_node.Add("controltype", child["control_type"].ToString());
+                path_node.Add("control_type", child["control_type"].ToString());
                 path.Insert(0, path_node);
                 child = UITree.get_parent(child);//TreeWalker.ControlViewWalker.GetParent(child);
             }
@@ -296,6 +340,7 @@ namespace WinEvents {
             JArray sheets = (JArray)sheet_children;
             foreach (JObject sheet in sheets) {
                 if (sheet["classname"].ToString() != "ExcelBookTabControl"
+                    && ((JObject)sheet).ContainsKey("children")
                     && ((JArray)sheet["children"]).Count > 0) {
                     return sheet["autoid"].ToString();
                 }
@@ -323,19 +368,22 @@ namespace WinEvents {
         }
 
 
-        public static string capture_screen(int id=-1) {
+        public static string capture_screen(string task_token, int id=-1) {
             Screen s = Screen.PrimaryScreen;
             Rectangle r = s.Bounds;
             int iWidth = r.Width;
             int iHeight = r.Height;
 
             string id_str; if (id == -1) id_str = Guid.NewGuid().ToString(); else id_str = id.ToString();
-            string path = Global.log_dir + Global.screenshot_prefix + id_str + Global.screenshot_suffix;
+            string path = Path.Combine(Utils.log_dir, task_token, Utils.screenshot_prefix + task_token + "_" + id_str + Utils.screenshot_suffix);
 
             using (Bitmap img = new Bitmap(iWidth, iHeight)) {
                 Graphics g = Graphics.FromImage(img);
                 g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighSpeed;
-                g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
+                try {
+                    g.CopyFromScreen(new Point(0, 0), new Point(0, 0), new Size(iWidth, iHeight));
+                } catch { }
+                
 
                 //Console.WriteLine(path);
                 using (var img_t = new Bitmap(img)) {
@@ -350,9 +398,9 @@ namespace WinEvents {
 
 
         public static string compare_screen(int id1, int id2) {
-            string path1 = Global.log_dir + Global.screenshot_prefix + id1 + Global.screenshot_suffix;
-            string path2 = Global.log_dir + Global.screenshot_prefix + id2 + Global.screenshot_suffix;
-            string path = Global.log_dir + Global.screenshot_diff_prefix + id1.ToString() + "_" + id2.ToString() + Global.screenshot_suffix;
+            string path1 = Utils.log_dir + Utils.screenshot_prefix + id1 + Utils.screenshot_suffix;
+            string path2 = Utils.log_dir + Utils.screenshot_prefix + id2 + Utils.screenshot_suffix;
+            string path = Utils.log_dir + Utils.screenshot_diff_prefix + id1.ToString() + "_" + id2.ToString() + Utils.screenshot_suffix;
 
 
             using (Image<Bgr, Byte> img1 = new Image<Bgr, byte>(path1).PyrDown().PyrDown()) {

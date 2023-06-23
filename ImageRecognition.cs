@@ -13,6 +13,7 @@ using Emgu.CV.CvEnum;
 using Emgu.CV.Features2D;
 using Emgu.CV.Util;
 using Emgu.CV.Cuda;
+using System.IO;
 
 namespace WinEvents
 {
@@ -52,7 +53,7 @@ namespace WinEvents
             };
 
                 // load model and inference
-                string modelFilePath = Global.root_dir + "\\best.onnx";
+                string modelFilePath = Path.Combine(Utils.res_dir, "best.onnx");
                 var session = new InferenceSession(modelFilePath);
                 IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
 
@@ -163,7 +164,7 @@ namespace WinEvents
                         g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), mouse_rect);
                         //标记list的index
                         g.DrawString("vertical:" + index_x.ToString() + " , horizontal:" + index_y.ToString(), font, new SolidBrush(Color.Yellow), new PointF(mouse_rect.Right, mouse_rect.Top));
-                        img.Save(Global.log_dir + "cap_sibling_" + path_suffix);
+                        img.Save(Utils.log_dir + "cap_sibling_" + path_suffix);
                     }
                     //根据个数判断list/table
                     if (x_sibling_list.Count >= 3 && y_sibling_list.Count >= 3)

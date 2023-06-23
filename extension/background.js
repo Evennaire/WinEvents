@@ -1,3 +1,57 @@
+/// 记录当前所有tab
+var tabStore = {};         // <-- Collection of tabs
+chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
+    tabStore[tabId] = tab;
+    update_current_tab()
+});
+
+/// 初始化tabStore
+chrome.tabs.query({}, function(tabs) {
+    for (var i = 0; i < tabs.length; i++) {
+        tabStore[tabs[i].id] = tabs[i]
+    }
+})
+
+/// 获取当前打开的所有tab
+function get_all_tabs() {
+    const tabs_info = []
+    //遍历字典tabStore
+    for (var id in tabStore) {
+        var tab_info = {}
+        tab_info["tab_id"] = id
+        tab_info["tab_url"] = tabStore[id].url
+        tab_info["tab_title"] = tabStore[id].title
+        tabs_info.push(tab_info)
+    }
+    return tabs_info
+}
+
+/// 记录当前tab
+current_tab = {"id":0, "url":"", "title":""}
+function update_current_tab() {
+    chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+        current_tab = tabs[0]
+    });
+}
+// 初始化current_tab
+update_current_tab()
+
+// 获取当前tab信息
+function get_current_tab() {
+    var tab_id = current_tab.id
+    var tab_url = current_tab.url
+    var tab_title = current_tab.title
+    return {"tab_id": tab_id, "tab_url": tab_url, "tab_title": tab_title}
+}
+
+
+
+
+
+
+
+
+
 /// newTab
 chrome.tabs.onCreated.addListener(function(tab) {
     timestamp_ms = new Date().getTime()
@@ -6,12 +60,14 @@ chrome.tabs.onCreated.addListener(function(tab) {
         var data = {}
         data["type_from_chrome"] = "newTab"
         data["timestamp_ms"] = timestamp_ms
+        data["context"] = get_all_tabs()
+        data["top_tab"] = get_current_tab()
         data["tab_id"] = tab.id
         data["tab_url"] = tab.pendingUrl
         data["tab_title"] = tab.title
         send({cmd:"AddEvent", data:data})
     }
-
+    update_current_tab()
     //console.log('new tab ' + tab.id + " " + tab.url + " " + tab.title)
 });
 
@@ -26,26 +82,65 @@ chrome.webNavigation.onCommitted.addListener(function(details) {
         var data = {}
         data["type_from_chrome"] = "updateTab"
         data["timestamp_ms"] = timestamp_ms
+        data["context"] = get_all_tabs()
+        data["top_tab"] = get_current_tab()
         data["tab_id"] = details.tabId
         data["tab_url"] = details.url
         send({cmd:"AddEvent", data:data})
 
         //console.log("++++++++++++++++++++++ navigation " + timestamp_ms + " " + details.transitionType + details.url)
+        update_current_tab()
     }
 })
 
 /// closeTab
 chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
     timestamp_ms = new Date().getTime()
+
+    var url = ""
+    var title = ""
+    if (tabId in tabStore) {
+        url = tabStore[tabId].url
+        title = tabStore[tabId].title
+    }
+
     var data = {}
     data["type_from_chrome"] = "closeTab"
     data["timestamp_ms"] = timestamp_ms
+    data["context"] = get_all_tabs()
+    data["top_tab"] = get_current_tab()
     data["tab_id"] = tabId
-    data["tab_url"] = null
-    data["tab_title"] = null
+    data["tab_url"] = url
+    data["tab_title"] = title
     send({cmd:"AddEvent", data:data})
-    
+
+    update_current_tab()
+    delete tabStore[tabId];
     //console.log('close tab ' + tabId)
+});
+
+/// switchTab
+chrome.tabs.onActivated.addListener(function(activeInfo) {
+    timestamp_ms = new Date().getTime()
+
+    var tabId = activeInfo.tabId
+    var url = ""
+    var title = ""
+    if (tabId in tabStore) {
+        url = tabStore[tabId].url
+        title = tabStore[tabId].title
+    }
+
+    var data = {}
+    data["type_from_chrome"] = "switchTab"
+    data["timestamp_ms"] = timestamp_ms
+    data["context"] = get_all_tabs()
+    data["top_tab"] = get_current_tab()
+    data["tab_id"] = tabId
+    data["tab_url"] = url
+    data["tab_title"] = title
+    send({cmd:"AddEvent", data:data})
+    update_current_tab()
 });
 
 
@@ -64,6 +159,7 @@ chrome.tabs.onUpdated.addListener(function (tabId , info) {
       // your code ...
     }
 });
+
 
 
 
@@ -102,7 +198,7 @@ function webSocketInit(service) {
     };
     ws.onmessage = function (result) {
         console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
-        receive(result.data)
+        receive(result.data, send)
     };
     ws.onerror = function(error){
         console.log("ws ERROR! " +error)
@@ -127,7 +223,7 @@ function reconnect(service) {
 
 function send(data) {
     //console.log("ready state: "+ connection.readyState)
-    if (connection.readyState > 1) {
+    if (connection.readyState != 1) {
     } else {
         console.log("sent " + data)
         connection.send(JSON.stringify(data));
@@ -188,8 +284,9 @@ function wait(ms) {
 
 
 
-
-async function receive(data){
+// request: {type: "automate", op: "Click", param: {}}
+async function receive(data, callback_send){
+    console.log(data)
     var request = JSON.parse(data);
     console.log("bg received: " + request)
     if (request.type === 'get') {
@@ -198,7 +295,7 @@ async function receive(data){
             
             function (response) {
                 console.log('来自content的回复：'+JSON.stringify(response));
-                send(response)
+                callback_send(response)
             }
         );
     } else if (request.type === 'automate') {
@@ -228,7 +325,7 @@ async function receive(data){
             console.log("send to content.")
             sendMessageToContentScript(request, function (response) { // response: {cmd: "AutomateDone", data: "data todo"}
                 console.log('来自content的回复：'+JSON.stringify(response));
-                send(response)
+                callback_send(response)
                 return true
             })
 
@@ -249,7 +346,7 @@ async function receive(data){
             }
             var data = {op: request.op, success: true}
             var response = {cmd: "AutomateDone", data: data}
-            send(response)
+            callback_send(response)
         }
 
     }
@@ -284,16 +381,27 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
         
         capture = null
         chrome.tabs.captureVisibleTab(null, {}, function (image) {
+            // 加入截图
             capture = image
             //console.log("captured" + image)
             //saveScreenshot(image)
             request.message.data["capture"] = capture
+
+            // 加入当前tab的信息
+            request.message.data["top_tab"] = get_current_tab()
+            
+            // 加入当前context
+            request.message.data["context"] = get_all_tabs()
+
             send(request.message)
             
         });
         
     }
 });
+
+
+            
 
 
 

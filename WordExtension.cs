@@ -13,15 +13,15 @@ namespace WinEvents
 {
     public class WordExtension
     {
-        WebSocket ws = null;
+        Utils.WebSocket ws = null;
         public void start(int port)
         {
             Trace.WriteLine("WordExtension start");
             if (ws == null)
             {
-                ws = new WebSocket();
+                ws = new Utils.WebSocket();
             }
-            ws.on_receive += new WebSocket.Receive(receive);
+            ws.on_receive += new Utils.WebSocket.Receive(receive);
             ws.run(port);
         }
 

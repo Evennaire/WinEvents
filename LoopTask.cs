@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using System.Windows.Automation;
 using System.Drawing;
 using System.Diagnostics;
+using System.IO;
 
 namespace WinEvents {
 
@@ -29,7 +30,10 @@ namespace WinEvents {
         Dictionary<int, JObject> uitree_dict = null;
         JArray op_list_extend = null;
 
-        public LoopTask(JArray op_list, JArray uitree) {
+        public string task_token = "undefined";
+
+        public LoopTask(JArray op_list, JArray uitree, string ts) {
+            task_token = ts;
             op_list_origin = op_list;
             //ui_tree = uitree;
            
@@ -41,7 +45,7 @@ namespace WinEvents {
             uitree_dict = build_uitree_dict(uitree);
         }
 
-        public Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
+        public static Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
             var dic = new Dictionary<int, JObject>();
             foreach (JToken item in uitree.Children()) {
                 JObject ui_item = item as JObject;
@@ -93,7 +97,7 @@ namespace WinEvents {
             while (index >= 0 && index <= max_index) {
                 index = event_index + delta * flag;
                 //找到了，返回uitree
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
+                if (uitree_dict.ContainsKey(index) && UITree.compare_window(uitree_dict[index], top_window)) {
                     //JObject ret = uitree_dict[index];
                     //ret.Add("event_index", index.ToString());
                     //return ret;
@@ -107,7 +111,7 @@ namespace WinEvents {
             //再单向找剩下的
             do {
                 index = event_index + delta * flag;
-                if (uitree_dict.ContainsKey(index) && ParamSpace.compare_window(uitree_dict[index], top_window)) {
+                if (uitree_dict.ContainsKey(index) && UITree.compare_window(uitree_dict[index], top_window)) {
                     //JObject ret = uitree_dict[index];
                     //ret.Add("event_index", index.ToString());
                     //return ret;
@@ -126,7 +130,7 @@ namespace WinEvents {
         /// <summary>
         /// 实时抽取循环
         /// </summary>
-        public int extract_loop_online() {            
+        public int extract_loop_online() {
             Dictionary<string, int> op_cnt = new Dictionary<string, int>();
             optype_list = new List<string>();
             opdata_list = new List<JObject>();
@@ -187,7 +191,7 @@ namespace WinEvents {
             // loop extraction
 
             int last_index = op_list_origin.Count - 1;
-            int left_bound = last_index >= Global.WINDOW_SIZE ? last_index - Global.WINDOW_SIZE : 0;
+            int left_bound = last_index >= Utils.WINDOW_SIZE ? last_index - Utils.WINDOW_SIZE : 0;
 
 
             List<List<Tuple<int, int>>> pairs_list = new List<List<Tuple<int, int>>>();
@@ -341,7 +345,7 @@ namespace WinEvents {
                 if (((JObject)param1["element"]).ContainsKey("autoids") && ((JObject)param2["element"]).ContainsKey("autoids")) {
                     if (param1["element"]["autoids"].Count() > 0 && param2["element"]["autoids"].Count() > 0) {
                         float cnt = 0;
-                        if (param1["element"]["autoids"][0]["controltype"].ToString() == param2["element"]["autoids"][0]["controltype"].ToString()) {
+                        if (param1["element"]["autoids"][0]["control_type"].ToString() == param2["element"]["autoids"][0]["control_type"].ToString()) {
                             cnt += 1;
                         }
                         if (param1["element"]["autoids"][0]["autoid"].ToString() == param2["element"]["autoids"][0]["autoid"].ToString()) {
@@ -383,7 +387,7 @@ namespace WinEvents {
         /// 根据已抽取循环进行参数泛化
         /// </summary>
         public void parameterize() {
-            min_iter_num = Global.max_iter_num;
+            min_iter_num = Utils.max_iter_num;
             int window_record_index = 0;
             for (int i = 0; i < all_pairs.Count; i++) {
                 int loop1 = all_pairs[i].Item1;
@@ -492,8 +496,16 @@ namespace WinEvents {
                     topwindow_loop1_list.Add(loop1_topwindow);
                     topwindow_loop2_list.Add(loop2_topwindow);
                     //找到截图路径
-                    string screen_cap_1 = Global.log_dir+"cap_"+op_list_origin[loop1]["event_index"].ToString()+".jpg";
-                    string screen_cap_2= Global.log_dir+"cap_"+op_list_origin[loop2]["event_index"].ToString()+".jpg";
+                    string screen_cap_1 = Path.Combine(
+                        Utils.log_dir, 
+                        task_token, 
+                        Utils.screenshot_prefix+task_token+"_"+op_list_origin[loop1]["event_index"].ToString()+Utils.screenshot_suffix
+                    );
+                    string screen_cap_2 = Path.Combine(
+                        Utils.log_dir, 
+                        task_token, 
+                        Utils.screenshot_prefix+task_token+"_"+op_list_origin[loop2]["event_index"].ToString()+Utils.screenshot_suffix
+                    );
                     string event_index1 = op_list_origin[loop1]["event_index"].ToString();
                     string event_index2 = op_list_origin[loop2]["event_index"].ToString();
 
@@ -592,7 +604,7 @@ namespace WinEvents {
                                     }
                                     g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop1_x_sibling[loop1_index_x]);
                                     g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop2_x_sibling[loop2_index_x]);
-                                    img.Save(Global.log_dir + "merged_x_sibling_"+i.ToString()+".jpg");
+                                    img.Save(Utils.log_dir + "merged_x_sibling_"+i.ToString()+".jpg");
                                 }
                             } else {
                                 iter_params.Add(new List<JObject>());
@@ -662,7 +674,7 @@ namespace WinEvents {
                                     }
                                     g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop1_y_sibling[loop1_index_y]);
                                     g.DrawRectangle(new System.Drawing.Pen(Color.Yellow, 3), loop2_y_sibling[loop2_index_y]);
-                                    img.Save(Global.log_dir + "merged_y_sibling_"+i.ToString()+".jpg");
+                                    img.Save(Utils.log_dir + "merged_y_sibling_"+i.ToString()+".jpg");
                                 }
                             } else {
                             iter_params.Add(new List<JObject>());
@@ -783,10 +795,10 @@ namespace WinEvents {
             switch (type){ 
                 case"element":
                     //比较第一层autoid的controltype,若controltyp不等则返回false
-                    if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["controltype"]!= null
-                        && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["controltype"]!= null){
-                        //Console.WriteLine(data1["element"]["autoids"][0]["controltype"].ToString() + " ==? " + data2["element"]["autoids"][0]["controltype"].ToString());
-                        if(data1["element"]["autoids"][0]["controltype"].ToString() != data2["element"]["autoids"][0]["controltype"].ToString()) {
+                    if(data1["element"]!=null && data1["element"]["autoids"]!=null && ((JArray)data1["element"]["autoids"]).Count > 0 && data1["element"]["autoids"][0]["control_type"]!= null
+                        && data2["element"]!=null && data2["element"]["autoids"]!=null && ((JArray)data2["element"]["autoids"]).Count > 0 && data2["element"]["autoids"][0]["control_type"]!= null){
+                        //Console.WriteLine(data1["element"]["autoids"][0]["control_type"].ToString() + " ==? " + data2["element"]["autoids"][0]["control_type"].ToString());
+                        if(data1["element"]["autoids"][0]["control_type"].ToString() != data2["element"]["autoids"][0]["control_type"].ToString()) {
                             return false;
                         } else
                             return true;
@@ -810,9 +822,9 @@ namespace WinEvents {
                     
                     break;
                 case "focused_element":
-                    if(data1["focused_element"]!=null && data1["focused_element"]["autoids"]!=null && ((JArray)data1["focused_element"]["autoids"]).Count > 0 && data1["focused_element"]["autoids"][0]["controltype"]!= null
-                        && data2["focused_element"]!=null && data2["focused_element"]["autoids"]!=null && ((JArray)data2["focused_element"]["autoids"]).Count > 0 && data2["focused_element"]["autoids"][0]["controltype"]!= null){
-                        if(data1["focused_element"]["autoids"][0]["controltype"].ToString() != data2["focused_element"]["autoids"][0]["controltype"].ToString())
+                    if(data1["focused_element"]!=null && data1["focused_element"]["autoids"]!=null && ((JArray)data1["focused_element"]["autoids"]).Count > 0 && data1["focused_element"]["autoids"][0]["control_type"]!= null
+                        && data2["focused_element"]!=null && data2["focused_element"]["autoids"]!=null && ((JArray)data2["focused_element"]["autoids"]).Count > 0 && data2["focused_element"]["autoids"][0]["control_type"]!= null){
+                        if(data1["focused_element"]["autoids"][0]["control_type"].ToString() != data2["focused_element"]["autoids"][0]["control_type"].ToString())
                             return false;
                         else
                             return true;
@@ -964,12 +976,12 @@ namespace WinEvents {
                 JObject new_res = new JObject();
                 new_res.Add("index",i);
                 new_res.Add("name",cur_layer_autoids["name"]);
-                new_res.Add("controltype",cur_layer_autoids["controltype"]);
+                new_res.Add("control_type",cur_layer_autoids["control_type"]);
                 new_res.Add("type","none");
                 //1.根据该层control_type，初步判断list/table
-                if(cur_layer_autoids["controltype"]!= null && (cur_layer_autoids["controltype"].ToString() == "ControlType.ListItem" || cur_layer_autoids["controltype"].ToString() == "ControlType.TabItem"))
+                if(cur_layer_autoids["control_type"]!= null && (cur_layer_autoids["control_type"].ToString() == "ControlType.ListItem" || cur_layer_autoids["control_type"].ToString() == "ControlType.TabItem"))
                     new_res["type"] = "list";
-                else if(cur_layer_autoids["controltype"]!= null && cur_layer_autoids["controltype"].ToString() == "ControlType.DataItem")
+                else if(cur_layer_autoids["control_type"]!= null && cur_layer_autoids["control_type"].ToString() == "ControlType.DataItem")
                     new_res["type"] = "table";
                 //2.否则进一步判断
                 else{
@@ -1469,7 +1481,7 @@ namespace WinEvents {
                     op_list_extend.Add(op);
                 }
             }
-            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+            Utils.write_json(Path.Combine(Utils.log_dir, task_token, "gen.json"), op_list_extend);
         }
 
         public void build_executable_json_test(List<int> op_index, List<List<JObject>> test_iter_param)
@@ -1515,7 +1527,7 @@ namespace WinEvents {
                         op_list_extend.Add(op);
                 }
             }
-            Global.write_json(Global.log_dir + "gen.json", op_list_extend);
+            Utils.write_json(Path.Combine(Utils.log_dir, task_token, "gen.json"), op_list_extend);
         }
 
         public JObject get_uitree_from_loopindex(int loop1)

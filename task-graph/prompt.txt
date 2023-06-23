@@ -1,0 +1,26 @@
+I will give you a sequence of text parameters of user actions, and for each text parameter, you should find out if the pivot text has relation with the parameter of other text, and give a sentence to describe the relation.
+For example:
+
+Input:
+1. "11"
+2. "11"
+4. "yes"
+
+Output:
+Action 2: The text has no relation with previous parameters.
+Action 4: Because text "yes" is the result of checking if the text "11" (action 1) and the text "11" (action 2), the text "yes" of action 4 comes from the text of action 1 and action 2.
+So all the results are: 4=relate[check if the two strings are the same](1,2)
+
+Input:
+1. "Toolformer: Language Models Can Teach Themselves to Use Tools"
+5. "搜索"
+6. "Language models (LMs) exhibit remarkable abilities to solve new tasks from just a few examples or textual instructions, especially at scale. They also, paradoxically, struggle with basic functionality, such as arithmetic or factual lookup, where much simpler and smaller models excel. In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds. We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API. We incorporate a range of tools, including a calculator, a Q&A system, a search engine, a translation system, and a calendar. Toolformer achieves substantially improved zero-shot performance across a variety of downstream tasks, often competitive with much larger models, without sacrificing its core language modeling abilities."
+8. "This paper introduced Toolformer, a model trained to use external tools via simple APIs to improve performance of Language models"
+
+Output:
+Action 5: The text has no relation with previous parameters.
+Action 6: The text of action 6 has no relation with previous parameters.
+Action 8: Because the text is the summary of the long text (action 6), the text of action 8 comes from the text of action 6.
+So all the results are: 8=relate[summarize the text](6)
+
+Input:

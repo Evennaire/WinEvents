@@ -337,7 +337,7 @@ namespace WinEvents
                     string process_name = Process.GetProcessById(pid).ProcessName;
 
                     // filter events from self
-                    if (process_name != Global.process_name) {
+                    if (process_name != Utils.process_name) {
                         int mouseDelta = (short)((MyMouseHookStruct.mouseData >> 16) & 0xffff);
                         MouseEventArgs e = new MouseEventArgs(
                             button,

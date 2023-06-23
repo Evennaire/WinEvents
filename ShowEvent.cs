@@ -30,7 +30,7 @@ namespace WinEvents
     {
         public Dictionary<int,IntPtr> record_window_dic = new Dictionary<int,IntPtr>();
 
-        Form1 mainForm = null;
+        Form1_Main mainForm = null;
 
         long still_threshold = 0;
         long last_event_timestamp = 0;
@@ -39,7 +39,7 @@ namespace WinEvents
         public bool next = false;
         public bool resume = false;
         bool first_op = true;
-        public ShowEvent(Form1 _mainForm) {
+        public ShowEvent(Form1_Main _mainForm) {
             init_listener();
             mainForm = _mainForm;
         }
@@ -60,7 +60,7 @@ namespace WinEvents
             try {
                 var element = sender as AutomationElement;
                 if (element != null) {
-                    Console.WriteLine(Form1.get_timestamp_ms() + " New Window opened: {0}", element.Current.Name);
+                    Console.WriteLine(Form1_Main.get_timestamp_ms() + " New Window opened: {0}", element.Current.Name);
                     window_opened = true;
                 }
             } catch (ElementNotAvailableException) {
@@ -68,7 +68,7 @@ namespace WinEvents
         }
 
         private void event_callBack(object src, EventArgs e) {
-            long ts = Form1.get_timestamp_ms();
+            long ts = Form1_Main.get_timestamp_ms();
             //Console.WriteLine(ts + " StructureChangedEvent received");
             last_event_timestamp = ts;
         }
@@ -81,7 +81,7 @@ namespace WinEvents
             foreach (JObject op in list) {
 
                 /// 页面达到静态后再继续，still_threshold
-                while (Form1.get_timestamp_ms() - last_event_timestamp < still_threshold) {
+                while (Form1_Main.get_timestamp_ms() - last_event_timestamp < still_threshold) {
                     Thread.Sleep(100);
                 }
                 /// 如果上一个操作是WindowOpen，则等待windowOpen后再运行
@@ -529,11 +529,11 @@ namespace WinEvents
             AutomationElement to = null;
             //System.Diagnostics.Debug.WriteLine(from_element.ToString());
             if (from_element.ContainsKey("type") && from_element["type"].ToString() == "excel") {
-                from = findElementByExcel(from_element["controltype"].ToString(), from_element["autoid"].ToString());
-                to = findElementByExcel(to_element["controltype"].ToString(), to_element["autoid"].ToString());
+                from = findElementByExcel(from_element["control_type"].ToString(), from_element["autoid"].ToString());
+                to = findElementByExcel(to_element["control_type"].ToString(), to_element["autoid"].ToString());
             } else if (from_element.ContainsKey("type") && from_element["type"].ToString() == "explorer") {
-                from = findElementByExplorer(from_element["controltype"].ToString(), from_element["suffix"].ToString(), (Int32)from_element["order"]);
-                to = findElementByExplorer(to_element["controltype"].ToString(), to_element["suffix"].ToString(), (Int32)to_element["order"]);
+                from = findElementByExplorer(from_element["control_type"].ToString(), from_element["suffix"].ToString(), (Int32)from_element["order"]);
+                to = findElementByExplorer(to_element["control_type"].ToString(), to_element["suffix"].ToString(), (Int32)to_element["order"]);
             } else if (from_element.ContainsKey("parent") && to_element.ContainsKey("parent")){
                 from = findElementByParent(from_element);
                 to = findElementByParent(to_element);
@@ -583,8 +583,8 @@ namespace WinEvents
 
         public void do_drag(AutomationElement element, AutomationElement to)
         {
-            UIElement.highlight(element);
-            UIElement.highlight(to);
+            //UIElement.highlight(element);
+            //UIElement.highlight(to);
             bool invoke = false;
             if (!invoke) {
                 int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
@@ -762,6 +762,7 @@ namespace WinEvents
         ///autoids类型
         public bool textInput(string current_text, JObject element, string process_name) {
             if (element == null) return false;
+            if (current_text == null) return false;
             AutomationElement x = null;
             if (element.ContainsKey("parent")) {
                 x = findElementByParent(element);
@@ -1023,7 +1024,7 @@ namespace WinEvents
                 foreach (AutomationElement x in xs) {
                     List<AutomationElement> y = null;
                     Task findall = Task.Run(() => {
-                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["controltype"].ToString(), max_len, is_root);
+                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["control_type"].ToString(), max_len, is_root);
                     });
                     TimeSpan ts = TimeSpan.FromMilliseconds(3000);
                     if (findall.Wait(ts) == true && y != null) {
@@ -1062,8 +1063,7 @@ namespace WinEvents
 
         ///通过image matching方式查找目标元素
         public Rectangle findElementByImage(string template_path, Rectangle template_rect) {
-            //进行当前页面的截图操作
-            string path1 = UITree.capture_screen();
+            string path1 = UITree.capture_screen("tmp");
             Image img1 = Image.FromFile(path1);
             Image img_template_whole = Image.FromFile(template_path);
             Image img_template1 = ImageRecognition.cutImage(img_template_whole, template_rect.Location, template_rect.Width, template_rect.Height);
@@ -1110,7 +1110,7 @@ namespace WinEvents
                         {
                             if (cur_ele.Current.ControlType.ProgrammaticName != control_type)
                                 flag = false;
-                            if (suffix != "" && suffix != FileExplorer.get_suffix(cur_ele.Current.Name))
+                            if (suffix != "" && suffix != UITree.get_suffix(cur_ele.Current.Name))
                                 flag = false;
                             if (flag)
                                 cur_order += 1;
@@ -1143,7 +1143,7 @@ namespace WinEvents
                         flag = false;
                     }
                     if(target_suffix != ""){
-                         if (target_suffix != FileExplorer.get_suffix(elementNode.Current.Name)) {
+                         if (target_suffix != UITree.get_suffix(elementNode.Current.Name)) {
                                flag = false;
                          }
                     }
@@ -1215,9 +1215,8 @@ namespace WinEvents
         /// 获得top_window元素
         private AutomationElement FindTopWindow()
         {
-            var ui = new UIElement();
             IntPtr target_ptr = GetForegroundWindow();
-            foreach (AutomationElement window in ui.getVisibleWindowElements()){
+            foreach (AutomationElement window in getVisibleWindowElements()){
                 if (FindWindow(window.Current.ClassName, window.Current.Name) == target_ptr)
                     return window;
             }
@@ -1245,11 +1244,10 @@ namespace WinEvents
         ///查找目标窗口
         AutomationElement tryFindWindowByAutoIds(JObject autoids)
         {
-            UIElement ui = new UIElement();
              //三个属性分别找一遍，直到找到，否则返回空
             if (autoids["name"].ToString() != "")
             {
-                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                foreach (AutomationElement window in getVisibleWindowElements())
                 {
                     if (window.Current.Name == autoids["name"].ToString())
                         return window;
@@ -1257,7 +1255,7 @@ namespace WinEvents
             }
             if (autoids["autoid"].ToString() != "")
             {
-                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                foreach (AutomationElement window in getVisibleWindowElements())
                 {
                     if (window.Current.AutomationId == autoids["autoid"].ToString())
                         return window;
@@ -1265,7 +1263,7 @@ namespace WinEvents
             }
             if (autoids["classname"].ToString() != "")
             {
-                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                foreach (AutomationElement window in getVisibleWindowElements())
                 {
                     if (window.Current.ClassName == autoids["classname"].ToString())
                         return window;
@@ -1428,7 +1426,7 @@ namespace WinEvents
             AutomationElement current_window = FindTopWindow();
             if (current_window != null && parent_autoids[parent_autoids.Count - 1]["classname"].ToString() == current_window.Current.ClassName) {
                 x = FindTreeViewDescendants(current_window, 0, parent_autoids[0]["name"].ToString(), parent_autoids[0]["autoid"].ToString(),
-                                            parent_autoids[0]["classname"].ToString(), parent_autoids[0]["controltype"].ToString(), 10, false);
+                                            parent_autoids[0]["classname"].ToString(), parent_autoids[0]["control_type"].ToString(), 10, false);
             } else {
                 //Console.WriteLine("top window not found " + current_window.Current.Name + " " + parent_autoids[parent_autoids.Count - 1]["classname"].ToString());
             }
@@ -1449,7 +1447,7 @@ namespace WinEvents
 
                 /// 根据name和classname找
                 List<AutomationElement> childs = FindTreeViewDescendants(parent, 0, autoids[0]["name"].ToString(), autoids[0]["autoid"].ToString(),
-                                            autoids[0]["classname"].ToString(), autoids[0]["controltype"].ToString(), 10, false);
+                                            autoids[0]["classname"].ToString(), autoids[0]["control_type"].ToString(), 10, false);
                 AutomationElement child = null;
                 if (childs != null && childs.Count > 0) {
                     child = childs[0];
@@ -1467,7 +1465,7 @@ namespace WinEvents
                 if (child != null) {
                     foreach (JObject path_node in path) { /// 根据path往下找
                         int path_node_index = (Int32)path_node["index"];
-                        string control_type = path_node["controltype"].ToString();
+                        string control_type = path_node["control_type"].ToString();
 
                         child = TreeWalker.ControlViewWalker.GetFirstChild(child);
                         while (child != null && path_node_index > 0) {
@@ -1516,7 +1514,28 @@ namespace WinEvents
             return false;
         }
 
+        /// 获取桌面上所有可见窗口（可能会包含某些不可见窗口）
+        public List<AutomationElement> getVisibleWindowElements() {
+            /// 找到所有可见窗口
+            var desktop = AutomationElement.RootElement;
+            var condition = new AndCondition(
+                new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
+                );
+            var elementCollection = desktop.FindAll(TreeScope.Children, condition);
 
+            /// 过滤已经最小化的窗口
+            var windows = new List<AutomationElement>();
+            foreach (AutomationElement window in elementCollection) {
+                object patternObj;
+                if (window.TryGetCurrentPattern(WindowPattern.Pattern, out patternObj)) {
+                    var windowPattern = (WindowPattern)patternObj;
+                    if (windowPattern.Current.WindowVisualState != WindowVisualState.Minimized)
+                        windows.Add(window);
+                }
+            }
+            return windows;
+        }
 
         // ===================== dll =====================
 

@@ -1,18 +1,22 @@
 {
-   "manifest_version": 2,
-   "name":"pc-helper",
-   "version": "1.0.0",
-   "description": "Automating Your Task",
-   "icons": {
+	"manifest_version": 2,
+	"name":"pc-helper",
+	"version": "1.0.0",
+	"description": "Automating Your Task",
+	"icons": {
 		"16": "icon.png",
 		"48": "icon.png",
 		"128": "icon.png"
-   },
+	},
+	// "browser_action": {
+	// 	"default_title": "PCHelper",
+	// 	"default_popup": "popup.html"
+	// },
 	// "action":{
 	// 	"default_icon":{
 	// 		"16": "icon.png"
 	// 	},
-	// 	"default_title":"Click to connect",
+	// 	"default_title":"PCHelper",
 	// 	"default_popup": "popup.html"
 		
 	// },
@@ -48,6 +52,9 @@
 			],
 			"run_at": "document_end" 
 		}
+	],
+	"web_accessible_resources": [
+		"rpa/*.json"
 	]
 	
 }

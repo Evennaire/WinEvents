@@ -1,5 +1,21 @@
 # WinEvents
 
+## 安装和录制说明（Windows系统）
+
+1. 安装浏览器插件
+  + Chrome浏览器进入链接：chrome://extensions/
+  + 打开右上角“开发者模式”
+  + 选择左上角“加载已解压的扩展程序”，选择该文件夹下的"extension"文件夹，即可安装我们的浏览器插件
+2. 切换到bin/Debug/，双击WinEvnts.exe运行测试程序。点击第一个按钮开始录制，点击第二个按钮结束录制。录制过程可能会遇到轻微卡顿，稍作等待或停止录制即可。可以间断录制，重复多次，建议每个录制片段在一小时以内。
+3. 测试结束后可以右键任务栏小图标关闭程序，生成的数据在bin/Debug/log文件夹里。
+
+## 数据预处理说明
+
+1. 录制好的文件在bin/Debug/log文件夹下，每段录制对应一个文件夹
+2. pip安装requirements.txt里的python依赖
+3. 运行`./op_process/op.py`，将所有录制文件夹里的event.json处理成相应的op.json
+4. 运行`./task_graph/gpt.py`，将op.json文件中记录的操作提取后生成Excel文件，方便观察
+
 ## Event & Operation
 
 ### 定义

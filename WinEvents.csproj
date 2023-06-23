@@ -52,47 +52,68 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
-    <Reference Include="UIAutomationClient" />
-    <Reference Include="UIAutomationTypes" />
+    <Reference Include="UIAutomationClient">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="UIAutomationTypes">
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Bluetooth.cs" />
-    <Compile Include="Extension.cs" />
-    <Compile Include="Form2.cs">
+    <Compile Include="UIController.cs" />
+    <Compile Include="ChromeExtension.cs" />
+    <Compile Include="Form2_Loop.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form2.Designer.cs">
-      <DependentUpon>Form2.cs</DependentUpon>
+    <Compile Include="Form2_Loop.Designer.cs">
+      <DependentUpon>Form2_Loop.cs</DependentUpon>
     </Compile>
-    <Compile Include="Global.cs" />
+    <Compile Include="TaskGraph.cs" />
+    <Compile Include="Utils.cs" />
     <Compile Include="GlobalHook.cs" />
-    <Compile Include="Form1.cs">
+    <Compile Include="Form1_Main.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form1.Designer.cs">
-      <DependentUpon>Form1.cs</DependentUpon>
+    <Compile Include="Form1_Main.Designer.cs">
+      <DependentUpon>Form1_Main.cs</DependentUpon>
+    </Compile>
+    <Compile Include="DependencyExtractor.cs" />
+    <Compile Include="Form3_Graph.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form3_Graph.Designer.cs">
+      <DependentUpon>Form3_Graph.cs</DependentUpon>
     </Compile>
     <Compile Include="LoopTask.cs" />
     <Compile Include="Operation.cs" />
-    <Compile Include="ParamSpace.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ScreenRecorder.cs" />
     <Compile Include="ShowEvent.cs" />
+    <Compile Include="TaskRepository.cs" />
+    <Compile Include="Form4_TaskSelection.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form4_TaskSelection.Designer.cs">
+      <DependentUpon>Form4_TaskSelection.cs</DependentUpon>
+    </Compile>
     <Compile Include="TrayIcon.cs" />
-    <Compile Include="UIControl.cs">
+    <Compile Include="Form2_Loop_Panel.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="UIElement.cs" />
+    <Compile Include="UIExtractor.cs" />
     <Compile Include="UITree.cs" />
-    <Compile Include="WebSocket.cs" />
     <Compile Include="ImageRecognition.cs" />
-	<Compile Include="WordExtension.cs" />
-    <EmbeddedResource Include="Form1.resx">
-      <DependentUpon>Form1.cs</DependentUpon>
+    <Compile Include="WordExtension.cs" />
+    <EmbeddedResource Include="Form1_Main.resx">
+      <DependentUpon>Form1_Main.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Form2.resx">
-      <DependentUpon>Form2.cs</DependentUpon>
+    <EmbeddedResource Include="Form2_Loop.resx">
+      <DependentUpon>Form2_Loop.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form3_Graph.resx">
+      <DependentUpon>Form3_Graph.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
@@ -104,6 +125,9 @@
       <DependentUpon>Resources.resx</DependentUpon>
       <DesignTime>True</DesignTime>
     </Compile>
+    <EmbeddedResource Include="Form4_TaskSelection.resx">
+      <DependentUpon>Form4_TaskSelection.cs</DependentUpon>
+    </EmbeddedResource>
     <None Include="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
@@ -120,6 +144,9 @@
   <ItemGroup>
     <PackageReference Include="32feet.NET">
       <Version>3.5.0</Version>
+    </PackageReference>
+    <PackageReference Include="CefSharp.WinForms">
+      <Version>114.2.100</Version>
     </PackageReference>
     <PackageReference Include="Emgu.CV">
       <Version>4.5.5.4823</Version>
@@ -139,6 +166,9 @@
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.1</Version>
     </PackageReference>
+    <PackageReference Include="SharpAvi">
+      <Version>3.0.1</Version>
+    </PackageReference>
     <PackageReference Include="SunnyUI">
       <Version>3.2.3.1</Version>
     </PackageReference>
@@ -157,6 +187,17 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\stop_record.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <COMReference Include="UIAutomationClient1">
+      <Guid>{944DE083-8FB8-45CF-BCB7-C477ACB2F897}</Guid>
+      <VersionMajor>1</VersionMajor>
+      <VersionMinor>0</VersionMinor>
+      <Lcid>0</Lcid>
+      <WrapperTool>tlbimp</WrapperTool>
+      <Isolated>False</Isolated>
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </COMReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

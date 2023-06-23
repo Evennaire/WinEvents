@@ -1,0 +1,248 @@
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+using System.Collections.Generic;
+using System;
+using System.Net;
+using System.Text;
+using Fleck;
+using System.Diagnostics;
+using System.Linq;
+
+namespace WinEvents {
+    class Utils {
+        static public string process_name = "WinEvents";
+        static public string window_name = "PCHelper";
+        static public string root_dir = Application.StartupPath;
+        static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
+        static public string res_dir = Path.Combine(Application.StartupPath, ".\\resource\\");
+        static public string screenshot_prefix = "log_";
+        static public string screenshot_suffix = "_cap.jpg";
+        static public string screenshot_diff_prefix = "diff_";
+
+        static public bool cv_speedup = false;
+
+        static public int max_iter_num = 100;
+
+        // dp for loop extraction online
+        static public int WINDOW_SIZE = 50;
+
+        static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
+
+
+
+        static public void write_json(string file_path, JToken json) {
+            StreamWriter streamWriter = File.CreateText(file_path);
+            JsonWriter jsonWriter = new JsonTextWriter(streamWriter);
+            jsonWriter.Formatting = Formatting.Indented;
+            json.WriteTo(jsonWriter);
+            jsonWriter.Flush();
+            streamWriter.Close();
+        }
+
+
+        static public JToken read_json(string file_path) {
+            JsonSerializerSettings settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
+            JsonSerializer _jsonSerializer = JsonSerializer.Create(settings);
+
+
+            using (StreamReader file = File.OpenText(file_path)) {
+                string file_content = file.ReadToEnd();
+                if (file_content == "") { return new JArray(); }
+                return (JToken)JsonConvert.DeserializeObject<JToken>(file_content, settings).ToObject(typeof(object), _jsonSerializer);
+            }
+
+        }
+
+        static public JArray List2JArray(List<JObject> list) {
+            JArray res = new JArray();
+            try {
+                foreach (JObject obj in list) { // todo：集合已修改，可能无法执行枚举操作
+                    res.Add(obj);
+                }
+            } catch (Exception e) { }
+            
+            return res;
+        }
+
+
+        public class GPT {
+
+            public static string apiKey = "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";
+
+            public static string call_gpt_4(string prompt) {
+
+
+                return "";
+            }
+
+            public static string call_gpt_35(string prompt) {
+                var endpoint = "https://api.openai.com/v1/chat/completions";
+
+                var request = (HttpWebRequest)WebRequest.Create(endpoint);
+                request.Method = "POST";
+                request.Headers["Authorization"] = "Bearer " + apiKey;
+                request.ContentType = "application/json";
+
+                string requestBody = $@"{{
+                ""model"": ""gpt-3.5-turbo"",
+                ""messages"": [{{""role"": ""user"", ""content"": ""{prompt}""}}],
+                ""temperature"": 0
+            }}";
+
+                Console.WriteLine(requestBody);
+
+                byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
+                request.ContentLength = byteArray.Length;
+
+                using (Stream dataStream = request.GetRequestStream()) {
+                    dataStream.Write(byteArray, 0, byteArray.Length);
+                }
+
+                try {
+                    using (WebResponse response = request.GetResponse()) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string responseJson = reader.ReadToEnd();
+                                Console.WriteLine(responseJson);
+                                JObject res = JObject.Parse(responseJson);
+                                return res["choices"][0]["message"]["content"].ToString();
+                            }
+                        }
+                    }
+                } catch (WebException ex) {
+                    using (WebResponse response = ex.Response) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string errorJson = reader.ReadToEnd();
+                                Console.WriteLine(errorJson);
+                                return "";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        public class WebSocket {
+            public delegate void Receive(string message);
+            public event Receive on_receive;
+
+            List<IWebSocketConnection> allSockets = new List<IWebSocketConnection>();
+            Thread serverThread = null;
+            public string status_info = "服务未开启";
+            readonly Form1_Main form = null;
+            WebSocketServer server = null;
+
+
+            public WebSocket(Form1_Main _form = null) {
+                form = _form;
+            }
+
+            private void refresh_ui() {
+                if (form != null) {
+                    form.call_refresh();
+                }
+            }
+
+            public void run(int port) {
+                serverThread = new Thread(new ThreadStart(delegate { setup_server(port); }));
+                serverThread.Start();
+                serverThread.Priority = ThreadPriority.Highest;
+            }
+
+            public void stop() {
+                status_info = "服务未开启";
+                refresh_ui();
+                if (server != null) {
+                    server.ListenerSocket.Close();
+                    server = null;
+                }
+                if (serverThread != null) {
+                    serverThread.Abort();
+                    serverThread = null;
+                }
+            }
+
+            void setup_server(int port) {
+                string address = "127.0.0.1";
+                /*
+                string name = Dns.GetHostName();
+                IPAddress[] ipadrlist = Dns.GetHostAddresses(name);
+                foreach (IPAddress ipadr in ipadrlist) {
+                    if (ipadr.AddressFamily.Equals(AddressFamily.InterNetwork) && !ipadr.ToString().StartsWith("127.0.0")) {
+                        Console.WriteLine(ipadr.ToString());
+                        address = ipadr.ToString();
+                    }
+                }
+                */
+
+                FleckLog.Level = LogLevel.Error;
+
+                server = new WebSocketServer("ws://" + address + ":" + port.ToString());
+                status_info = "服务已启动，正在等待连接";
+                refresh_ui();
+                server.Start(socket => {
+                    socket.OnOpen = () => {
+                        Console.WriteLine("Open!");
+                        allSockets.Add(socket);
+                        status_info = "新client已连接";
+                        Trace.WriteLine("新client已连接");
+                        refresh_ui();
+                    };
+                    socket.OnClose = () => {
+                        Console.WriteLine("Close!");
+                        allSockets.Remove(socket);
+                        status_info = "对方连接已断开";
+                        Trace.WriteLine("对方连接已断开");
+                        refresh_ui();
+                    };
+                    socket.OnMessage = message => {
+                        if (on_receive != null) {
+                            on_receive(message);
+                        } else {
+                            receive(message);
+                            allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+                            Trace.WriteLine("send", message);
+                        }
+                    };
+
+
+                    /// 接受文件
+                    socket.OnBinary = file => {
+                        string path = ("./test.txt");
+                        //创建一个文件流
+                        FileStream fs = new FileStream(path, FileMode.Create);
+                        //将byte数组写入文件中
+                        fs.Write(file, 0, file.Length);
+                        //所有流类型都要关闭流，否则会出现内存泄露问题
+                        fs.Close();
+                    };
+                    socket.OnError = error => {
+                        Console.WriteLine("Error!");
+                        allSockets.Remove(socket);
+                        status_info = "连接出错";
+                        refresh_ui();
+                    };
+                });
+
+            }
+
+            public void receive(string message) {
+                Console.WriteLine(message);
+                Trace.WriteLine("receive:" + message);
+                allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+            }
+            public void send(string message) {
+                Console.WriteLine("sending to " + allSockets.Count + " clients");
+                allSockets.ToList().ForEach(s => {
+                    s.Send(message);
+                });
+            }
+        }
+    }
+
+}
