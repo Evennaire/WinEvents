@@ -30,7 +30,7 @@ namespace WinEvents
     {
         public Dictionary<int,IntPtr> record_window_dic = new Dictionary<int,IntPtr>();
 
-        Form1 mainForm = null;
+        Form1_Main mainForm = null;
 
         long still_threshold = 0;
         long last_event_timestamp = 0;
@@ -39,7 +39,7 @@ namespace WinEvents
         public bool next = false;
         public bool resume = false;
         bool first_op = true;
-        public ShowEvent(Form1 _mainForm) {
+        public ShowEvent(Form1_Main _mainForm) {
             init_listener();
             mainForm = _mainForm;
         }
@@ -60,7 +60,7 @@ namespace WinEvents
             try {
                 var element = sender as AutomationElement;
                 if (element != null) {
-                    Console.WriteLine(Form1.get_timestamp_ms() + " New Window opened: {0}", element.Current.Name);
+                    Console.WriteLine(Form1_Main.get_timestamp_ms() + " New Window opened: {0}", element.Current.Name);
                     window_opened = true;
                 }
             } catch (ElementNotAvailableException) {
@@ -68,7 +68,7 @@ namespace WinEvents
         }
 
         private void event_callBack(object src, EventArgs e) {
-            long ts = Form1.get_timestamp_ms();
+            long ts = Form1_Main.get_timestamp_ms();
             //Console.WriteLine(ts + " StructureChangedEvent received");
             last_event_timestamp = ts;
         }
@@ -81,7 +81,7 @@ namespace WinEvents
             foreach (JObject op in list) {
 
                 /// 页面达到静态后再继续，still_threshold
-                while (Form1.get_timestamp_ms() - last_event_timestamp < still_threshold) {
+                while (Form1_Main.get_timestamp_ms() - last_event_timestamp < still_threshold) {
                     Thread.Sleep(100);
                 }
                 /// 如果上一个操作是WindowOpen，则等待windowOpen后再运行
@@ -583,8 +583,8 @@ namespace WinEvents
 
         public void do_drag(AutomationElement element, AutomationElement to)
         {
-            UIElement.highlight(element);
-            UIElement.highlight(to);
+            //UIElement.highlight(element);
+            //UIElement.highlight(to);
             bool invoke = false;
             if (!invoke) {
                 int dx = (int)(element.Current.BoundingRectangle.Left + element.Current.BoundingRectangle.Right) / 2;
@@ -1110,7 +1110,7 @@ namespace WinEvents
                         {
                             if (cur_ele.Current.ControlType.ProgrammaticName != control_type)
                                 flag = false;
-                            if (suffix != "" && suffix != FileExplorer.get_suffix(cur_ele.Current.Name))
+                            if (suffix != "" && suffix != UITree.get_suffix(cur_ele.Current.Name))
                                 flag = false;
                             if (flag)
                                 cur_order += 1;
@@ -1143,7 +1143,7 @@ namespace WinEvents
                         flag = false;
                     }
                     if(target_suffix != ""){
-                         if (target_suffix != FileExplorer.get_suffix(elementNode.Current.Name)) {
+                         if (target_suffix != UITree.get_suffix(elementNode.Current.Name)) {
                                flag = false;
                          }
                     }
@@ -1215,9 +1215,8 @@ namespace WinEvents
         /// 获得top_window元素
         private AutomationElement FindTopWindow()
         {
-            var ui = new UIElement();
             IntPtr target_ptr = GetForegroundWindow();
-            foreach (AutomationElement window in ui.getVisibleWindowElements()){
+            foreach (AutomationElement window in getVisibleWindowElements()){
                 if (FindWindow(window.Current.ClassName, window.Current.Name) == target_ptr)
                     return window;
             }
@@ -1245,11 +1244,10 @@ namespace WinEvents
         ///查找目标窗口
         AutomationElement tryFindWindowByAutoIds(JObject autoids)
         {
-            UIElement ui = new UIElement();
              //三个属性分别找一遍，直到找到，否则返回空
             if (autoids["name"].ToString() != "")
             {
-                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                foreach (AutomationElement window in getVisibleWindowElements())
                 {
                     if (window.Current.Name == autoids["name"].ToString())
                         return window;
@@ -1257,7 +1255,7 @@ namespace WinEvents
             }
             if (autoids["autoid"].ToString() != "")
             {
-                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                foreach (AutomationElement window in getVisibleWindowElements())
                 {
                     if (window.Current.AutomationId == autoids["autoid"].ToString())
                         return window;
@@ -1265,7 +1263,7 @@ namespace WinEvents
             }
             if (autoids["classname"].ToString() != "")
             {
-                foreach (AutomationElement window in ui.getVisibleWindowElements())
+                foreach (AutomationElement window in getVisibleWindowElements())
                 {
                     if (window.Current.ClassName == autoids["classname"].ToString())
                         return window;
@@ -1516,7 +1514,28 @@ namespace WinEvents
             return false;
         }
 
+        /// 获取桌面上所有可见窗口（可能会包含某些不可见窗口）
+        public List<AutomationElement> getVisibleWindowElements() {
+            /// 找到所有可见窗口
+            var desktop = AutomationElement.RootElement;
+            var condition = new AndCondition(
+                new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window)
+                );
+            var elementCollection = desktop.FindAll(TreeScope.Children, condition);
 
+            /// 过滤已经最小化的窗口
+            var windows = new List<AutomationElement>();
+            foreach (AutomationElement window in elementCollection) {
+                object patternObj;
+                if (window.TryGetCurrentPattern(WindowPattern.Pattern, out patternObj)) {
+                    var windowPattern = (WindowPattern)patternObj;
+                    if (windowPattern.Current.WindowVisualState != WindowVisualState.Minimized)
+                        windows.Add(window);
+                }
+            }
+            return windows;
+        }
 
         // ===================== dll =====================
 

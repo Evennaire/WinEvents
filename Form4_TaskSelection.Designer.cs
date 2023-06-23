@@ -1,5 +1,5 @@
 ﻿namespace WinEvents {
-    partial class TaskSelectionForm {
+    partial class Form4_TaskSelection {
         /// <summary>
         /// Required designer variable.
         /// </summary>

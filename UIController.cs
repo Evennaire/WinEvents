@@ -8,43 +8,182 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 //using System.Windows.Automation;
 using UIAutomationClient;
 
 namespace WinEvents {
-    public class AutomationTree {
+    public class UIController {
 
         static CUIAutomation cui = new CUIAutomation();
-
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetForegroundWindow();
-
-        [DllImport("user32.dll", EntryPoint = "GetParent")]
-        public static extern IntPtr GetParent(IntPtr hWnd);
-
-        [DllImport("User32.dll")]
-        public static extern IntPtr GetDC(IntPtr hwnd);
-        [DllImport("User32.dll")]
-        public static extern void ReleaseDC(IntPtr hwnd, IntPtr dc);
-
-        public struct CursorPoint {
-            public int X;
-            public int Y;
-
-            public CursorPoint(int x, int y) {
-                X = x; Y = y;
-            }
-        }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        internal static extern bool GetPhysicalCursorPos(ref CursorPoint lpPoint);
-
 
         public static bool check_empty(IUIAutomationElement element) {
             string autoid = element.CurrentAutomationId;
             string name = element.CurrentName;
             string classname = element.CurrentClassName;
             return autoid == "" && name == "" && classname == "";
+        }
+
+        public static string get_process() {
+            IntPtr handle = GetForegroundWindow();
+            while (true) {
+                IntPtr parent = GetParent(handle);
+                if (parent != IntPtr.Zero) {
+                    handle = parent;
+                } else break;
+            }
+
+            if (handle != null && handle != IntPtr.Zero) {
+                try {
+                    IUIAutomationElement top_window = cui.ElementFromHandle(handle);
+                    if (top_window != null) {
+                        Process p = Process.GetProcessById(top_window.CurrentProcessId);
+                        string process_name = p.ProcessName;
+                        return process_name;
+                    }
+                } catch {
+                    return "";
+                }
+
+            }
+
+            return "";
+
+        }
+
+        public static JObject get_top_window(ref IUIAutomationElement top_window) {
+            IntPtr handle = GetForegroundWindow();
+            while (true) {
+                IntPtr parent = GetParent(handle);
+                if (parent != IntPtr.Zero) {
+                    handle = parent;
+                } else break;
+            }
+            JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+
+
+            if (handle != null && handle != IntPtr.Zero) {
+                try {
+                    top_window = cui.ElementFromHandle(handle);
+
+
+                    if (top_window != null) {
+                        autoids = getAutoIds(top_window);
+
+                        Process p = Process.GetProcessById(top_window.CurrentProcessId);
+                        process_name = p.ProcessName;
+                        title = p.MainWindowTitle;
+                        path = p.MainModule.FileName;
+                    }
+                } catch {
+                    top_window = null;
+                }
+
+            }
+
+            /// 如果是excel，记录sheet信息
+            string sheet_name = "";
+            if (top_window != null && process_name == "EXCEL") {
+                IUIAutomationCondition condition = cui.CreatePropertyCondition(UIA_PropertyIds.UIA_ClassNamePropertyId, "ExcelBookTabControl");
+                IUIAutomationElement ExcelBookTabControl = top_window.FindFirst(TreeScope.TreeScope_Descendants, condition);
+                IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+                if (ExcelBookTabControl != null) {
+                    IUIAutomationElement sheet = walker.GetNextSiblingElement(ExcelBookTabControl);
+                    while (sheet != null) {
+                        if (walker.GetFirstChildElement(sheet) != null) {
+                            sheet_name = sheet.CurrentAutomationId;
+                            break;
+                        }
+                        sheet = walker.GetNextSiblingElement(sheet);
+                    }
+                }
+
+            }
+
+            JObject top_window_info = new JObject {
+                { "autoids", autoids },
+                { "handle", handle.ToInt64() },
+                { "process_name", process_name },
+                { "title", title },
+                { "path", path },
+                { "changed", "false" },
+                { "sheet", sheet_name }
+            };
+            return top_window_info;
+
+        }
+
+        public static JObject getContext() {
+            JObject o = new JObject();
+            List<string> windows_list = new List<string>();
+            //enum all desktop windows 
+            EnumWindows(delegate (IntPtr hWnd, int lParam) {
+                WindowInfo wnd = new WindowInfo();
+                StringBuilder sb = new StringBuilder(256);
+
+                //get hwnd
+                wnd.hWnd = hWnd;
+
+                // 获取窗口的进程和线程id
+                uint dwHwndProcessID;
+                uint dwHwndThreadID = GetWindowThreadProcessId(hWnd, out dwHwndProcessID);
+
+                //get window name
+                if (dwHwndProcessID != Process.GetCurrentProcess().Id || dwHwndThreadID == GetCurrentThreadId()) {
+                    GetWindowTextW(hWnd, sb, sb.Capacity);
+                    wnd.szWindowName = sb.ToString();
+                    if (wnd.szWindowName.Length != 0 && IsAltTabWindow(wnd.hWnd) && wnd.szWindowName != Utils.window_name)
+                        windows_list.Add(wnd.szWindowName);
+                    //get window class 
+                    //GetClassNameW(hWnd, sb, sb.Capacity);
+                    //wnd.szClassName = sb.ToString();
+                }
+                return true;
+            }, 0);
+
+            //去掉“任务切换”窗口
+            if (windows_list.Exists(t => t == "任务切换")) {
+                windows_list.Remove("任务切换");
+            }
+            o.Add("windows_cnt", windows_list.Count); //当前窗口数量
+            JArray windows_array = new JArray(windows_list);
+            o.Add("windows_list", windows_array);
+            o.Add("changed", "false");
+            return o;
+        }
+
+        public static JArray get_clipboard() {
+            JArray clipboard_obj = new JArray();
+
+            // GetDataObject获取当前剪贴板上的数据
+            IDataObject data;
+            try {
+                data = Clipboard.GetDataObject();
+            } catch {
+                return clipboard_obj;
+            }
+
+            string text = "";
+            // 将数据与指定的格式进行匹配，返回bool
+            if (data.GetDataPresent(DataFormats.Text)) {
+                // GetData检索数据并指定一个格式  
+                text = (string)data.GetData(DataFormats.Text);
+                clipboard_obj.Add(text);
+            } else if (data.GetDataPresent(typeof(Bitmap))) {
+                Bitmap map = (Bitmap)data.GetData(typeof(Bitmap));//将图片数据存到位图中
+                string path = "./tmp/pic.bmp";
+                //map.Save(path);//保存图片
+                clipboard_obj.Add(path);
+            } else if (data.GetDataPresent(DataFormats.FileDrop)) {
+                string[] file_paths = (string[])data.GetData(DataFormats.FileDrop);
+                foreach (string file_path in file_paths) {
+                    clipboard_obj.Add(file_path);
+                }
+            }
+            return clipboard_obj;
         }
 
 
@@ -572,12 +711,12 @@ namespace WinEvents {
 
 
 
+        // ======================= 记录 UI tree ===========================
 
 
 
 
-
-        static public void thread_run(List<JObject> ui_list, int event_index, string task_token, Form1 form) {
+        static public void thread_run(List<JObject> ui_list, int event_index, string task_token, Form1_Main form) {
             Thread.Sleep(200);
 
             Thread t = null;
@@ -588,8 +727,8 @@ namespace WinEvents {
                     Stopwatch alltime = new Stopwatch();
                     alltime.Start();
 
-                    var element_arr = AutomationTree.cache_uitree(event_index, task_token, form);
-                    AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+                    var element_arr = UIController.cache_uitree(event_index, task_token, form);
+                    UIController.record_uitree_run(element_arr, ui_list, event_index);
 
                     alltime.Stop();
                     TimeSpan tt = alltime.Elapsed;
@@ -612,7 +751,7 @@ namespace WinEvents {
             
         }
 
-        static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token, Form1 form) {
+        static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token, Form1_Main form) {
             string this_frame = UITree.capture_screen(task_token, event_idx);
             List<string> disabled_process = new List<string> { 
                 "WeChat", 
@@ -946,6 +1085,213 @@ namespace WinEvents {
             }
             return type;
         }
+
+
+
+
+
+        // ==================== import dll =========================
+
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", EntryPoint = "GetParent")]
+        public static extern IntPtr GetParent(IntPtr hWnd);
+
+        [DllImport("User32.dll")]
+        public static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("User32.dll")]
+        public static extern void ReleaseDC(IntPtr hwnd, IntPtr dc);
+
+        public struct CursorPoint {
+            public int X;
+            public int Y;
+
+            public CursorPoint(int x, int y) {
+                X = x; Y = y;
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        internal static extern bool GetPhysicalCursorPos(ref CursorPoint lpPoint);
+
+        private delegate bool WNDENUMPROC(IntPtr hWnd, int lParam);
+        //用来遍历所有窗口 
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(WNDENUMPROC lpEnumFunc, int lParam);
+
+        public struct WindowInfo {
+            public IntPtr hWnd;
+            public string szWindowName;
+            public string szClassName;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowTextW(IntPtr hWnd, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder lpString, int nMaxCount);
+
+        [DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
+
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct TITLEBARINFO {
+            public const int CCHILDREN_TITLEBAR = 5;
+            public uint cbSize;
+            public RECT rcTitleBar;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = CCHILDREN_TITLEBAR + 1)]
+            public uint[] rgstate;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT {
+            public int Left, Top, Right, Bottom;
+
+            public RECT(int left, int top, int right, int bottom) {
+                Left = left;
+                Top = top;
+                Right = right;
+                Bottom = bottom;
+            }
+
+            public RECT(System.Drawing.Rectangle r) : this(r.Left, r.Top, r.Right, r.Bottom) { }
+
+            public int X {
+                get { return Left; }
+                set { Right -= (Left - value); Left = value; }
+            }
+
+            public int Y {
+                get { return Top; }
+                set { Bottom -= (Top - value); Top = value; }
+            }
+
+            public int Height {
+                get { return Bottom - Top; }
+                set { Bottom = value + Top; }
+            }
+
+            public int Width {
+                get { return Right - Left; }
+                set { Right = value + Left; }
+            }
+
+            public System.Drawing.Point Location {
+                get { return new System.Drawing.Point(Left, Top); }
+                set { X = value.X; Y = value.Y; }
+            }
+
+            public System.Drawing.Size Size {
+                get { return new System.Drawing.Size(Width, Height); }
+                set { Width = value.Width; Height = value.Height; }
+            }
+
+            public static implicit operator System.Drawing.Rectangle(RECT r) {
+                return new System.Drawing.Rectangle(r.Left, r.Top, r.Width, r.Height);
+            }
+
+            public static implicit operator RECT(System.Drawing.Rectangle r) {
+                return new RECT(r);
+            }
+
+            public static bool operator ==(RECT r1, RECT r2) {
+                return r1.Equals(r2);
+            }
+
+            public static bool operator !=(RECT r1, RECT r2) {
+                return !r1.Equals(r2);
+            }
+
+            public bool Equals(RECT r) {
+                return r.Left == Left && r.Top == Top && r.Right == Right && r.Bottom == Bottom;
+            }
+
+            public override bool Equals(object obj) {
+                if (obj is RECT)
+                    return Equals((RECT)obj);
+                else if (obj is System.Drawing.Rectangle)
+                    return Equals(new RECT((System.Drawing.Rectangle)obj));
+                return false;
+            }
+
+            public override int GetHashCode() {
+                return ((System.Drawing.Rectangle)this).GetHashCode();
+            }
+
+            public override string ToString() {
+                return string.Format(System.Globalization.CultureInfo.CurrentCulture, "{{Left={0},Top={1},Right={2},Bottom={3}}}", Left, Top, Right, Bottom);
+            }
+        }
+        enum GetAncestorFlags {
+            GetParent = 1,
+            GetRoot = 2,
+            GetRootOwner = 3
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        static extern IntPtr GetAncestor(IntPtr hwnd, GetAncestorFlags flags);
+
+        [DllImport("user32.dll")]
+        static extern IntPtr GetLastActivePopup(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool GetTitleBarInfo(IntPtr hwnd, ref TITLEBARINFO pti);
+
+
+        public const int STATE_SYSTEM_INVISIBLE = 0x00008000;
+        static readonly int GWL_EXSTYLE = -20;
+
+        public const uint WS_EX_TOOLWINDOW = 0x00000080;
+        public const uint WS_EX_APPWINDOW = 0x00040000;
+        public const uint WS_VSCROLL = 0x00200000;
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+        // private static extern IntPtr GetWindowLong(IntPtr hWnd, int nIndex);
+        public static extern uint GetWindowLong(IntPtr hWnd, int nIndex);
+
+        static bool IsAltTabWindow(IntPtr hwnd) {
+            TITLEBARINFO ti = new TITLEBARINFO();
+            IntPtr hwndTry, hwndWalk = IntPtr.Zero;
+
+            if (!IsWindowVisible(hwnd))
+                return false;
+
+            hwndTry = GetAncestor(hwnd, GetAncestorFlags.GetRootOwner);
+            while (hwndTry != hwndWalk) {
+                hwndWalk = hwndTry;
+                hwndTry = GetLastActivePopup(hwndWalk);
+                if (IsWindowVisible(hwndTry))
+                    break;
+            }
+            if (hwndWalk != hwnd)
+                return false;
+
+            /*
+            // the following removes some task tray programs and "Program Manager"
+            ti.cbSize = (uint)Marshal.SizeOf(ti);
+            GetTitleBarInfo(hwnd, ref ti);
+            if (ti.rgstate[0] == STATE_SYSTEM_INVISIBLE)
+                return false;
+
+
+            // Tool windows should not be displayed either, these do not appear in the
+            // task bar.
+            uint style = GetWindowLong(hwnd, GWL_EXSTYLE);
+            if (style == WS_EX_TOOLWINDOW || style == WS_VSCROLL) {
+                return false;
+            }
+               */
+
+            return true;
+        }
+
     }
 
 

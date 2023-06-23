@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -15,15 +16,13 @@ namespace WinEvents {
         private ToolStripMenuItem OpenFileMenuItem;
         private ToolStripMenuItem ReplayMenuItem;
         private ToolStripMenuItem MiddleClickMenuItem;
-        private ToolStripMenuItem OpenBlueToothMenuItem;
-        private ToolStripMenuItem CloseBlueToothMenuItem;
-        private Form1 mainForm;
+        private Form1_Main mainForm;
 
         public MyApplicationContext() {
             Application.ApplicationExit += new EventHandler(this.OnApplicationExit);
             InitializeComponent();
             TrayIcon.Visible = true;
-            mainForm = new Form1();
+            mainForm = new Form1_Main();
             mainForm.Show();
             //mainForm.Hide();
         }
@@ -40,7 +39,7 @@ namespace WinEvents {
 
             //The icon is added to the project resources.
             //Here, I assume that the name of the file is 'TrayIcon.ico'
-            TrayIcon.Icon = new Icon("icon.ico");
+            TrayIcon.Icon = new Icon(Path.Combine(Utils.res_dir, "icon.ico"));
 
             //Optional - handle doubleclicks on the icon:
             TrayIcon.MouseClick += TrayIcon_Click;
@@ -54,8 +53,6 @@ namespace WinEvents {
             OpenFileMenuItem = new ToolStripMenuItem();
             ReplayMenuItem = new ToolStripMenuItem();
             MiddleClickMenuItem = new ToolStripMenuItem();
-            OpenBlueToothMenuItem = new ToolStripMenuItem();
-            CloseBlueToothMenuItem = new ToolStripMenuItem();
             TrayIconContextMenu.SuspendLayout();
 
             // 
@@ -68,8 +65,6 @@ namespace WinEvents {
                 OpenFileMenuItem,
                 ReplayMenuItem,
                 MiddleClickMenuItem,
-                OpenBlueToothMenuItem,
-                CloseBlueToothMenuItem,
                 CloseMenuItem});
             this.TrayIconContextMenu.Name = "TrayIconContextMenu";
             this.TrayIconContextMenu.Size = new Size(153, 70);
@@ -111,20 +106,6 @@ namespace WinEvents {
             this.MiddleClickMenuItem.Text = "记录鼠标中键";
             this.MiddleClickMenuItem.Click += new EventHandler(this.MiddleClickMenuItem_Click);
             this.MiddleClickMenuItem.Checked = false;
-            // OpenBlueToothMenuItem
-            this.OpenBlueToothMenuItem.Name = "OpenBlueToothMenuItem";
-            this.OpenBlueToothMenuItem.Size = new Size(152, 22);
-            this.OpenBlueToothMenuItem.Text = "打开蓝牙";
-            this.OpenBlueToothMenuItem.Click += new EventHandler(this.OpenBlueToothMenuItem_Click);
-            this.OpenBlueToothMenuItem.Checked = false;
-            // CloseBlueToothMenuItem
-            this.CloseBlueToothMenuItem.Name = "CloseBlueToothMenuItem";
-            this.CloseBlueToothMenuItem.Size = new Size(152, 22);
-            this.CloseBlueToothMenuItem.Text = "关闭蓝牙";
-            this.CloseBlueToothMenuItem.Click += new EventHandler(this.CloseBlueToothMenuItem_Click);
-            this.CloseBlueToothMenuItem.Checked = false;
-            OpenBlueToothMenuItem.Enabled = true;
-            CloseBlueToothMenuItem.Enabled = false;
 
             TrayIconContextMenu.ResumeLayout(false);
             TrayIcon.ContextMenuStrip = TrayIconContextMenu;
@@ -175,22 +156,6 @@ namespace WinEvents {
         private void MiddleClickMenuItem_Click(object sender, EventArgs e) {
             this.MiddleClickMenuItem.Checked = !this.MiddleClickMenuItem.Checked;
             mainForm.record_middle = !mainForm.record_middle;
-        }
-
-        private void OpenBlueToothMenuItem_Click(object sender, EventArgs e) {
-            if (OpenBlueToothMenuItem.Enabled == true) {
-                OpenBlueToothMenuItem.Enabled = false;
-                CloseBlueToothMenuItem.Enabled = true;
-                mainForm.bluetooth_start();
-            }
-        }
-
-        private void CloseBlueToothMenuItem_Click(object sender, EventArgs e) {
-            if (CloseBlueToothMenuItem.Enabled == true) {
-                CloseBlueToothMenuItem.Enabled = false;
-                OpenBlueToothMenuItem.Enabled = true;
-                mainForm.bluetooth_stop();
-            }
         }
 
         private void CloseMenuItem_Click(object sender, EventArgs e) {

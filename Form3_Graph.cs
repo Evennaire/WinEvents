@@ -20,13 +20,11 @@ namespace WinEvents {
     [System.Security.Permissions.PermissionSet(System.Security.Permissions.SecurityAction.Demand, Name = "FullTrust")]
     [System.Runtime.InteropServices.ComVisibleAttribute(true)]
 
-    
-
-    public partial class Graph : Form {
+    public partial class Form3_Graph : Form {
 
         public string _data_filename = "";
         public string _graph_filename = "";
-        public Graph() {
+        public Form3_Graph() {
             InitializeComponent();
             
             chromiumWebBrowser1.Dock = DockStyle.Fill;
@@ -101,7 +99,10 @@ namespace WinEvents {
                 restoredDependencies.Add(dependency);
             }
 
-            Global.write_json(_graph_filename, restoredDependencies);
+
+            JArray operations = Utils.read_json(_data_filename) as JArray;
+
+            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies));
 
         }
 
@@ -111,7 +112,7 @@ namespace WinEvents {
             _data_filename = data_filename;
             _graph_filename = graph_filename;
 
-            JObject graph = Global.read_json(graph_filename) as JObject;
+            JObject graph = Utils.read_json(graph_filename) as JObject;
 
             // 初始化原始节点
             JArray op_array = graph["operations"] as JArray;
@@ -193,7 +194,7 @@ namespace WinEvents {
             string nodesJson = Newtonsoft.Json.JsonConvert.SerializeObject(nodes);
             string linksJson = Newtonsoft.Json.JsonConvert.SerializeObject(links);
 
-            string htmlFilePath = Application.StartupPath + @"\test.htm";
+            string htmlFilePath = Path.Combine(Utils.res_dir, "Form_Graph.htm");
             string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
 
             string html = File.ReadAllText(htmlFilePath);

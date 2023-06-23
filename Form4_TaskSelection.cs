@@ -10,11 +10,11 @@ using System.Windows.Forms;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.TrackBar;
 
 namespace WinEvents {
-    public partial class TaskSelectionForm : Form {
+    public partial class Form4_TaskSelection : Form {
 
         public string SelectedTaskName { get; private set; }
 
-        public TaskSelectionForm() {
+        public Form4_TaskSelection() {
             InitializeComponent();
             refresh();
         }

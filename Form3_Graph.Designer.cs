@@ -1,5 +1,5 @@
 ﻿namespace WinEvents {
-    partial class Graph {
+    partial class Form3_Graph {
         /// <summary>
         /// Required designer variable.
         /// </summary>

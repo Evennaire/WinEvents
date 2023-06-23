@@ -12,8 +12,8 @@ using WinEvents;
 using System.IO;
 
 namespace Captura {
-    public class RecorderParams {
-        public RecorderParams(string filename, int FrameRate, FourCC Encoder, int Quality) {
+    public class ScreenRecorder {
+        public ScreenRecorder(string filename, int FrameRate, FourCC Encoder, int Quality) {
             FileName = filename;
             FramesPerSecond = FrameRate;
             Codec = Encoder;
@@ -61,13 +61,13 @@ namespace Captura {
     public class Recorder : IDisposable {
         #region Fields
         AviWriter writer;
-        RecorderParams Params;
+        ScreenRecorder Params;
         IAviVideoStream videoStream;
         Thread screenThread;
         ManualResetEvent stopThread = new ManualResetEvent(false);
         #endregion
 
-        public Recorder(RecorderParams Params) {
+        public Recorder(ScreenRecorder Params) {
             this.Params = Params;
 
             // Create AVI writer and specify FPS
@@ -128,7 +128,7 @@ namespace Captura {
                 using (var g = Graphics.FromImage(BMP)) {
                     try {
                         g.CopyFromScreen(Point.Empty, Point.Empty, new Size(Params.Width, Params.Height), CopyPixelOperation.SourceCopy);
-                        g.DrawIcon(new Icon("./cursor.ico"), Cursor.Position.X, Cursor.Position.Y);
+                        g.DrawIcon(new Icon(Path.Combine(WinEvents.Utils.res_dir, "cursor.ico")), Cursor.Position.X, Cursor.Position.Y);
                         g.Flush();
 
                         var bits = BMP.LockBits(new Rectangle(0, 0, Params.Width, Params.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);

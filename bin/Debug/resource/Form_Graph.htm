@@ -3,30 +3,31 @@
     <head></head>
     <body>
         <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 500px; overflow-x: auto;"></div>
-        <div id="edit_iter" style="float: left; display: none;">
-            <table id="editTable">
-                <thead>
-                    <tr>
-                        <th>Type</th>
-                        <th>Name</th>
-                        <th>Text</th>
-                        <th>Description</th>
-                        <th>Picture</th>
-                    </tr>
-                </thead>
-                <tbody id="table_body">
-                    <!-- Element rows will be dynamically added here -->
-                </tbody>
-            </table>
-            <button id="tableOKButton">OK</button>
-        </div>
+        <div style="">
+            <div id="edit_iter" style="max-width: 50%; float: left; display: none;">
+                <table id="editTable" style="max-width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Name</th>
+                            <th>Text</th>
+                            <th>Description</th>
+                            <th>Picture</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table_body">
+                        <!-- Element rows will be dynamically added here -->
+                    </tbody>
+                </table>
+                <button id="tableOKButton">OK</button>
+            </div>
 
-        <div id="task_config" style="float: right;">
-            <input id="taskName" type="text">
-            <button id="saveButton">Confirm and Save</button>
-            <button id="runButton">Confirm and Run Following Iterations</button>
+            <div id="task_config" style="float: right; max-width: 50%; display: inline-block;">
+                <input id="taskName" type="text">
+                <button id="saveButton">Confirm and Save</button>
+                <button id="runButton">Confirm and Run Following Iterations</button>
+            </div>
         </div>
-        
 
         <script src='https://unpkg.com/gojs@2.1.47/release/go.js'></script>
         <script>
@@ -113,7 +114,9 @@
                                         }),
                                         { alignment: go.Spot.Left, },
                                         $(go.TextBlock, "Text:  ", { font: "bold 10pt sans-serif" }),
-                                        $(go.TextBlock, new go.Binding("text", "text"), { font: "10pt sans-serif" }),
+                                        $(go.TextBlock, new go.Binding("text", "text"),
+                                            { font: "10pt sans-serif", maxSize: new go.Size(500, NaN), wrap: go.TextBlock.WrapFit }
+                                        ),
                                     ),
                                     $(go.Panel, "Table",
                                         new go.Binding("visible", "element", function (element) {
@@ -152,7 +155,9 @@
                                                 row: 2, column: 3, margin: 5,
                                                 itemTemplate:
                                                     $(go.Panel,
-                                                        $(go.TextBlock, new go.Binding("text", "text"))  // Bind the text property of each item
+                                                        $(go.TextBlock, new go.Binding("text", "text"),
+                                                            { maxSize: new go.Size(200, NaN) , wrap: go.TextBlock.WrapFit }
+                                                        )  // Bind the text property of each item
                                                     )
                                             }
                                         ),
@@ -162,7 +167,9 @@
                                                 row: 2, column: 4, margin: 5,
                                                 itemTemplate:
                                                     $(go.Panel,
-                                                        $(go.TextBlock, new go.Binding("text", "description"))  // Bind the description property of each item
+                                                        $(go.TextBlock, new go.Binding("text", "description"),
+                                                            { maxSize: new go.Size(200, NaN), wrap: go.TextBlock.WrapFit }
+                                                        )  // Bind the description property of each item
                                                     )
                                             }
                                         ),
@@ -194,6 +201,10 @@
                             $(go.Adornment, 'Vertical',
                                 $('ContextMenuButton',
                                     $(go.TextBlock, 'Edit Iterable List'),
+                                    new go.Binding("visible", "param_type", function (s) {
+                                        if (s === "iterable") return true;
+                                        else return false;
+                                    }),
                                     { click: function(e, obj) { editNode(obj); } }),
                                 $('ContextMenuButton',
                                     $(go.TextBlock, 'Delete'),
@@ -344,7 +355,7 @@
 
                     // Show the table
                     var table_div = document.getElementById("edit_iter");
-                    table_div.style.display = "inline";
+                    table_div.style.display = "inline-block";
                 }
 
                 function deleteNode(obj) {

@@ -11,12 +11,12 @@ namespace WinEvents {
     using System.IO;
 
     public static class TaskRepository {
-        private readonly static string _jsonFilePath = Path.Combine(Global.log_dir, "database.json");
+        private readonly static string _jsonFilePath = Path.Combine(Utils.log_dir, "database.json");
 
 
         public static void init() {
             if (!File.Exists(_jsonFilePath)) {
-                Global.write_json(_jsonFilePath, new JArray());
+                Utils.write_json(_jsonFilePath, new JArray());
             }
         }
 

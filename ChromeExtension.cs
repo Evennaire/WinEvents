@@ -14,15 +14,15 @@ using System.Drawing.Imaging;
 using System.Diagnostics;
 
 namespace WinEvents {
-    public class Extension {
-        WebSocket ws = null;
-        Form1 mainForm = null;
+    public class ChromeExtension {
+        Utils.WebSocket ws = null;
+        Form1_Main mainForm = null;
         JsonSerializer _jsonSerializer = null;
         JsonSerializerSettings settings = null;
 
         public string task_token = "undefined";
 
-        public Extension(Form1 _mainForm) {
+        public ChromeExtension(Form1_Main _mainForm) {
             mainForm = _mainForm;
             settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All, MaxDepth = 128 };
             _jsonSerializer = JsonSerializer.Create(settings);
@@ -30,9 +30,9 @@ namespace WinEvents {
         public void start(int port) {
             Trace.WriteLine("Extension start");
             if (ws == null) {
-                ws = new WebSocket();
+                ws = new Utils.WebSocket();
             }
-            ws.on_receive += new WebSocket.Receive(receive);
+            ws.on_receive += new Utils.WebSocket.Receive(receive);
             ws.run(port);
         }
 
@@ -86,7 +86,7 @@ namespace WinEvents {
                                 MemoryStream memoryStream = new MemoryStream(byteBuffer);
                                 memoryStream.Position = 0;
                                 using (Bitmap image = (Bitmap)Bitmap.FromStream(memoryStream)) { //image =  Global.Base64StringToBitmap(base64)
-                                    string path = Path.Combine(Global.log_dir, task_token, Global.screenshot_prefix + task_token + "_" + (Int32)new_event["event_index"] + Global.screenshot_suffix);
+                                    string path = Path.Combine(Utils.log_dir, task_token, Utils.screenshot_prefix + task_token + "_" + (Int32)new_event["event_index"] + Utils.screenshot_suffix);
                                     image.Save(path);
                                 }
                                 memoryStream.Close();

@@ -16,6 +16,7 @@ using System.Threading;
 using System.Drawing.Imaging;
 using Sunny.UI;
 using System.Security.Cryptography;
+using UIAutomationClient;
 
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, 
@@ -30,7 +31,7 @@ namespace WinEvents {
         StreamWriter op_sw = null;
         int buffer_len = 100; //每buffer_len个item清空一次
         int safe_len = 50; // 过safe_len个item后前面的不再改动
-        Form1 form = null;
+        Form1_Main form = null;
         public LoopTask extraction = null;
 
         //public LoopTask extraction = null;
@@ -41,7 +42,7 @@ namespace WinEvents {
         //委托声明
         public ThreadCallBackDelegate callback;
 
-        public OperationList(Form1 _form, ref List<JObject> _event_list, String _op_file_path) {
+        public OperationList(Form1_Main _form, ref List<JObject> _event_list, String _op_file_path) {
             form = _form;
             op_sw = File.CreateText(_op_file_path);
             op_json = new JsonTextWriter(op_sw);
@@ -63,7 +64,7 @@ namespace WinEvents {
             op_list = new List<JObject>();
 
             // from event path to event list
-            JArray jarray = (JArray)Global.read_json(_event_file_path);
+            JArray jarray = (JArray)Utils.read_json(_event_file_path);
             List<JObject> list = new List<JObject>();
             foreach (JObject obj in jarray) {
                 list.Add(obj);
@@ -610,8 +611,8 @@ namespace WinEvents {
                 new_op.Add("timestamp_ms", (long)op_object["timestamp_ms"] - 1);
                 new_op.Add("event_index", op_object["event_index"]);
 
-                AutomationElement top_window = null;
-                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                IUIAutomationElement top_window = null;
+                JObject top_window_info = UIController.get_top_window(ref top_window);
                 JObject param = new JObject();
                 param.Add("window", top_window_info);
                 new_op.Add("param", param);
@@ -688,8 +689,8 @@ namespace WinEvents {
                 new_op.Add("timestamp_ms", (long)current_op["timestamp_ms"] - 1);
                 new_op.Add("event_index", current_op["event_index"]);
 
-                AutomationElement top_window = null;
-                JObject top_window_info = UIElement.get_top_window(ref top_window);
+                IUIAutomationElement top_window = null;
+                JObject top_window_info = UIController.get_top_window(ref top_window);
                 JObject param = new JObject();
                 param.Add("window", top_window_info);
                 new_op.Add("param", param);

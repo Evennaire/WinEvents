@@ -131,14 +131,14 @@ namespace WinEvents {
             data_list = new List<JObject>();
 
             // from op path to op list
-            JArray op_arr = (JArray)Global.read_json(_op_file_path);
+            JArray op_arr = (JArray)Utils.read_json(_op_file_path);
             List<JObject> op_list = new List<JObject>();
             foreach (JObject op in op_arr) {
                 op_list.Add(op);
             }
 
             // from ui path to ui list
-            JArray ui_arr = (JArray)Global.read_json(_ui_file_path);
+            JArray ui_arr = (JArray)Utils.read_json(_ui_file_path);
             var ui_dict = LoopTask.build_uitree_dict(ui_arr);
 
             // 遍历op
@@ -157,7 +157,7 @@ namespace WinEvents {
 
                 // 找到op对应的图片
                 int event_index = op.Value<int>("event_index");
-                string cap_path = _op_file_path.Replace("_op.json", "_" + event_index + Global.screenshot_suffix);
+                string cap_path = _op_file_path.Replace("_op.json", "_" + event_index + Utils.screenshot_suffix);
                 if (!File.Exists(cap_path)) {
                     cap_path = "";
                 }
@@ -714,7 +714,7 @@ namespace WinEvents {
             while (index >= min_index && index <= max_index) {
                 index = event_index + delta * flag;
                 //找到了，返回uitree
-                if (ui_dict.ContainsKey(index) && ParamSpace.compare_window(ui_dict[index], top_window)) {
+                if (ui_dict.ContainsKey(index) && UITree.compare_window(ui_dict[index], top_window)) {
                     return ui_dict[index];
                 }
                 //否则改变序号，继续寻找
@@ -726,7 +726,7 @@ namespace WinEvents {
             //再单向找剩下的
             do {
                 index = event_index + delta * flag;
-                if (ui_dict.ContainsKey(index) && ParamSpace.compare_window(ui_dict[index], top_window)) {
+                if (ui_dict.ContainsKey(index) && UITree.compare_window(ui_dict[index], top_window)) {
                     return ui_dict[index];
 
                 }
@@ -1071,10 +1071,7 @@ namespace WinEvents {
 
                     }
 
-
                 }
-
-
 
             } else {
                 //Console.WriteLine("original elements not found");

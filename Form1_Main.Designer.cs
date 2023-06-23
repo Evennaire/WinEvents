@@ -1,6 +1,6 @@
 ﻿namespace WinEvents
 {
-    partial class Form1
+    partial class Form1_Main
     {
         /// <summary>
         /// 必需的设计器变量。
@@ -28,13 +28,14 @@
         /// </summary>
         private void InitializeComponent()
         {
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1_Main));
             this.tableLayoutPanel8 = new System.Windows.Forms.TableLayoutPanel();
             this.tableLayoutPanel9 = new System.Windows.Forms.TableLayoutPanel();
             this.btnUnInstall = new System.Windows.Forms.Button();
-            this.button_loop = new System.Windows.Forms.Button();
             this.btnInstallHook = new System.Windows.Forms.Button();
             this.label_process = new System.Windows.Forms.Label();
+            this.button_loop = new System.Windows.Forms.Button();
+            this.button_repo = new System.Windows.Forms.Button();
             this.tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
             this.textBox_auto = new System.Windows.Forms.TextBox();
             this.button_auto_pause = new System.Windows.Forms.Button();
@@ -43,7 +44,6 @@
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.button_loop_trigger = new System.Windows.Forms.Button();
             this.label_loop_info = new System.Windows.Forms.Label();
-            this.button_repo = new System.Windows.Forms.Button();
             this.tableLayoutPanel8.SuspendLayout();
             this.tableLayoutPanel9.SuspendLayout();
             this.tableLayoutPanel3.SuspendLayout();
@@ -102,20 +102,6 @@
             this.btnUnInstall.UseVisualStyleBackColor = true;
             this.btnUnInstall.Click += new System.EventHandler(this.btnUnInstall_Click);
             // 
-            // button_loop
-            // 
-            this.button_loop.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button_loop.AutoEllipsis = true;
-            this.button_loop.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop.BackgroundImage")));
-            this.button_loop.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_loop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_loop.Location = new System.Drawing.Point(95, 8);
-            this.button_loop.Name = "button_loop";
-            this.button_loop.Size = new System.Drawing.Size(30, 30);
-            this.button_loop.TabIndex = 5;
-            this.button_loop.UseVisualStyleBackColor = true;
-            this.button_loop.Click += new System.EventHandler(this.button_loop_Click);
-            // 
             // btnInstallHook
             // 
             this.btnInstallHook.Anchor = System.Windows.Forms.AnchorStyles.None;
@@ -140,6 +126,34 @@
             this.label_process.TabIndex = 6;
             this.label_process.Text = "app";
             this.label_process.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // button_loop
+            // 
+            this.button_loop.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.button_loop.AutoEllipsis = true;
+            this.button_loop.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop.BackgroundImage")));
+            this.button_loop.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
+            this.button_loop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_loop.Location = new System.Drawing.Point(95, 8);
+            this.button_loop.Name = "button_loop";
+            this.button_loop.Size = new System.Drawing.Size(30, 30);
+            this.button_loop.TabIndex = 5;
+            this.button_loop.UseVisualStyleBackColor = true;
+            this.button_loop.Click += new System.EventHandler(this.button_loop_Click);
+            // 
+            // button_repo
+            // 
+            this.button_repo.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.button_repo.AutoEllipsis = true;
+            this.button_repo.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_repo.BackgroundImage")));
+            this.button_repo.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
+            this.button_repo.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_repo.Location = new System.Drawing.Point(139, 8);
+            this.button_repo.Name = "button_repo";
+            this.button_repo.Size = new System.Drawing.Size(30, 30);
+            this.button_repo.TabIndex = 7;
+            this.button_repo.UseVisualStyleBackColor = true;
+            this.button_repo.Click += new System.EventHandler(this.button_repo_Click);
             // 
             // tableLayoutPanel3
             // 
@@ -252,21 +266,7 @@
             this.label_loop_info.Text = "未检测到循环";
             this.label_loop_info.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // button_repo
-            // 
-            this.button_repo.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button_repo.AutoEllipsis = true;
-            this.button_repo.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_repo.BackgroundImage")));
-            this.button_repo.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_repo.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_repo.Location = new System.Drawing.Point(139, 8);
-            this.button_repo.Name = "button_repo";
-            this.button_repo.Size = new System.Drawing.Size(30, 30);
-            this.button_repo.TabIndex = 7;
-            this.button_repo.UseVisualStyleBackColor = true;
-            this.button_repo.Click += new System.EventHandler(this.button_repo_Click);
-            // 
-            // Form1
+            // Form1_Main
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -278,7 +278,7 @@
             this.ForeColor = System.Drawing.SystemColors.ControlText;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(13);
-            this.Name = "Form1";
+            this.Name = "Form1_Main";
             this.Text = "PCHelper";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.Form1_FormClosing);
             this.Load += new System.EventHandler(this.Form1_Load);
