@@ -60,3 +60,4 @@ Action 4: The user wants to input the new name of the file. This is an input tex
 Action 5: The user wants to confirm after renaming the file. There are no Element parameters.
 
 So all the results are: 4=relate<insert string "（彩打）" in the file name before suffix>(1).
+

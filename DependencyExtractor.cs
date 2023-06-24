@@ -11,6 +11,7 @@ using System.Net.Http;
 using System.Net;
 using System.Text.RegularExpressions;
 using Emgu.CV;
+using System.Diagnostics;
 
 namespace WinEvents {
     public class DependencyExtractor {
@@ -24,26 +25,59 @@ namespace WinEvents {
             string indexed_inputs = IndexedInputs(data_arr);
             Console.WriteLine(indexed_inputs.Replace("\\n", "\n"));
 
-            // prompt组装和预处理
-            string promptFilePath = Path.Combine(Utils.res_dir, "prompt.txt");
-            string prompt = File.ReadAllText(promptFilePath);
-            prompt = prompt.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
-            prompt += "\\n\\nInput:\\n\\n";
-            prompt += indexed_inputs.Replace("\"", "\\\"");
-            prompt += "\\n\\nOutput:\\n\\n";
+            // prompt1组装和预处理
+            string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.txt");
+            string prompt1 = File.ReadAllText(promptFilePath1);
+            prompt1 = prompt1.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+            prompt1 += "\\n\\nInput:\\n\\n";
+            prompt1 += indexed_inputs.Replace("\"", "\\\"");
+            prompt1 += "\\n\\nOutput:\\n\\n";
 
             // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
             // Dependency:
             // {
             //     "output": <index of output node>, 
-            //     "type": "Text"/"Element", 
+            //     "type": "Text"/"Element",  
             //     "class": "relate", 
             //     "additional": <additional description of the dependency>, 
             //     "inputs": [<index of input_1>, <index of input_2>, ...]
             // }
-            string res = Utils.GPT.call_gpt_35(prompt);
+            // prompt1调用
+            string res = Utils.GPT.call_gpt_35(prompt1);
             JArray dependencies = res2dependencies(res);
             Console.WriteLine(dependencies);
+            Trace.WriteLine(dependencies, "gpt result1【一般依赖关系结果】");
+
+            // prompt2组装和预处理
+            string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
+            string prompt2 = File.ReadAllText(promptFilePath2);
+            prompt2 = prompt2.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+            prompt2 += "\\n\\nInput:\\n\\n";
+            prompt2 += indexed_inputs.Replace("\"", "\\\"");
+            prompt2 += "\\n\\nOutput:\\n\\n";
+            // prompt2调用
+            string res2 = Utils.GPT.call_gpt_35(prompt2);
+            JArray dependencies2 = res2dependencies(res2);
+            if(dependencies2 != null)
+                Trace.WriteLine(dependencies2,"gpt result2【迭代关系结果】");
+            //将prompt2结果merge进prompt1结果
+            foreach(JObject iter_dependency in dependencies2){
+                string iter_output = iter_dependency["output"].ToString();
+                JArray iter_inputs = (JArray)iter_dependency["inputs"];
+                if (iter_inputs.Contains(iter_output)) continue;
+                foreach (JObject dependency in dependencies){
+                    // 删除prompt1对应的那条（如果有output相同的）
+                    if (dependency["output"].ToString() == iter_output){
+                        dependencies.Remove(dependency);
+                        break;
+                    }
+                }
+                //增加prompt2的1条
+                ((JArray)iter_dependency["inputs"]).Add(0);
+                dependencies.Add(iter_dependency);
+            }
+            Trace.WriteLine("gpt result merge结果:");
+            Trace.WriteLine(dependencies);
 
             // 处理成graph json并保存
             JObject task_graph = TaskGraph.build_graph(data_arr, dependencies);
@@ -153,10 +187,10 @@ namespace WinEvents {
             if (gptResponse == "") return null;
             JArray results = new JArray();
 
-            if (gptResponse.Contains("results are:")) {
-                string resultsSection = gptResponse.Split(new string[] { "results are" }, StringSplitOptions.None)[1];
-
-                foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=(\w+)<([^>]+)>(\((\d+)(,\d+)*)\)")) {
+            if (gptResponse.Contains("results are:") || gptResponse.Contains("result is:")) {
+                string resultsSection = gptResponse.Split(new string[] { "results are", "result is" }, StringSplitOptions.None)[1];
+                Trace.WriteLine(resultsSection, "resultsSection");
+                foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=(\w+)<([^>]+)>(\((\d+)(,\d+)*(,iteration number)*)\)")) {
                     int output = int.Parse(match.Groups[1].Value);
                     string className = match.Groups[2].Value;
                     string additional = match.Groups[3].Value;

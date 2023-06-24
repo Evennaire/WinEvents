@@ -1,0 +1,26 @@
+I need to do several iterations of computer operations. Each iteration is a sequence of user actions and their parameters (Element is the object of the operation, and Text is the input text). I will give you the first iteration(its iteration number is "1"). For each action with Text parameter, you should first determine the user's intention of this action, and then explain whether this action is iterable. If this action is iterable, the modified part(replaced or inserted or newly input) of its Text parameter is related to number "1". For example, text "论文1" and text "section A" is related to number "1", text "2023" and text "CHI" is not related to number "1". Only if this action is iterable, You should give the relation of this Text parameter with iteration number and other elements or text appeared in previous actions.You should generate an additional instruction. The additional instruction should appear in the "<>". The result format is "y=iterate<>(x,iteration number)", and there might be no x in some cases(if the whole text is a new input), and the index of y should be larger than x. For example, y=iterate<concatenate to string “版本”>(iteration number), y=iterate<add iteration number to the end of text>(x,iteration number). You can only modify the text within the <>. Remember, if there is no Text parameter in an action, the action is not iterable. 
+
+For example:
+
+Input:
+1. Right click. Element: <Edit text="论文最新下载20230620.pdf" name="名称" desc="在此设备上可用 论文最新下载20230620.pdf 论文最新下载20220525.pdf 论文最新下载20230407.pdf">.
+2. Click. Element: <MenuItem text="" name="重命名(M)" desc="">.
+3. Input text. Text: "论文最新下载1.pdf". Element: <Edit text="论文最新下载20230620.pdf" name="名称" desc="在此设备上可用 论文最新下载20230620.pdf 论文最新下载20220525.pdf 论文最新下载20230407.pdf">.
+4. Press.
+5. Press.
+
+Output:
+1. Right click. 
+Action 1: There is no Text parameter. So this action is not iterable.
+2. Click. 
+Action 2: There is no Text parameter. So this action is not iterable.
+3. Input text. 
+Action 3: The user wants to replace “20230620” in text ("论文最新下载20230620.pdf") in action 1. Because the replacement text("1") is related to number "1", so this action is iterable.
+Then consider other elements or text appeared in previous actions. Text "论文最新下载1.md" is a revised string to number "1" and to the text ("论文最新下载20230620.pdf") in action 1. So the relation is 3=iterate<replace numbers with iteration number>(1,iteration number). 
+4. Press.
+Action 4: There is no Text parameter. So this action is not iterable.
+5. Press.
+Action 5: There is no Text parameter. So this action is not iterable.
+
+So all the results are: 3=iterate<replace numbers with iteration number>(1,iteration number). 
+
