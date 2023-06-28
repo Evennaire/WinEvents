@@ -35,12 +35,13 @@
             // listBoxTasks
             // 
             this.listBoxTasks.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.listBoxTasks.Font = new System.Drawing.Font("微软雅黑", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.listBoxTasks.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.listBoxTasks.FormattingEnabled = true;
-            this.listBoxTasks.ItemHeight = 21;
-            this.listBoxTasks.Location = new System.Drawing.Point(3, 3);
+            this.listBoxTasks.ItemHeight = 30;
+            this.listBoxTasks.Location = new System.Drawing.Point(4, 4);
+            this.listBoxTasks.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.listBoxTasks.Name = "listBoxTasks";
-            this.listBoxTasks.Size = new System.Drawing.Size(457, 401);
+            this.listBoxTasks.Size = new System.Drawing.Size(609, 500);
             this.listBoxTasks.TabIndex = 0;
             // 
             // tableLayoutPanel1
@@ -51,11 +52,12 @@
             this.tableLayoutPanel1.Controls.Add(this.listBoxTasks, 0, 0);
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
+            this.tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
             this.tableLayoutPanel1.RowCount = 2;
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 90.44444F));
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 9.555555F));
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(463, 450);
+            this.tableLayoutPanel1.Size = new System.Drawing.Size(617, 562);
             this.tableLayoutPanel1.TabIndex = 1;
             // 
             // tableLayoutPanel2
@@ -66,20 +68,22 @@
             this.tableLayoutPanel2.Controls.Add(this.btnDelete, 0, 0);
             this.tableLayoutPanel2.Controls.Add(this.btnEdit, 1, 0);
             this.tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel2.Location = new System.Drawing.Point(3, 410);
+            this.tableLayoutPanel2.Location = new System.Drawing.Point(4, 512);
+            this.tableLayoutPanel2.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
             this.tableLayoutPanel2.RowCount = 1;
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel2.Size = new System.Drawing.Size(457, 37);
+            this.tableLayoutPanel2.Size = new System.Drawing.Size(609, 46);
             this.tableLayoutPanel2.TabIndex = 0;
             // 
             // btnDelete
             // 
             this.btnDelete.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnDelete.Font = new System.Drawing.Font("微软雅黑", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnDelete.Location = new System.Drawing.Point(3, 3);
+            this.btnDelete.Location = new System.Drawing.Point(4, 4);
+            this.btnDelete.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.btnDelete.Name = "btnDelete";
-            this.btnDelete.Size = new System.Drawing.Size(222, 31);
+            this.btnDelete.Size = new System.Drawing.Size(296, 38);
             this.btnDelete.TabIndex = 0;
             this.btnDelete.Text = "删除";
             this.btnDelete.UseVisualStyleBackColor = true;
@@ -89,21 +93,23 @@
             // 
             this.btnEdit.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnEdit.Font = new System.Drawing.Font("微软雅黑", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnEdit.Location = new System.Drawing.Point(231, 3);
+            this.btnEdit.Location = new System.Drawing.Point(308, 4);
+            this.btnEdit.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.btnEdit.Name = "btnEdit";
-            this.btnEdit.Size = new System.Drawing.Size(223, 31);
+            this.btnEdit.Size = new System.Drawing.Size(297, 38);
             this.btnEdit.TabIndex = 1;
             this.btnEdit.Text = "编辑";
             this.btnEdit.UseVisualStyleBackColor = true;
             this.btnEdit.Click += new System.EventHandler(this.btnEdit_Click);
             // 
-            // TaskSelectionForm
+            // Form4_TaskSelection
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(463, 450);
+            this.ClientSize = new System.Drawing.Size(617, 562);
             this.Controls.Add(this.tableLayoutPanel1);
-            this.Name = "TaskSelectionForm";
+            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Name = "Form4_TaskSelection";
             this.Text = "TaskSelectionForm";
             this.tableLayoutPanel1.ResumeLayout(false);
             this.tableLayoutPanel2.ResumeLayout(false);

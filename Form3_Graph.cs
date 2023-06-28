@@ -39,11 +39,12 @@ namespace WinEvents {
 
             string cmd = res["cmd"].ToString();
             string task_name = res["task_name"].ToString();
+            string task_type = res["task_type"].ToString();
             string graph = res["graph"].ToString();
             JObject gojsModel = JObject.Parse(graph);
 
             // 从用户反馈后的model里更新依赖关系和其它信息
-            update_task(gojsModel);
+            update_task(gojsModel, task_type);
 
             if (cmd == "Save") {
                 // 保存到数据库，只保存log的目录路径
@@ -62,7 +63,7 @@ namespace WinEvents {
         }
 
 
-        public void update_task(JObject jsmodel) {
+        public void update_task(JObject jsmodel, string task_type) {
             Console.WriteLine(jsmodel);
             JArray links = jsmodel["linkDataArray"] as JArray;
             JArray nodes = jsmodel["nodeDataArray"] as JArray;
@@ -103,7 +104,7 @@ namespace WinEvents {
 
             JArray operations = Utils.read_json(_data_filename) as JArray;
 
-            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies));
+            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, task_type));
 
         }
 
@@ -123,18 +124,19 @@ namespace WinEvents {
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();
 
 
-            if (graph_type == "iterable") { // 只要是iterable循环任务都加一个
-                var node = new Dictionary<string, object>() {
-                    { "key", "0" },
-                    { "category", "Counter" },
-                    { "type", "Counter" },
-                    { "param_type", "" },
-                    { "element", new List<Dictionary<string, object>>() },
-                    { "text", "" },
-                    { "window", "" },
-                };
-                nodes.Add(node);
-            }
+            // 所有任务都加一个Counter
+            bool is_iterable = graph_type == "iterable";
+            var node_counter = new Dictionary<string, object>() {
+                { "key", "0" },
+                { "category", "Counter" },
+                { "type", "Counter" },
+                { "param_type", "" },
+                { "element", new List<Dictionary<string, object>>() },
+                { "text", "" },
+                { "window", "" },
+                { "visible", is_iterable }
+            };
+            nodes.Add(node_counter);
 
             for (int i = 0; i < op_array.Count; i++) {
                 var op = op_array[i];
@@ -203,7 +205,7 @@ namespace WinEvents {
                         { "category", "Dependency" },
                         { "type", type },
                         { "class", className },
-                        { "info", additional }
+                        { "info", additional },
                     };
                     links.Add(link);
                 }
@@ -221,6 +223,7 @@ namespace WinEvents {
             html = html.Replace("/*NODES*/", nodesJson);
             html = html.Replace("/*LINKS*/", linksJson);
             html = html.Replace("/*TASKNAME*/", task_name);
+            html = html.Replace("/*TASKTYPE*/", graph_type);
 
             BrowserSettings settings = new BrowserSettings {
                 DefaultEncoding = "utf-8"

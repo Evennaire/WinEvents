@@ -2,7 +2,15 @@
 <html>
     <head></head>
     <body>
-        <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 500px; overflow-x: auto;"></div>
+        <div>
+            <div>任务类型：</div>
+            <form>
+                <input id="radio_normal" type="radio" name="option" value="normal"> 普通<br>
+                <input id="radio_iterable" type="radio" name="option" value="iterable"> 循环<br>
+            </form>
+        </div>
+        
+        <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 400px; overflow-x: auto;"></div>
         <div style="">
             <div id="edit_iter" style="max-width: 50%; float: left; display: none;">
                 <table id="editTable" style="max-width: 100%;">
@@ -32,10 +40,10 @@
         <script src='https://unpkg.com/gojs@2.1.47/release/go.js'></script>
         <script>
             function initDiagram(nodes, links) {
-                var $ = go.GraphObject.make; 
+                var $ = go.GraphObject.make;
 
                 var myDiagram =
-                    $(go.Diagram, "myDiagramDiv", 
+                    $(go.Diagram, "myDiagramDiv",
                         {
                             initialAutoScale: go.Diagram.UniformToFill, // automatically scale down to show whole tree
                             layout: $(go.GridLayout, {
@@ -58,7 +66,7 @@
                         { fromSpot: go.Spot.AllSides, toSpot: go.Spot.AllSides },  // 允许从所有方向连接
 
                         $(go.Shape, "Rectangle",
-                            { 
+                            {
                                 width: 100, height: 50,
                                 portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
                                 // allow all kinds of links from and to this port
@@ -71,7 +79,7 @@
                                     return "lightblue";
                                 } else if (type === "iterable") {
                                     return "lightgreen";
-                                } else { 
+                                } else {
                                     return "pink";
                                 }
                             }),
@@ -87,11 +95,11 @@
                                 new go.Binding("text", "type")
                             ),
                         ),
-                        
 
-                    
-                    
-                    
+
+
+
+
                         //{ // this tooltip Adornment is shared by all nodes
                         //    toolTip:
                         //    $("ToolTip",
@@ -100,119 +108,119 @@
                         //    ),
                         //},
                         {
-                        toolTip:
-                            $("ToolTip",
-                                $(go.Panel, "Vertical",
-                                    $(go.TextBlock,
-                                        { alignment: go.Spot.Left, },
-                                        { margin: 5, stroke: "black", font: "bold 10pt sans-serif" },
-                                        new go.Binding("text", "", function (data) {
-                                            return data.type + " in " + data.window;
-                                        })
-                                    ),
-                                    $(go.Panel, "Horizontal",
-                                        new go.Binding("visible", "text", function (s) {
-                                            if (s === "") return false;
-                                            else return true;
-                                        }),
-                                        { alignment: go.Spot.Left, },
-                                        $(go.TextBlock, "Text:  ", { font: "bold 10pt sans-serif" }),
-                                        $(go.TextBlock, new go.Binding("text", "text"),
-                                            { font: "10pt sans-serif", maxSize: new go.Size(500, NaN), wrap: go.TextBlock.WrapFit }
+                            toolTip:
+                                $("ToolTip",
+                                    $(go.Panel, "Vertical",
+                                        $(go.TextBlock,
+                                            { alignment: go.Spot.Left, },
+                                            { margin: 5, stroke: "black", font: "bold 10pt sans-serif" },
+                                            new go.Binding("text", "", function (data) {
+                                                return data.type + " in " + data.window;
+                                            })
                                         ),
-                                    ),
-                                    $(go.Panel, "Table",
-                                        new go.Binding("visible", "element", function (element) {
-                                            if (element.length == 0) return false;
-                                            else return true;
-                                        }),
-                                        $(go.TextBlock, "Element:", { row: 0, column: 0, margin: 2, font: "bold 10pt sans-serif" }),
-                                        $(go.TextBlock, "Type", { row: 0, column: 1, margin: 2, font: "10pt sans-serif" }),
-                                        $(go.TextBlock, "Name", { row: 0, column: 2, margin: 2, font: "10pt sans-serif" }),
-                                        $(go.TextBlock, "Text", { row: 0, column: 3, margin: 2, font: "10pt sans-serif" }),
-                                        $(go.TextBlock, "Description", { row: 0, column: 4, margin: 2, font: "10pt sans-serif" }),
-                                        $(go.TextBlock, "Picture", { row: 0, column: 5, margin: 2, font: "10pt sans-serif" }),
-                                        $(go.Panel, "Vertical",
-                                            new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                            {
-                                                row: 2, column: 1, margin: 5,
-                                                itemTemplate:
-                                                    $(go.Panel,
-                                                        $(go.TextBlock, new go.Binding("text", "type"))  // Bind the type property of each item
-                                                    )
-                                            }
+                                        $(go.Panel, "Horizontal",
+                                            new go.Binding("visible", "text", function (s) {
+                                                if (s === "") return false;
+                                                else return true;
+                                            }),
+                                            { alignment: go.Spot.Left, },
+                                            $(go.TextBlock, "Text:  ", { font: "bold 10pt sans-serif" }),
+                                            $(go.TextBlock, new go.Binding("text", "text"),
+                                                { font: "10pt sans-serif", maxSize: new go.Size(500, NaN), wrap: go.TextBlock.WrapFit }
+                                            ),
                                         ),
-                                        $(go.Panel, "Vertical",
-                                            new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                            {
-                                                row: 2, column: 2, margin: 5,
-                                                itemTemplate:
-                                                    $(go.Panel,
-                                                        $(go.TextBlock, new go.Binding("text", "name"))  // Bind the name property of each item
-                                                    )
-                                            }
-                                        ),
-                                        $(go.Panel, "Vertical",
-                                            new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                            {
-                                                row: 2, column: 3, margin: 5,
-                                                itemTemplate:
-                                                    $(go.Panel,
-                                                        $(go.TextBlock, new go.Binding("text", "text"),
-                                                            { maxSize: new go.Size(200, NaN) , wrap: go.TextBlock.WrapFit }
-                                                        )  // Bind the text property of each item
-                                                    )
-                                            }
-                                        ),
-                                        $(go.Panel, "Vertical",
-                                            new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                            {
-                                                row: 2, column: 4, margin: 5,
-                                                itemTemplate:
-                                                    $(go.Panel,
-                                                        $(go.TextBlock, new go.Binding("text", "description"),
-                                                            { maxSize: new go.Size(200, NaN), wrap: go.TextBlock.WrapFit }
-                                                        )  // Bind the description property of each item
-                                                    )
-                                            }
-                                        ),
-                                        $(go.Panel, "Vertical",
-                                            new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                            {
-                                                row: 2, column: 5, margin: 5,
-                                                itemTemplate:
-                                                    $(go.Panel,
-                                                        $(go.Picture,
-                                                            { width: 100, height: 5, source: "" },  // Set initial source to an empty string
-                                                            new go.Binding("source", "picture", function (base64) {
-                                                                // Convert base64 string to a data URL for the picture source
-                                                                return base64 ? "data:image/png;base64," + base64 : "";
-                                                            }).ofObject()
+                                        $(go.Panel, "Table",
+                                            new go.Binding("visible", "element", function (element) {
+                                                if (element.length == 0) return false;
+                                                else return true;
+                                            }),
+                                            $(go.TextBlock, "Element:", { row: 0, column: 0, margin: 2, font: "bold 10pt sans-serif" }),
+                                            $(go.TextBlock, "Type", { row: 0, column: 1, margin: 2, font: "10pt sans-serif" }),
+                                            $(go.TextBlock, "Name", { row: 0, column: 2, margin: 2, font: "10pt sans-serif" }),
+                                            $(go.TextBlock, "Text", { row: 0, column: 3, margin: 2, font: "10pt sans-serif" }),
+                                            $(go.TextBlock, "Description", { row: 0, column: 4, margin: 2, font: "10pt sans-serif" }),
+                                            $(go.TextBlock, "Picture", { row: 0, column: 5, margin: 2, font: "10pt sans-serif" }),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 2, column: 1, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "type"))  // Bind the type property of each item
                                                         )
-                                                    )
-                                            }
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 2, column: 2, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "name"))  // Bind the name property of each item
+                                                        )
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 2, column: 3, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "text"),
+                                                                { maxSize: new go.Size(200, NaN), wrap: go.TextBlock.WrapFit }
+                                                            )  // Bind the text property of each item
+                                                        )
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 2, column: 4, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "description"),
+                                                                { maxSize: new go.Size(200, NaN), wrap: go.TextBlock.WrapFit }
+                                                            )  // Bind the description property of each item
+                                                        )
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 2, column: 5, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.Picture,
+                                                                { width: 100, height: 5, source: "" },  // Set initial source to an empty string
+                                                                new go.Binding("source", "picture", function (base64) {
+                                                                    // Convert base64 string to a data URL for the picture source
+                                                                    return base64 ? "data:image/png;base64," + base64 : "";
+                                                                }).ofObject()
+                                                            )
+                                                        )
+                                                }
+                                            ),
                                         ),
-                                    ),
+                                    )
                                 )
-                            )
                         },
-                        
 
-                    
+
+
                         {
-                            contextMenu: 
-                            $(go.Adornment, 'Vertical',
-                                $('ContextMenuButton',
-                                    $(go.TextBlock, 'Edit Iterable List'),
-                                    new go.Binding("visible", "param_type", function (s) {
-                                        if (s === "iterable") return true;
-                                        else return false;
-                                    }),
-                                    { click: function(e, obj) { editNode(obj); } }),
-                                $('ContextMenuButton',
-                                    $(go.TextBlock, 'Delete'),
-                                    { click: function(e, obj) { deleteNode(obj); } })
-                            )
+                            contextMenu:
+                                $(go.Adornment, 'Vertical',
+                                    $('ContextMenuButton',
+                                        $(go.TextBlock, 'Edit Iterable List'),
+                                        new go.Binding("visible", "param_type", function (s) {
+                                            if (s === "iterable") return true;
+                                            else return false;
+                                        }),
+                                        { click: function (e, obj) { editNode(obj); } }),
+                                    $('ContextMenuButton',
+                                        $(go.TextBlock, 'Delete'),
+                                        { click: function (e, obj) { deleteNode(obj); } })
+                                )
                         }
                     );
 
@@ -222,8 +230,9 @@
                         {
                             movable: true,
                             //location: new go.Point(-3000, -100),
+                            
                         },
-                        
+                        new go.Binding("visible", "visible").makeTwoWay(),
                         { fromSpot: go.Spot.AllSides, toSpot: go.Spot.AllSides },  // 允许从所有方向连接
 
 
@@ -248,10 +257,10 @@
                             toolTip:
                                 $("ToolTip",
                                     $(go.TextBlock, { margin: 4, text: "循环轮数：1" },  // the tooltip shows the result of calling nodeInfo(data)
+                                    ),
                                 ),
-                           ),
                         },
-                        
+
                         {
                             contextMenu:
                                 $(go.Adornment, 'Vertical',
@@ -270,16 +279,16 @@
                         $(go.Shape),
                         $(go.Shape, { toArrow: "Standard" }),
                         $(go.TextBlock, new go.Binding("text", "info")),
-                        { 
-                            contextMenu: 
-                            $(go.Adornment, 'Vertical',
-                                $('ContextMenuButton',
-                                    $(go.TextBlock, 'Edit'),
-                                    { click: function(e, obj) { editLink(obj); } }),
-                                $('ContextMenuButton',
-                                    $(go.TextBlock, 'Delete'),
-                                    { click: function(e, obj) { deleteLink(obj); } })
-                            )
+                        {
+                            contextMenu:
+                                $(go.Adornment, 'Vertical',
+                                    $('ContextMenuButton',
+                                        $(go.TextBlock, 'Edit'),
+                                        { click: function (e, obj) { editLink(obj); } }),
+                                    $('ContextMenuButton',
+                                        $(go.TextBlock, 'Delete'),
+                                        { click: function (e, obj) { deleteLink(obj); } })
+                                )
                         }
                     );
 
@@ -290,7 +299,7 @@
                             adjusting: go.Link.Stretch,
                             reshapable: true, relinkableFrom: true, relinkableTo: true,
                             toShortLength: 3,
-                            
+
                         },
                         new go.Binding("curviness", "type", function (type) {
                             if (type === "Text") {
@@ -303,6 +312,7 @@
                         }),
                         new go.Binding("points").makeTwoWay(),
                         new go.Binding("curviness"),
+                        new go.Binding("visible", "visible").makeTwoWay(),
                         $(go.Shape,  // the link shape
                             {
                                 strokeWidth: 3
@@ -318,7 +328,7 @@
                             }),
                         ),
                         $(go.Shape,  // the arrowhead
-                            { toArrow: "standard"},
+                            { toArrow: "standard" },
                             new go.Binding("stroke", "type", function (type) {
                                 if (type === "Text") {
                                     return "blue";
@@ -383,7 +393,7 @@
 
                     // Loop through the nodeData and populate the table rows dynamically
                     nodeData.forEach(function (element) {
-                        
+
                         var newRow = table_body.insertRow(); // Create a new row
 
                         // Create and populate the cells in the new row
@@ -434,7 +444,8 @@
                 function exportDiagram() {
                     var json = myDiagram.model.toJson();
                     var task_name = document.getElementById('taskName').value;
-                    var res = { "cmd": "Save", "task_name": task_name, "graph": json };
+                    var task_type = document.querySelector('input[name="option"]:checked').value;
+                    var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json };
                     if (task_name === "") {
                         alert("Task name cannot be empty!");
                     } else {
@@ -443,7 +454,7 @@
                         //callbackObj.hello();
 
                     }
-                    
+
                 }
 
                 function nodeInfo(d) {  // Tooltip info for a node data object
@@ -465,6 +476,26 @@
                     return str;
                 }
 
+                document.getElementById('radio_normal').addEventListener('change', handleRadioChange);
+                document.getElementById('radio_iterable').addEventListener('change', handleRadioChange);
+                function handleRadioChange() {
+                    // Get the selected value from the radio box
+                    var selectedValue = document.querySelector('input[name="option"]:checked').value;
+                    if (selectedValue === "normal") {
+                        var nodeData = myDiagram.model.findNodeDataForKey("0");
+                        if (nodeData) {
+                            nodeData.visible = false;
+                            myDiagram.updateAllTargetBindings();
+                        }
+                    } else {
+                        var nodeData = myDiagram.model.findNodeDataForKey("0");
+                        if (nodeData) {
+                            nodeData.visible = true;
+                            myDiagram.updateAllTargetBindings();
+                        }
+                    }
+                }
+
                 // 然后你可以在你的确认按钮的点击事件中调用这个函数：
                 document.getElementById('saveButton').addEventListener('click', exportDiagram);
 
@@ -476,7 +507,7 @@
                 myDiagram.toolManager.mouseMoveTools.insertAt(0, linkingTool);
 
                 // 监听 linkDrawn 事件，在边创建完成后进行处理
-                myDiagram.addDiagramListener("linkDrawn", function(e) {
+                myDiagram.addDiagramListener("linkDrawn", function (e) {
                     var link = e.subject;  // 获取创建的边对象
                     // 设置边的样式
                     // link.routing = go.Link.AvoidsNodes;
@@ -509,9 +540,9 @@
 
                 });
 
-                linkingTool.linkValidation = function(fromnode, fromport, tonode, toport, link) {
+                linkingTool.linkValidation = function (fromnode, fromport, tonode, toport, link) {
                     // 检查新增连线是否符合要求
-                    
+
                     return true; // 允许连接
                 };
 
@@ -528,11 +559,11 @@
                 // 将模型应用到图表中
                 myDiagram.model = model;
 
-                
+
                 document.getElementById('taskName').value = "/*TASKNAME*/";
             }
-            
-            
+
+            document.getElementById('radio_/*TASKTYPE*/').checked = true;
             var initialNodes = /*NODES*/;
             var initialLinks = /*LINKS*/;
             initDiagram(initialNodes, initialLinks);

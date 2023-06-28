@@ -274,7 +274,6 @@ namespace WinEvents {
             return element;
         }
 
-
         public static bool equals(JObject ele1, JObject ele2) {
             if (ele1 == null || ele2 == null) return false;
             if (!ele1.HasValues || !ele2.HasValues) return false;
