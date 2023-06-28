@@ -13,6 +13,7 @@ using CefSharp;
 using CefSharp.WinForms;
 using Newtonsoft.Json.Linq;
 using static Emgu.CV.Fuzzy.FuzzyInvoke;
+using static Emgu.CV.ML.SVM;
 
 namespace WinEvents {
 
@@ -115,10 +116,26 @@ namespace WinEvents {
             JObject graph = Utils.read_json(graph_filename) as JObject;
 
             // 初始化原始节点
+            string graph_type = graph["type"].ToString();
             JArray op_array = graph["operations"] as JArray;
 
             List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();
+
+
+            if (graph_type == "iterable") { // 只要是iterable循环任务都加一个
+                var node = new Dictionary<string, object>() {
+                    { "key", "0" },
+                    { "category", "Counter" },
+                    { "type", "Counter" },
+                    { "param_type", "" },
+                    { "element", new List<Dictionary<string, object>>() },
+                    { "text", "" },
+                    { "window", "" },
+                };
+                nodes.Add(node);
+            }
+
             for (int i = 0; i < op_array.Count; i++) {
                 var op = op_array[i];
 
@@ -126,7 +143,10 @@ namespace WinEvents {
                 string param_type = op.Value<string>("param_type");
                 string op_text = "";
                 List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
-                string op_window = op["top_window"]["process_name"].ToString();
+                string op_window = "";
+                if (op_type != Operation.WindowFocusChange.ToString()) {
+                    op_window = op["top_window"]["process_name"].ToString();
+                }
 
 
                 JObject param = op["param"] as JObject;

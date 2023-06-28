@@ -37,14 +37,18 @@
                 var myDiagram =
                     $(go.Diagram, "myDiagramDiv", 
                         {
-                            layout: $(go.GridLayout, { alignment: go.GridLayout.LeftToRight, spacing: new go.Size(20, 20) })
+                            initialAutoScale: go.Diagram.UniformToFill, // automatically scale down to show whole tree
+                            layout: $(go.GridLayout, {
+                                alignment: go.GridLayout.LeftToRight,
+                                spacing: new go.Size(20, 20),
+                                wrappingWidth: 10000,
+                            })
                         },
                         {
                             "undoManager.isEnabled": true,
                             "linkingTool.isEnabled": true // 启用LinkingTool
                         }
                     );
-                
 
                 myDiagram.nodeTemplate =
                     $(go.Node, "Auto",
@@ -66,12 +70,11 @@
                                 if (type === "normal") {
                                     return "lightblue";
                                 } else if (type === "iterable") {
-                                    return "green";
-                                } else {
+                                    return "lightgreen";
+                                } else { 
                                     return "pink";
                                 }
                             }),
-
                         ),
                         $(go.Panel, "Vertical",  // Position the text blocks vertically
                             { margin: 8, alignment: go.Spot.Center },
@@ -212,6 +215,55 @@
                             )
                         }
                     );
+
+                myDiagram.nodeTemplateMap.add("Counter",
+                    $(go.Node, "Auto",
+                        { locationSpot: go.Spot.BottomLeft },
+                        {
+                            movable: true,
+                            //location: new go.Point(-3000, -100),
+                        },
+                        
+                        { fromSpot: go.Spot.AllSides, toSpot: go.Spot.AllSides },  // 允许从所有方向连接
+
+
+                        $(go.Shape, "Circle",
+                            {
+                                fill: "green",
+                                width: 70, height: 70,
+                                portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
+                                // allow all kinds of links from and to this port
+                                fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
+                                toLinkable: false, toLinkableSelfNode: false, toLinkableDuplicates: false
+                            },
+                        ),
+                        $(go.Panel, "Vertical",  // Position the text blocks vertically
+                            { margin: 1, alignment: go.Spot.Center },
+                            $(go.TextBlock,
+                                { font: "bold 10px sans-serif", stroke: "white", text: "Counter: 1" },
+                            ),
+                        ),
+
+                        { // this tooltip Adornment is shared by all nodes
+                            toolTip:
+                                $("ToolTip",
+                                    $(go.TextBlock, { margin: 4, text: "循环轮数：1" },  // the tooltip shows the result of calling nodeInfo(data)
+                                ),
+                           ),
+                        },
+                        
+                        {
+                            contextMenu:
+                                $(go.Adornment, 'Vertical',
+                                    $('ContextMenuButton',
+                                        $(go.TextBlock, 'Delete'),
+                                        { click: function (e, obj) { deleteNode(obj); } })
+                                )
+                        }
+                    )
+                );
+
+
 
                 myDiagram.linkTemplate =
                     $(go.Link,
