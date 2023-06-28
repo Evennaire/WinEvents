@@ -147,13 +147,31 @@ namespace WinEvents {
                 JObject op = op_list[tail];
                 JObject data = new JObject();
                 //Console.WriteLine("\r================== " + tail.ToString() + "/" + op_list.Count + " " + op["type"].ToString());
-                // 找到op对应的ui
-                JObject ui = null;
-                if (op["type"].ToString() != Operation.WindowFocusChange.ToString()) {
-                    
-                    ui = get_uitree(op, ui_dict);
-                    //Console.WriteLine(op["top_window"]["title"]);
+
+                // 找到下一个op对应的top_window
+                JObject op_next = op_list[tail];
+                if (tail < op_list.Count - 1) {
+                    op_next = op_list[tail + 1];
                 }
+                if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
+                    || op["type"].ToString() == Operation.WindowFocusChange.ToString()
+                    || op["top_window"]["process_name"].ToString() == "Chrome") {
+                    op_next = op_list[tail];
+                }
+                JObject next_top_window = op_next["top_window"] as JObject;
+                
+                // 找到上个op的event_index，从这里开始找ui
+                JObject op_last = op_list[tail];
+                if (tail > 0) {
+                    op_last = op_list[tail - 1];
+                }
+                int event_index_last = op_last.Value<int>("event_index");
+
+                // 找到op对应的ui
+                JObject ui = get_uitree(event_index_last, next_top_window, ui_dict);
+                //Console.WriteLine(op_next["top_window"]["process_name"]);
+                //Console.WriteLine(ui["event_index"]);
+
 
                 // 找到op对应的图片
                 int event_index = op.Value<int>("event_index");
@@ -182,6 +200,7 @@ namespace WinEvents {
 
                 JArray elements = new JArray();
 
+                // 在ui中定位到element并记录信息；爬取list信息
                 foreach (JObject element in element_list) {
                     JObject element_full = element_info(element, ui, cap_path);
                     elements.Add(element_full);
@@ -191,20 +210,21 @@ namespace WinEvents {
 
 
 
-                // 在ui中定位到element并记录信息；爬取list信息
+                
                 data.Add("src", op["src"]);
                 data.Add("type", op["type"]);
-                
-                if (op["top_window"] != null && op["top_window"].ToString() != "") {
+
+                // 把next_top_window作为当前top_window
+                if (next_top_window != null && next_top_window.ToString() != "") {
                     JObject top_window_new = new JObject();
-                    if (((JObject)op["top_window"]).ContainsKey("process_name")) {
-                        top_window_new.Add("process_name", op["top_window"]["process_name"]);
+                    if (next_top_window.ContainsKey("process_name")) {
+                        top_window_new.Add("process_name", next_top_window["process_name"]);
                     } else {
                         top_window_new.Add("process_name", "");
                     }
 
-                    if (((JObject)op["top_window"]).ContainsKey("title")) {
-                        top_window_new.Add("title", op["top_window"]["title"]);
+                    if (next_top_window.ContainsKey("title")) {
+                        top_window_new.Add("title", next_top_window["title"]);
                     } else {
                         top_window_new.Add("title", "");
                     }
@@ -544,7 +564,7 @@ namespace WinEvents {
                     return element_treenode.json_object();
 
                 } 
-            } 
+            }
 
 
             //Console.WriteLine("not found");
@@ -672,15 +692,13 @@ namespace WinEvents {
 
 
         // 找到op对应的ui
-        public JObject get_uitree(JObject op, Dictionary<int, JObject> ui_dict) {
+        public JObject get_uitree(int event_index, JObject top_window, Dictionary<int, JObject> ui_dict) {
             JObject res = null;
-            if (ui_dict.Keys.Count == 0) {
+            if (ui_dict.Keys.Count == 0 || top_window == null) {
                 return res;
             }
 
-            int event_index = op.Value<int>("event_index");
-            string process_name = op["top_window"]["process_name"].ToString();
-            var top_window = (JObject)op["top_window"];
+            string process_name = top_window["process_name"].ToString();
 
             /*
             // 如果是chrome，event_index与网页uitree一一对应
@@ -733,6 +751,7 @@ namespace WinEvents {
                 delta += 1;
             } while (index >= min_index && index <= max_index);
 
+            Console.WriteLine("uitree not found");
             // 找不到返回null
             return res;
         }

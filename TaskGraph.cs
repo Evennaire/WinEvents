@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace WinEvents {
     public static class TaskGraph {
-        public static JObject build_graph(JArray data_arr, JArray dependencies) {
+        public static JObject build_graph(JArray data_arr, JArray dependencies, string defined_task_type="") {
             // 判断任务结构
             string task_type = "normal";
 
@@ -58,6 +58,10 @@ namespace WinEvents {
                 } else {
                     op_data["param_type"] = "normal";
                 }
+            }
+
+            if (defined_task_type != "") {
+                task_type = defined_task_type;
             }
 
 

@@ -87,10 +87,10 @@ namespace WinEvents {
                 request.ContentType = "application/json";
 
                 string requestBody = $@"{{
-                ""model"": ""gpt-3.5-turbo"",
-                ""messages"": [{{""role"": ""user"", ""content"": ""{prompt}""}}],
-                ""temperature"": 0
-            }}";
+                    ""model"": ""gpt-3.5-turbo"",
+                    ""messages"": [{{""role"": ""user"", ""content"": ""{prompt}""}}],
+                    ""temperature"": 0
+                }}";
 
                 Console.WriteLine(requestBody);
 

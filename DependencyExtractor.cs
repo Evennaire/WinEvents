@@ -23,6 +23,7 @@ namespace WinEvents {
 
             // operation数据转化成plain text
             string indexed_inputs = IndexedInputs(data_arr);
+            indexed_inputs = indexed_inputs.Replace("\n", "\\n");
             Console.WriteLine(indexed_inputs.Replace("\\n", "\n"));
 
             // prompt1组装和预处理

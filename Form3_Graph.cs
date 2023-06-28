@@ -13,6 +13,7 @@ using CefSharp;
 using CefSharp.WinForms;
 using Newtonsoft.Json.Linq;
 using static Emgu.CV.Fuzzy.FuzzyInvoke;
+using static Emgu.CV.ML.SVM;
 
 namespace WinEvents {
 
@@ -38,11 +39,12 @@ namespace WinEvents {
 
             string cmd = res["cmd"].ToString();
             string task_name = res["task_name"].ToString();
+            string task_type = res["task_type"].ToString();
             string graph = res["graph"].ToString();
             JObject gojsModel = JObject.Parse(graph);
 
             // 从用户反馈后的model里更新依赖关系和其它信息
-            update_task(gojsModel);
+            update_task(gojsModel, task_type);
 
             if (cmd == "Save") {
                 // 保存到数据库，只保存log的目录路径
@@ -61,7 +63,7 @@ namespace WinEvents {
         }
 
 
-        public void update_task(JObject jsmodel) {
+        public void update_task(JObject jsmodel, string task_type) {
             Console.WriteLine(jsmodel);
             JArray links = jsmodel["linkDataArray"] as JArray;
             JArray nodes = jsmodel["nodeDataArray"] as JArray;
@@ -102,7 +104,7 @@ namespace WinEvents {
 
             JArray operations = Utils.read_json(_data_filename) as JArray;
 
-            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies));
+            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, task_type));
 
         }
 
@@ -115,10 +117,27 @@ namespace WinEvents {
             JObject graph = Utils.read_json(graph_filename) as JObject;
 
             // 初始化原始节点
+            string graph_type = graph["type"].ToString();
             JArray op_array = graph["operations"] as JArray;
 
             List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();
+
+
+            // 所有任务都加一个Counter
+            bool is_iterable = graph_type == "iterable";
+            var node_counter = new Dictionary<string, object>() {
+                { "key", "0" },
+                { "category", "Counter" },
+                { "type", "Counter" },
+                { "param_type", "" },
+                { "element", new List<Dictionary<string, object>>() },
+                { "text", "" },
+                { "window", "" },
+                { "visible", is_iterable }
+            };
+            nodes.Add(node_counter);
+
             for (int i = 0; i < op_array.Count; i++) {
                 var op = op_array[i];
 
@@ -126,7 +145,10 @@ namespace WinEvents {
                 string param_type = op.Value<string>("param_type");
                 string op_text = "";
                 List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
-                string op_window = op["top_window"]["process_name"].ToString();
+                string op_window = "";
+                if (op_type != Operation.WindowFocusChange.ToString()) {
+                    op_window = op["top_window"]["process_name"].ToString();
+                }
 
 
                 JObject param = op["param"] as JObject;
@@ -183,7 +205,7 @@ namespace WinEvents {
                         { "category", "Dependency" },
                         { "type", type },
                         { "class", className },
-                        { "info", additional }
+                        { "info", additional },
                     };
                     links.Add(link);
                 }
@@ -201,6 +223,7 @@ namespace WinEvents {
             html = html.Replace("/*NODES*/", nodesJson);
             html = html.Replace("/*LINKS*/", linksJson);
             html = html.Replace("/*TASKNAME*/", task_name);
+            html = html.Replace("/*TASKTYPE*/", graph_type);
 
             BrowserSettings settings = new BrowserSettings {
                 DefaultEncoding = "utf-8"
