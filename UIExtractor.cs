@@ -154,6 +154,7 @@ namespace WinEvents {
                     op_next = op_list[tail + 1];
                 }
                 if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
+                    || op["type"].ToString() == Operation.WindowFocusChange.ToString()
                     || op["top_window"]["process_name"].ToString() == "Chrome") {
                     op_next = op_list[tail];
                 }
@@ -693,7 +694,7 @@ namespace WinEvents {
         // 找到op对应的ui
         public JObject get_uitree(int event_index, JObject top_window, Dictionary<int, JObject> ui_dict) {
             JObject res = null;
-            if (ui_dict.Keys.Count == 0) {
+            if (ui_dict.Keys.Count == 0 || top_window == null) {
                 return res;
             }
 
