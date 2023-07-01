@@ -128,6 +128,12 @@ namespace WinEvents {
             if (typeMap.ContainsKey(type)) {
                 string ret = typeMap[type];
 
+                if (type == Operation.Copy.ToString()
+                    || type == Operation.Paste.ToString()
+                    || type == Operation.Cut.ToString()) {
+                    return ret;
+                }
+
                 if (paramDict.ContainsKey("text") && !string.IsNullOrEmpty(paramDict["text"].ToString())) {
                     string text = paramDict["text"].ToString();
                     ret += $" Text: \"{TextProcess(text)}\".";
@@ -163,7 +169,7 @@ namespace WinEvents {
                 if (element.ContainsKey("name"))
                     text += "\" name=\"" + TextProcess(element["name"].ToString());
                 if (element.ContainsKey("description"))
-                    text += "\" desc=\"" + TextProcess(element["description"].ToString()) + "\"";
+                    text += "\" desc=" + TextProcess(element["description"].ToString(Formatting.None));
                 text += ">";
                 return text;
             } else {

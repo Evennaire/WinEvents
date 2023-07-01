@@ -40,7 +40,7 @@ def element2text(element): # id, type, name, text, description
         if "name" in element.keys():
             text += "\" name=\"" + text_process(element["name"])
         if "description" in element.keys():
-            text += "\" desc=\"" + text_process(element["description"]) + "\""
+            text += "\" desc=" + json.dumps(element["description"], ensure_ascii=False)
         text += ">"
         return text
     else:
@@ -77,8 +77,8 @@ def input2text(input):
     if type in type_map.keys():
         ret = type_map[type]
 
-        # if type == "Copy" or type == "Paste" or type == "Cut":
-        #     return ret
+        if type == "Copy" or type == "Paste" or type == "Cut":
+            return ret
 
         if "text" in param_dict and param_dict["text"] != "":
             text = param_dict["text"]
