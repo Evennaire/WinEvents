@@ -1047,6 +1047,7 @@ namespace WinEvents {
 
 
             /// 1. keyboard merge TextInput
+            /// 包括 TextInput-TextInput和TextInput-Enter-TextInput（两个element一样）
             if (last_op_1 != null
                 && current_op["src"].ToString() == last_op_1["src"].ToString()
                 && current_op["type"].ToString() == Operation.TextInput.ToString()
@@ -1056,6 +1057,24 @@ namespace WinEvents {
                 //current_op["param"]["element"] = last_op_1["param"]["element"];
                 current_op["param"]["text_before"] = last_op_1["param"]["text_before"];
                 op_list.Remove(last_op_1);
+
+                return true;
+            }
+
+            if (last_op_1 != null && last_op_2 != null
+                && current_op["src"].ToString() == last_op_1["src"].ToString()
+                && current_op["src"].ToString() == last_op_2["src"].ToString()
+                && current_op["type"].ToString() == Operation.TextInput.ToString()
+                && last_op_1["type"].ToString() == Operation.Enter.ToString()
+                && last_op_2["type"].ToString() == Operation.TextInput.ToString()
+                && compare_element((JObject)current_op["element"], (JObject)last_op_2["element"])) {
+
+                current_op["element"] = last_op_2["element"];
+                //current_op["param"]["element"] = last_op_1["param"]["element"];
+                current_op["param"]["text_before"] = last_op_2["param"]["text_before"];
+                
+                op_list.Remove(last_op_1);
+                op_list.Remove(last_op_2);
 
                 return true;
             }
@@ -1246,7 +1265,8 @@ namespace WinEvents {
             /// 6. mouse 根据鼠标抬起判断多选MultiSelect和Drag
             if (current_op["type"].ToString() == Operation.Event.ToString()
                 && current_op["data"]["type"].ToString() == "mouse_up"
-                && current_op["data"]["button"].ToString() == "Left") {
+                && current_op["data"]["button"].ToString() == "Left"
+                && last_op_1["type"].ToString() == Operation.Click.ToString()) {
 
                 JObject op_object = new JObject();
                 op_object.Add("src", "win");
@@ -1257,7 +1277,7 @@ namespace WinEvents {
                     // drag 和 drop的元素是同一个，则为拖拽
                     op_object.Add("type", Operation.Drag.ToString());
                 } else if (((JObject)current_op["data"]["top_window"]).ContainsKey("process_name")
-                     && current_op["data"]["top_window"]["process_name"].ToString() == "explorer") {
+                    && current_op["data"]["top_window"]["process_name"].ToString() == "explorer") {
                     // 文件夹内
                     if (to_element.ContainsKey("autoids")
                         && to_element["autoids"].Count() > 1
@@ -1276,8 +1296,6 @@ namespace WinEvents {
                         op_object.Add("type", Operation.Drag.ToString());
                     }
                 }
-
-
                 
                 op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                 op_object.Add("event_index", current_op["event_index"]);
@@ -1285,14 +1303,24 @@ namespace WinEvents {
                 op_object.Add("focused_element", current_op["data"]["focused_element"]);
                 op_object.Add("top_window", current_op["data"]["top_window"]);
                 op_object.Add("context", current_op["data"]["context"]);
-                if (((JObject)current_op["data"]).ContainsKey("x"))
+                if (((JObject)current_op["data"]).ContainsKey("x")) {
                     op_object.Add("x", current_op["data"]["x"]);
-                if (((JObject)current_op["data"]).ContainsKey("y"))
+                }
+                if (((JObject)current_op["data"]).ContainsKey("y")) {
                     op_object.Add("y", current_op["data"]["y"]);
+                }
+                    
                 //操作的参数
                 JObject param = new JObject();
                 param.Add("from_element", last_op_1["element"]);
                 param.Add("to_element", current_op["data"]["element"]);
+                if (((JObject)current_op["data"]).ContainsKey("x")
+                    && last_op_1.ContainsKey("x")) {
+                    param.Add("to_x", current_op["data"]["x"]);
+                    param.Add("to_y", current_op["data"]["y"]);
+                    param.Add("from_x", last_op_1["x"]);
+                    param.Add("from_y", last_op_1["y"]);
+                }
                 op_object.Add("param", param);
                 op_list.Remove(current_op);
                 op_list.Remove(last_op_1);
