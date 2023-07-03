@@ -491,7 +491,7 @@ namespace WinEvents {
             return element;
         }
 
-        // 对每个元素补充额外信息（description）
+        // 对每个元素补充description信息
         private void get_info_uitree(List<TreeNode> elements, string top_window_process) {
             foreach (TreeNode element in elements) {
                 // 额外补充信息
@@ -612,24 +612,7 @@ namespace WinEvents {
                     // 找到元素图像
                     if (cap_path != "" && (int)element_treenode.right - (int)element_treenode.left > 0
                                        && (int)element_treenode.bottom - (int)element_treenode.top > 0) {
-
                         element_treenode.img_path = cap_path;
-                        /*
-                        // 根据BB截取并保存元素图像，把保存路径留在element_treenode里
-                        using (Image img = Image.FromFile(cap_path)) {
-                            using (Image element_img = ImageRecognition.cutImage(img,
-                                new System.Drawing.Point((int)element_treenode.left, (int)element_treenode.top),
-                                (int)element_treenode.right - (int)element_treenode.left,
-                                (int)element_treenode.bottom - (int)element_treenode.top)) {
-
-                                string element_img_path = cap_path.Replace(Global.screenshot_suffix, element_treenode.id + ".jpg");
-                                if (!File.Exists(element_img_path)) {
-                                    element_img.Save(element_img_path);
-                                }
-                                element_treenode.img_path = Path.GetFileName(element_img_path);
-                            }
-                        }
-                        */
                     }
 
                     // 提取该元素所在列表信息
@@ -638,8 +621,19 @@ namespace WinEvents {
                         // 定位parent
                         TreeNode parent = locate_element(new JObject { { "autoids", (JArray)ret["parent"] } }, elementTree.elements);
                         ret["parent"] = parent.json_object();
-                        element_treenode.list = ret;
 
+                        JArray siblings = new JArray();
+                        // 定位siblings
+                        for (int i = 0; i < ((JArray)ret["siblings"]).Count; i++) {
+                            JObject sibling = (JObject)ret["siblings"][i];
+                            TreeNode sibling_node = locate_element(sibling, elementTree.elements);
+                            if (sibling_node != null) {
+                                siblings.Add(sibling_node.json_object());
+                            }
+                        }
+                        ret["siblings"] = siblings;
+
+                        element_treenode.list = ret;
                     } else {
                         element_treenode.list = new JObject();
                     }
@@ -1014,6 +1008,7 @@ namespace WinEvents {
             
             //Console.WriteLine("Extend Param: element" + element1);
             List<JObject> extended_elements = new List<JObject>();
+            JArray siblings = new JArray();
             List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
             if (check_res_list1 == null) return null;
             //找两个element的最深可迭代元素，并找到parent
@@ -1074,22 +1069,31 @@ namespace WinEvents {
                                 cur_child = UITree.get_next_sibling(cur_child);
                         }
                         if (cur_child == null) break;
+                        // 如果text为空则跳过
+                        if (cur_child["text"].ToString() == "") continue;
                         JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
-                        JObject cur_element = new JObject();
-
-                        cur_element.Add("index", iter_time * interval + index1); //在sibling中的index
-                        cur_element.Add("autoids", cur_child_autoids);
-                        cur_element.Add("parent", parent_autoids);
-                        cur_element.Add("path", path1);
-                        cur_element.Add("type", "uitree");
-                        cur_element.Add("bottom", cur_child["bottom"]);
-                        cur_element.Add("top", cur_child["top"]);
-                        cur_element.Add("left", cur_child["left"]);
-                        cur_element.Add("right", cur_child["right"]);
-                        cur_element.Add("event_index", uitree1["event_index"]);
+                        JObject cur_element = new JObject {
+                            { "index", iter_time * interval + index1 }, //在sibling中的index
+                            { "autoids", cur_child_autoids },
+                            { "parent", parent_autoids },
+                            { "path", path1 },
+                            { "type", "uitree" },
+                            { "bottom", cur_child["bottom"] },
+                            { "top", cur_child["top"] },
+                            { "left", cur_child["left"] },
+                            { "right", cur_child["right"] },
+                            { "event_index", uitree1["event_index"] }
+                        };
 
 
                         extended_elements.Add(cur_element);
+
+                        JObject sibling = new JObject() {
+                            { "index", iter_time * interval + index1 },
+                            { "autoids", cur_child_autoids },
+                        };
+                        siblings.Add(sibling);
+
                         iter_time += 1;
                     }
                     //Console.WriteLine("extended elements: " + extended_elements.Count);
@@ -1101,6 +1105,7 @@ namespace WinEvents {
                     list.Add("index", index1);
                     list.Add("parent", parent_autoids);
                     list.Add("path", path1);
+                    list.Add("siblings", siblings);
                     return list;
                 }
             }

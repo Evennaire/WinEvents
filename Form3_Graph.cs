@@ -71,22 +71,25 @@ namespace WinEvents {
             // from links to dependencies
 
             Dictionary<int, List<JObject>> outputLinks = new Dictionary<int, List<JObject>>();
+            Dictionary<int, List<JObject>> outputLinks_iterable = new Dictionary<int, List<JObject>>();
 
             foreach (JObject link in links) {
-                if (link.ContainsKey("category")) { // 所有依赖关系，默认output相同的所有边都有一样的属性，只是input不一样
+                if (link.ContainsKey("category")) {
                     int output = link.Value<int>("to");
-
-                    if (!outputLinks.ContainsKey(output)) {
-                        outputLinks[output] = new List<JObject>();
+                    if (link.Value<string>("task_type") == "normal") {
+                        if (!outputLinks.ContainsKey(output)) {
+                            outputLinks[output] = new List<JObject>();
+                        }
+                        outputLinks[output].Add(link);
+                    } else if (link.Value<string>("task_type") == "iterable") {
+                        if (!outputLinks_iterable.ContainsKey(output)) {
+                            outputLinks_iterable[output] = new List<JObject>();
+                        }
+                        outputLinks_iterable[output].Add(link);
                     }
-
-                    outputLinks[output].Add(link as JObject);
                 }
             }
-
-
             JArray restoredDependencies = new JArray();
-
             foreach (var kvp in outputLinks) {
                 int output = kvp.Key;
                 List<JObject> links_same_output = kvp.Value;
@@ -99,12 +102,36 @@ namespace WinEvents {
                 dependency["inputs"] = new JArray(links_same_output.Select(link_same_output => link_same_output.Value<int>("from")));
 
                 restoredDependencies.Add(dependency);
+                
+            }
+
+            JArray restoredDependencies_iterable = new JArray();
+            foreach (var kvp in outputLinks_iterable) {
+                int output = kvp.Key;
+                List<JObject> links_same_output = kvp.Value;
+
+                var dependency = new JObject();
+                dependency["output"] = output;
+                dependency["class"] = links_same_output[0].Value<string>("class");
+                dependency["additional"] = links_same_output[0].Value<string>("info");
+                dependency["type"] = links_same_output[0].Value<string>("type");
+                dependency["inputs"] = new JArray(links_same_output.Select(link_same_output => link_same_output.Value<int>("from")));
+
+                restoredDependencies_iterable.Add(dependency);
             }
 
 
             JArray operations = Utils.read_json(_data_filename) as JArray;
 
-            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, task_type));
+            foreach (JObject node in nodes) {
+                int index = node.Value<int>("key");
+                string param_type = node.Value<string>("param_type");
+                if (index > 0) {
+                    operations[index - 1]["param_type"] = param_type;
+                }
+            }
+
+            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
 
         }
 
@@ -157,12 +184,31 @@ namespace WinEvents {
                 }
                 if (param.ContainsKey("element")) {
                     JArray elements = param["element"] as JArray;
+
+
+                    
                     foreach (JObject element in elements) {
+
+                        List<Dictionary<string, string>> siblings = new List<Dictionary<string, string>>();
+                        if (element["list"]["siblings"] != null) {
+                            foreach (JObject sibling in element["list"]["siblings"]) {
+                                Dictionary<string, string> sibling_dict = new Dictionary<string, string>() {
+                                { "type", sibling["type"].ToString() },
+                                { "name", sibling["name"].ToString() },
+                                { "text", sibling["text"].ToString() },
+                                { "description", sibling["description"].ToString() },
+                            };
+                                siblings.Add(sibling_dict);
+                            }
+                        }
+
+
                         Dictionary<string, object> element_dict = new Dictionary<string, object>() {
                             { "type",  element["type"].ToString() },
                             { "name", element["name"].ToString() },
                             { "text", element["text"].ToString() },
                             { "description",  element["description"].ToString() },
+                            { "siblings", siblings },
                         };
 
                         op_elements.Add(element_dict);
@@ -206,12 +252,33 @@ namespace WinEvents {
                         { "type", type },
                         { "class", className },
                         { "info", additional },
+                        { "task_type", "normal" },
                     };
                     links.Add(link);
                 }
-                
             }
-            
+
+            JArray dependency_array_iterable = graph["dependencies_iterable"] as JArray;
+            foreach (var dependency in dependency_array_iterable) {
+                int output = dependency.Value<int>("output");
+                string className = dependency.Value<string>("class");
+                string additional = dependency.Value<string>("additional");
+                string type = dependency.Value<string>("type");
+                int[] inputs = dependency["inputs"].ToObject<int[]>();
+                foreach (var input in inputs) {
+                    var link = new Dictionary<string, string> {
+                        { "from", input.ToString() },
+                        { "to", output.ToString() },
+                        { "category", "Dependency" },
+                        { "type", type },
+                        { "class", className },
+                        { "info", additional },
+                        { "task_type", "iterable" },
+                    };
+                    links.Add(link);
+                }
+            }
+
 
             string nodesJson = Newtonsoft.Json.JsonConvert.SerializeObject(nodes);
             string linksJson = Newtonsoft.Json.JsonConvert.SerializeObject(links);

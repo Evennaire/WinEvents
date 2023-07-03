@@ -58,6 +58,8 @@
                         }
                     );
 
+                // 节点
+
                 myDiagram.nodeTemplate =
                     $(go.Node, "Auto",
                         // { locationSpot: go.Spot.Center },
@@ -77,7 +79,7 @@
                             new go.Binding("fill", "param_type", function (type) {
                                 if (type === "normal") {
                                     return "lightblue";
-                                } else if (type === "iterable") {
+                                } else if (type === "iter") {
                                     return "lightgreen";
                                 } else {
                                     return "pink";
@@ -210,16 +212,38 @@
                         {
                             contextMenu:
                                 $(go.Adornment, 'Vertical',
-                                    $('ContextMenuButton',
-                                        $(go.TextBlock, 'Edit Iterable List'),
-                                        new go.Binding("visible", "param_type", function (s) {
-                                            if (s === "iterable") return true;
-                                            else return false;
-                                        }),
-                                        { click: function (e, obj) { editNode(obj); } }),
-                                    $('ContextMenuButton',
-                                        $(go.TextBlock, 'Delete'),
-                                        { click: function (e, obj) { deleteNode(obj); } })
+                                    $(go.Panel, "Vertical", 
+                                        { margin: 10 },
+                                        $('ContextMenuButton',
+                                            $(go.TextBlock, { text: '开启循环', alignment: go.Spot.Left, margin: 4, },),
+                                            new go.Binding("visible", "param_type", function (s) {
+                                                if (s === "iterable") return true;
+                                                else return false;
+                                            }),
+                                            { click: function (e, obj) { set_iter(obj); } }
+                                        ),
+                                        $('ContextMenuButton',
+                                            $(go.TextBlock, { text: '取消循环', alignment: go.Spot.Left, margin: 4, },),
+                                            new go.Binding("visible", "param_type", function (s) {
+                                                if (s === "iter") return true;
+                                                else return false;
+                                            }),
+                                            { click: function (e, obj) { unset_iter(obj); } }
+                                        ),
+                                        $('ContextMenuButton',
+                                            $(go.TextBlock, { text: '查看/编辑循环列表', alignment: go.Spot.Left, margin: 4, },),
+                                            new go.Binding("visible", "param_type", function (s) {
+                                                if (s === "iterable" || s === "iter") return true;
+                                                else return false;
+                                            }),
+                                            { click: function (e, obj) { edit_iter(obj); } }
+                                        ),
+                                        $('ContextMenuButton',
+                                            $(go.TextBlock, { text: '删除', alignment: go.Spot.Left, margin: 4, },),
+                                            { click: function (e, obj) { deleteNode(obj); } }
+                                        ),
+                                    ),
+                                    
                                 )
                         }
                     );
@@ -265,7 +289,7 @@
                             contextMenu:
                                 $(go.Adornment, 'Vertical',
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, 'Delete'),
+                                        $(go.TextBlock, '删除', { margin: 4, }),
                                         { click: function (e, obj) { deleteNode(obj); } })
                                 )
                         }
@@ -273,6 +297,7 @@
                 );
 
 
+                // 边
 
                 myDiagram.linkTemplate =
                     $(go.Link,
@@ -283,10 +308,7 @@
                             contextMenu:
                                 $(go.Adornment, 'Vertical',
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, 'Edit'),
-                                        { click: function (e, obj) { editLink(obj); } }),
-                                    $('ContextMenuButton',
-                                        $(go.TextBlock, 'Delete'),
+                                        $(go.TextBlock, '删除', { margin: 4, }),
                                         { click: function (e, obj) { deleteLink(obj); } })
                                 )
                         }
@@ -370,65 +392,66 @@
                 );
 
 
-                document.getElementById("tableOKButton").addEventListener("click", saveDataAndHideTable);
 
-                function saveDataAndHideTable() {
-                    // Code to save the data
-                    // ...
+                // 图例
+                myDiagram.add(
+                    $(go.Part, { location: new go.Point(-200, -200) },
+                        $(go.Panel, 'Vertical',  // 垂直布局
+                            { alignment: go.Spot.Left, padding: new go.Margin(10) },  // 自定义对齐和内边距
+                            //$(go.TextBlock, '图例',  // 标题文字
+                            //    { margin: new go.Margin(0, 0, 5, 0), alignment: go.Spot.Left, stroke: 'black', font: 'bold 12pt sans-serif' }  // 自定义边距、颜色和字体
+                            //),
+                            $(go.Panel, 'Horizontal',  // 水平布局
+                                { margin: new go.Margin(0, 0, 5, 0), alignment: go.Spot.Left },  // 自定义边距
+                                $(go.Shape, 'Circle', // 形状 - 圆形色块
+                                    { width: 20, height: 20, fill: 'lightblue' }
+                                ),
+                                $(go.TextBlock, '普通',  // 文字
+                                    { margin: new go.Margin(5, 0), stroke: 'black' }
+                                )
+                            ),
+                            $(go.Panel, 'Horizontal',  // 水平布局
+                                { margin: new go.Margin(0, 0, 5, 0), alignment: go.Spot.Left },  // 自定义边距
+                                $(go.Shape, 'Circle', // 形状 - 圆形色块
+                                    { width: 20, height: 20, fill: 'pink' }
+                                ),
+                                $(go.TextBlock, '参数入口',  // 文字
+                                    { margin: new go.Margin(5, 0), stroke: 'black' }
+                                )
+                            ),
+                            $(go.Panel, 'Horizontal',  // 水平布局
+                                { margin: new go.Margin(0, 0, 5, 0), alignment: go.Spot.Left },  // 自定义边距
+                                $(go.Shape, 'Circle', // 形状 - 圆形色块
+                                    { width: 20, height: 20, fill: 'lightgreen' }
+                                ),
+                                $(go.TextBlock, '循环',  // 文字
+                                    { margin: new go.Margin(5, 0), stroke: 'black' }
+                                )
+                            ),
 
-                    // Hide the table
-                    var table_div = document.getElementById("edit_iter");
-                    table_div.style.display = "none";
-                }
+                        ),
+                    )
+                );
 
-                function editNode(obj) {
-                    // implement the logic to edit a node
-                    // it can be a modal dialog that allows users to edit properties of a node
-                    var node = obj.part.adornedPart;
-                    var nodeData = node.data.element; // Retrieve the data from the node
 
-                    var table_body = document.getElementById("table_body");
-                    // Clear the existing rows from the table body
-                    table_body.innerHTML = "";
 
-                    // Loop through the nodeData and populate the table rows dynamically
-                    nodeData.forEach(function (element) {
 
-                        var newRow = table_body.insertRow(); // Create a new row
 
-                        // Create and populate the cells in the new row
-                        var typeCell = newRow.insertCell();
-                        typeCell.textContent = element.type;
 
-                        var nameCell = newRow.insertCell();
-                        nameCell.textContent = element.name;
 
-                        var textCell = newRow.insertCell();
-                        textCell.textContent = element.text;
 
-                        var descriptionCell = newRow.insertCell();
-                        descriptionCell.textContent = element.description;
 
-                        var pictureCell = newRow.insertCell();
-                        var pictureImg = document.createElement("img");
-                        pictureImg.src = element.picture;
-                        pictureCell.appendChild(pictureImg);
-                    });
 
-                    // Show the table
-                    var table_div = document.getElementById("edit_iter");
-                    table_div.style.display = "inline-block";
-                }
 
+
+
+
+                
+                // 删除
                 function deleteNode(obj) {
                     myDiagram.startTransaction('delete node');
                     myDiagram.remove(obj.part.adornedPart);
                     myDiagram.commitTransaction('delete node');
-                }
-
-                function editLink(obj) {
-                    // implement the logic to edit a link
-                    // it can be a modal dialog that allows users to edit properties of a link
                 }
 
                 function deleteLink(obj) {
@@ -436,81 +459,14 @@
                     myDiagram.remove(obj.part.adornedPart);
                     myDiagram.commitTransaction('delete link');
                 }
-
-                function getDiagramData() {
-                    return myDiagram.model.toJson();
-                }
-
-                function exportDiagram() {
-                    var json = myDiagram.model.toJson();
-                    var task_name = document.getElementById('taskName').value;
-                    var task_type = document.querySelector('input[name="option"]:checked').value;
-                    var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json };
-                    if (task_name === "") {
-                        alert("Task name cannot be empty!");
-                    } else {
-                        //console.log(task_name, json);
-                        CefSharp.PostMessage(JSON.stringify(res));
-                        //callbackObj.hello();
-
-                    }
-
-                }
-
-                function nodeInfo(d) {  // Tooltip info for a node data object
-                    var str = d.type + " in " + d.window;
-
-                    if (d.text != "") {
-                        str += "\nText: " + d.text;
-                    }
-                    if (d.element.length > 0) {
-                        str += "\nElement: "
-                        for (let i = 0; i < d.element.length; i++) {
-                            var element_dict = d.element[i];
-                            var element_str = element_dict.type + ", " + element_dict.name +
-                                ", " + element_dict.text + ", " + element_dict.description;
-                            str += "\n" + element_str;
-                        }
-                    }
-
-                    return str;
-                }
-
-                document.getElementById('radio_normal').addEventListener('change', handleRadioChange);
-                document.getElementById('radio_iterable').addEventListener('change', handleRadioChange);
-                function handleRadioChange() {
-                    // Get the selected value from the radio box
-                    var selectedValue = document.querySelector('input[name="option"]:checked').value;
-                    if (selectedValue === "normal") {
-                        var nodeData = myDiagram.model.findNodeDataForKey("0");
-                        if (nodeData) {
-                            nodeData.visible = false;
-                            myDiagram.updateAllTargetBindings();
-                        }
-                    } else {
-                        var nodeData = myDiagram.model.findNodeDataForKey("0");
-                        if (nodeData) {
-                            nodeData.visible = true;
-                            myDiagram.updateAllTargetBindings();
-                        }
-                    }
-                }
-
-                // 然后你可以在你的确认按钮的点击事件中调用这个函数：
-                document.getElementById('saveButton').addEventListener('click', exportDiagram);
-
-                myDiagram.toolManager.linkingTool.isEnabled = true;  // 启用链接工具
-
-                // // 创建 LinkingTool
+                
+                // 新增依赖关系
+                myDiagram.toolManager.linkingTool.isEnabled = true;
                 var linkingTool = new go.LinkingTool();
-                // // 将 LinkingTool 添加到图表的默认工具集中
                 myDiagram.toolManager.mouseMoveTools.insertAt(0, linkingTool);
 
-                // 监听 linkDrawn 事件，在边创建完成后进行处理
                 myDiagram.addDiagramListener("linkDrawn", function (e) {
-                    var link = e.subject;  // 获取创建的边对象
-                    // 设置边的样式
-                    // link.routing = go.Link.AvoidsNodes;
+                    var link = e.subject; 
                     link.curve = go.Link.Bezier;
                     link.reshapable = true;
                     link.relinkableFrom = true;
@@ -519,11 +475,11 @@
                     link.toShortLength = 3;
 
 
-                    var fromNode = link.fromNode;  // Get the source node of the link
-                    var toNode = link.toNode;  // Get the target node of the link
-                    var fromNodeData = fromNode.data;  // Get the data associated with the source node
-                    var toNodeData = toNode.data;  // Get the data associated with the target node
-                    var fromNodeId = fromNodeData.key;  // Assuming 'key' is the property representing the node ID
+                    var fromNode = link.fromNode;
+                    var toNode = link.toNode;
+                    var fromNodeData = fromNode.data;
+                    var toNodeData = toNode.data;
+                    var fromNodeId = fromNodeData.key;
                     var toNodeId = toNodeData.key;
 
                     myDiagram.startTransaction("change link category");
@@ -546,6 +502,167 @@
                     return true; // 允许连接
                 };
 
+
+                // 修改任务类型：普通/循环
+                document.getElementById('radio_normal').addEventListener('change', task_type_changed);
+                document.getElementById('radio_iterable').addEventListener('change', task_type_changed);
+                function task_type_changed() {
+                    // Get the selected value from the radio box
+                    var selectedValue = document.querySelector('input[name="option"]:checked').value;
+                    if (selectedValue === "normal") {
+                        // 普通任务
+                        var nodeData = myDiagram.model.findNodeDataForKey("0");
+                        if (nodeData) {
+                            nodeData.visible = false;
+                            
+                        }
+
+                        //把所有循环节点取消循环
+                        myDiagram.nodes.each(function (node) {
+                            if (node.data.param_type && node.data.param_type === "iter") {
+                                node.data.param_type = "iterable";
+                            }
+                        });
+
+                        myDiagram.links.each(function (link) {
+                            var taskType = link.data.task_type;
+                            if (taskType === "normal") {
+                                link.visible = true;
+                            } else if (taskType === "iterable") {
+                                link.visible = false;
+                            }
+                        });
+
+                        myDiagram.updateAllTargetBindings();
+
+                    } else {
+                        // 循环任务
+                        var has_iterable = false;
+                        // 检查是否有循环节点，如果有，全部设置成循环
+                        myDiagram.nodes.each(function (node) {
+                            if (node.data.param_type && (node.data.param_type === "iterable" || node.data.param_type === "iter")) {
+                                has_iterable = true;
+                            }
+                        });
+
+                        if (!has_iterable) {
+                            // 不可设置为循环
+                            alert("没有可循环操作！");
+                            document.getElementById('radio_normal').checked = true;
+                            return;
+                        }
+
+                        var nodeData = myDiagram.model.findNodeDataForKey("0");
+                        if (nodeData) {
+                            nodeData.visible = true;
+                        }
+
+                        myDiagram.nodes.each(function (node) {
+                            if (node.data.param_type && node.data.param_type === "iterable") {
+                                node.data.param_type = "iter";
+                            }
+                        });
+
+                        myDiagram.links.each(function (link) {
+                            var taskType = link.data.task_type;
+                            if (taskType === "normal") {
+                                link.visible = false;
+                            } else if (taskType === "iterable") {
+                                link.visible = true;
+                            }
+                        });
+
+                        myDiagram.updateAllTargetBindings();
+
+                    }
+                }
+
+                // 编辑循环列表
+                document.getElementById("tableOKButton").addEventListener("click", saveDataAndHideTable);
+
+                function saveDataAndHideTable() {
+                    var table_div = document.getElementById("edit_iter");
+                    table_div.style.display = "none";
+                }
+
+                function edit_iter(obj) {
+                    var node = obj.part.adornedPart;
+                    var nodeData = node.data.element[0].siblings;
+                    var table_body = document.getElementById("table_body");
+                    table_body.innerHTML = "";
+
+                    nodeData.forEach(function (element) {
+                        var newRow = table_body.insertRow();
+
+                        var typeCell = newRow.insertCell();
+                        typeCell.textContent = element.type;
+
+                        var nameCell = newRow.insertCell();
+                        nameCell.textContent = element.name;
+
+                        var textCell = newRow.insertCell();
+                        textCell.textContent = element.text;
+
+                        var descriptionCell = newRow.insertCell();
+                        descriptionCell.textContent = element.description;
+
+                        var pictureCell = newRow.insertCell();
+                        var pictureImg = document.createElement("img");
+                        pictureImg.src = element.picture;
+                        pictureCell.appendChild(pictureImg);
+                    });
+
+                    var table_div = document.getElementById("edit_iter");
+                    table_div.style.display = "inline-block";
+                }
+
+                function set_iter(obj) {
+                    var node = obj.part.adornedPart;
+                    node.data.param_type = "iter";
+                    myDiagram.updateAllTargetBindings();
+
+                    if (document.getElementById('radio_iterable').checked === false) {
+                        alert("任务类型更改为：循环");
+                        document.getElementById('radio_iterable').checked = true;
+                        task_type_changed()
+                    }
+                }
+
+                function unset_iter(obj) {
+                    var node = obj.part.adornedPart;
+                    node.data.param_type = "iterable";
+                    myDiagram.updateAllTargetBindings();
+
+                    var has_iter = false;
+                    myDiagram.nodes.each(function (node) {
+                        if (node.data.param_type && node.data.param_type === "iter") {
+                            has_iter = true;
+                        }
+                    });
+                    if (!has_iter) {
+                        alert("任务类型更改为：普通")
+                        document.getElementById('radio_normal').checked = true;
+                        task_type_changed()
+                    }
+
+                }
+
+                
+                // 保存
+                document.getElementById('saveButton').addEventListener('click', exportDiagram);
+                function exportDiagram() {
+                    var json = myDiagram.model.toJson();
+                    var task_name = document.getElementById('taskName').value;
+                    var task_type = document.querySelector('input[name="option"]:checked').value;
+                    var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json };
+                    if (task_name === "") {
+                        alert("未输入任务名！");
+                    } else {
+                        CefSharp.PostMessage(JSON.stringify(res));
+                    }
+                }
+
+
                 // 创建一个GraphLinksModel，并使用传入的参数作为节点和边的数据
                 var model = $(go.GraphLinksModel);
                 model.nodeDataArray = nodes;
@@ -556,14 +673,16 @@
                 container.style.minWidth = estimatedWidth + "px";
 
 
+
                 // 将模型应用到图表中
                 myDiagram.model = model;
 
-
+                document.getElementById('radio_/*TASKTYPE*/').checked = true;
+                task_type_changed()
                 document.getElementById('taskName').value = "/*TASKNAME*/";
             }
 
-            document.getElementById('radio_/*TASKTYPE*/').checked = true;
+            
             var initialNodes = /*NODES*/;
             var initialLinks = /*LINKS*/;
             initDiagram(initialNodes, initialLinks);

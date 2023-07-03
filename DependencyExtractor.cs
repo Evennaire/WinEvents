@@ -25,7 +25,7 @@ namespace WinEvents {
             string indexed_inputs = IndexedInputs(data_arr);
             indexed_inputs = indexed_inputs.Replace("\n", "\\n");
             Console.WriteLine(indexed_inputs.Replace("\\n", "\n"));
-
+            
             // prompt1组装和预处理
             string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.txt");
             string prompt1 = File.ReadAllText(promptFilePath1);
@@ -48,6 +48,8 @@ namespace WinEvents {
             JArray dependencies = res2dependencies(res);
             Console.WriteLine(dependencies);
             Trace.WriteLine(dependencies, "gpt result1【一般依赖关系结果】");
+
+            JArray dependencies_normal = dependencies.DeepClone() as JArray;
 
             // prompt2组装和预处理
             string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
@@ -80,8 +82,10 @@ namespace WinEvents {
             Trace.WriteLine("gpt result merge结果:");
             Trace.WriteLine(dependencies);
 
+            JArray dependencies_iterable = new JArray(dependencies);
+
             // 处理成graph json并保存
-            JObject task_graph = TaskGraph.build_graph(data_arr, dependencies);
+            JObject task_graph = TaskGraph.build_graph(data_arr, dependencies_normal, dependencies_iterable);
             Utils.write_json(_gragh_file_path, task_graph);
 
         }
