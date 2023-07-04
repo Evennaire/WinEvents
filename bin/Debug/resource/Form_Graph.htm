@@ -10,7 +10,7 @@
             </form>
         </div>
         
-        <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 400px; overflow-x: auto;"></div>
+        <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 60%; overflow-x: auto;"></div>
         <div style="">
             <div id="edit_iter" style="max-width: 50%; float: left; display: none;">
                 <table id="editTable" style="max-width: 100%;">
@@ -77,12 +77,12 @@
                             },
 
                             new go.Binding("fill", "param_type", function (type) {
-                                if (type === "normal") {
-                                    return "lightblue";
+                                if (type === "slot") {
+                                    return "pink";
                                 } else if (type === "iter") {
                                     return "lightgreen";
                                 } else {
-                                    return "pink";
+                                    return "lightblue";
                                 }
                             }),
                         ),
@@ -686,6 +686,15 @@
             var initialNodes = /*NODES*/;
             var initialLinks = /*LINKS*/;
             initDiagram(initialNodes, initialLinks);
+
+
+            function set_graph_height () {
+                var windowHeight = window.innerHeight;
+                var divHeight = windowHeight * 0.8;
+                document.getElementById('myDiagramDiv').style.height = divHeight + 'px';
+            }
+            window.addEventListener('resize', set_graph_height);
+            set_graph_height()
 
         </script>
     </body>

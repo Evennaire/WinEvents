@@ -622,16 +622,31 @@ namespace WinEvents {
                         TreeNode parent = locate_element(new JObject { { "autoids", (JArray)ret["parent"] } }, elementTree.elements);
                         ret["parent"] = parent.json_object();
 
-                        JArray siblings = new JArray();
                         // 定位siblings
-                        for (int i = 0; i < ((JArray)ret["siblings"]).Count; i++) {
-                            JObject sibling = (JObject)ret["siblings"][i];
-                            TreeNode sibling_node = locate_element(sibling, elementTree.elements);
-                            if (sibling_node != null) {
-                                siblings.Add(sibling_node.json_object());
+                        if (ret.ContainsKey("row")) {
+                            JArray siblings = new JArray();
+                            for (int i = 0; i < ((JArray)ret["row"]["siblings"]).Count; i++) {
+                                JObject sibling = (JObject)ret["row"]["siblings"][i];
+                                TreeNode sibling_node = locate_element(sibling, elementTree.elements);
+                                if (sibling_node != null) {
+                                    siblings.Add(sibling_node.json_object());
+                                }
                             }
+                            ret["row"]["siblings"] = siblings;
                         }
-                        ret["siblings"] = siblings;
+                        
+                        if (ret.ContainsKey("col")) {
+                            JArray siblings_col = new JArray();
+                            for (int i = 0; i < ((JArray)ret["col"]["siblings"]).Count; i++) {
+                                JObject sibling = (JObject)ret["col"]["siblings"][i];
+                                TreeNode sibling_node = locate_element(sibling, elementTree.elements);
+                                if (sibling_node != null) {
+                                    siblings_col.Add(sibling_node.json_object());
+                                }
+                            }
+                            ret["col"]["siblings"] = siblings_col;
+                        }
+                        
 
                         element_treenode.list = ret;
                     } else {
@@ -1070,7 +1085,7 @@ namespace WinEvents {
                         }
                         if (cur_child == null) break;
                         // 如果text为空则跳过
-                        if (cur_child["text"].ToString() == "") continue;
+                        //if (cur_child["text"].ToString() == "") continue;
                         JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
                         JObject cur_element = new JObject {
                             { "index", iter_time * interval + index1 }, //在sibling中的index
@@ -1102,10 +1117,15 @@ namespace WinEvents {
                     //}
                     if (extended_elements.Count == 0) return null;
 
-                    list.Add("index", index1);
+                    JObject row = new JObject() {
+                        { "index", index1 },
+                        { "siblings", siblings }
+                    };
+                    JObject col = new JObject();
+
                     list.Add("parent", parent_autoids);
                     list.Add("path", path1);
-                    list.Add("siblings", siblings);
+                    list.Add("row", row);
                     return list;
                 }
             }
