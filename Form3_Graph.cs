@@ -170,6 +170,7 @@ namespace WinEvents {
 
                 string op_type = op.Value<string>("type");
                 string param_type = op.Value<string>("param_type");
+                string iterable = op.Value<string>("iterable");
                 string op_text = "";
                 List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
                 string op_window = "";
@@ -219,6 +220,7 @@ namespace WinEvents {
                     { "key", (i+1).ToString() },
                     { "type", op_type },
                     { "param_type", param_type },
+                    { "iterable", iterable },
                     { "element", op_elements },
                     { "text", op_text },
                     { "window", op_window },

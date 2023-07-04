@@ -57,13 +57,17 @@ namespace WinEvents {
 
                     if (isIter) {
                         op_data["param_type"] = "iter";
-                        task_type = "iterable";
-                    } else if (isIterable) {
-                        op_data["param_type"] = "iterable";
+                        task_type = "iter";
                     } else if (isSlot) {
                         op_data["param_type"] = "slot";
                     } else {
                         op_data["param_type"] = "normal";
+                    }
+
+                    if (isIterable) {
+                        op_data["iterable"] = "true";
+                    } else {
+                        op_data["iterable"] = "false";
                     }
                 }
             } else {
