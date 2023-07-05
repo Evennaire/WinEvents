@@ -10,27 +10,9 @@
             </form>
         </div>
         
-        <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 60%; overflow-x: auto;"></div>
+        <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 400px; overflow-x: auto;"></div>
         <div style="">
-            <div id="edit_iter" style="max-width: 50%; float: left; display: none;">
-                <table id="editTable" style="max-width: 100%;">
-                    <thead>
-                        <tr>
-                            <th>Type</th>
-                            <th>Name</th>
-                            <th>Text</th>
-                            <th>Description</th>
-                            <th>Picture</th>
-                        </tr>
-                    </thead>
-                    <tbody id="table_body">
-                        <!-- Element rows will be dynamically added here -->
-                    </tbody>
-                </table>
-                <button id="tableOKButton">OK</button>
-            </div>
-
-            <div id="task_config" style="float: right; max-width: 50%; display: inline-block;">
+            <div id="task_config" style="float: right; display: inline-block;">
                 <input id="taskName" type="text">
                 <button id="saveButton">Confirm and Save</button>
                 <button id="runButton">Confirm and Run Following Iterations</button>
@@ -39,25 +21,26 @@
 
         <script src='https://unpkg.com/gojs@2.1.47/release/go.js'></script>
         <script>
+
+            var $ = go.GraphObject.make;
+
+            var myDiagram =
+                $(go.Diagram, "myDiagramDiv",
+                    {
+                        initialAutoScale: go.Diagram.UniformToFill, // automatically scale down to show whole tree
+                        layout: $(go.GridLayout, {
+                            alignment: go.GridLayout.LeftToRight,
+                            spacing: new go.Size(20, 20),
+                            wrappingWidth: 10000,
+                        })
+                    },
+                    {
+                        "undoManager.isEnabled": true,
+                        "linkingTool.isEnabled": true // 启用LinkingTool
+                    }
+                );
+
             function initDiagram(nodes, links) {
-                var $ = go.GraphObject.make;
-
-                var myDiagram =
-                    $(go.Diagram, "myDiagramDiv",
-                        {
-                            initialAutoScale: go.Diagram.UniformToFill, // automatically scale down to show whole tree
-                            layout: $(go.GridLayout, {
-                                alignment: go.GridLayout.LeftToRight,
-                                spacing: new go.Size(20, 20),
-                                wrappingWidth: 10000,
-                            })
-                        },
-                        {
-                            "undoManager.isEnabled": true,
-                            "linkingTool.isEnabled": true // 启用LinkingTool
-                        }
-                    );
-
                 // 节点
 
                 myDiagram.nodeTemplate =
@@ -638,42 +621,12 @@
                 }
 
                 // 编辑循环列表
-                document.getElementById("tableOKButton").addEventListener("click", saveDataAndHideTable);
-
-                function saveDataAndHideTable() {
-                    var table_div = document.getElementById("edit_iter");
-                    table_div.style.display = "none";
-                }
-
                 function edit_iter(obj) {
                     var node = obj.part.adornedPart;
-                    var nodeData = node.data.element[0].siblings;
-                    var table_body = document.getElementById("table_body");
-                    table_body.innerHTML = "";
 
-                    nodeData.forEach(function (element) {
-                        var newRow = table_body.insertRow();
+                    var res = { "cmd": "EditIter", "node_key": node.key, "data": node.data.element };
+                    CefSharp.PostMessage(JSON.stringify(res));
 
-                        var typeCell = newRow.insertCell();
-                        typeCell.textContent = element.type;
-
-                        var nameCell = newRow.insertCell();
-                        nameCell.textContent = element.name;
-
-                        var textCell = newRow.insertCell();
-                        textCell.textContent = element.text;
-
-                        var descriptionCell = newRow.insertCell();
-                        descriptionCell.textContent = element.description;
-
-                        var pictureCell = newRow.insertCell();
-                        var pictureImg = document.createElement("img");
-                        pictureImg.src = element.picture;
-                        pictureCell.appendChild(pictureImg);
-                    });
-
-                    var table_div = document.getElementById("edit_iter");
-                    table_div.style.display = "inline-block";
                 }
 
                 function set_slot(obj) {
@@ -766,6 +719,17 @@
             }
             window.addEventListener('resize', set_graph_height);
             set_graph_height()
+
+
+            function update_iter(elements_modified, node_key) {
+                var nodeData = myDiagram.model.findNodeDataForKey(node_key);
+
+                for (var i = 0; i < elements_modified.length; i++) {
+                    nodeData.element[i].list = elements_modified[i].list;
+                }
+                myDiagram.updateAllTargetBindings();
+                
+            }
 
         </script>
     </body>

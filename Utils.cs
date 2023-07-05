@@ -79,6 +79,7 @@ namespace WinEvents {
             }
 
             public static string call_gpt_35(string prompt) {
+                return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);

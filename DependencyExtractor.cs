@@ -330,63 +330,42 @@ namespace WinEvents {
                                 int interval = 0;
 
                                 if (element1["list"].HasValues && element2["list"].HasValues) {
-                                    if (compare_element(element1["list"]["parent"] as JObject, element2["list"]["parent"] as JObject)) {
-                                        JObject row_1 = element1["list"]["row"] as JObject;
-                                        JObject col_1 = element1["list"]["col"] as JObject;
-                                        JObject row_2 = element2["list"]["row"] as JObject;
-                                        JObject col_2 = element2["list"]["col"] as JObject;
+                                    
+                                    JObject horizontal_1 = element1["list"]["horizontal"] as JObject;
+                                    JObject vertical_1 = element1["list"]["vertical"] as JObject;
+                                    JObject horizontal_2 = element2["list"]["horizontal"] as JObject;
+                                    JObject vertical_2 = element2["list"]["vertical"] as JObject;
 
 
-                                        if (!is_same_list && row_1 != null && row_2 != null) {
-                                            //Console.WriteLine("checking row...");
-                                            JArray siblings_1 = row_1["siblings"] as JArray;
-                                            JArray siblings_2 = row_2["siblings"] as JArray;
+                                    if (!is_same_list && horizontal_1 != null && horizontal_2 != null) {
+                                        //Console.WriteLine("checking row...");
+                                        if (compare_element(horizontal_1["parent"] as JObject, horizontal_2["parent"] as JObject)) {
+                                            JArray siblings_1 = horizontal_1["siblings"] as JArray;
+                                            JArray siblings_2 = horizontal_2["siblings"] as JArray;
                                             foreach (JObject sibling_1 in siblings_1) {
-                                                if (compare_element(sibling_1, element2)) {
+                                                if (compare_element(sibling_1["element"] as JObject, element2)) {
                                                     is_same_list = true;
-                                                    direction = "row";
-                                                    interval = row_2.Value<int>("index") - row_1.Value<int>("index");
+                                                    direction = "horizontal";
+                                                    interval = horizontal_2.Value<int>("index") - horizontal_1.Value<int>("index");
                                                     //Console.WriteLine($" is same row with interval {interval}");
                                                     break;
                                                 }
                                             }
-
-                                            if (!is_same_list) {
-                                                foreach (JObject sibling_2 in siblings_2) {
-                                                    if (compare_element(sibling_2, element1)) {
-                                                        is_same_list = true;
-                                                        direction = "row";
-                                                        interval = row_2.Value<int>("index") - row_1.Value<int>("index");
-                                                        //Console.WriteLine($" is same row with interval {interval}");
-                                                        break;
-                                                    }
-                                                }
-                                            }
                                         }
+                                    }
 
-                                        if (!is_same_list && col_1 != null && col_2 != null) {
-                                            //Console.WriteLine("checking col...");
-                                            JArray siblings_1 = col_1["siblings"] as JArray;
-                                            JArray siblings_2 = col_2["siblings"] as JArray;
+                                    if (!is_same_list && vertical_1 != null && vertical_2 != null) {
+                                        //Console.WriteLine("checking col...");
+                                        if (compare_element(vertical_1["parent"] as JObject, vertical_2["parent"] as JObject)) {
+                                            JArray siblings_1 = vertical_1["siblings"] as JArray;
+                                            JArray siblings_2 = vertical_2["siblings"] as JArray;
                                             foreach (JObject sibling_1 in siblings_1) {
-                                                if (compare_element(sibling_1, element2)) {
+                                                if (compare_element(sibling_1["element"] as JObject, element2)) {
                                                     is_same_list = true;
-                                                    direction = "col";
-                                                    interval = col_2.Value<int>("index") - col_1.Value<int>("index");
+                                                    direction = "vertical";
+                                                    interval = vertical_2.Value<int>("index") - vertical_1.Value<int>("index");
                                                     //Console.WriteLine($" is same col with interval {interval}");
                                                     break;
-                                                }
-                                            }
-
-                                            if (!is_same_list) {
-                                                foreach (JObject sibling_2 in siblings_2) {
-                                                    if (compare_element(sibling_2, element1)) {
-                                                        is_same_list = true;
-                                                        direction = "col";
-                                                        interval = col_2.Value<int>("index") - col_1.Value<int>("index");
-                                                        //Console.WriteLine($" is same col with interval {interval}");
-                                                        break;
-                                                    }
                                                 }
                                             }
                                         }

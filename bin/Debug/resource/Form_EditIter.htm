@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <style>
+            .column {
+                float: left;
+                width: 30%;
+                padding: 10px;
+                box-sizing: border-box;
+            }
+
+            .row::after {
+                content: "";
+                clear: both;
+                display: table;
+            }
+
+            .select {
+                width: 20px;
+                height: 20px;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="container" class="row">
+            <!-- Columns will be dynamically added here -->
+        </div>
+        <button id="ButtonOK" style="float: right">OK</button>
+        <script>
+
+            var elements = /*ELEMENTS*/;
+
+            function init_iter() {
+
+                var n = elements.length;  // Set the number of columns here
+
+                for (var i = 0; i < n; i++) {
+                    var column = document.createElement("div");
+                    column.className = "column";
+                    column.innerHTML = `
+                        <div style="padding-bottom: 10px">
+                            <form>
+                                <input type="radio" id="horizontal_${i}" name="direction_${i}" value="horizontal"> 横向 <br>
+                                <input type="radio" id="vertical_${i}" name="direction_${i}" value="vertical"> 纵向 <br>
+                                <input type="radio" id="none_${i}" name="direction_${i}" value="none"> 不循环 <br>
+                            </form>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Name</th>
+                                    <th>Text</th>
+                                    <th>Description</th>
+                                    <th>Picture</th>
+                                    <th>Select</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table_body_${i}">
+                                <!-- Element rows can be dynamically added here -->
+                            </tbody>
+                        </table>
+                        
+                    `;
+                    document.getElementById("container").appendChild(column);
+
+                    document.getElementById('horizontal_'+i).addEventListener('change', update_data);
+                    document.getElementById('vertical_' + i).addEventListener('change', update_data);
+                    document.getElementById('none_' + i).addEventListener('change', update_data);
+
+
+                    var direction = elements[i].list.direction;
+                    document.getElementById(direction + '_' + i).checked = true;
+                    if (!'horizontal' in elements[i].list) {
+                        document.getElementById('horizontal_' + i).display = 'none';
+                    }
+                    if (!'vertical' in elements[i].list) {
+                        document.getElementById('vertical_' + i).display = 'none';
+                    }
+                }
+
+                update_data();
+
+            }
+
+
+            // 用户可更改内容：迭代方向和是否选择某一sibling进行迭代
+            function update_data() {
+                var n = elements.length;
+
+                for (var i = 0; i < n; i++) {
+
+                    var direction = document.querySelector('input[name="direction_' + i + '"]:checked').value;
+                    // 数据回传
+                    elements[i].list.direction = direction;
+
+                    var table_body = document.getElementById("table_body_" + i);
+                    table_body.innerHTML = "";
+
+                    var data = null;
+
+                    if (direction === "vertical") {
+                        data = elements[i].list.vertical;
+                    } else if (direction === "horizontal") {
+                        data = elements[i].list.horizontal;
+                    } else {
+                        continue;
+                    }
+
+                    data.siblings.forEach(function (sibling) {
+                        var newRow = table_body.insertRow();
+
+                        var typeCell = newRow.insertCell();
+                        typeCell.textContent = sibling.element.type;
+
+                        var nameCell = newRow.insertCell();
+                        nameCell.textContent = sibling.element.name;
+
+                        var textCell = newRow.insertCell();
+                        textCell.textContent = sibling.element.text;
+
+                        var descriptionCell = newRow.insertCell();
+                        descriptionCell.textContent = JSON.stringify(sibling.element.description);
+
+                        var pictureCell = newRow.insertCell();
+                        var pictureImg = document.createElement("img");
+                        pictureImg.src = sibling.element.picture;
+                        pictureCell.appendChild(pictureImg);
+
+                        // 选择sibling
+                        var selectCell = newRow.insertCell();
+                        var selectElement = document.createElement('input');
+                        selectElement.type = 'checkbox';
+                        selectElement.className = 'select';
+                        selectElement.checked = sibling.selected === "true";
+                        // 数据回传
+                        selectElement.addEventListener('change', function () {
+                            if (selectElement.checked) {
+                                sibling.selected = "true";
+                            } else {
+                                sibling.selected = "false";
+                            }
+                        });
+                        selectCell.appendChild(selectElement);
+                    });
+
+                }
+            }
+
+            // 确定
+            document.getElementById("ButtonOK").addEventListener("click", button_ok);
+            function button_ok() {
+                var res = { "cmd": "OK", "data": elements };
+                CefSharp.PostMessage(JSON.stringify(res));
+            }
+            init_iter();
+
+        </script>
+    </body>
+</html>
