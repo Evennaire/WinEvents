@@ -1179,7 +1179,7 @@ namespace WinEvents {
 
                 }
                 task_graph.init(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
-                task_graph.ShowDialog();
+                task_graph.Show();
             } else {
 
             }

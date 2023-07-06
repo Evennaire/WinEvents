@@ -10,6 +10,10 @@ using System.Windows.Forms;
 using System.IO;
 using System.Text.RegularExpressions;
 using static WinEvents.UIExtractor;
+using Sunny.UI.Win32;
+using System.Net;
+using static System.ComponentModel.Design.ObjectSelectorEditor;
+using System.Collections;
 
 namespace WinEvents {
     public class UIExtractor {
@@ -21,7 +25,7 @@ namespace WinEvents {
         List<JObject> data_list = null;
 
 
-        public class TreeNode {
+        public class TreeNode : ICloneable {
             public string id = "-1";
 
             public string type = "";
@@ -44,23 +48,69 @@ namespace WinEvents {
 
             public TreeNode prevSibling() {
                 if (parent == null) return null;
-                int index = parent.children.IndexOf(this) - 1;
+                int index = index_in_parent() - 1;
                 if (index < 0 || index >= parent.children.Count) return null;
                 return parent.children[index];
             }
 
             public TreeNode nextSibling() {
                 if (parent == null) return null;
-                int index = parent.children.IndexOf(this) + 1;
+                int index = index_in_parent() + 1;
                 if (index < 0 || index >= parent.children.Count) return null;
                 return parent.children[index];
             }
 
+            public int index_in_parent() {
+                return parent.children.IndexOf(this);
+            }
+
+            public bool equals(TreeNode another) {
+                if (another == null) return false;
+
+                if (this.id == another.id
+                    && this.type == another.type
+                    && this.name == another.name
+                    && this.text == another.text) {
+                    return true;
+                }
+                return false;
+            }
+
+            public JArray get_path_to_descendant(TreeNode descendant) {
+                JArray path = new JArray();
+                TreeNode child = descendant;
+                while (child != null && !this.equals(child)) {
+                    JObject path_node = new JObject {
+                        { "index", child.index_in_parent() },
+                        { "type", child.type }
+                    };
+                    path.Insert(0, path_node);
+                    child = child.parent;
+                }
+                return path;
+            }
+
+            public TreeNode from_path_to_child(JArray path) {
+                TreeNode child = this;
+                foreach (JObject path_node in path) {
+                    int index = path_node.Value<int>("index");
+                    if (index >= child.children.Count) return null;
+                    child = child.children[index];
+                    if (child.type != path_node.Value<string>("type")) return null;
+                }
+                return child;
+            }
+
             public void print() {
-                Console.WriteLine("<" + this.type 
+                string descrption = "{}";
+                if (this.description != null) {
+                    descrption = this.description.ToString(Formatting.None);
+                }
+
+                Console.WriteLine("<" + this.type
                     + " id=\"" + this.id
                     + "\" name=\"" + this.name
-                    + "\" info=\"" + this.description
+                    + "\" info=\"" + descrption
                     + "\" text=\"" + this.text
                     + "\" left=\"" + this.left
                     + "\" right=\"" + this.right
@@ -88,6 +138,30 @@ namespace WinEvents {
                 return element;
             }
 
+            public JObject json_object_without_list() {
+                JObject element = new JObject {
+                    { "id", this.id },
+                    { "type", this.type },
+                    { "name", this.name },
+                    { "text", this.text },
+                    { "description", this.description },
+                    { "img_path", this.img_path },
+                    { "left", this.left },
+                    { "right", this.right },
+                    { "top", this.top },
+                    { "bottom", this.bottom },
+                    { "origin_info", this.origin_info },
+                    { "list", new JObject() },
+                };
+
+                return element;
+            }
+
+            public object Clone() {
+                var node = (TreeNode)MemberwiseClone();
+                return node;
+            }
+
         }
 
         public class ElementTree {
@@ -96,7 +170,7 @@ namespace WinEvents {
             public List<TreeNode> elements = null;
             public JObject ui_raw = null;
 
-            public ElementTree (TreeNode root, List<TreeNode> elements, JObject ui_raw, TreeNode root_textonly) {
+            public ElementTree(TreeNode root, List<TreeNode> elements, JObject ui_raw, TreeNode root_textonly) {
                 this.root = root;
                 this.elements = elements;
                 this.ui_raw = ui_raw;
@@ -104,6 +178,7 @@ namespace WinEvents {
             }
 
             public void print() {
+                //Console.WriteLine(" ================== print tree: ==================");
                 print_tree_traverse(root);
             }
 
@@ -136,12 +211,12 @@ namespace WinEvents {
             }
         }
 
-        
+
 
 
         // 外部调用
         public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path) {
-            
+
             data_list = new List<JObject>();
 
             // from op path to op list
@@ -208,29 +283,40 @@ namespace WinEvents {
                 }
                 if (param != null && param.ContainsKey("element_chrome") && param["element_chrome"] is JObject) {
                     element_list.Add((JObject)param["element_chrome"]);
-                } 
+                }
                 if (param != null && param.ContainsKey("from_element") && param["from_element"] is JObject) {
                     element_list.Add((JObject)param["from_element"]);
-                } 
+                }
                 if (param != null && param.ContainsKey("to_element") && param["to_element"] is JObject) {
                     element_list.Add((JObject)param["to_element"]);
                 }
 
                 JArray elements = new JArray();
                 // 在ui中定位到element并记录信息；爬取list信息
-                
+
                 ElementTree element_tree = ui2tree(ui, top_window_process);
-                //element_tree.print();
+                //if (element_tree != null) element_tree.print();
                 foreach (JObject element in element_list) {
                     JObject element_full = element_info(element, element_tree, cap_path);
-                    elements.Add(element_full);
+
+                    bool is_same = false;
+                    foreach (JObject prev_element in elements) {
+                        if (compare_element(prev_element, element_full)) {
+                            is_same = true;
+                            break;
+                        } 
+                    }
+                    if (!is_same) {
+                        elements.Add(element_full);
+                    }
+
                 }
 
+                //if (element_tree != null) element_tree.print();
 
 
 
 
-                
                 data.Add("src", op["src"]);
                 data.Add("type", op["type"]);
 
@@ -252,7 +338,7 @@ namespace WinEvents {
                 } else {
                     // windowfocuschange 没有top_window
                 }
-                
+
 
 
                 JObject param_new = new JObject();
@@ -302,14 +388,14 @@ namespace WinEvents {
 
             List<TreeNode> elements = new List<TreeNode>();
             List<TreeNode> elements_textonly = new List<TreeNode>();
-            TreeNode root = traverse_ui_tree((JObject)ui_raw, 0, null, elements);
-            TreeNode root_textonly = traverse_ui_tree((JObject)ui_raw, 0, null, elements_textonly, text_only:true);
-            
+            TreeNode root = traverse_ui_tree((JObject)ui_raw, top_window_process, 0, null, elements);
+            TreeNode root_textonly = traverse_ui_tree((JObject)ui_raw, top_window_process, 0, null, elements_textonly, text_only: true);
+
             get_info_uitree(elements, top_window_process);
 
             ElementTree elementTree = new ElementTree(root, elements, ui_raw, root_textonly);
-            
-            
+
+
             //elementTree.print_textonly();
             foreach (var element in elements_textonly) {
                 //element.print();
@@ -319,7 +405,7 @@ namespace WinEvents {
         }
 
         // 遍历ui_raw原始数据，生成Tree结构
-        public TreeNode traverse_ui_tree(JObject node, int depth, JObject parent, List<TreeNode> elements, bool text_only=false) {
+        public TreeNode traverse_ui_tree(JObject node, string top_window_process, int depth, JObject parent, List<TreeNode> elements, bool text_only = false) {
             JArray children = null;
             if (node.ContainsKey("children")) {
                 children = (JArray)node["children"];
@@ -336,7 +422,7 @@ namespace WinEvents {
                 string name = node["name"].ToString();
                 string classname = node["classname"].ToString();
                 string autoid = node["autoid"].ToString();
-                string type = node["control_type"].ToString();
+                string type = node["control_type"].ToString().Replace("ControlType.", "");
                 string text = node["text"].ToString();
                 float left = float.Parse(node["left"].ToString());
                 float right = float.Parse(node["right"].ToString());
@@ -348,7 +434,7 @@ namespace WinEvents {
                 float center_y = (top + bottom) / 2;
 
 
-                if (!text_only || (name != "" || text != "")) {
+                if (!text_only || (top_window_process == "EXCEL" && name != "" && text != "") || (top_window_process != "EXCEL" && (name != "" || text != ""))) {
                     //Console.WriteLine(depth + " | " + name + " | " + type + " | " + text);
 
                     element.id = string.Join("+", (type + name + classname + autoid).Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
@@ -451,7 +537,7 @@ namespace WinEvents {
                 }
                 if (children == null) return element;
                 foreach (JToken child in children) {
-                    TreeNode ret_child = traverse_ui_tree((JObject)child, depth + 1, node, elements, text_only);
+                    TreeNode ret_child = traverse_ui_tree((JObject)child, top_window_process, depth + 1, node, elements, text_only);
                     if (ret_child != null) {
                         element.children.Add(ret_child);
                     }
@@ -461,7 +547,7 @@ namespace WinEvents {
                 if (children == null) return element;
                 foreach (JToken child in children) {
                     JObject child_node = (JObject)child;
-                    var ret_child = traverse_ui_tree(child_node, depth + 1, node, elements, text_only);
+                    var ret_child = traverse_ui_tree(child_node, top_window_process, depth + 1, node, elements, text_only);
                     if (ret_child != null) {
                         if (element == null) {
                             element = new TreeNode();
@@ -491,7 +577,7 @@ namespace WinEvents {
             return element;
         }
 
-        // 对每个元素补充额外信息（description）
+        // 对每个元素补充description信息
         private void get_info_uitree(List<TreeNode> elements, string top_window_process) {
             foreach (TreeNode element in elements) {
                 // 额外补充信息
@@ -583,7 +669,7 @@ namespace WinEvents {
                                     string key = headers[value.Key];
                                     other_properties.Add(key, value.Value);
                                 }
-                                
+
                             }
 
                             if (other_properties.HasValues) {
@@ -596,13 +682,12 @@ namespace WinEvents {
                 element.description = description;
             }
         }
-        
-   
+
+
         // 在Tree里找到element并输出element所有信息
-        // 输入：element, 处理过的elementTree；输出：element的所有信息
-        public JObject element_info(JObject element, ElementTree elementTree, string cap_path="") {
+        public JObject element_info(JObject element, ElementTree elementTree, string cap_path = "") {
             TreeNode element_treenode = null;
-            
+
             if (elementTree != null) {
                 element_treenode = locate_element(element, elementTree.elements);
 
@@ -612,44 +697,16 @@ namespace WinEvents {
                     // 找到元素图像
                     if (cap_path != "" && (int)element_treenode.right - (int)element_treenode.left > 0
                                        && (int)element_treenode.bottom - (int)element_treenode.top > 0) {
-
                         element_treenode.img_path = cap_path;
-                        /*
-                        // 根据BB截取并保存元素图像，把保存路径留在element_treenode里
-                        using (Image img = Image.FromFile(cap_path)) {
-                            using (Image element_img = ImageRecognition.cutImage(img,
-                                new System.Drawing.Point((int)element_treenode.left, (int)element_treenode.top),
-                                (int)element_treenode.right - (int)element_treenode.left,
-                                (int)element_treenode.bottom - (int)element_treenode.top)) {
-
-                                string element_img_path = cap_path.Replace(Global.screenshot_suffix, element_treenode.id + ".jpg");
-                                if (!File.Exists(element_img_path)) {
-                                    element_img.Save(element_img_path);
-                                }
-                                element_treenode.img_path = Path.GetFileName(element_img_path);
-                            }
-                        }
-                        */
                     }
 
                     // 提取该元素所在列表信息
-                    var ret = param_element(element, elementTree.ui_raw, 10);
-                    if (ret != null) {
-                        // 定位parent
-                        TreeNode parent = locate_element(new JObject { { "autoids", (JArray)ret["parent"] } }, elementTree.elements);
-                        ret["parent"] = parent.json_object();
-                        element_treenode.list = ret;
-
-                    } else {
-                        element_treenode.list = new JObject();
-                    }
-
-
+                    element_treenode.list = extend_param_element_node(element_treenode, 100);
 
                     //Console.WriteLine(element_treenode.json_object());
                     return element_treenode.json_object();
 
-                } 
+                }
             }
 
 
@@ -658,13 +715,13 @@ namespace WinEvents {
             element_treenode = new TreeNode();
             JObject node = element;
             if (!node.ContainsKey("root_info")) {// win
-                
+
                 if (node.ContainsKey("autoids") && node["autoids"] is JArray && ((JArray)node["autoids"]).Count > 0) {
                     JObject info = (JObject)node["autoids"][0];
                     string name = info["name"].ToString();
                     string classname = info["classname"].ToString();
                     string autoid = info["autoid"].ToString();
-                    string type = info["control_type"].ToString();
+                    string type = info["control_type"].ToString().Replace("ControlType.", "");
                     string text = node["text"].ToString();
                     float left = float.Parse(info["left"].ToString());
                     float right = float.Parse(info["right"].ToString());
@@ -688,7 +745,7 @@ namespace WinEvents {
                 } else {
                     // invalid element
                 }
-                
+
 
             } else {
                 string type = node["root_info"]["nodeName"].ToString();
@@ -737,15 +794,15 @@ namespace WinEvents {
         // 在Tree里定位element
         public TreeNode locate_element(JObject element, List<TreeNode> elements) {
             List<TreeNode> element_treenode = new List<TreeNode>();
-            
+
             foreach (TreeNode element_tmp in elements) {
                 if (element_tmp.origin_info.ContainsKey("XPath")) {
                     if (element_tmp.origin_info["XPath"].ToString() == element["XPath"].ToString()) {
                         element_treenode.Add(element_tmp);
                     }
-                } else if (element_tmp.origin_info.ContainsKey("autoid")) { 
-                    if (compare_element(element, element_tmp)){
-                        element_treenode.Add(element_tmp); 
+                } else if (element_tmp.origin_info.ContainsKey("autoid")) {
+                    if (compare_element(element, element_tmp)) {
+                        element_treenode.Add(element_tmp);
                     }
                 }
             }
@@ -763,21 +820,21 @@ namespace WinEvents {
         // 比较原始数据表示的element和TreeNode表示的element是否相同
         public static bool compare_element(JObject element_obj, TreeNode element_node) {
             TreeNode node = element_node;
-            if (element_obj != null && element_obj.ContainsKey("autoids") && element_obj["autoids"] != null 
+            if (element_obj != null && element_obj.ContainsKey("autoids") && element_obj["autoids"] != null
                 && ((JArray)element_obj["autoids"]).Count > 0) {
                 for (int i = 0; i < ((JArray)element_obj["autoids"]).Count; i++) {
                     if (node == null) return false;
                     if (node.origin_info["name"].ToString() != element_obj["autoids"][i]["name"].ToString()
                         || node.origin_info["classname"].ToString() != element_obj["autoids"][i]["classname"].ToString()
                         || node.origin_info["autoid"].ToString() != element_obj["autoids"][i]["autoid"].ToString()
-                        || node.origin_info["control_type"].ToString() != element_obj["autoids"][i]["control_type"].ToString()) {
+                        || node.origin_info["control_type"].ToString().Replace("ControlType.", "") != element_obj["autoids"][i]["control_type"].ToString().Replace("ControlType.", "")) {
                         return false;
                     }
                     node = node.parent;
                 }
                 return true;
             }
-            
+
             return false;
         }
 
@@ -857,9 +914,7 @@ namespace WinEvents {
         // ========================== 列表迭代 ==========================
 
 
-        /// <summary>
         /// 判断两个list是否在同样的位置，存在这样的等差子数列：>=3个且包含第ele_index个元素
-        /// </summary>
         public static bool check_arithmetic_progression(List<double> double_list1, List<double> double_list2, int ele_index) {
             return true; // 判断list的条件变宽松，去掉位置等差的要求
             if (double_list1 == null || double_list1.Count < 3 || double_list2 == null || double_list2.Count < 3)
@@ -879,324 +934,330 @@ namespace WinEvents {
             return false;
         }
 
-        public static List<JObject> check_list_or_table(JObject element, JObject uitree) {
-            if (element == null || element["autoids"] == null || ((JArray)element["autoids"]).Count <= 0 || uitree == null) return null;
-            List<JObject> check_res_list = new List<JObject>();
-            JArray remain_autoids = (JArray)element["autoids"];
-            int autoids_num = ((JArray)element["autoids"]).Count;
-            for (int i = 0; i < autoids_num; i++) {
-                JObject cur_layer_autoids = (JObject)remain_autoids[0]; //每次取尚未访问的最深层
-                JObject new_res = new JObject();
-                new_res.Add("index", i);
-                new_res.Add("name", cur_layer_autoids["name"]);
-                new_res.Add("control_type", cur_layer_autoids["control_type"]);
-                new_res.Add("type", "none");
-                //1.根据该层control_type，初步判断list/table
-                if (cur_layer_autoids["control_type"] != null && (cur_layer_autoids["control_type"].ToString() == "ListItem" || cur_layer_autoids["control_type"].ToString() == "TabItem"))
-                    new_res["type"] = "list";
-                else if (cur_layer_autoids["control_type"] != null && cur_layer_autoids["control_type"].ToString() == "DataItem")
-                    new_res["type"] = "table";
-                //2.否则进一步判断
-                else {
-                    //在uitree中找到该元素
-                    JObject cur_layer_ele = UITree.tryFindElementByAutoIds(remain_autoids, uitree);
-                    if (cur_layer_ele != null) {
-                        //双向找到所有符合要求的sibling，按原有顺序插入top/bottom/left/right_same_list
-                        List<JObject> top_same_list = new List<JObject>();
-                        List<JObject> bottom_same_list = new List<JObject>();
-                        List<JObject> left_same_list = new List<JObject>();
-                        List<JObject> right_same_list = new List<JObject>();
-                        top_same_list.Add(cur_layer_ele);
-                        bottom_same_list.Add(cur_layer_ele);
-                        left_same_list.Add(cur_layer_ele);
-                        right_same_list.Add(cur_layer_ele);
-                        JObject front_ele = UITree.get_previous_sibling(cur_layer_ele); //向前
-                        while (front_ele != null && front_ele["control_type"].ToString() == cur_layer_ele["control_type"].ToString()) {
-                            if ((double)front_ele["top"] == (double)cur_layer_ele["top"])
-                                top_same_list.Insert(0, front_ele);
-                            if ((double)front_ele["bottom"] == (double)cur_layer_ele["bottom"])
-                                bottom_same_list.Insert(0, front_ele);
-                            if ((double)front_ele["left"] == (double)cur_layer_ele["left"])
-                                left_same_list.Insert(0, front_ele);
-                            if ((double)front_ele["right"] == (double)cur_layer_ele["right"])
-                                right_same_list.Insert(0, front_ele);
-                            front_ele = UITree.get_previous_sibling(front_ele);
-                        }
-                        JObject back_ele = UITree.get_next_sibling(cur_layer_ele); //向后
-                        while (back_ele != null && back_ele["control_type"].ToString() == cur_layer_ele["control_type"].ToString()) {
-                            if ((double)back_ele["top"] == (double)cur_layer_ele["top"])
-                                top_same_list.Add(back_ele);
-                            if ((double)back_ele["bottom"] == (double)cur_layer_ele["bottom"])
-                                bottom_same_list.Add(back_ele);
-                            if ((double)back_ele["left"] == (double)cur_layer_ele["left"])
-                                left_same_list.Add(back_ele);
-                            if ((double)back_ele["right"] == (double)cur_layer_ele["right"])
-                                right_same_list.Add(back_ele);
-                            back_ele = UITree.get_next_sibling(back_ele);
-                        }
-                        bool is_horizontal_list = false;
-                        bool is_vertical_list = false;
-                        //考察横向list
-                        //top
-                        if (top_same_list.Count >= 3) {
-                            int cur_ele_index = top_same_list.IndexOf(cur_layer_ele);
-                            //检查是否存在>=3个元素（包括cur_layer_ele）left.right等差
-                            List<double> left_list = new List<double>();
-                            List<double> right_list = new List<double>();
-                            foreach (JObject ele in top_same_list) {
-                                left_list.Add((double)ele["left"]);
-                                right_list.Add((double)ele["right"]);
-                            }
-                            if (check_arithmetic_progression(left_list, right_list, cur_ele_index)) {
-                                is_horizontal_list = true;
-                            }
-                        }
-                        //bottom
-                        if (bottom_same_list.Count >= 3) {
-                            int cur_ele_index = bottom_same_list.IndexOf(cur_layer_ele);
-                            //检查是否存在>=3个元素（包括cur_layer_ele）left.right等差
-                            List<double> left_list = new List<double>();
-                            List<double> right_list = new List<double>();
-                            foreach (JObject ele in bottom_same_list) {
-                                left_list.Add((double)ele["left"]);
-                                right_list.Add((double)ele["right"]);
-                            }
-                            if (check_arithmetic_progression(left_list, right_list, cur_ele_index)) {
-                                is_horizontal_list = true;
-                            }
-                        }
-                        //考察纵向list
-                        //left
-                        if (left_same_list.Count >= 3) {
-                            int cur_ele_index = left_same_list.IndexOf(cur_layer_ele);
-                            //检查是否存在>=3个元素（包括cur_layer_ele）top.bottom等差
-                            List<double> top_list = new List<double>();
-                            List<double> bottom_list = new List<double>();
-                            foreach (JObject ele in left_same_list) {
-                                top_list.Add((double)ele["top"]);
-                                bottom_list.Add((double)ele["bottom"]);
-                            }
-                            if (check_arithmetic_progression(top_list, bottom_list, cur_ele_index)) {
-                                is_vertical_list = true;
-                            }
-                        }
-                        //right
-                        if (right_same_list.Count >= 3) {
-                            int cur_ele_index = right_same_list.IndexOf(cur_layer_ele);
-                            //检查是否存在>=3个元素（包括cur_layer_ele）top.bottom等差
-                            List<double> top_list = new List<double>();
-                            List<double> bottom_list = new List<double>();
-                            foreach (JObject ele in right_same_list) {
-                                top_list.Add((double)ele["top"]);
-                                bottom_list.Add((double)ele["bottom"]);
-                            }
-                            if (check_arithmetic_progression(top_list, bottom_list, cur_ele_index)) {
-                                is_vertical_list = true;
-                            }
-                        }
-                        //最终判断
-                        if (is_horizontal_list && is_vertical_list)
-                            new_res["type"] = "table";
-                        else if (is_horizontal_list || is_vertical_list)
-                            new_res["type"] = "list";
+        public static List<Dictionary<string, object>> check_list_or_table_node(TreeNode element) {
+            List<Dictionary<string, object>> check_res_list = new List<Dictionary<string, object>>();
+
+
+            TreeNode current_layer_element = element;
+            while (current_layer_element != null) {
+                //双向找到所有符合要求的sibling，按原有顺序插入top/bottom/left/right_same_list
+                List<TreeNode> top_same_list = new List<TreeNode>();
+                List<TreeNode> bottom_same_list = new List<TreeNode>();
+                List<TreeNode> left_same_list = new List<TreeNode>();
+                List<TreeNode> right_same_list = new List<TreeNode>();
+                top_same_list.Add(current_layer_element);
+                bottom_same_list.Add(current_layer_element);
+                left_same_list.Add(current_layer_element);
+                right_same_list.Add(current_layer_element);
+
+                TreeNode prev_element = current_layer_element.prevSibling();
+
+                while (prev_element != null && prev_element.type == current_layer_element.type) {
+                    if (prev_element.top == current_layer_element.top)
+                        top_same_list.Insert(0, prev_element);
+                    if (prev_element.bottom == current_layer_element.bottom)
+                        bottom_same_list.Insert(0, prev_element);
+                    if (prev_element.left == current_layer_element.left)
+                        left_same_list.Insert(0, prev_element);
+                    if (prev_element.right == current_layer_element.right)
+                        right_same_list.Insert(0, prev_element);
+                    prev_element = prev_element.prevSibling();
+                }
+
+                TreeNode next_element = current_layer_element.nextSibling();
+                while (next_element != null && next_element.type == current_layer_element.type) {
+                    if (next_element.top == current_layer_element.top)
+                        top_same_list.Add(next_element);
+                    if (next_element.bottom == current_layer_element.bottom)
+                        bottom_same_list.Add(next_element);
+                    if (next_element.left == current_layer_element.left)
+                        left_same_list.Add(next_element);
+                    if (next_element.right == current_layer_element.right)
+                        right_same_list.Add(next_element);
+                    next_element = next_element.nextSibling();
+                }
+                bool is_horizontal_list = false;
+                bool is_vertical_list = false;
+                //考察横向list
+                //top
+                if (top_same_list.Count >= 3) {
+                    int cur_ele_index = top_same_list.IndexOf(current_layer_element);
+                    //检查是否存在>=3个元素（包括cur_layer_ele）left.right等差
+                    List<double> left_list = new List<double>();
+                    List<double> right_list = new List<double>();
+                    foreach (TreeNode ele in top_same_list) {
+                        left_list.Add(ele.left);
+                        right_list.Add(ele.right);
+                    }
+                    if (check_arithmetic_progression(left_list, right_list, cur_ele_index)) {
+                        is_horizontal_list = true;
                     }
                 }
+                //bottom
+                if (bottom_same_list.Count >= 3) {
+                    int cur_ele_index = bottom_same_list.IndexOf(current_layer_element);
+                    //检查是否存在>=3个元素（包括cur_layer_ele）left.right等差
+                    List<double> left_list = new List<double>();
+                    List<double> right_list = new List<double>();
+                    foreach (TreeNode ele in bottom_same_list) {
+                        left_list.Add(ele.left);
+                        right_list.Add(ele.right);
+                    }
+                    if (check_arithmetic_progression(left_list, right_list, cur_ele_index)) {
+                        is_horizontal_list = true;
+                    }
+                }
+                //考察纵向list
+                //left
+                if (left_same_list.Count >= 3) {
+                    int cur_ele_index = left_same_list.IndexOf(current_layer_element);
+                    //检查是否存在>=3个元素（包括cur_layer_ele）top.bottom等差
+                    List<double> top_list = new List<double>();
+                    List<double> bottom_list = new List<double>();
+                    foreach (TreeNode ele in left_same_list) {
+                        top_list.Add(ele.top);
+                        bottom_list.Add(ele.bottom);
+                    }
+                    if (check_arithmetic_progression(top_list, bottom_list, cur_ele_index)) {
+                        is_vertical_list = true;
+                    }
+                }
+                //right
+                if (right_same_list.Count >= 3) {
+                    int cur_ele_index = right_same_list.IndexOf(current_layer_element);
+                    //检查是否存在>=3个元素（包括cur_layer_ele）top.bottom等差
+                    List<double> top_list = new List<double>();
+                    List<double> bottom_list = new List<double>();
+                    foreach (TreeNode ele in right_same_list) {
+                        top_list.Add(ele.top);
+                        bottom_list.Add(ele.bottom);
+                    }
+                    if (check_arithmetic_progression(top_list, bottom_list, cur_ele_index)) {
+                        is_vertical_list = true;
+                    }
+                }
+
+
+                //最终判断
+                string type = "none";
+                List<TreeNode> horizontal_list = null;
+                List<TreeNode> vertical_list = null;
+                if (is_horizontal_list && is_vertical_list) {
+                    type = "table";
+                } else if (is_horizontal_list) {
+                    type = "horizontal_list";
+                } else if (is_vertical_list) {
+                    type = "vertical_list";
+                }
+
+                if (is_horizontal_list) {
+                    if (top_same_list.Count > 0) {
+                        horizontal_list = top_same_list;
+                    } else {
+                        horizontal_list = bottom_same_list;
+                    }
+                }
+
+                if (is_vertical_list) {
+                    if (left_same_list.Count > 0) {
+                        vertical_list = left_same_list;
+                    } else {
+                        vertical_list = right_same_list;
+                    }
+                }
+
                 //写入最终结果
+                Dictionary<string, object> new_res = new Dictionary<string, object> {
+                    { "type", type },
+                    { "horizontal_list", horizontal_list},
+                    { "vertical_list", vertical_list  },
+                };
+
                 check_res_list.Add(new_res);
-                //删除该层autoids
-                remain_autoids.Remove(cur_layer_autoids);
+
+                current_layer_element = current_layer_element.parent;
             }
             return check_res_list;
         }
 
-        public JObject param_element(JObject element1, JObject uitree1, int min_iter_num) {
+
+        public JObject extend_param_element_node(TreeNode element, int min_iter_num) {
+            if (element == null) return null;
+
+            //Console.WriteLine("Extend Param: ");
+            //element1.print();
+
+
+            // 分别找到横向和纵向的最深的迭代列表
             JObject list = new JObject();
-            
-            //Console.WriteLine("Extend Param: element" + element1);
-            List<JObject> extended_elements = new List<JObject>();
-            List<JObject> check_res_list1 = check_list_or_table((JObject)element1.DeepClone(), uitree1);
-            if (check_res_list1 == null) return null;
-            //找两个element的最深可迭代元素，并找到parent
-            JArray ele1_autoids = new JArray();
-            JObject cur_ele1 = new JObject();
-            JObject parent1 = new JObject();
-            JArray path1 = new JArray();
+            JObject horizontal = null;
+            JObject vertical = null;
+
+            // 向上判断每一层祖先是否可迭代
+            List<Dictionary<string, object>> check_res_list1 = check_list_or_table_node(element);
+
+            // i: 往上的层级
             for (int i = 0; i < check_res_list1.Count; i++) {
-                //Console.WriteLine(check_res_list1[i]["type"].ToString());
-                if (check_res_list1[i]["type"].ToString() != "none") {
-                    foreach (JObject ele in (JArray)element1["autoids"])
-                        ele1_autoids.Add(ele);
-                    for (int j = 0; j < i; j++)
-                        ele1_autoids.RemoveAt(0);
-                    cur_ele1 = UITree.tryFindElementByAutoIds(ele1_autoids, uitree1);
-                    //Console.WriteLine(ele1_autoids);
-                    if (cur_ele1 != null) {
-                        //Console.WriteLine(cur_ele1["name"]);
-                    } else {
-                        //Console.WriteLine("cur_ele1 is null");
+                string direction_type = check_res_list1[i]["type"].ToString();
+                //Console.WriteLine(direction_type);
+                List<TreeNode> horizontal_list = check_res_list1[i]["horizontal_list"] as List<TreeNode>;
+                List<TreeNode> vertical_list = check_res_list1[i]["vertical_list"] as List<TreeNode>;
+                if (direction_type != "none") {
+                    // 找最深可迭代元素(DIN)，并找到parent和从din到该element的path
+                    // parent-din-..path..-element1
+                    TreeNode din = element;
+                    for (int j = 0; j < i; j++) {
+                        if (din == null) { break; }
+                        din = din.parent;
                     }
-                    parent1 = UITree.get_parent(cur_ele1);
+                    if (din == null) { continue; }
 
-                    JObject original_ele1 = UITree.tryFindElementByAutoIds((JArray)element1["autoids"], uitree1);
-                    path1 = UITree.get_path(original_ele1, cur_ele1);
-                    break;
-                }
-            }
-            //if (parent1 != null) Console.WriteLine(parent1["name"]); else Console.WriteLine("parent 1 is null");
-            // 找到parent，进行参数迭代
-            if (parent1 != null) {
+                    TreeNode parent = din.parent;
+                    if (parent == null) { continue; }
+                    JArray path = din.get_path_to_descendant(element);
+                    int index = din.index_in_parent();
 
+                    if (horizontal_list != null) {
 
-                int index1 = 0;
-                bool flag1 = false; //是否在parent中找到cur_ele1，位于index1
-                JObject cur_child = UITree.get_fisrt_child(parent1);
-                while (cur_child != null) {
-                    if (UITree.equals(cur_ele1, cur_child)) flag1 = true;
-                    if (flag1) break;
-                    if (!flag1) index1 += 1;
-                    cur_child = UITree.get_next_sibling(cur_child);
-                }
-                //Console.WriteLine("index1 = " + index1 + flag1);
-                //找到cur_ele1，才能迭代
-                if (flag1) {
-                    //传递parent参数
-                    JArray parent_autoids = UITree.getAutoIds(parent1, uitree1);
-                    //迭代
-                    int interval = 1;
-                    cur_child = UITree.get_fisrt_child(parent1);
-                    for (int i = 0; i < index1; i++)
-                        cur_child = UITree.get_next_sibling(cur_child);
-                    //每次向后找interval个
-                    int iter_time = 1;
-                    while (iter_time <= min_iter_num) {
-                        for (int j = 0; j < interval; j++) {
-                            if (cur_child != null)
-                                cur_child = UITree.get_next_sibling(cur_child);
-                        }
-                        if (cur_child == null) break;
-                        JArray cur_child_autoids = UITree.getAutoIds(cur_child, uitree1);
-                        JObject cur_element = new JObject();
+                        JArray siblings = new JArray();
+                        foreach (TreeNode din_sibling in horizontal_list) {
 
-                        cur_element.Add("index", iter_time * interval + index1); //在sibling中的index
-                        cur_element.Add("autoids", cur_child_autoids);
-                        cur_element.Add("parent", parent_autoids);
-                        cur_element.Add("path", path1);
-                        cur_element.Add("type", "uitree");
-                        cur_element.Add("bottom", cur_child["bottom"]);
-                        cur_element.Add("top", cur_child["top"]);
-                        cur_element.Add("left", cur_child["left"]);
-                        cur_element.Add("right", cur_child["right"]);
-                        cur_element.Add("event_index", uitree1["event_index"]);
-
-
-                        extended_elements.Add(cur_element);
-                        iter_time += 1;
-                    }
-                    //Console.WriteLine("extended elements: " + extended_elements.Count);
-                    //if (extended_elements.Count == min_iter_num) {
-                    //return extended_elements;
-                    //}
-                    if (extended_elements.Count == 0) return null;
-
-                    list.Add("index", index1);
-                    list.Add("parent", parent_autoids);
-                    list.Add("path", path1);
-                    return list;
-                }
-            }
-            return null;
-        }
-
-
-        public List<JObject> param_element_dom(JObject element1, JObject element2, JObject uitree1, JObject uitree2, int min_iter_num) {
-            //Console.WriteLine("Extend Param: element of DOM");
-
-            if (!element1.ContainsKey("element_chrome") || !element2.ContainsKey("element_chrome") ||
-                uitree1["type"].ToString() != "dom" || uitree2["type"].ToString() != "dom") {
-                return null;
-            }
-
-            string xpath1 = element1["element_chrome"]["XPath"].ToString();
-            string xpath2 = element2["element_chrome"]["XPath"].ToString();
-
-            //Console.WriteLine(xpath1);
-            //Console.WriteLine(xpath2);
-
-            JObject element1_obj = UITree.tryFindDOMElementByXPath(xpath1, uitree1);
-            JObject element2_obj = UITree.tryFindDOMElementByXPath(xpath2, uitree2);
-
-            List<JObject> extended_elements = new List<JObject>();
-
-            if (element1_obj != null && element2_obj != null) {
-                ///比较xpath
-                string[] paths1 = xpath1.Split('/');
-                string[] paths2 = xpath2.Split('/');
-                int len = paths1.Length < paths2.Length ? paths1.Length : paths2.Length;
-
-                int diff_depth = -1;
-                string diff_nodename = "";
-                int diff_index1 = -1;
-                int diff_index2 = -1;
-                /// 找到哪一层不一样
-                for (int i = 0; i < len; i++) {
-                    string nodename1 = paths1[i].Split('[')[0];
-                    string nodename2 = paths2[i].Split('[')[0];
-                    if (paths1[i] == paths2[i]) {
-                        continue;
-                    } else if (nodename1 == nodename2) {
-                        diff_depth = i;
-                        diff_index1 = int.Parse(paths1[i].Split('[')[1].Split(']')[0]);
-                        diff_index2 = int.Parse(paths2[i].Split('[')[1].Split(']')[0]);
-                        diff_nodename = nodename1;
-                    } else { /// nodename也不匹配
-                        break;
-                    }
-                }
-
-                //Console.WriteLine("diff: " + diff_depth + " " + diff_index1 + " " + diff_index2);
-                /// 扩展参数
-                if (diff_depth >= 0 && diff_index1 >= 0 && diff_index2 >= 0) {
-                    /// 确保index2 > index1
-                    if (diff_index2 < diff_index1) {
-                        int tmp = diff_index1;
-                        diff_index1 = diff_index2;
-                        diff_index2 = tmp;
-                    }
-                    int interval = diff_index2 - diff_index1;
-
-                    for (int i = 0; i < min_iter_num; i++) {
-                        int new_index = diff_index2 + interval * i;
-                        string new_xpath = "";
-                        /// 生成新的XPath
-                        for (int j = 0; j < len; j++) {
-                            if (paths1[j].ToString() == "") continue;
-                            if (j == diff_depth) {
-                                new_xpath += "/" + diff_nodename + "[" + new_index + "]";
-                            } else {
-                                new_xpath += "/" + paths1[j];
+                            string selected = "true";
+                            // 找index，默认向下或向右迭代，即选择index_sibling > index的
+                            int index_sibling = din_sibling.index_in_parent();
+                            if (index_sibling <= index) {
+                                selected = "false";
                             }
+
+                            // 默认选择text不为空的元素进行迭代
+                            if (din_sibling.text == "") {
+                                selected = "false";
+                            }
+
+                            TreeNode sibling_node = din_sibling.from_path_to_child(path);
+                            if (sibling_node == null) {
+                                continue;
+                            }
+
+                            JObject sibling = new JObject() {
+                                { "index", index_sibling },
+                                { "selected", selected },
+                                { "element", sibling_node.json_object_without_list() },
+                            };
+                            siblings.Add(sibling);
                         }
 
-                        JObject new_element_obj = UITree.tryFindDOMElementByXPath(new_xpath, uitree1);
-                        if (new_element_obj != null) {
-                            /// 找得到，加入结果
-                            //Console.WriteLine(new_xpath);
-                            //Console.WriteLine(new_element_obj.ToString());
-                            extended_elements.Add((JObject)new_element_obj["root_info"]);
-                        } else {
-                            /// 找不到，迭代停止
-                            break;
+
+                        if (siblings.Count > 1) {
+                            horizontal = new JObject() {
+                                { "parent", parent.json_object() },
+                                { "index", index },
+                                { "path", path },
+                                { "siblings", siblings }
+                            };
                         }
 
+
+                    }
+
+
+                    if (vertical_list != null) {
+
+                        JArray siblings = new JArray();
+                        foreach (TreeNode din_sibling in vertical_list) {
+
+                            string selected = "true";
+                            // 找index，默认向下或向右迭代，即选择index_sibling > index的
+                            int index_sibling = din_sibling.index_in_parent();
+                            if (index_sibling <= index) {
+                                selected = "false";
+                            }
+
+                            // 默认选择text不为空的元素进行迭代
+                            if (din_sibling.text == "") {
+                                selected = "false";
+                            }
+
+                            TreeNode sibling_node = din_sibling.from_path_to_child(path);
+                            if (sibling_node == null) {
+                                continue;
+                            }
+
+                            JObject sibling = new JObject() {
+                                { "index", index_sibling },
+                                { "selected", selected },
+                                { "element", sibling_node.json_object_without_list() },
+                            };
+                            siblings.Add(sibling);
+                        }
+
+
+                        if (siblings.Count > 1) {
+                            vertical = new JObject() {
+                                { "parent", parent.json_object() },
+                                { "index", index },
+                                { "path", path },
+                                { "siblings", siblings }
+                            };
+                        }
                     }
 
                 }
 
-            } else {
-                //Console.WriteLine("original elements not found");
+                // 横纵都有则结束
+                if (horizontal != null && vertical != null) break;
             }
-            return extended_elements;
+
+
+            if (vertical != null) {
+                list.Add("vertical", vertical);
+            }
+            if (horizontal != null) {
+                list.Add("horizontal", horizontal);
+            }
+
+            // 默认选择sibling更多的方向
+            if (vertical != null || horizontal != null) {
+                if (vertical == null) {
+                    list.Add("direction", "horizontal");
+                } else if (horizontal == null) {
+                    list.Add("direction", "vertical");
+                } else {
+                    if (((JArray)vertical["siblings"]).Count >= ((JArray)horizontal["siblings"]).Count) {
+                        list.Add("direction", "vertical");
+                    } else {
+                        list.Add("direction", "horizontal");
+                    }
+                }
+            }
+
+            return list;
         }
 
+
+
+        // data里的element比较
+        // element: {
+        // "id": "Custom幻灯片 1",
+        // "type": "Custom",
+        // "name": "幻灯片 1",
+        // "text": "",
+        // "description":
+        // "origin_info": {
+        //      "name": "幻灯片 1",
+        //      "classname": "",
+        //      "autoid": "",
+        //      "control_type": "Custom",
+        //  }
+        // "list": {}
+        public static bool compare_element(JObject element1, JObject element2) {
+            if (element1["id"].ToString() == element2["id"].ToString()
+                && element1["type"].ToString() == element2["type"].ToString()
+                && element1["name"].ToString() == element2["name"].ToString()
+                && element1["text"].ToString() == element2["text"].ToString()) {
+                return true;
+            }
+            return false;
+        }
     }
 }

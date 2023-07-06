@@ -9,11 +9,10 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Xml.Linq;
 using CefSharp;
 using CefSharp.WinForms;
 using Newtonsoft.Json.Linq;
-using static Emgu.CV.Fuzzy.FuzzyInvoke;
-using static Emgu.CV.ML.SVM;
 
 namespace WinEvents {
 
@@ -35,18 +34,18 @@ namespace WinEvents {
         private void OnBrowserJavascriptMessageReceived(object sender, JavascriptMessageReceivedEventArgs e) {
             var res_json = (string)e.Message;
             JObject res = JObject.Parse(res_json);
-            Console.WriteLine(res);
+            //Console.WriteLine(res);
 
             string cmd = res["cmd"].ToString();
-            string task_name = res["task_name"].ToString();
-            string task_type = res["task_type"].ToString();
-            string graph = res["graph"].ToString();
-            JObject gojsModel = JObject.Parse(graph);
-
-            // 从用户反馈后的model里更新依赖关系和其它信息
-            update_task(gojsModel, task_type);
-
             if (cmd == "Save") {
+                string task_name = res["task_name"].ToString();
+                string task_type = res["task_type"].ToString();
+                string graph = res["graph"].ToString();
+                JObject gojsModel = JObject.Parse(graph);
+
+                // 从用户反馈后的model里更新依赖关系和其它信息
+                update_task(gojsModel, task_type);
+
                 // 保存到数据库，只保存log的目录路径
                 Console.WriteLine(_data_filename);
                 char[] separators = { '\\', '/' };
@@ -54,39 +53,87 @@ namespace WinEvents {
                 string task_path = paths[paths.Length - 2];
                 if (TaskRepository.AddTask(task_name, task_path)) {
                     MessageBox.Show("任务保存成功！", "提示");
+                    Close_Form();
                 } else {
                     MessageBox.Show("任务保存失败，请检查任务是否重名", "提示");
                 }
             } else if (cmd == "Run") {
                 // 循环任务直接运行
+                Close_Form();
+            } else if (cmd == "EditIter") {
+                string data = res["data"].ToString();
+                string node_key = res["node_key"].ToString();
+                JArray data_json = JArray.Parse(data);
+
+                Form5_EditIter edit_iter = null;
+                // 创建和显示 Form3 必须在 UI 线程上进行
+                this.Invoke((MethodInvoker)(() =>
+                {
+                    edit_iter = new Form5_EditIter();
+                    edit_iter.init(data_json);
+                    edit_iter.ShowDialog();
+                }));
+
+                // 处理 Form3 关闭后的逻辑
+                if (edit_iter.DialogResult == DialogResult.OK) {
+                    // 执行需要的操作
+                    JArray modified_elements = edit_iter.elements_data;
+                    //Console.WriteLine(modified_elements);
+
+                    List<Dictionary<string, object>> elements = modified_elements.ToObject<List<Dictionary<string, object>>>();
+                    string elements_string = Newtonsoft.Json.JsonConvert.SerializeObject(elements);
+
+                    // 更新到图里
+                    string script = $"update_iter({elements_string}, {node_key}); ";
+                    //Console.WriteLine(script);
+
+                    chromiumWebBrowser1.ExecuteScriptAsync(script);
+                }
+
+            }
+        }
+
+        private void Close_Form() {
+            if (this.IsDisposed) {
+                // 如果控件已释放，不执行任何操作
+                return;
+            }
+
+            if (this.InvokeRequired) {
+                this.Invoke(new Action(Close_Form));
+            } else {
+                Close();
             }
         }
 
 
         public void update_task(JObject jsmodel, string task_type) {
-            Console.WriteLine(jsmodel);
+            //Console.WriteLine(jsmodel);
             JArray links = jsmodel["linkDataArray"] as JArray;
             JArray nodes = jsmodel["nodeDataArray"] as JArray;
 
             // from links to dependencies
 
             Dictionary<int, List<JObject>> outputLinks = new Dictionary<int, List<JObject>>();
+            Dictionary<int, List<JObject>> outputLinks_iterable = new Dictionary<int, List<JObject>>();
 
             foreach (JObject link in links) {
-                if (link.ContainsKey("category")) { // 所有依赖关系，默认output相同的所有边都有一样的属性，只是input不一样
+                if (link.ContainsKey("category")) {
                     int output = link.Value<int>("to");
-
-                    if (!outputLinks.ContainsKey(output)) {
-                        outputLinks[output] = new List<JObject>();
+                    if (link.Value<string>("task_type") == "normal") {
+                        if (!outputLinks.ContainsKey(output)) {
+                            outputLinks[output] = new List<JObject>();
+                        }
+                        outputLinks[output].Add(link);
+                    } else if (link.Value<string>("task_type") == "iterable") {
+                        if (!outputLinks_iterable.ContainsKey(output)) {
+                            outputLinks_iterable[output] = new List<JObject>();
+                        }
+                        outputLinks_iterable[output].Add(link);
                     }
-
-                    outputLinks[output].Add(link as JObject);
                 }
             }
-
-
             JArray restoredDependencies = new JArray();
-
             foreach (var kvp in outputLinks) {
                 int output = kvp.Key;
                 List<JObject> links_same_output = kvp.Value;
@@ -99,12 +146,48 @@ namespace WinEvents {
                 dependency["inputs"] = new JArray(links_same_output.Select(link_same_output => link_same_output.Value<int>("from")));
 
                 restoredDependencies.Add(dependency);
+                
+            }
+
+            JArray restoredDependencies_iterable = new JArray();
+            foreach (var kvp in outputLinks_iterable) {
+                int output = kvp.Key;
+                List<JObject> links_same_output = kvp.Value;
+
+                var dependency = new JObject();
+                dependency["output"] = output;
+                dependency["class"] = links_same_output[0].Value<string>("class");
+                dependency["additional"] = links_same_output[0].Value<string>("info");
+                dependency["type"] = links_same_output[0].Value<string>("type");
+                dependency["inputs"] = new JArray(links_same_output.Select(link_same_output => link_same_output.Value<int>("from")));
+
+                restoredDependencies_iterable.Add(dependency);
             }
 
 
-            JArray operations = Utils.read_json(_data_filename) as JArray;
 
-            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, task_type));
+            // from nodes to operations
+            JArray operations = (Utils.read_json(_graph_filename) as JObject)["operations"] as JArray;
+            
+            foreach (JObject node in nodes) {
+                int index = node.Value<int>("key");
+                if (index > 0) {
+                    // 更新param_type
+                    string param_type = node.Value<string>("param_type");
+                    operations[index - 1]["param_type"] = param_type;
+                
+                    // 更新列表信息
+                    JArray elements_modified = node.Value<JArray>("element");
+                    for (int i = 0; i < elements_modified.Count; i++) {
+                        JObject list_modified = elements_modified[i].Value<JObject>("list");
+                        operations[index - 1]["param"]["element"][i]["list"] = list_modified;
+                    }
+
+                }
+
+            }
+
+            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
 
         }
 
@@ -125,7 +208,7 @@ namespace WinEvents {
 
 
             // 所有任务都加一个Counter
-            bool is_iterable = graph_type == "iterable";
+            bool is_iter = graph_type == "iter";
             var node_counter = new Dictionary<string, object>() {
                 { "key", "0" },
                 { "category", "Counter" },
@@ -134,7 +217,7 @@ namespace WinEvents {
                 { "element", new List<Dictionary<string, object>>() },
                 { "text", "" },
                 { "window", "" },
-                { "visible", is_iterable }
+                { "visible", is_iter }
             };
             nodes.Add(node_counter);
 
@@ -143,6 +226,7 @@ namespace WinEvents {
 
                 string op_type = op.Value<string>("type");
                 string param_type = op.Value<string>("param_type");
+                string iterable = op.Value<string>("iterable");
                 string op_text = "";
                 List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
                 string op_window = "";
@@ -157,12 +241,17 @@ namespace WinEvents {
                 }
                 if (param.ContainsKey("element")) {
                     JArray elements = param["element"] as JArray;
+
+
                     foreach (JObject element in elements) {
+                        Dictionary<string, object> list = element["list"].ToObject<Dictionary<string, object>>();
+
                         Dictionary<string, object> element_dict = new Dictionary<string, object>() {
                             { "type",  element["type"].ToString() },
                             { "name", element["name"].ToString() },
                             { "text", element["text"].ToString() },
                             { "description",  element["description"].ToString() },
+                            { "list", list },
                         };
 
                         op_elements.Add(element_dict);
@@ -173,6 +262,7 @@ namespace WinEvents {
                     { "key", (i+1).ToString() },
                     { "type", op_type },
                     { "param_type", param_type },
+                    { "iterable", iterable },
                     { "element", op_elements },
                     { "text", op_text },
                     { "window", op_window },
@@ -206,12 +296,33 @@ namespace WinEvents {
                         { "type", type },
                         { "class", className },
                         { "info", additional },
+                        { "task_type", "normal" },
                     };
                     links.Add(link);
                 }
-                
             }
-            
+
+            JArray dependency_array_iterable = graph["dependencies_iterable"] as JArray;
+            foreach (var dependency in dependency_array_iterable) {
+                int output = dependency.Value<int>("output");
+                string className = dependency.Value<string>("class");
+                string additional = dependency.Value<string>("additional");
+                string type = dependency.Value<string>("type");
+                int[] inputs = dependency["inputs"].ToObject<int[]>();
+                foreach (var input in inputs) {
+                    var link = new Dictionary<string, string> {
+                        { "from", input.ToString() },
+                        { "to", output.ToString() },
+                        { "category", "Dependency" },
+                        { "type", type },
+                        { "class", className },
+                        { "info", additional },
+                        { "task_type", "iter" },
+                    };
+                    links.Add(link);
+                }
+            }
+
 
             string nodesJson = Newtonsoft.Json.JsonConvert.SerializeObject(nodes);
             string linksJson = Newtonsoft.Json.JsonConvert.SerializeObject(links);
@@ -229,7 +340,7 @@ namespace WinEvents {
                 DefaultEncoding = "utf-8"
             };
             chromiumWebBrowser1.BrowserSettings = settings;
-            chromiumWebBrowser1.LoadHtml(html);
+            chromiumWebBrowser1.LoadHtml(html, base64Encode: true);
             //chromiumWebBrowser1.Load(htmlFileUrl);
 
 

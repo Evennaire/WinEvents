@@ -18,11 +18,11 @@ namespace WinEvents
             //test_op();test_data();return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            try {
+            //try {
                 Application.Run(new MyApplicationContext());
-            } catch (Exception ex) {
-                MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
-            }
+            //} catch (Exception ex) {
+                //MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
+            //}
             
             
         }
