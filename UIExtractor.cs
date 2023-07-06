@@ -102,10 +102,15 @@ namespace WinEvents {
             }
 
             public void print() {
+                string descrption = "{}";
+                if (this.description != null) {
+                    descrption = this.description.ToString(Formatting.None);
+                }
+
                 Console.WriteLine("<" + this.type
                     + " id=\"" + this.id
                     + "\" name=\"" + this.name
-                    + "\" info=\"" + this.description.ToString(Formatting.None)
+                    + "\" info=\"" + descrption
                     + "\" text=\"" + this.text
                     + "\" left=\"" + this.left
                     + "\" right=\"" + this.right
@@ -383,8 +388,8 @@ namespace WinEvents {
 
             List<TreeNode> elements = new List<TreeNode>();
             List<TreeNode> elements_textonly = new List<TreeNode>();
-            TreeNode root = traverse_ui_tree((JObject)ui_raw, 0, null, elements);
-            TreeNode root_textonly = traverse_ui_tree((JObject)ui_raw, 0, null, elements_textonly, text_only: true);
+            TreeNode root = traverse_ui_tree((JObject)ui_raw, top_window_process, 0, null, elements);
+            TreeNode root_textonly = traverse_ui_tree((JObject)ui_raw, top_window_process, 0, null, elements_textonly, text_only: true);
 
             get_info_uitree(elements, top_window_process);
 
@@ -400,7 +405,7 @@ namespace WinEvents {
         }
 
         // 遍历ui_raw原始数据，生成Tree结构
-        public TreeNode traverse_ui_tree(JObject node, int depth, JObject parent, List<TreeNode> elements, bool text_only = false) {
+        public TreeNode traverse_ui_tree(JObject node, string top_window_process, int depth, JObject parent, List<TreeNode> elements, bool text_only = false) {
             JArray children = null;
             if (node.ContainsKey("children")) {
                 children = (JArray)node["children"];
@@ -429,7 +434,7 @@ namespace WinEvents {
                 float center_y = (top + bottom) / 2;
 
 
-                if (!text_only || (name != "" || text != "")) {
+                if (!text_only || (top_window_process == "EXCEL" && name != "" && text != "") || (top_window_process != "EXCEL" && (name != "" || text != ""))) {
                     //Console.WriteLine(depth + " | " + name + " | " + type + " | " + text);
 
                     element.id = string.Join("+", (type + name + classname + autoid).Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
@@ -532,7 +537,7 @@ namespace WinEvents {
                 }
                 if (children == null) return element;
                 foreach (JToken child in children) {
-                    TreeNode ret_child = traverse_ui_tree((JObject)child, depth + 1, node, elements, text_only);
+                    TreeNode ret_child = traverse_ui_tree((JObject)child, top_window_process, depth + 1, node, elements, text_only);
                     if (ret_child != null) {
                         element.children.Add(ret_child);
                     }
@@ -542,7 +547,7 @@ namespace WinEvents {
                 if (children == null) return element;
                 foreach (JToken child in children) {
                     JObject child_node = (JObject)child;
-                    var ret_child = traverse_ui_tree(child_node, depth + 1, node, elements, text_only);
+                    var ret_child = traverse_ui_tree(child_node, top_window_process, depth + 1, node, elements, text_only);
                     if (ret_child != null) {
                         if (element == null) {
                             element = new TreeNode();
