@@ -208,7 +208,7 @@ namespace WinEvents {
 
 
             // 所有任务都加一个Counter
-            bool is_iterable = graph_type == "iterable";
+            bool is_iter = graph_type == "iter";
             var node_counter = new Dictionary<string, object>() {
                 { "key", "0" },
                 { "category", "Counter" },
@@ -217,7 +217,7 @@ namespace WinEvents {
                 { "element", new List<Dictionary<string, object>>() },
                 { "text", "" },
                 { "window", "" },
-                { "visible", is_iterable }
+                { "visible", is_iter }
             };
             nodes.Add(node_counter);
 
@@ -317,7 +317,7 @@ namespace WinEvents {
                         { "type", type },
                         { "class", className },
                         { "info", additional },
-                        { "task_type", "iterable" },
+                        { "task_type", "iter" },
                     };
                     links.Add(link);
                 }

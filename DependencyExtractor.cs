@@ -300,7 +300,7 @@ namespace WinEvents {
                         for (int k = 0; k < ((JArray)param_input["element"]).Count; k++) {
                             JObject element1 = ((JArray)param_input["element"])[k] as JObject;
                             JObject element2 = ((JArray)param_output["element"])[k] as JObject;
-                            if (!compare_element(element1, element2)) {
+                            if (!UIExtractor.compare_element(element1, element2)) {
                                 is_same = false;
                             }
                         }
@@ -339,11 +339,11 @@ namespace WinEvents {
 
                                     if (!is_same_list && horizontal_1 != null && horizontal_2 != null) {
                                         //Console.WriteLine("checking row...");
-                                        if (compare_element(horizontal_1["parent"] as JObject, horizontal_2["parent"] as JObject)) {
+                                        if (UIExtractor.compare_element(horizontal_1["parent"] as JObject, horizontal_2["parent"] as JObject)) {
                                             JArray siblings_1 = horizontal_1["siblings"] as JArray;
                                             JArray siblings_2 = horizontal_2["siblings"] as JArray;
                                             foreach (JObject sibling_1 in siblings_1) {
-                                                if (compare_element(sibling_1["element"] as JObject, element2)) {
+                                                if (UIExtractor.compare_element(sibling_1["element"] as JObject, element2)) {
                                                     is_same_list = true;
                                                     direction = "horizontal";
                                                     interval = horizontal_2.Value<int>("index") - horizontal_1.Value<int>("index");
@@ -356,11 +356,11 @@ namespace WinEvents {
 
                                     if (!is_same_list && vertical_1 != null && vertical_2 != null) {
                                         //Console.WriteLine("checking col...");
-                                        if (compare_element(vertical_1["parent"] as JObject, vertical_2["parent"] as JObject)) {
+                                        if (UIExtractor.compare_element(vertical_1["parent"] as JObject, vertical_2["parent"] as JObject)) {
                                             JArray siblings_1 = vertical_1["siblings"] as JArray;
                                             JArray siblings_2 = vertical_2["siblings"] as JArray;
                                             foreach (JObject sibling_1 in siblings_1) {
-                                                if (compare_element(sibling_1["element"] as JObject, element2)) {
+                                                if (UIExtractor.compare_element(sibling_1["element"] as JObject, element2)) {
                                                     is_same_list = true;
                                                     direction = "vertical";
                                                     interval = vertical_2.Value<int>("index") - vertical_1.Value<int>("index");
@@ -434,29 +434,7 @@ namespace WinEvents {
             return dependencies;
         }
 
-        // data里的element比较
-        // element: {
-        // "id": "Custom幻灯片 1",
-        // "type": "Custom",
-        // "name": "幻灯片 1",
-        // "text": "",
-        // "description":
-        // "origin_info": {
-        //      "name": "幻灯片 1",
-        //      "classname": "",
-        //      "autoid": "",
-        //      "control_type": "Custom",
-        //  }
-        // "list": {}
-        public bool compare_element(JObject element1, JObject element2) {
-            if (element1["id"].ToString() == element2["id"].ToString() 
-                && element1["type"].ToString() == element2["type"].ToString()
-                && element1["name"].ToString() == element2["name"].ToString()
-                && element1["text"].ToString() == element2["text"].ToString()) {
-                return true;
-            }
-            return false;
-        }
+        
     }
 
 }

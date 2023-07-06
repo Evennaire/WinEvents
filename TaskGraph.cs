@@ -64,6 +64,17 @@ namespace WinEvents {
                         op_data["param_type"] = "normal";
                     }
 
+                    List<string> non_iterable = new List<string>() {
+                        Operation.Copy.ToString(),
+                        Operation.Cut.ToString(),
+                        Operation.Paste.ToString(),
+                        Operation.TextInput.ToString(),
+                    };
+
+                    if (non_iterable.Contains(op_data["type"].ToString())) {
+                        isIterable = false;
+                    }
+
                     if (isIterable) {
                         op_data["iterable"] = "true";
                     } else {

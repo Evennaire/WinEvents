@@ -39,10 +39,8 @@ namespace WinEvents {
             if (cmd == "OK") {
                 string data = res["data"].ToString();
                 JArray elements_modified = JArray.Parse(data);
-                Console.WriteLine("OK");
                 elements_data = elements_modified;
 
-                //DialogResult = DialogResult.OK;
                 Close_Form5_EditIter();
             }
         }

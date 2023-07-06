@@ -293,7 +293,18 @@ namespace WinEvents {
                 //if (element_tree != null) element_tree.print();
                 foreach (JObject element in element_list) {
                     JObject element_full = element_info(element, element_tree, cap_path);
-                    elements.Add(element_full);
+
+                    bool is_same = false;
+                    foreach (JObject prev_element in elements) {
+                        if (compare_element(prev_element, element_full)) {
+                            is_same = true;
+                            break;
+                        } 
+                    }
+                    if (!is_same) {
+                        elements.Add(element_full);
+                    }
+
                 }
 
                 //if (element_tree != null) element_tree.print();
@@ -1219,5 +1230,29 @@ namespace WinEvents {
         }
 
 
+
+        // data里的element比较
+        // element: {
+        // "id": "Custom幻灯片 1",
+        // "type": "Custom",
+        // "name": "幻灯片 1",
+        // "text": "",
+        // "description":
+        // "origin_info": {
+        //      "name": "幻灯片 1",
+        //      "classname": "",
+        //      "autoid": "",
+        //      "control_type": "Custom",
+        //  }
+        // "list": {}
+        public static bool compare_element(JObject element1, JObject element2) {
+            if (element1["id"].ToString() == element2["id"].ToString()
+                && element1["type"].ToString() == element2["type"].ToString()
+                && element1["name"].ToString() == element2["name"].ToString()
+                && element1["text"].ToString() == element2["text"].ToString()) {
+                return true;
+            }
+            return false;
+        }
     }
 }

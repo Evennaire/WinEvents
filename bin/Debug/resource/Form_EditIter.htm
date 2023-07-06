@@ -2,30 +2,136 @@
 <html>
     <head>
         <style>
+            .container-all {
+                flex-direction: column;
+            }
+
+            .element_index_label {
+                font-size: 18px;
+                font-weight: bold; /* 设置标签为粗体 */
+                color: #000; /* 设置文本颜色 */
+                padding-right: 5px;
+                margin-right: 5px;
+                border-radius: 5px;
+                margin-bottom: 5px;
+            }
+
+            .task-container {
+                display: flex;
+                align-items: center;
+                margin-bottom: 10px;
+            }
+
+            .task-container div {
+                /* font-weight: bold; 设置标签为粗体 */
+                color: #000; /* 设置文本颜色 */
+                padding-right: 5px;
+                margin-right: 5px;
+                border-radius: 5px;
+            }
+
+            .task-container form {
+                display: flex;
+                flex-direction: row; /* 设置单选按钮排列方向 */
+                align-items: center;
+            }
+
+            .task-container form input.radiobox {
+                margin-right: 5px; /* 设置单选按钮之间的水平间距 */
+                transform: scale(1.5); /* 缩放单选按钮的大小为原来的1.2倍 */
+            }
+
+            .task-container form label {
+                color: #000; /* 设置文本颜色 */
+            }
+
+            .task-container form input[type="radio"] {
+                margin-right: 5px;
+                transform: scale(1.2);
+            }
+
             .column {
-                float: left;
-                width: 30%;
                 padding: 10px;
                 box-sizing: border-box;
+
+                width: calc(100% / var(--n)); /* 根据列的数量自动调整列的宽度 */
+                display: inline-block;
+                vertical-align: top;
+                border-right: 1px solid #ccc; /* 列之间的分隔线样式 */
+            }
+
+
+            .row {
+                display: inline-block;
+                white-space: nowrap; /* 防止内容换行 */
             }
 
             .row::after {
                 content: "";
                 clear: both;
-                display: table;
+                display: inline-block;
+            }
+
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                border: 1px solid #ccc; /* 表格线样式 */
+            }
+
+            th, td {
+                border: 1px solid #ccc; /* 表格线样式 */
+                padding: 5px;
+                font-size: 12px;
             }
 
             .select {
                 width: 20px;
                 height: 20px;
             }
+
+            .rounded-button {
+                border-radius: 10px;
+                padding: 5px 10px; /* 设置按钮内边距 */
+                font-size: 16px;
+                background-color: #aacddeff;
+                color: #000f;
+                border: none;
+                float: right;
+                margin: 10px;
+                box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.2); /* 添加阴影效果 */
+                transition: background-color 0.3s; /* 添加过渡效果 */
+
+                position: fixed;
+                bottom: 10px;
+                right: 10px;
+            }
+
+            .rounded-button:hover {
+                background-color: #99bbccff; /* 鼠标悬停时的背景色 */
+                /* cursor: pointer; 设置鼠标悬停时的光标样式为手型 */
+            }
+
+            .element-column {
+                font-size: 12px;
+                max-width: 300px;
+                word-wrap: break-word;
+                white-space: normal;
+            }
+
+            .highlighted-row {
+                background-color: #aacddeff;
+            }
+
         </style>
     </head>
     <body>
-        <div id="container" class="row">
-            <!-- Columns will be dynamically added here -->
+        <div class="container-all">
+            <div id="container-columns" class="row">
+                <!-- Columns will be dynamically added here -->
+            </div>
+            <button id="ButtonOK" class="rounded-button">OK</button>
         </div>
-        <button id="ButtonOK" style="float: right">OK</button>
         <script>
 
             var elements = /*ELEMENTS*/;
@@ -38,11 +144,22 @@
                     var column = document.createElement("div");
                     column.className = "column";
                     column.innerHTML = `
-                        <div style="padding-bottom: 10px">
+                        <div class="element_index_label">元素${i+1}</div>
+                        <div class="task-container">
+                            <div> 循环方向：</div>
                             <form>
-                                <input type="radio" id="horizontal_${i}" name="direction_${i}" value="horizontal"> 横向 <br>
-                                <input type="radio" id="vertical_${i}" name="direction_${i}" value="vertical"> 纵向 <br>
-                                <input type="radio" id="none_${i}" name="direction_${i}" value="none"> 不循环 <br>
+                                <div id="container_horizontal_${i}">
+                                    <input type="radio" id="horizontal_${i}" name="direction_${i}" value="horizontal">
+                                    <label for="horizontal_${i}">横向</label>
+                                </div>
+                                <div id="container_vertical_${i}">
+                                    <input type="radio" id="vertical_${i}" name="direction_${i}" value="vertical">
+                                    <label for="vertical_${i}">纵向</label>
+                                </div>
+                                <div id="container_none_${i}">
+                                    <input type="radio" id="none_${i}" name="direction_${i}" value="none">
+                                    <label for="none_${i}">不循环</label>
+                                </div>
                             </form>
                         </div>
                         <table>
@@ -62,7 +179,7 @@
                         </table>
                         
                     `;
-                    document.getElementById("container").appendChild(column);
+                    document.getElementById("container-columns").appendChild(column);
 
                     document.getElementById('horizontal_'+i).addEventListener('change', update_data);
                     document.getElementById('vertical_' + i).addEventListener('change', update_data);
@@ -71,11 +188,11 @@
 
                     var direction = elements[i].list.direction;
                     document.getElementById(direction + '_' + i).checked = true;
-                    if (!'horizontal' in elements[i].list) {
-                        document.getElementById('horizontal_' + i).display = 'none';
+                    if (elements[i].list.horizontal === undefined) {
+                        document.getElementById('container_horizontal_' + i).style.display = 'none';
                     }
-                    if (!'vertical' in elements[i].list) {
-                        document.getElementById('vertical_' + i).display = 'none';
+                    if (elements[i].list.vertical === undefined) {
+                        document.getElementById('container_vertical_' + i).style.display = 'none';
                     }
                 }
 
@@ -107,19 +224,25 @@
                         continue;
                     }
 
+                    var current_index = data.index;
+
                     data.siblings.forEach(function (sibling) {
                         var newRow = table_body.insertRow();
-
+                        
                         var typeCell = newRow.insertCell();
+                        typeCell.className = "element-column";
                         typeCell.textContent = sibling.element.type;
 
                         var nameCell = newRow.insertCell();
+                        nameCell.className = "element-column";
                         nameCell.textContent = sibling.element.name;
 
                         var textCell = newRow.insertCell();
+                        textCell.className = "element-column";
                         textCell.textContent = sibling.element.text;
 
                         var descriptionCell = newRow.insertCell();
+                        descriptionCell.className = "element-column";
                         descriptionCell.textContent = JSON.stringify(sibling.element.description);
 
                         var pictureCell = newRow.insertCell();
@@ -127,21 +250,36 @@
                         pictureImg.src = sibling.element.picture;
                         pictureCell.appendChild(pictureImg);
 
-                        // 选择sibling
-                        var selectCell = newRow.insertCell();
-                        var selectElement = document.createElement('input');
-                        selectElement.type = 'checkbox';
-                        selectElement.className = 'select';
-                        selectElement.checked = sibling.selected === "true";
-                        // 数据回传
-                        selectElement.addEventListener('change', function () {
-                            if (selectElement.checked) {
-                                sibling.selected = "true";
-                            } else {
-                                sibling.selected = "false";
-                            }
-                        });
-                        selectCell.appendChild(selectElement);
+
+                        
+                        if (current_index !== sibling.index) {
+                            var selectCell = newRow.insertCell();
+                            // 选择sibling
+                            var selectElement = document.createElement('input');
+                            selectElement.type = 'checkbox';
+                            selectElement.className = 'select';
+                            selectElement.checked = sibling.selected === "true";
+                            // 数据回传
+                            selectElement.addEventListener('change', function () {
+                                if (selectElement.checked) {
+                                    sibling.selected = "true";
+                                } else {
+                                    sibling.selected = "false";
+                                }
+                            });
+                            selectCell.appendChild(selectElement);
+                        } else {
+                            var selectCell = newRow.insertCell();
+                            selectCell.className = "element-column";
+                            selectCell.textContent = "当前元素";
+
+                            // 设置整行的背景颜色
+                            newRow.className = "highlighted-row";
+                        }
+                        
+
+
+
                     });
 
                 }
