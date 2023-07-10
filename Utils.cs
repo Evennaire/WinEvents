@@ -10,6 +10,7 @@ using System.Text;
 using Fleck;
 using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 
 namespace WinEvents {
     class Utils {
@@ -31,6 +32,16 @@ namespace WinEvents {
 
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
 
+
+        // 方法：从嵌入的资源中读取内容
+        public static string GetEmbeddedResource(string resourceName) {
+            var assembly = Assembly.GetExecutingAssembly();
+            var resourceStream = assembly.GetManifestResourceStream(resourceName);
+
+            using (var reader = new StreamReader(resourceStream)) {
+                return reader.ReadToEnd();
+            }
+        }
 
 
         static public void write_json(string file_path, JToken json) {
@@ -79,6 +90,7 @@ namespace WinEvents {
             }
 
             public static string call_gpt_35(string prompt) {
+                return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);

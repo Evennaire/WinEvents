@@ -1236,7 +1236,7 @@ namespace WinEvents {
 
 
 
-        // data里的element比较
+        // 判断两个ElementData是否相同
         // element: {
         // "id": "Custom幻灯片 1",
         // "type": "Custom",
@@ -1251,10 +1251,12 @@ namespace WinEvents {
         //  }
         // "list": {}
         public static bool compare_element(JObject element1, JObject element2) {
+            //Console.WriteLine("comparing " + element1.ToString() + element2);
             if (element1["id"].ToString() == element2["id"].ToString()
                 && element1["type"].ToString() == element2["type"].ToString()
                 && element1["name"].ToString() == element2["name"].ToString()
-                && element1["text"].ToString() == element2["text"].ToString()) {
+                //&& element1["text"].ToString() == element2["text"].ToString()
+                ) {
                 return true;
             }
             return false;

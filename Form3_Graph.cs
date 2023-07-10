@@ -44,22 +44,36 @@ namespace WinEvents {
                 JObject gojsModel = JObject.Parse(graph);
 
                 // 从用户反馈后的model里更新依赖关系和其它信息
-                update_task(gojsModel, task_type);
-
-                // 保存到数据库，只保存log的目录路径
-                Console.WriteLine(_data_filename);
-                char[] separators = { '\\', '/' };
-                string[] paths = _data_filename.Split(separators);
-                string task_path = paths[paths.Length - 2];
-                if (TaskRepository.AddTask(task_name, task_path)) {
-                    MessageBox.Show("任务保存成功！", "提示");
-                    Close_Form();
+                if (update_task(gojsModel, task_type)) {
+                    // 保存到数据库，只保存log的目录路径
+                    Console.WriteLine(_data_filename);
+                    char[] separators = { '\\', '/' };
+                    string[] paths = _data_filename.Split(separators);
+                    string task_path = paths[paths.Length - 2];
+                    if (TaskRepository.AddTask(task_name, task_path)) {
+                        MessageBox.Show("任务保存成功！", "提示");
+                        Close_Form(DialogResult.No);
+                    } else {
+                        MessageBox.Show("任务保存失败，请检查任务是否重名", "提示");
+                    }
                 } else {
-                    MessageBox.Show("任务保存失败，请检查任务是否重名", "提示");
+                    MessageBox.Show("任务保存失败，请检查任务参数设置", "提示");
                 }
+
+                
             } else if (cmd == "Run") {
-                // 循环任务直接运行
-                Close_Form();
+                string task_name = res["task_name"].ToString();
+                string task_type = res["task_type"].ToString();
+                string graph = res["graph"].ToString();
+                JObject gojsModel = JObject.Parse(graph);
+
+                if (update_task(gojsModel, task_type)) {
+                    // 循环任务直接运行
+                    Close_Form(DialogResult.OK);
+                } else {
+                    MessageBox.Show("任务保存失败，请检查任务参数设置", "提示");
+                }
+                
             } else if (cmd == "EditIter") {
                 string data = res["data"].ToString();
                 string node_key = res["node_key"].ToString();
@@ -93,21 +107,19 @@ namespace WinEvents {
             }
         }
 
-        private void Close_Form() {
-            if (this.IsDisposed) {
-                // 如果控件已释放，不执行任何操作
-                return;
-            }
+        private void Close_Form(DialogResult result) {
 
             if (this.InvokeRequired) {
-                this.Invoke(new Action(Close_Form));
+                this.Invoke(new Action<DialogResult>(Close_Form), result);
             } else {
+                DialogResult = result;
                 Close();
             }
         }
 
 
-        public void update_task(JObject jsmodel, string task_type) {
+
+        public bool update_task(JObject jsmodel, string task_type) {
             //Console.WriteLine(jsmodel);
             JArray links = jsmodel["linkDataArray"] as JArray;
             JArray nodes = jsmodel["nodeDataArray"] as JArray;
@@ -125,7 +137,7 @@ namespace WinEvents {
                             outputLinks[output] = new List<JObject>();
                         }
                         outputLinks[output].Add(link);
-                    } else if (link.Value<string>("task_type") == "iterable") {
+                    } else if (link.Value<string>("task_type") == "iter") {
                         if (!outputLinks_iterable.ContainsKey(output)) {
                             outputLinks_iterable[output] = new List<JObject>();
                         }
@@ -187,10 +199,16 @@ namespace WinEvents {
 
             }
 
-            Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
+            if (TaskGraph.check_task(operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
+                Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
+                return true;
+            }else {
+                return false;
+            }
+
+            
 
         }
-
 
 
         public void init(string data_filename, string graph_filename, string task_name="") {
@@ -327,10 +345,10 @@ namespace WinEvents {
             string nodesJson = Newtonsoft.Json.JsonConvert.SerializeObject(nodes);
             string linksJson = Newtonsoft.Json.JsonConvert.SerializeObject(links);
 
-            string htmlFilePath = Path.Combine(Utils.res_dir, "Form_Graph.htm");
-            string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
+            string htmlFilePath = "WinEvents.Form3_Graph.htm";//Path.Combine(Utils.res_dir, "Form_Graph.htm");
+            //string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
 
-            string html = File.ReadAllText(htmlFilePath);
+            string html = Utils.GetEmbeddedResource(htmlFilePath);//File.ReadAllText(htmlFilePath);
             html = html.Replace("/*NODES*/", nodesJson);
             html = html.Replace("/*LINKS*/", linksJson);
             html = html.Replace("/*TASKNAME*/", task_name);

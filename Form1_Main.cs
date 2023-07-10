@@ -908,23 +908,7 @@ namespace WinEvents {
             // 调用gpt发现依赖关系，生成graph文件
             DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
 
-            // 调用Form_Graph显示任务图，用户反馈
-            if (task_graph == null) {
-                task_graph = new Form3_Graph();
-                var settings = new CefSettings();
-                settings.CefCommandLineArgs.Add("disable-web-security", "1");
-                Cef.Initialize(settings);
-            } else {
-                task_graph.Dispose();
-                task_graph = new Form3_Graph();
-            }
-            task_graph.init(data_filename, graph_filename);
-            task_graph.ShowDialog();
-
-            /*
-            task_form = new Form2(this);
-            task_form.run(load_file_path, uitree_path);
-            */
+            show_task_graph(data_filename, graph_filename);
         }
 
         public void choose_file() {
@@ -1168,21 +1152,36 @@ namespace WinEvents {
                 string graph_filename = "";
                 if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
 
-                if (task_graph == null) {
-                    task_graph = new Form3_Graph();
-                    var settings = new CefSettings();
-                    settings.CefCommandLineArgs.Add("disable-web-security", "1");
-                    Cef.Initialize(settings);
-                } else {
-                    task_graph.Dispose();
-                    task_graph = new Form3_Graph();
+                show_task_graph(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
 
-                }
-                task_graph.init(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
-                task_graph.Show();
             } else {
 
             }
+        }
+
+
+        private void show_task_graph(string data_filename, string graph_filename, string task_name = "") {
+            if (task_graph == null) {
+                task_graph = new Form3_Graph();
+                var settings = new CefSettings();
+                settings.CefCommandLineArgs.Add("disable-web-security", "1");
+                Cef.Initialize(settings);
+            } else {
+                task_graph.Dispose();
+                task_graph = new Form3_Graph();
+            }
+            task_graph.init(data_filename, graph_filename, task_name);
+            task_graph.ShowDialog();
+
+            if (task_graph.DialogResult == DialogResult.OK) { // 执行
+                Runner runner = new Runner(this);
+                runner.run(graph_filename);
+            }
+
+            /*
+            task_form = new Form2(this);
+            task_form.run(load_file_path, uitree_path);
+            */
         }
     }
 

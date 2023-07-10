@@ -67,6 +67,7 @@
     <Compile Include="Form5_EditIter.Designer.cs">
       <DependentUpon>Form5_EditIter.cs</DependentUpon>
     </Compile>
+    <Compile Include="Runner.cs" />
     <Compile Include="UIController.cs" />
     <Compile Include="ChromeExtension.cs" />
     <Compile Include="Form2_Loop.cs">
@@ -207,6 +208,14 @@
       <Isolated>False</Isolated>
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </COMReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Form5_EditIter.htm">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form3_Graph.htm">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

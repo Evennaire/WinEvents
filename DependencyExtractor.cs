@@ -296,7 +296,7 @@ namespace WinEvents {
                         // 1.判断是否相同
                         bool is_same = true;
                         bool is_same_list_all = true;
-
+                        //Console.WriteLine($" ==== checking same element...{i} {j}");
                         for (int k = 0; k < ((JArray)param_input["element"]).Count; k++) {
                             JObject element1 = ((JArray)param_input["element"])[k] as JObject;
                             JObject element2 = ((JArray)param_output["element"])[k] as JObject;
