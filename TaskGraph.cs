@@ -31,6 +31,7 @@ namespace WinEvents {
                     if (!((JObject)operation["param"]).ContainsKey("element") 
                         || ((JArray)operation["param"]["element"]).Count == 0) {
                         Console.WriteLine("循环操作不含元素参数");
+                        return -1;
                     }
                     has_iter_op = true;
                     int op_iter_time = -1;

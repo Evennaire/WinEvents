@@ -84,7 +84,7 @@ namespace WinEvents {
                 DefaultEncoding = "utf-8"
             };
             chromiumWebBrowser1.BrowserSettings = settings;
-            chromiumWebBrowser1.LoadHtml(html);
+            chromiumWebBrowser1.LoadHtml(html, base64Encode: true);
             //chromiumWebBrowser1.Load(htmlFileUrl);
 
         }

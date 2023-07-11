@@ -327,6 +327,7 @@ namespace WinEvents {
                     op_object.Add("param", param);
                     //
                     this.insert(op_object);
+                    Console.WriteLine("WindowOpen from keyevent");
                 } else if (last_cnt > cur_cnt) { ///windowclose
                     JObject op_object = new JObject();
                     op_object.Add("src", "win");
@@ -337,27 +338,22 @@ namespace WinEvents {
                     op_object.Add("context", last_event["context"]);
                     op_object.Add("focused_element", last_event["focused_element"]);
                     this.insert(op_object);
+                    Console.WriteLine("WindowClose from keyevent");
                 }
             }
 
+            bool has_functionkey = false;
+            List<string> keys = ((JArray)current_event["keys"]).Select(jv => (string)jv).ToList();
+            if (!keys.Contains(current_event["keydata"].ToString())) {
+                keys.Add(current_event["keydata"].ToString());
+            }
+            foreach (string key in keys) {
+                if (IsFunctionalKey(key)) {
+                    has_functionkey = true;
+                }
+            }
 
-            if (IsFunctionalKey(current_event["keydata"].ToString())) {
-                // 功能键
-                JObject op_object = new JObject();
-                op_object.Add("src", "win");
-                op_object.Add("type", Operation.FunctionKey.ToString());
-                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
-                op_object.Add("event_index", current_event["event_index"]);
-                op_object.Add("element", current_event["focused_element"]);
-                op_object.Add("focused_element", current_event["focused_element"]);
-                op_object.Add("top_window", current_event["top_window"]);
-                op_object.Add("context", current_event["context"]);
-                JObject param = new JObject();
-                param.Add("keydata", current_event["keydata"]);
-                param.Add("element", current_event["focused_element"]);
-                op_object.Add("param", param);
-                this.insert(op_object);
-            } else if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("Control")) {
+            if (current_event["keydata"].ToString() == "C" && current_event["keys"].ToString().Contains("Control")) {
                 // 复制
                 JObject op_object = new JObject();
                 op_object.Add("src", "win");
@@ -421,6 +417,22 @@ namespace WinEvents {
                 op_object.Add("top_window", current_event["top_window"]);
                 op_object.Add("context", current_event["context"]);
                 op_object.Add("param", new JObject());
+                this.insert(op_object);
+            } else if (has_functionkey) {
+                // 功能键
+                JObject op_object = new JObject();
+                op_object.Add("src", "win");
+                op_object.Add("type", Operation.FunctionKey.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
+                op_object.Add("element", current_event["focused_element"]);
+                op_object.Add("focused_element", current_event["focused_element"]);
+                op_object.Add("top_window", current_event["top_window"]);
+                op_object.Add("context", current_event["context"]);
+                JObject param = new JObject();
+                param.Add("keydata", string.Join(" ", keys));
+                param.Add("element", current_event["focused_element"]);
+                op_object.Add("param", param);
                 this.insert(op_object);
             } else {
                 // 剩下的都是文本输入，暂时包括Space和back
@@ -1079,6 +1091,17 @@ namespace WinEvents {
                 return true;
             }
 
+            // 合并functionkey // todo: 连续两个functionkey的情况
+            if (last_op_1 != null
+                && current_op["src"].ToString() == last_op_1["src"].ToString()
+                && current_op["type"].ToString() == Operation.FunctionKey.ToString()
+                && last_op_1["type"].ToString() == Operation.FunctionKey.ToString()) {
+
+                op_list.Remove(last_op_1);
+
+                return true;
+            }
+
             /// 2. mouse判断Copy
             if (current_op["type"].ToString() == Operation.Event.ToString()
                 && ((JObject)current_op["data"]["element"]).HasValues
@@ -1157,12 +1180,14 @@ namespace WinEvents {
                 /// 单击
                 if (current_op["data"]["clicks"].ToString() == "1") {
                     if (((JObject)current_op["data"]["element"]).HasValues
-                        && (current_op["data"]["element"]["text"].ToString().Contains("关闭")
-                            || current_op["data"]["element"]["text"].ToString().Contains("Close"))) {
+                        && ((JObject)current_op["data"]["element"]).ContainsKey("autoids")
+                        && ((JArray)current_op["data"]["element"]["autoids"]).Count > 0
+                        && (current_op["data"]["element"]["autoids"][0]["name"].ToString().Contains("关闭")
+                            || current_op["data"]["element"]["autoids"][0]["name"].ToString().Contains("Close"))) {
                         /// WindowClose
                         JObject op_object = new JObject();
                         op_object.Add("src", "win");
-                        op_object.Add("type", Operation.Click.ToString());
+                        op_object.Add("type", Operation.WindowClose.ToString());
                         op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                         op_object.Add("event_index", current_op["event_index"]);
                         op_object.Add("element", current_op["data"]["element"]);
@@ -1176,7 +1201,7 @@ namespace WinEvents {
                         JObject param = new JObject();
                         param.Add("element", current_op["data"]["element"]);
                         op_object.Add("param", param);
-                        op_object.Add("operation", Operation.WindowClose.ToString());
+                        //op_object.Add("operation", Operation.WindowClose.ToString());
 
                         op_list.Remove(current_op);
                         this.insert(op_object);

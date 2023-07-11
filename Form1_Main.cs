@@ -782,30 +782,35 @@ namespace WinEvents {
             } catch (Exception) {
                 is_valid = false;
             }
-            if (label_process.Text == "POWERPNT" && is_valid) {// 对于特定app，用上一次点击的元素作为当前正在编辑输入的元素
-                UIController.getElementInfo(clicked, element_focused);
-            } else { // 否则用focused element作为当前正在编辑元素
+            //if (label_process.Text == "POWERPNT" && is_valid) {// 对于特定app，用上一次点击的元素作为当前正在编辑输入的元素
+                //UIController.getElementInfo(clicked, element_focused);
+            //} else { // 否则用focused element作为当前正在编辑元素
                 if (UIController.getFocusedElementInfo(element_focused) == null) {
                     event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
                     Thread t1 = new Thread(new ThreadStart(() => UIController.getFocusedElementInfo(element_focused, true)));
                     t1.SetApartmentState(ApartmentState.STA);
                     t1.Start();
                 }
-            }
+            //}
             
             event_object.Add("context", UIController.getContext());
 
-            // IUIAutomationElement top_window = null;
-            // JObject top_window_info = AutomationTree.get_top_window(ref top_window);
-            // event_object.Add("top_window", top_window_info);
-            // 用上一个事件的top window (for speedup)
+
+            // 先用上一个事件的top window (for speedup)
+            bool has_top_window = false;
             for (int i = event_list.Count - 2; i >= 0; i--) {
                 JObject t = event_list[i];
                 if (t.ContainsKey("top_window")) {
                     event_object.Add("top_window", t["top_window"]);
                     event_object["top_window"]["changed"] = false;
+                    has_top_window = true;
                     break;
                 }
+            }
+            if (!has_top_window) {
+                IUIAutomationElement top_window = null;
+                JObject top_window_info = UIController.get_top_window(ref top_window);
+                event_object.Add("top_window", top_window_info);
             }
 
 
@@ -1117,7 +1122,7 @@ namespace WinEvents {
                 Application.Run(form3);
             }
             */
-
+            
 
             //Global.manualResetEvent.Set();
         }
