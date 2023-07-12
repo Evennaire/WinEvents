@@ -453,14 +453,14 @@ namespace WinEvents {
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 1) {
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
-                            succeeded = drag_2element(element_from, element_to);
+                            succeeded = drag(element_from, element_to);
                         }
                         break;
                     case "Move":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 1) {
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
-                            succeeded = drag_2element(element_from, element_to);
+                            succeeded = move(element_from, element_to);
                         }
                         break;
                     case "Drag":
@@ -468,7 +468,7 @@ namespace WinEvents {
                             // 两个element
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
-                            succeeded = drag_2element(element_from, element_to);
+                            succeeded = drag(element_from, element_to);
                         } else if (param.ContainsKey("element") && ((JArray)param["element"]).Count == 1) {
                             // 一个element
                             if (param.ContainsKey("from_x") && param.ContainsKey("from_y") 
@@ -769,7 +769,7 @@ namespace WinEvents {
         }
 
 
-        public bool drag_2element(JObject from_element, JObject to_element) {
+        public bool drag(JObject from_element, JObject to_element) {
             if (from_element == null || to_element == null) return false;
             bool succeeded = false;
 
@@ -795,33 +795,70 @@ namespace WinEvents {
             return succeeded;
         }
 
-        public void do_drag(IUIAutomationElement element, IUIAutomationElement to) {
-            bool invoke = false;
-            if (!invoke) {
-                int dx = (int)(element.CurrentBoundingRectangle.left + element.CurrentBoundingRectangle.right) / 2;
-                int dy = (int)(element.CurrentBoundingRectangle.top + element.CurrentBoundingRectangle.bottom) / 2;
-                int to_dx = (int)(to.CurrentBoundingRectangle.left + to.CurrentBoundingRectangle.right) / 2;
-                int to_dy = (int)(to.CurrentBoundingRectangle.top + to.CurrentBoundingRectangle.bottom) / 2;
-                SetCursorPos(dx, dy);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                var screenBounds = Screen.PrimaryScreen.Bounds;
-
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_dx * 65535 / screenBounds.Width, to_dy * 65535 / screenBounds.Height, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_dx, to_dy, 0, 0);
-            }
+        public void do_drag(IUIAutomationElement from_element, IUIAutomationElement to_element) {
+            int from_x = (int)(from_element.CurrentBoundingRectangle.left + from_element.CurrentBoundingRectangle.right) / 2;
+            int from_y = (int)(from_element.CurrentBoundingRectangle.top + from_element.CurrentBoundingRectangle.bottom) / 2;
+            int to_x = (int)(to_element.CurrentBoundingRectangle.left + to_element.CurrentBoundingRectangle.right) / 2;
+            int to_y = (int)(to_element.CurrentBoundingRectangle.top + to_element.CurrentBoundingRectangle.bottom) / 2;
+            var screenBounds = Screen.PrimaryScreen.Bounds;
+            SetCursorPos(from_x, from_y); 
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, from_x, from_y, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_x * 65535 / screenBounds.Width, to_y * 65535 / screenBounds.Height, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_x, to_y, 0, 0);
             return;
         }
 
         public bool do_drag(int from_x, int from_y, int to_x, int to_y) {
             try {
                 SetCursorPos(from_x, from_y);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, from_x, from_y, 0, 0);
                 var screenBounds = Screen.PrimaryScreen.Bounds;
+                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, from_x, from_y, 0, 0);
                 mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_x * 65535 / screenBounds.Width, to_y * 65535 / screenBounds.Height, 0, 0);
                 mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_x, to_y, 0, 0);
             } catch {
                 return false;
             }
+            return true;
+        }
+
+        public bool move(JObject from_element, JObject to_element) {
+            if (from_element == null || to_element == null) return false;
+            bool succeeded = false;
+
+            string src = from_element.Value<string>("src");
+            if (src == "win") {
+                IUIAutomationElement from = UIController.findElementByAutoIds((JArray)from_element["origin_info"]["autoids"]);
+                IUIAutomationElement to = UIController.findElementByAutoIds((JArray)to_element["origin_info"]["autoids"]);
+                if (from != null && to != null) {
+                    //UIController.highlight(from);
+                    //UIController.highlight(to);
+                    do_move(from, to);
+                    succeeded = true;
+                }
+
+            } else if (src == "list") {
+                //IUIAutomationElement x = findElementByParent(element);
+            } else if (src == "image") {
+
+
+            }
+
+
+            return succeeded;
+        }
+
+        public bool do_move(IUIAutomationElement from_element, IUIAutomationElement to_element) {
+            int from_x = (int)(from_element.CurrentBoundingRectangle.left + from_element.CurrentBoundingRectangle.right) / 2;
+            int from_y = (int)(from_element.CurrentBoundingRectangle.top + from_element.CurrentBoundingRectangle.bottom) / 2;
+            int to_x = (int)(to_element.CurrentBoundingRectangle.left + to_element.CurrentBoundingRectangle.right) / 2;
+            int to_y = (int)(to_element.CurrentBoundingRectangle.top + to_element.CurrentBoundingRectangle.bottom) / 2;
+            var screenBounds = Screen.PrimaryScreen.Bounds;
+            SetCursorPos(from_x, from_y);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, from_x, from_y, 0, 0);
+            mouse_event(MOUSEEVENTTF_MOVE, -10, 0, 0, 0);
+            Thread.Sleep(10);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_x * 65535 / screenBounds.Width, to_y * 65535 / screenBounds.Height, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_x, to_y, 0, 0);
             return true;
         }
 
