@@ -956,6 +956,7 @@ namespace WinEvents {
                 }
                 // 如果没变（当前的focused element和textinput的param element一样），则补充Textinput的内容
                 if (((JObject)last_op_2["param"]).ContainsKey("element") &&
+                    focused_element != null &&
                     focused_element.ContainsKey("autoids") && ((JObject)last_op_2["param"]["element"]).ContainsKey("autoids") &&
                     focused_element["autoids"].ToString() == last_op_2["param"]["element"]["autoids"].ToString() &&
                     focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {
@@ -965,6 +966,7 @@ namespace WinEvents {
 
                 // 对excel特殊处理1（当前的focused element和textinput的focused element一样）
                 if (last_op_2.ContainsKey("focused_element") && last_op_2["focused_element"].ToString() != "" &&
+                    focused_element != null &&
                     focused_element.ContainsKey("autoids") && ((JObject)last_op_2["focused_element"]).ContainsKey("autoids") &&
                     focused_element["autoids"].ToString() == last_op_2["focused_element"]["autoids"].ToString() &&
                     focused_element.ContainsKey("text") && focused_element["text"].ToString() != "") {

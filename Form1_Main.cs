@@ -80,6 +80,7 @@ namespace WinEvents {
         public Runner script = null;
         //public ShowEvent script = null;
         bool script_pause = true;
+        Stopwatch stopwatch = new Stopwatch();
 
         // record screen
         Recorder rec = null;
@@ -873,10 +874,16 @@ namespace WinEvents {
             // 从event文件生成op文件
             OperationList op = new OperationList(event_filename, op_filename); 
             // 调用UI模块挖掘单个operation语义信息，生成data文件
-            UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename); 
+            UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename);
+
 
             // 调用gpt发现依赖关系，生成graph文件
+            stopwatch.Start();
             DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
+            stopwatch.Stop();
+            TimeSpan tt = stopwatch.Elapsed;
+            double at = tt.TotalSeconds;
+            Console.WriteLine("Dependency Extractor time (s): " + at.ToString());
 
             show_task_graph(data_filename, graph_filename);
         }

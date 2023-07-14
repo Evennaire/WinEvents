@@ -45,8 +45,9 @@ namespace WinEvents {
 
             // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
             // prompt1调用
-            string res = Utils.GPT.call_gpt_35(prompt1);
+            string res = Utils.GPT.call_gpt_4(prompt1);
             JArray dependencies = res2dependencies(res);
+            Trace.WriteLine(dependencies, "【gpt result1】");
             dependencies = dependencies_filter(dependencies, data_arr);
             JArray dependencies_structure = extract_structure_dependencies(data_arr);
             Trace.WriteLine(dependencies_structure, "【结构依赖】");
@@ -63,7 +64,7 @@ namespace WinEvents {
             prompt2 += indexed_inputs.Replace("\"", "\\\"");
             prompt2 += "\\n\\nOutput:\\n\\n";
             // prompt2调用
-            string res2 = Utils.GPT.call_gpt_35(prompt2);
+            string res2 = Utils.GPT.call_gpt_4(prompt2);
             JArray dependencies2 = res2dependencies(res2);
             if (dependencies2 != null)
                 Trace.WriteLine(dependencies2, "gpt result2【迭代关系结果】");
@@ -203,13 +204,21 @@ namespace WinEvents {
             if (gptResponse == "") return results;
 
             if (gptResponse.Contains("results are:") || gptResponse.Contains("result is:")) {
-                string resultsSection = gptResponse.Split(new string[] { "results are", "result is" }, StringSplitOptions.None)[1];
-                //Trace.WriteLine(resultsSection, "resultsSection");
-                foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=(\w+)<([^>]+)>(\((\d+)(,\d+)*(,iteration number)*)\)")) {
+                string[] resultsSections = gptResponse.Split(new string[] { "results are", "result is" }, StringSplitOptions.None);
+                string resultsSection = resultsSections[resultsSections.Length - 1];
+                foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=(\w+)<([^>]+)>(\((\d+|iteration number)(,\d+)*(,iteration number)*)\)")) {
                     int output = int.Parse(match.Groups[1].Value);
                     string className = match.Groups[2].Value;
                     string additional = match.Groups[3].Value;
-                    int[] inputs = match.Groups[5].Value.Split(',').Select(int.Parse).ToArray();
+                    string[] inputs_str = match.Groups[5].Value.Split(',');
+                    List<int> inputs = new List<int>();
+                    foreach (string input in inputs_str) {
+                        if (input == "iteration number") {
+                            inputs.Add(0);
+                        } else {
+                            inputs.Add(int.Parse(input));
+                        }
+                    }
 
                     JObject function = new JObject();
                     function["output"] = output;

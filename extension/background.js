@@ -212,8 +212,10 @@ function send(data) {
     //console.log("ready state: "+ connection.readyState)
     if (connection.readyState != 1) {
     } else {
-        console.log("sent " + data)
-        connection.send(JSON.stringify(data));
+        console.log("sent binary " + data)
+        const encoder = new TextEncoder();
+        const encodedData = encoder.encode(JSON.stringify(data));
+        connection.send(encodedData);
     }
 }
 
@@ -457,7 +459,7 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
 function saveScreenshot(data) {
     var image = new Image();
     image.onload = function() {
-        var canvas = screenshot.content;
+        var canvas = document.createElement('canvas');
         canvas.width = image.width;
         canvas.height = image.height;
         var context = canvas.getContext("2d");
@@ -466,7 +468,7 @@ function saveScreenshot(data) {
         // save the image
         var link = document.createElement('a');
         link.download = "download.png";
-        link.href = screenshot.content.toDataURL();
+        link.href = canvas.toDataURL();
         link.click();
     };
     image.src = data

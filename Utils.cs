@@ -11,6 +11,7 @@ using Fleck;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 
 namespace WinEvents {
     class Utils {
@@ -85,9 +86,56 @@ namespace WinEvents {
             public static string apiKey = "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";
 
             public static string call_gpt_4(string prompt) {
+                //return "";
+                var endpoint = "https://api.openai.com/v1/chat/completions";
 
+                var request = (HttpWebRequest)WebRequest.Create(endpoint);
+                request.Method = "POST";
+                request.Headers["Authorization"] = "Bearer " + apiKey;
+                request.ContentType = "application/json";
+                request.Timeout = 10 * 60 * 1000; // 设置超时时间，单位为毫秒 10分钟
 
-                return "";
+                string requestBody = $@"{{
+                    ""model"": ""gpt-4-0613"",
+                    ""messages"": [{{""role"": ""user"", ""content"": ""{prompt}""}}],
+                    ""temperature"": 0
+                }}";
+
+                Console.WriteLine("Request to GPT: " + requestBody);
+
+                byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
+                request.ContentLength = byteArray.Length;
+
+                using (Stream dataStream = request.GetRequestStream()) {
+                    dataStream.Write(byteArray, 0, byteArray.Length);
+                }
+
+                try {
+                    using (WebResponse response = request.GetResponse()) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string responseJson = reader.ReadToEnd();
+                                Console.WriteLine("Response from GPT: " + responseJson);
+                                JObject res = JObject.Parse(responseJson);
+                                return res["choices"][0]["message"]["content"].ToString();
+                            }
+                        }
+                    }
+                } catch (WebException ex) {
+                    if (ex.Response == null) {
+                        Console.WriteLine(ex);
+                        return "";
+                    }
+                    using (WebResponse response = ex.Response) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string errorJson = reader.ReadToEnd();
+                                Console.WriteLine(errorJson);
+                                return "";
+                            }
+                        }
+                    }
+                }
             }
 
             public static string call_gpt_35(string prompt) {
@@ -213,9 +261,9 @@ namespace WinEvents {
                         Trace.WriteLine("对方连接已断开");
                         refresh_ui();
                     };
-                    socket.OnMessage = message => {
+                    socket.OnMessage = async message => {
                         if (on_receive != null) {
-                            on_receive(message);
+                            await Task.Run(() => on_receive(message)); 
                         } else {
                             receive(message);
                             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
@@ -224,15 +272,16 @@ namespace WinEvents {
                     };
 
 
-                    /// 接受文件
-                    socket.OnBinary = file => {
-                        string path = ("./test.txt");
-                        //创建一个文件流
-                        FileStream fs = new FileStream(path, FileMode.Create);
-                        //将byte数组写入文件中
-                        fs.Write(file, 0, file.Length);
-                        //所有流类型都要关闭流，否则会出现内存泄露问题
-                        fs.Close();
+                    /// 接受二进制流
+                    socket.OnBinary = async binary => {
+                        string message = Encoding.UTF8.GetString(binary);
+                        if (on_receive != null) {
+                            await Task.Run(() => on_receive(message));
+                        } else {
+                            receive(message);
+                            allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
+                            Trace.WriteLine("send", message);
+                        }
                     };
                     socket.OnError = error => {
                         Console.WriteLine("Error!");
