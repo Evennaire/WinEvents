@@ -119,48 +119,35 @@ chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
     //console.log('close tab ' + tabId)
 });
 
+
 /// switchTab
-chrome.tabs.onActivated.addListener(function(activeInfo) {
-    timestamp_ms = new Date().getTime()
-
-    var tabId = activeInfo.tabId
-    var url = ""
-    var title = ""
-    if (tabId in tabStore) {
-        url = tabStore[tabId].url
-        title = tabStore[tabId].title
-    }
-
-    var data = {}
-    data["type_from_chrome"] = "switchTab"
-    data["timestamp_ms"] = timestamp_ms
-    data["context"] = get_all_tabs()
-    data["top_tab"] = get_current_tab()
-    data["tab_id"] = tabId
-    data["tab_url"] = url
-    data["tab_title"] = title
-    send({cmd:"AddEvent", data:data})
-    update_current_tab()
-});
-
-
-
-/// 维护tab content加载状态
-var readyState = "complete"
-chrome.tabs.onUpdated.addListener(function (tabId , info) {
-    if (info.status) {
-        readyState = info.status
-        console.log("status changed to " + readyState)
-    }
-    
-
-    
-    if (info.status === 'complete') {
-      // your code ...
-    }
-});
-
-
+// chrome.tabs.onActivated.addListener(function(activeInfo) {
+//     chrome.tabs.get(activeInfo.tabId, function(tab) {
+//         if (tab.status === 'complete') {
+//             console.log("switchtab")
+//             timestamp_ms = new Date().getTime()
+        
+//             var tabId = activeInfo.tabId
+//             var url = ""
+//             var title = ""
+//             if (tabId in tabStore) {
+//                 url = tabStore[tabId].url
+//                 title = tabStore[tabId].title
+//             }
+        
+//             var data = {}
+//             data["type_from_chrome"] = "switchTab"
+//             data["timestamp_ms"] = timestamp_ms
+//             data["context"] = get_all_tabs()
+//             data["top_tab"] = get_current_tab()
+//             data["tab_id"] = tabId
+//             data["tab_url"] = url
+//             data["tab_title"] = title
+//             send({cmd:"AddEvent", data:data})
+//             update_current_tab()
+//         }
+//       });
+// });
 
 
 
@@ -273,7 +260,7 @@ function wait(ms) {
     return new Promise((resolve, reject) => {
         setTimeout(() => 
             {
-                console.log("Done waiting");
+                console.log("waiting ..");
                 resolve(ms)
             },
             ms
@@ -282,6 +269,70 @@ function wait(ms) {
 }  
 
 
+
+
+
+
+
+
+
+// automating
+var automate_request = null
+
+var automate_time_window = false
+var page_refresh_status = "none"
+
+/// 维护tab content加载状态
+var readyState = "complete"
+chrome.tabs.onUpdated.addListener(function (tabId , info) {
+    if (info.status) {
+        readyState = info.status
+        console.log("status changed to " + readyState + " from tab " + tabId)
+    }
+    
+    if (automate_time_window === true) {
+        if (info.status === "loading") {// 网页开始加载
+            page_refresh_status = "loading";
+          }
+          else if (info.status === "complete") {// 网页加载完成
+            page_refresh_status = "complete";
+          }
+    }
+});
+
+
+chrome.tabs.onActivated.addListener(function(activeInfo) {
+    if (automate_time_window === true) {
+        page_refresh_status = "changed"
+    }
+
+    chrome.tabs.get(activeInfo.tabId, function(tab) {
+        console.log("web activated " + activeInfo.tabId + " status: " + tab.status)
+        readyState = tab.status
+    });
+    
+});
+
+
+async function automate_callback(response) {// response: {cmd: "AutomateDone", data: {op:"click", success:true}, request: {}}
+    automate_time_window = false
+    console.log('来自content的回复：'+JSON.stringify(response));
+    // 如果网页刷新或新开了一个网页
+    if ( (response === undefined)) { // 其实返回值是undefined已经可以说明在automate的时候网页刷新了
+        console.log("网页已刷新，重发消息")
+
+        // 等待网页加载完成
+        while (readyState != 'complete') {
+            await wait(500);
+        }
+        page_refresh_status = "none"
+        automate_time_window = true
+        sendMessageToContentScript(automate_request, automate_callback)
+    } else {
+        send(response)
+    }
+    return true
+}
 
 
 // request: {type: "automate", op: "Click", param: {}}
@@ -301,10 +352,11 @@ async function receive(data, callback_send){
     } else if (request.type === 'automate') {
         if (request.op === "Click" || 
             request.op === "TextInput" ||
-            request.op === "Copy" ||
+            //request.op === "Copy" ||
             request.op === "Paste" ||
-            request.op === "Cut" ||
-            request.op === "DoubleClick") {
+            //request.op === "Cut" ||
+            //request.op === "DoubleClick" ||
+            request.op === "SelectText") {
             console.log("sending to content... " + readyState)
             // chrome.tabs.onUpdated.addListener(function listener (tabId, info) {
             //     console.log("onupdated " + tabId + " " + info.status)
@@ -322,15 +374,12 @@ async function receive(data, callback_send){
                 console.log("wating for content script ready... " + readyState)
                 await wait(500);
             }
-            console.log("send to content.")
-            sendMessageToContentScript(request, function (response) { // response: {cmd: "AutomateDone", data: "data todo"}
-                console.log('来自content的回复：'+JSON.stringify(response));
-                callback_send(response)
-                return true
-            })
+            console.log("send to content..")
+            page_refresh_status = "none"
+            automate_time_window = true
+            automate_request = request
+            sendMessageToContentScript(request, automate_callback)
 
-            
-            
         } else {
             if (request.op === "NewTab") {
                 chrome.tabs.create({url: "chrome://newtab"})
@@ -358,12 +407,12 @@ async function receive(data, callback_send){
 
 
 
-
 /// communicat with content script
 
 // send
 function sendMessageToContentScript(message, callback) {
 	chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+        console.log("background sent to " + tabs[0].id)
 		chrome.tabs.sendMessage(tabs[0].id, message, function(response) {
 			if(callback) callback(response);
 		});

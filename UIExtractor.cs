@@ -216,7 +216,7 @@ namespace WinEvents {
         }
 
 
-        
+
 
         // 外部调用
         public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path) {
@@ -249,6 +249,7 @@ namespace WinEvents {
                 if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
                     || op["type"].ToString() == Operation.WindowFocusChange.ToString()
                     || op["type"].ToString() == Operation.WindowOpen.ToString()
+                    || (op_next["top_window"]["process_name"].ToString() == "Chrome" && op["top_window"]["process_name"].ToString() != "Chrome")
                     || op["top_window"]["process_name"].ToString() == "Chrome") {
                     op_next = op_list[tail];
                 }
@@ -338,6 +339,10 @@ namespace WinEvents {
                         top_window_new.Add("title", next_top_window["title"]);
                     } else {
                         top_window_new.Add("title", "");
+                    }
+
+                    if (next_top_window.ContainsKey("top_tab")) {
+                        top_window_new.Add("top_tab", next_top_window["top_tab"]);
                     }
                     data.Add("top_window", top_window_new);
                 } else {
@@ -719,7 +724,7 @@ namespace WinEvents {
         // 在Tree里找到element并输出element所有信息
         public JObject element_info(JObject element, ElementTree elementTree, string cap_path = "") {
             TreeNode element_treenode = null;
-
+            
             if (elementTree != null) {
                 element_treenode = locate_element(element, elementTree.elements);
 
@@ -746,7 +751,7 @@ namespace WinEvents {
             //Console.WriteLine(element.ToString());
             element_treenode = new TreeNode();
             JObject node = element;
-            if (!node.ContainsKey("root_info")) {// win
+            if (!node.ContainsKey("XPath")) {// win
 
                 if (node.ContainsKey("autoids") && node["autoids"] is JArray && ((JArray)node["autoids"]).Count > 0) {
                     JObject info = (JObject)node["autoids"][0];
@@ -782,16 +787,16 @@ namespace WinEvents {
 
 
             } else {
-                string type = node["root_info"]["nodeName"].ToString();
+                string type = node["nodeName"].ToString();
                 string id = "";
-                if (((JObject)node["root_info"]).ContainsKey("id")) id = node["root_info"]["id"].ToString();
+                if (node.ContainsKey("id")) id = node["id"].ToString();
                 string class_ = "";
-                if (((JObject)node["root_info"]).ContainsKey("class")) class_ = node["root_info"]["class"].ToString();
+                if (node.ContainsKey("class")) class_ = node["class"].ToString();
                 string name = "";
-                if (((JObject)node["root_info"]).ContainsKey("name")) name = node["root_info"]["name"].ToString();
+                if (node.ContainsKey("name")) name = node["name"].ToString();
                 string text = "";
-                if (((JObject)node["root_info"]).ContainsKey("text")) text = node["root_info"]["text"].ToString();
-                string xpath = node["root_info"]["XPath"].ToString();
+                if (node.ContainsKey("text")) text = node["text"].ToString();
+                string xpath = node["XPath"].ToString();
 
                 class_ = Regex.Replace(class_, @"\s+", " ");
                 name = Regex.Replace(name, @"\s+", " ");
@@ -802,10 +807,10 @@ namespace WinEvents {
                 text_trim = text_trim.Replace(" ", "");
                 text_trim = Regex.Replace(text_trim, @"\s+", "");
 
-                float left = float.Parse(node["root_info"]["left"].ToString());
-                float right = float.Parse(node["root_info"]["right"].ToString());
-                float top = float.Parse(node["root_info"]["top"].ToString());
-                float bottom = float.Parse(node["root_info"]["bottom"].ToString());
+                float left = float.Parse(node["left"].ToString());
+                float right = float.Parse(node["right"].ToString());
+                float top = float.Parse(node["top"].ToString());
+                float bottom = float.Parse(node["bottom"].ToString());
 
                 element_treenode.src = "chrome";
                 element_treenode.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
@@ -820,7 +825,7 @@ namespace WinEvents {
                 element_treenode.description = new JObject();
 
                 JObject origin_info = new JObject() {
-                    { "root_info", node["root_info"] },
+                    { "root_info", node },
                 };
                 element_treenode.origin_info = origin_info;
             }
@@ -835,7 +840,7 @@ namespace WinEvents {
             List<TreeNode> element_treenode = new List<TreeNode>();
 
             foreach (TreeNode element_tmp in elements) {
-                if (element_tmp.origin_info.ContainsKey("root_info")) {
+                if (element_tmp.origin_info.ContainsKey("root_info") && element.ContainsKey("XPath")) {
                     if (element_tmp.origin_info["root_info"]["XPath"].ToString() == element["XPath"].ToString()) {
                         element_treenode.Add(element_tmp);
                     }

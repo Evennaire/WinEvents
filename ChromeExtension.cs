@@ -106,23 +106,32 @@ namespace WinEvents {
                         new_event.Add("uncomplete", 0);
                     }
                 } else if (received["cmd"].ToString() == "AutomateDone") { 
-                    Console.WriteLine(received.ToString());
                     JObject jsonObject = (JObject)received["data"];// data: {op, success}
                     string op = jsonObject["op"].ToString();
                     bool success = (bool)jsonObject["success"];
-                    if (mainForm.script.todo_status == ShowEvent.TODO_STATUS.TODO && mainForm.script.todo_type == op) {
-                        if (success) {
-                            mainForm.script.todo_status = ShowEvent.TODO_STATUS.SUCCESS;
-                        } else {
-                            mainForm.script.todo_status = ShowEvent.TODO_STATUS.FAIL;
+                    if (mainForm.script != null) {
+                        //Console.WriteLine(mainForm.script.todo_type + " " + op);
+                        if (mainForm.script.todo_status == Runner.TODO_STATUS.TODO && mainForm.script.todo_type == op) {
+                            if (success) {
+                                mainForm.script.todo_status = Runner.TODO_STATUS.SUCCESS;
+                            } else {
+                                mainForm.script.todo_status = Runner.TODO_STATUS.FAIL;
+                            }
                         }
                     }
+                    Utils.semaphore.Release();
                 }
                 
                 
 
             } catch (Exception e) {
                 Console.WriteLine("exception: " + e.ToString());
+                if (message == "undefined" && mainForm.script != null) {
+                    if (mainForm.script.todo_status == Runner.TODO_STATUS.TODO) {
+                        mainForm.script.todo_status = Runner.TODO_STATUS.FAIL;
+                    }
+                    Utils.semaphore.Release();
+                }
             }
 
 

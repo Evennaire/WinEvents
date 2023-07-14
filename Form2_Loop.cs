@@ -416,7 +416,7 @@ namespace WinEvents {
             //loopTask.build_executable_json();
             loopTask.build_executable_json_test(getLoopIndex(), getItemParam());
             this.Close();
-            mainForm.execute_script();
+            //mainForm.execute_script();
         }
 
         public void button_no_Click(object sender, EventArgs e) {

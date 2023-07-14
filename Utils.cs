@@ -31,6 +31,7 @@ namespace WinEvents {
         static public int WINDOW_SIZE = 50;
 
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
+        static public SemaphoreSlim semaphore = new SemaphoreSlim(0);
 
 
         // 方法：从嵌入的资源中读取内容

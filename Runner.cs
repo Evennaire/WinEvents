@@ -101,7 +101,7 @@ namespace WinEvents {
         }
 
 
-        public JArray run(string graph_filename) {
+        public async Task<JArray> run(string graph_filename) {
             JObject graph = Utils.read_json(graph_filename) as JObject;
             string task_type = graph.Value<string>("type");
             JArray operations = graph.Value<JArray>("operations");
@@ -109,7 +109,7 @@ namespace WinEvents {
 
             //check_slot(operations);
 
-            Console.WriteLine($"task type: {task_type}");
+            Console.WriteLine($"Runner start, task type: {task_type}");
             if (task_type == "iter") { 
                 dependencies = graph.Value<JArray>("dependencies_iterable");
                 // 找出循环次数
@@ -120,10 +120,10 @@ namespace WinEvents {
                     Console.WriteLine($"====== iter number: {iteration_number}");
                     for (var op_index = 0; op_index < operations.Count; op_index++) {
                         JObject new_op = get_param(operations, op_index, dependencies, iteration_number);
-                        bool res = run_operation(new_op);
+                        bool res = await run_operation(new_op);
                         if (!res) { // 执行失败
                             Console.WriteLine("failed");
-                            break;
+                            //break;
                         }
                     }
                 }
@@ -135,10 +135,10 @@ namespace WinEvents {
 
                 for (var op_index = 0; op_index < operations.Count; op_index++) {
                     JObject new_op = get_param(operations, op_index, dependencies);
-                    bool res = run_operation(new_op);
+                    bool res = await run_operation(new_op);
                     if (!res) { // 执行失败
                         Console.WriteLine("failed");
-                        break;
+                        //break;
                     }
                 }
                 Console.WriteLine("runner done");
@@ -340,7 +340,7 @@ namespace WinEvents {
         }
         */
         // 执行单个操作
-        public bool run_operation(JObject op) {
+        public async Task<bool> run_operation(JObject op) {
             if (op == null) return false;
             string type = op.Value<string>("type");
             string src = op.Value<string>("src");
@@ -392,11 +392,30 @@ namespace WinEvents {
             //bool topwindow_flag = windowFocusChange(false, autoids_top);
             //first_op = false;
 
+            windowFocusChange(false, top_window);
 
-            if (src == "chrome") {
-                succeeded = do_chrome_operation(type, param);
+            List<string> chrome_ops = new List<string>() {
+                Operation.Click.ToString(),
+                //Operation.DoubleClick.ToString(),
+                Operation.TextInput.ToString(),
+                Operation.Paste.ToString(),
+                Operation.SelectText.ToString(),
 
-            } else if (src == "win") {
+                Operation.NewTab.ToString(),
+                Operation.UpdateTab.ToString(),
+                //Operation.SwitchTab.ToString(),
+                Operation.CloseTab.ToString(),
+                Operation.SelectText.ToString(),
+            };
+
+            if (src == "chrome" && chrome_ops.Contains(type)) {
+                succeeded = await do_chrome_operation(type, param);
+                if (succeeded == false) {
+                    if (type == Operation.Paste.ToString()) {
+                        succeeded = paste();
+                    }
+                }
+            } else {
                 switch (type) {
                     case "Copy":
                         succeeded = copy();
@@ -492,6 +511,9 @@ namespace WinEvents {
                         if (param.ContainsKey("keydata")) {
                             succeeded = functionKey(param["keydata"].ToString());
                         }
+                        break;
+                    case "WindowFocusChange":
+                        succeeded = true;
                         break;
                     default:
                         break;
@@ -1097,43 +1119,22 @@ namespace WinEvents {
         }
 
 
-        ///复现 windowFocusChange
-        bool windowFocusChange(bool isDesktop, JArray autoids_, bool isChrome = false) {
-            if (!isDesktop && !isChrome)  //切换到指定窗口
-            {
-                JObject autoids = null;
-                try {
-                    autoids = (JObject)autoids_[0];
-                } catch {
-                    return false;
-                }
-                //IUIAutomationElement window = tryFindWindowByAutoIds(autoids);
 
-                string name = autoids["name"].ToString();
-                string classname = autoids["classname"].ToString();
+        public bool windowFocusChange(bool isDesktop, JObject top_window) {
 
-                if (true)//(window != null)
-                {
-                    IntPtr handle = IntPtr.Zero;
-                    if (name != "") {
-                        handle = FindWindow(null, name);
-                    } else if (classname != "") {
-                        handle = FindWindow(classname, null);
-                    }
-                    if (handle != IntPtr.Zero && IsWindow(handle)) {
-                        SwitchToThisWindow(handle, true);
-                        return true;
-                    }
-                }
-                return false;
-            } else if (isDesktop) {  //切换到桌面
+            if (top_window == null) { return false; }
 
-                IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
-                SwitchToThisWindow(handle, true);
-                return true;
-            } else if (isChrome) {
-                // switch to window whose title contains "Chrome"
-                Console.WriteLine("switch to Chrome");
+            string process_name = "";
+            if (top_window.ContainsKey("process_name")) {
+                process_name = top_window.Value<string>("process_name");
+            }
+            string title = "";
+            if (top_window.ContainsKey("title")) {
+                title = top_window.Value<string>("title");
+            }
+
+           
+            if (process_name == "Chrome") { // 1.Chrome浏览器
                 EnumWindows(delegate (IntPtr hWnd, int lParam) {
                     StringBuilder sb = new StringBuilder(256);
                     //get window name
@@ -1148,6 +1149,39 @@ namespace WinEvents {
                     return true;
                 }, 0);
 
+                return true;
+
+            } else if (!isDesktop) {  // 2.切换到指定窗口
+                IntPtr windowHandle = IntPtr.Zero;
+                
+                if (process_name != "" && title != "") {
+                    Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
+                    foreach (Process process in processes) {
+                        if (process.MainWindowTitle == title) {
+                            windowHandle = process.MainWindowHandle;
+                        }
+                    }
+                }
+                if (windowHandle == IntPtr.Zero && title != "") {
+                    windowHandle = FindWindow(null, top_window.Value<string>("title"));
+                }
+                if (windowHandle == IntPtr.Zero && process_name != "") {
+                    Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
+                    if (processes.Length > 0) {
+                        windowHandle = processes[0].MainWindowHandle;
+                    }
+                }
+
+                if (windowHandle != IntPtr.Zero && IsWindow(windowHandle)) {
+                    Console.WriteLine("Switched to window " + top_window.ToString(Formatting.None));
+                    SwitchToThisWindow(windowHandle, true);
+                    return true;
+                }
+
+            } else if (isDesktop) {  // 3.切换到桌面
+
+                IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
+                SwitchToThisWindow(handle, true);
                 return true;
             }
             return false;
@@ -1362,18 +1396,23 @@ namespace WinEvents {
         public enum TODO_STATUS { TODO = 0, SUCCESS = 1, FAIL = 2 }
 
         // todo3: chrome runner
-        public bool do_chrome_operation(string type, JObject param) {
-            Console.WriteLine("chrom op " + type);
+        public async Task<bool> do_chrome_operation(string type, JObject param) {
+            Console.WriteLine("do_chrome_operation");
 
             todo_type = type;
             todo_status = TODO_STATUS.TODO;
 
-            JObject send_op = new JObject();
-            send_op.Add("type", "automate");
-            send_op.Add("op", type);
-            send_op.Add("param", param);
-            mainForm.extension.send(send_op.ToString());
+            JObject send_op = new JObject {
+                { "type", "automate" },
+                { "op", type },
+                { "param", param }
+            };
+            mainForm.extension.send(send_op.ToString(formatting:Formatting.None));
 
+            // 信号量阻塞
+            await Utils.semaphore.WaitAsync();
+
+            /*
             for (int i = 0; i < 100; i++) {//等待operation完成，同步阻塞，最多等待10s
                 if (todo_status == TODO_STATUS.SUCCESS) {
                     return true;
@@ -1382,6 +1421,13 @@ namespace WinEvents {
                 }
                 Thread.Sleep(100);
 
+            }
+            */
+            //Console.WriteLine(todo_status.ToString());
+            if (todo_status == TODO_STATUS.SUCCESS) {
+                return true;
+            } else if (todo_status == TODO_STATUS.FAIL) {
+                return false;
             }
 
             return false;

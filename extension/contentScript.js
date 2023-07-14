@@ -1,113 +1,3 @@
-/// Replay ///
-
-chrome.runtime.onMessage.addListener(
-	function(request, sender, sendResponse)
-	{
-    console.log("content received:" + request)
-		console.log("content received:" + JSON.stringify(request))
-    if (request.type === "get") {
-      if (request.cmd === 'getElementFromCursor') {
-        //alert("getelementfromcursor " + request.x + " " + request.y);
-        var element_info = get_element_from_point(request.x, request.y);
-        console.log("left1: " + element_info.left)
-        console.log(request.top_x)
-        // 恢复全局位置
-        element_info.left += request.top_x
-        element_info.right += request.top_x
-        element_info.top += request.top_y
-        element_info.bottom += request.top_y
-        console.log("left2: " + element_info.left)
-        sendResponse(element_info)
-      } else 
-      if (request.cmd === 'getFocusedElement') {
-
-      }
-
-
-
-    } else if (request.type === "automate") {/// replay
-      // wait until loaded
-
-
-      // console.log(document.readyState)
-      // while (document.readyState != "complete") {
-      //   // sleep
-      //   setTimeout(function(){console.log(document.readyState)}, 100)
-      // }
-
-
-      var data = {op: request.op}
-      var success = false
-      
-      if (request.op === "Click") {
-        var element = getElement(request.param.element_chrome)
-        if (element != null) {
-          //var savedTabIndex = element.getAttribute('tabindex')
-          element.setAttribute('tabindex', '1')
-          element.focus()
-          //element.setAttribute('tabindex', savedTabIndex)
-
-          element.click()
-          // console.log(element["style"])
-
-          // var parent = element
-          // while (parent != null) {
-          //   console.log(parent)
-          //   console.log(parent["style"])
-          //   parent = parent.parentElement
-          // }
-
-          // var clickEvent  = document.createEvent ('MouseEvents');
-          // clickEvent.initEvent ('click', true, true);
-          // element.dispatchEvent (clickEvent);
-
-
-          success = true
-        }
-        
-
-      } else if (request.op === "DoubleClick") {
-        var element = getElement(request.param.element_chrome)
-        if (element != null) {
-          //var savedTabIndex = element.getAttribute('tabindex')
-          // element.setAttribute('tabindex', '1')
-          // element.focus()
-          //element.setAttribute('tabindex', savedTabIndex)
-          var clickEvent  = document.createEvent ('MouseEvents');
-          clickEvent.initEvent ('dblclick', true, true);
-          element.dispatchEvent (clickEvent);
-
-          success = true
-        }
-        
-
-      } else if (request.op === "TextInput") {
-        var element = getElement(request.param.element_chrome)
-        if (element != null) {
-          element.value = String(request.param.text)
-          element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
-          success = true
-        }
-      } else if (request.op === "Paste") {
-        var element = getElement(request.param.element_chrome)
-        element.value = ""
-        element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
-        element.click()
-        document.execCommand('paste')
-        success = true
-      }
-      
-      data["success"] = success
-      var res = {cmd: "AutomateDone", data: data}
-      sendResponse(res)
-    }
-
-	}
-);
-
-
-
-
 /// Record ///
 
 
@@ -116,6 +6,7 @@ document.addEventListener("click", record_action, true)
 // document.addEventListener("select", record_action, true)
 // document.addEventListener("focusin", record_action, true)
 document.addEventListener("input", record_action, true)
+document.addEventListener("keyup", record_action, true)
 // todo: clipboard
 document.addEventListener("copy", record_action, true)
 document.addEventListener("paste", record_action, true)
@@ -178,12 +69,21 @@ function doStuff(text) {
 /// 记录一个action
 function record_action(e) {
   console.log("new action " + e.type + " value: " + e.target.value);
+  type_from_chrome = e.type
+  if (e.type === "keyup") {
+    if (e.key === "Enter") {
+      type_from_chrome = "enter"
+    } else {
+      return
+    }
+  }
+  
 	timestamp_ms = new Date().getTime()
 	element_info = get_element_info(addressable_parent(e.target))
   focused_element_info = get_element_focused()
 
 	var data = {}
-	data["type_from_chrome"] = e.type
+	data["type_from_chrome"] = type_from_chrome
   data["data"] = e.target.value
 	data["timestamp_ms"] = timestamp_ms
 	data["element"] = element_info
@@ -377,7 +277,228 @@ function readXPath(element) {
 
 
 
+
+
+
 /// Replay ///
+
+chrome.runtime.onMessage.addListener(
+	function(request, sender, sendResponse)
+	{
+    console.log("content received:",request)
+    if (request.type === "get") {
+      if (request.cmd === 'getElementFromCursor') {
+        //alert("getelementfromcursor " + request.x + " " + request.y);
+        var element_info = get_element_from_point(request.x, request.y);
+        console.log("left1: " + element_info.left)
+        console.log(request.top_x)
+        // 恢复全局位置
+        element_info.left += request.top_x
+        element_info.right += request.top_x
+        element_info.top += request.top_y
+        element_info.bottom += request.top_y
+        console.log("left2: " + element_info.left)
+        sendResponse(element_info)
+      } else 
+      if (request.cmd === 'getFocusedElement') {
+
+      }
+
+
+
+    } else if (request.type === "automate") {/// replay
+      // wait until loaded
+
+
+      // console.log(document.readyState)
+      // while (document.readyState != "complete") {
+      //   // sleep
+      //   setTimeout(function(){console.log(document.readyState)}, 100)
+      // }
+
+
+      if (request.op === "Click") {
+        retryCount = 0;
+        findElement(request.param.element[0].origin_info.root_info,
+          function(element) {
+
+            var success = false
+            if (element != null) {
+              //var savedTabIndex = element.getAttribute('tabindex')
+              element.setAttribute('tabindex', '1')
+              element.focus()
+              //element.setAttribute('tabindex', savedTabIndex)
+
+              element.click()
+              // console.log(element["style"])
+
+              // var parent = element
+              // while (parent != null) {
+              //   console.log(parent)
+              //   console.log(parent["style"])
+              //   parent = parent.parentElement
+              // }
+
+              // var clickEvent  = document.createEvent ('MouseEvents');
+              // clickEvent.initEvent ('click', true, true);
+              // element.dispatchEvent (clickEvent);
+
+
+              success = true
+              
+            }
+            var data = {op: request.op, success: success}
+            var res = {cmd: "AutomateDone", data: data, request: request}
+            sendResponse(res)
+            
+          }
+        )
+        
+
+      // } else if (request.op === "DoubleClick") {
+      //   retryCount = 0;
+      //   findElement(request.param.element[0].origin_info.root_info,
+      //     function(element) {
+
+      //       var success = false
+      //       if (element != null) {
+      //         //var savedTabIndex = element.getAttribute('tabindex')
+      //         // element.setAttribute('tabindex', '1')
+      //         // element.focus()
+      //         //element.setAttribute('tabindex', savedTabIndex)
+      //         var clickEvent  = document.createEvent ('MouseEvents');
+      //         clickEvent.initEvent ('dblclick', true, true);
+      //         element.dispatchEvent (clickEvent);
+    
+      //         success = true
+              
+      //       }
+      //       var data = {op: request.op, success: success}
+      //       var res = {cmd: "AutomateDone", data: data, request: request}
+      //       sendResponse(res)
+
+      //     }
+      //   )
+        
+        
+
+      } else if (request.op === "TextInput") {
+        retryCount = 0;
+        findElement(request.param.element[0].origin_info.root_info,
+          function(element) {
+
+            var success = false
+            if (element != null) {
+              element.value = String(request.param.text)
+              element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+              success = true
+              
+            }
+            var data = {op: request.op, success: success}
+            var res = {cmd: "AutomateDone", data: data, request: request}
+            sendResponse(res)
+
+          }
+        )
+
+      } else if (request.op === "Paste") {
+        retryCount = 0;
+        findElement(request.param.element[0].origin_info.root_info,
+          function(element) {
+
+            var success = false
+            if (element != null) {
+              element.value = ""
+              element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+              element.click()
+              document.execCommand('paste')
+              success = true
+              
+            }
+            var data = {op: request.op, success: success}
+            var res = {cmd: "AutomateDone", data: data, request: request}
+            sendResponse(res)
+
+          }
+        )
+
+      } else if (request.op === "SelectText") {
+        retryCount = 0;
+        findElement(request.param.element[0].origin_info.root_info,
+          function(element) {
+
+            var success = false
+            if (element != null) {
+              var text = request.param.text
+              console.log("!!!!!!!!!!!try select text " + text)
+              
+              if (window.getSelection) {
+                var selection = window.getSelection();
+                var elementText = element.textContent;
+                console.log("elementext: "+ elementText)
+                if (elementText.includes(text)) {
+                  console.log("include")
+                  var startIndex = elementText.indexOf(text);
+                  var endIndex = startIndex + text.length;
+            
+                  var range = document.createRange();
+                  var currentNode = element.firstChild;
+                  var accumulatedLength = 0;
+                  var foundStartNode = false;
+            
+                  while (currentNode) {
+                    if (currentNode.nodeType === Node.TEXT_NODE) {
+                      var nodeLength = currentNode.length;
+            
+                      if (!foundStartNode && startIndex < accumulatedLength + nodeLength) {
+                        var startOffset = startIndex - accumulatedLength;
+                        range.setStart(currentNode, startOffset);
+                        foundStartNode = true;
+                      }
+            
+                      if (foundStartNode && endIndex <= accumulatedLength + nodeLength) {
+                        var endOffset = endIndex - accumulatedLength;
+                        range.setEnd(currentNode, endOffset);
+                        break;
+                      }
+            
+                      accumulatedLength += nodeLength;
+                    }
+            
+                    currentNode = currentNode.nextSibling;
+                  }
+                  console.log(range)
+                  selection.removeAllRanges();
+                  selection.addRange(range);
+                } else {
+                  console.log("select all")
+                  selection.selectAllChildren(element);
+                }
+            
+                success = true;
+              }
+              console.log("test")
+            }
+            console.log("packaging data")
+            var data = {op: request.op, success: success}
+            console.log("data: " + data)
+            var res = {cmd: "AutomateDone", data: data, request: request}
+            console.log("scrpt sent : " + res)
+            sendResponse(res)
+
+          }
+        )
+      }
+      
+    }
+
+    // 返回 true 表示异步发送响应
+    return true
+
+	}
+);
+
+
 
 /// 根据XPath定位元素
 function getElementByXpath(xpath){
@@ -386,32 +507,63 @@ function getElementByXpath(xpath){
 	return element
 }
 
-/// 定位元素
-function getElement(element_info) {
-  console.log(element_info)
-  var element = null
-  cnt = 0
+// /// 定位元素
+// function getElement(element_info) {
+//   console.log("get element" + element_info)
+//   var element = null
+//   cnt = 0
 
-  while (element == null && cnt < 10) {
-    console.log("try find " + cnt)
-
-    if (element_info.id) {
-      element = document.getElementById(element_info.id)
-    } else if (element_info.XPath) {
-      element = getElementByXpath(element_info.XPath)
-
-    } else if (element_info.href) {
-      var query = "a[href='"+ element_info.href + "']"
-      var els = document.querySelectorAll(query);
-      if (els.length > 0) element = els[0]
-    }
+//   while (element == null && cnt < 10) {
     
-    setTimeout(function(){}, 500)
-    cnt += 1
+    
+//     setTimeout(function(){}, 500)
+//     cnt += 1
+//   }
+
+//   console.log("found element: " + element)
+//   return element
+// }
+
+
+
+// 查找元素
+var maxRetryCount = 10; // 最大重试次数
+var retryCount = 0; // 当前重试次数
+
+function findElement(element_info, callback) {
+  // 找元素
+  var element = null
+  console.log("find element: try find " + retryCount)
+
+  if (element_info.id) {
+    element = document.getElementById(element_info.id)
+  } else if (element_info.XPath) {
+    element = getElementByXpath(element_info.XPath)
+
+  } else if (element_info.href) {
+    var query = "a[href='"+ element_info.href + "']"
+    var els = document.querySelectorAll(query);
+    if (els.length > 0) element = els[0]
   }
 
-  console.log("found element: " + element)
-  return element
+  if (element) {
+    // 找到元素，返回元素对象
+    console.log("found element ", element)
+    callback(element);
+  } else {
+    if (retryCount < maxRetryCount) {
+      // 元素未找到，继续重试
+      retryCount++;
+      console.log("retry...")
+      setTimeout(function() {
+        findElement(element_info, callback);
+      }, 1000); // 1秒后重试
+    } else {
+      // 达到最大重试次数，停止重试
+      console.log("超过最大重试次数，停止寻找");
+      callback(null);
+    }
+  }
 }
 
 

@@ -77,7 +77,8 @@ namespace WinEvents {
 
 
         // execute
-        public ShowEvent script = null;
+        public Runner script = null;
+        //public ShowEvent script = null;
         bool script_pause = true;
 
         // record screen
@@ -848,50 +849,14 @@ namespace WinEvents {
         }
 
 
-        public void replay() {
-            script = new ShowEvent(this);
 
-            //以后会加上
-            /*if (op_list == null)
-            {
-                MessageBox.Show("没有可以复现的操作！");
-                return;
-            }*/
 
-            JArray o = null;
-            string jsonfile = load_file_path;
-            if (load_file_path == "undefined") {
-                MessageBox.Show("未选择文件!", "错误");
-                return;
-            }
 
-            /*
-            /// 复现最新的json文件
-            DateTime lastHigh = new DateTime(1900, 1, 1);
-            foreach (string subdir in Directory.GetFiles("./log/")) {
-                DirectoryInfo fi1 = new DirectoryInfo(subdir);
-                DateTime created = fi1.LastWriteTime;
-                if (subdir.EndsWith("_op.json") && subdir.CompareTo(jsonfile) > 0) {// created > lastHigh) {
-                    jsonfile = subdir;
-                    lastHigh = created;
-                }
-            }
-            */
-            //Console.WriteLine(jsonfile);
 
-            using (StreamReader file = File.OpenText(jsonfile)) {
-                using (JsonTextReader reader = new JsonTextReader(file)) {
-                    o = (JArray)JToken.ReadFrom(reader);
-                }
-            }
 
-            JArray fail_list = script.showevent(o);
-            MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
-            script = null;
-        }
 
         public void button_loop_Click(object sender, EventArgs e) {
-            
+
             if (load_file_path == "undefined") {
                 //load_file_path = "./log/test/log_1687251578863_op.json";
                 MessageBox.Show("未选择文件", "提示");
@@ -943,103 +908,6 @@ namespace WinEvents {
 
 
 
-        /// <summary>
-        /// 执行生成脚本
-        /// </summary>
-        Thread execute_script_thread = null;
-        public void execute_script() {
-            script_pause = false;
-            //button_auto_pause.Enabled = true;
-            hook_auto_control.Start();
-            execute_script_thread = new Thread(execute_script_run);
-            execute_script_thread.SetApartmentState(ApartmentState.STA);
-            execute_script_thread.Start();
-        }
-
-        private void execute_script_run() {
-            script = new ShowEvent(this);
-            JArray gen_script = (JArray)Utils.read_json(Path.Combine(Utils.log_dir, task_token, "gen.json"));
-            JArray fail_list = script.showevent(gen_script);
-            MessageBox.Show("已为您执行完毕！", "Loop Helper");
-            script = null;
-            script_pause = true;
-            hook_auto_control.Stop();
-        }
-
-
-        /// <summary>
-        /// 鼠标点击按钮控制自动执行流程（暂停，继续，跳过）
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void button_auto_pause_Click(object sender, EventArgs e) {
-            if (script != null) {
-                if (!script_pause) {
-                    script.pause = true;
-                    script_pause = true;
-                    button_auto_pause.BackgroundImage = Properties.Resources.image_play;
-                } else {
-                    script.resume = true;
-                    script_pause = false;
-                    button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
-                }
-            }
-        }
-
-        private void button_auto_skip_Click(object sender, EventArgs e) {
-            if (script != null) {
-                if (script.pause) {
-                    script.next = true;
-                }
-            }
-            //extension.send_test();
-        }
-
-        // 停止
-        private void button_auto_stop_Click(object sender, EventArgs e) {
-            script_abort();
-        }
-
-        private void script_abort() {
-            if (execute_script_thread != null) {
-                execute_script_thread.Abort();
-                execute_script_thread = null;
-                MessageBox.Show("自动执行已中止", "Loop Helper");
-                script = null;
-                script_pause = true;
-                hook_auto_control.Stop();
-            }
-        }
-
-        /// <summary>
-        /// 键盘控制自动执行流程（暂停，继续，跳过）
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void Form1_KeyUp(object sender, KeyEventArgs e) {
-            if (script != null) {
-                if (e.KeyCode == Keys.Delete) {
-                    if (!script_pause) {
-                        script.pause = true;
-                        script_pause = true;
-                        button_auto_pause.BackgroundImage = Properties.Resources.image_play;
-                        //button_auto_pause.Enabled = false;
-                    } else {
-                        script.resume = true;
-                        script_pause = false;
-                        button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
-                        //button_auto_pause.Enabled = true;
-                    }
-
-                } else if (e.KeyCode == Keys.Right) {
-                    if (script.pause) {
-                        script.next = true;
-                    }
-                } else if (e.KeyCode == Keys.Escape) {
-                    script_abort();
-                }
-            }
-        }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)//取消方向键对控件的焦点的控件，用自己自定义的函数处理各个方向键的处理函数
         {
@@ -1179,8 +1047,8 @@ namespace WinEvents {
             task_graph.ShowDialog();
 
             if (task_graph.DialogResult == DialogResult.OK) { // 执行
-                Runner runner = new Runner(this);
-                runner.run(graph_filename);
+                this.ActiveControl = null;
+                execute_script(graph_filename);
             }
 
             /*
@@ -1188,6 +1056,141 @@ namespace WinEvents {
             task_form.run(load_file_path, uitree_path);
             */
         }
+
+
+
+        // ====================================== 执行 ==========================================
+
+
+
+        /// 执行脚本
+        Thread execute_script_thread = null;
+        public void execute_script(string graph_filename) {
+            Console.WriteLine("Form1 execute script");
+            script_pause = false;
+            //button_auto_pause.Enabled = true;
+            hook_auto_control.Start();
+            execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run));
+            execute_script_thread.SetApartmentState(ApartmentState.STA);
+            execute_script_thread.Start((object)graph_filename);
+        }
+
+        private async void execute_script_run(object graph_filename) {
+            script = new Runner(this);
+            await script.run((string)graph_filename);
+            MessageBox.Show("已为您执行完毕！", "Loop Helper");
+            script = null;
+            script_pause = true;
+            hook_auto_control.Stop();
+        }
+
+
+        /// <summary>
+        /// 鼠标点击按钮控制自动执行流程（暂停，继续，跳过）
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void button_auto_pause_Click(object sender, EventArgs e) {
+            if (script != null) {
+                if (!script_pause) {
+                    script.pause = true;
+                    script_pause = true;
+                    button_auto_pause.BackgroundImage = Properties.Resources.image_play;
+                } else {
+                    script.resume = true;
+                    script_pause = false;
+                    button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
+                }
+            }
+        }
+
+        private void button_auto_skip_Click(object sender, EventArgs e) {
+            if (script != null) {
+                if (script.pause) {
+                    script.next = true;
+                }
+            }
+            //extension.send_test();
+        }
+
+        // 停止
+        private void button_auto_stop_Click(object sender, EventArgs e) {
+            script_abort();
+        }
+
+        private void script_abort() {
+            if (execute_script_thread != null) {
+                Utils.semaphore.Release();
+                execute_script_thread.Abort();
+                execute_script_thread = null;
+                MessageBox.Show("自动执行已中止", "Loop Helper");
+                script = null;
+                script_pause = true;
+                hook_auto_control.Stop();
+            }
+        }
+
+
+        /// 键盘控制自动执行流程（暂停，继续，跳过）
+        private void Form1_KeyUp(object sender, KeyEventArgs e) {
+            if (script != null) {
+                if (e.KeyCode == Keys.Delete) {
+                    if (!script_pause) {
+                        script.pause = true;
+                        script_pause = true;
+                        button_auto_pause.BackgroundImage = Properties.Resources.image_play;
+                        //button_auto_pause.Enabled = false;
+                    } else {
+                        script.resume = true;
+                        script_pause = false;
+                        button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
+                        //button_auto_pause.Enabled = true;
+                    }
+
+                } else if (e.KeyCode == Keys.Right) {
+                    if (script.pause) {
+                        script.next = true;
+                    }
+                } else if (e.KeyCode == Keys.Escape) {
+                    script_abort();
+                }
+            }
+        }
+
+
+        public void replay() {
+
+            //script = new ShowEvent(this);
+
+            //以后会加上
+            /*if (op_list == null)
+            {
+                MessageBox.Show("没有可以复现的操作！");
+                return;
+            }*/
+
+            /*
+            JArray o = null;
+            string jsonfile = load_file_path;
+            if (load_file_path == "undefined") {
+                MessageBox.Show("未选择文件!", "错误");
+                return;
+            }
+
+
+            using (StreamReader file = File.OpenText(jsonfile)) {
+                using (JsonTextReader reader = new JsonTextReader(file)) {
+                    o = (JArray)JToken.ReadFrom(reader);
+                }
+            }
+
+            JArray fail_list = script.showevent(o);
+            MessageBox.Show(fail_list.ToString(), "复现完成!以下是复现失败的操作");
+            script = null;
+            */
+            Console.WriteLine("replay not implemented");
+        }
+
     }
 
 }
