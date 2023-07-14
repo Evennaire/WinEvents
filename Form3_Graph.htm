@@ -842,6 +842,16 @@
                     }
                 }
 
+                // 运行
+                document.getElementById('runButton').addEventListener('click', run);
+                function run() {
+                    var json = myDiagram.model.toJson();
+                    var task_name = document.getElementById('taskName').value;
+                    var task_type = document.querySelector('input[name="option"]:checked').value;
+                    var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json };
+                    CefSharp.PostMessage(JSON.stringify(res));
+                }
+
 
                 // 创建一个GraphLinksModel，并使用传入的参数作为节点和边的数据
                 var model = $(go.GraphLinksModel);

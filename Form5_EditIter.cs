@@ -74,17 +74,17 @@ namespace WinEvents {
 
             string elementsJson = Newtonsoft.Json.JsonConvert.SerializeObject(elements);
 
-            string htmlFilePath = Path.Combine(Utils.res_dir, "Form_EditIter.htm");
-            string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
+            string htmlFilePath = "WinEvents.Form5_EditIter.htm";//Path.Combine(Utils.res_dir, "Form_EditIter.htm");
+            //string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
 
-            string html = File.ReadAllText(htmlFilePath);
+            string html = Utils.GetEmbeddedResource(htmlFilePath);//File.ReadAllText(htmlFilePath);
             html = html.Replace("/*ELEMENTS*/", elementsJson);
 
             BrowserSettings settings = new BrowserSettings {
                 DefaultEncoding = "utf-8"
             };
             chromiumWebBrowser1.BrowserSettings = settings;
-            chromiumWebBrowser1.LoadHtml(html);
+            chromiumWebBrowser1.LoadHtml(html, base64Encode: true);
             //chromiumWebBrowser1.Load(htmlFileUrl);
 
         }
