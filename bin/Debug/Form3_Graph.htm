@@ -144,7 +144,10 @@
 
 
 
-
+            // set_iter_key: 
+            // null表示第一次加载;
+            // 不为空字符串表示单独设置key为set_iter_key的节点造成的结果;
+            // ""表示手动切换radiobutton
             function task_type_changed(e, set_iter_key = "") {
                 // Get the selected value from the radio box
                 var selectedValue = document.querySelector('input[name="option"]:checked').value;
@@ -163,27 +166,28 @@
                         }
                     });
 
+                    if (set_iter_key != null) { 
+                        // 修改节点的param_type：把所有循环节点取消循环，且对仅有出边没有入边的节点设置为slot
+                        myDiagram.nodes.each(function (node) {
+                            if (node.data.param_type && node.data.param_type === "iter") {
+                                node.data.param_type = "normal";
+                            }
 
-                    // 修改节点的param_type：把所有循环节点取消循环，且对仅有出边没有入边的节点设置为slot
-                    myDiagram.nodes.each(function (node) {
-                        if (node.data.param_type && node.data.param_type === "iter") {
-                            node.data.param_type = "normal";
-                        }
+                            var outEdges = node.findLinksOutOf();
+                            var hasDependencyOutEdge = outEdges.any(function (edge) {
+                                return edge.category === "Dependency";
+                            });
 
-                        var outEdges = node.findLinksOutOf();
-                        var hasDependencyOutEdge = outEdges.any(function (edge) {
-                            return edge.category === "Dependency";
+                            var inEdges = node.findLinksInto();
+                            var hasDependencyInEdge = inEdges.any(function (edge) {
+                                return edge.category === "Dependency";
+                            });
+
+                            if (node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
+                                node.data.param_type = "slot";
+                            }
                         });
-
-                        var inEdges = node.findLinksInto();
-                        var hasDependencyInEdge = inEdges.any(function (edge) {
-                            return edge.category === "Dependency";
-                        });
-
-                        if (node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
-                            node.data.param_type = "slot";
-                        }
-                    });
+                    }
 
 
 
@@ -221,7 +225,7 @@
                         }
                     });
 
-                    if (set_iter_key === "") {
+                    if (set_iter_key != null && set_iter_key === "") {
                         // 修改节点的param_type：对仅有出边没有入边的可迭代点设置为迭代点
                         var has_iter = false;
                         myDiagram.nodes.each(function (node) {
@@ -254,7 +258,7 @@
                                 }
                             });
                         }
-                    } else {
+                    } else if (set_iter_key != null) {
                         var nodeData = myDiagram.model.findNodeDataForKey(set_iter_key);
                         update_node_iter(nodeData);
                     }
@@ -868,7 +872,7 @@
                 myDiagram.model = model;
 
                 document.getElementById('radio_/*TASKTYPE*/').checked = true;
-                task_type_changed(null)
+                task_type_changed(null, null)
                 document.getElementById('taskName').value = "/*TASKNAME*/";
             }
 

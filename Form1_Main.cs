@@ -1013,6 +1013,10 @@ namespace WinEvents {
         }
 
         private void button_repo_Click(object sender, EventArgs e) {
+            show_task_selection();
+        }
+
+        private void show_task_selection() {
             if (taskSelectionForm == null) {
                 taskSelectionForm = new Form4_TaskSelection();
             } else {
@@ -1024,15 +1028,23 @@ namespace WinEvents {
                 string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
                 task_path = Path.Combine(Utils.log_dir, task_path);
                 // 获取task_path里的op文件
-                string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
-                string data_filename = "";
-                if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
+                if (Directory.Exists(task_path)) {
+                    string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
+                    string data_filename = "";
+                    if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
 
-                string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
-                string graph_filename = "";
-                if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
+                    string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
+                    string graph_filename = "";
+                    if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
 
-                show_task_graph(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
+                    show_task_graph(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
+                } else {
+                    MessageBox.Show("任务源文件已移除！", "提示");
+                    TaskRepository.DeleteTask(taskSelectionForm.SelectedTaskName);
+                    show_task_selection();
+
+                }
+
 
             } else {
 

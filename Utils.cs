@@ -86,7 +86,7 @@ namespace WinEvents {
             public static string apiKey = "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";
 
             public static string call_gpt_4(string prompt) {
-                //return "";
+                return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
