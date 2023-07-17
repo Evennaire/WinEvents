@@ -1253,9 +1253,19 @@ namespace WinEvents {
 
                 JObject from_element = (JObject)last_op_1["element"];
                 JObject to_element = (JObject)current_op["data"]["element"];
+                string text = null;
                 if (compare_element(from_element, to_element)) {
                     // drag 和 drop的元素是同一个，则为拖拽
-                    op_object.Add("type", Operation.Drag.ToString());
+                    if (to_element.ContainsKey("autoids")
+                    && to_element["autoids"].Count() > 0
+                    && to_element["autoids"][0]["control_type"].ToString() == "TextRange") {
+                        // 如果对象是word里的textrange，则为选择文本
+                        op_object.Add("type", Operation.SelectText.ToString());
+                        text = to_element["text"].ToString();
+                    } else {
+                        op_object.Add("type", Operation.Drag.ToString());
+                    }
+                    
                 } else if (((JObject)current_op["data"]["top_window"]).ContainsKey("process_name")
                     && current_op["data"]["top_window"]["process_name"].ToString() == "explorer") {
                     // 文件夹内
@@ -1300,6 +1310,9 @@ namespace WinEvents {
                     param.Add("to_y", current_op["data"]["y"]);
                     param.Add("from_x", last_op_1["x"]);
                     param.Add("from_y", last_op_1["y"]);
+                }
+                if (text != null) {
+                    param.Add("text", text);
                 }
                 op_object.Add("param", param);
                 op_list.Remove(current_op);

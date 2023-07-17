@@ -109,7 +109,8 @@ namespace WinEvents {
 
         public static string Input2Text(JObject input) {
             string type = input["type"].ToString();
-            JObject paramDict = (JObject)input["param"];
+            JObject paramDict = input["param"] as JObject;
+            JObject top_window = input["top_window"] as JObject;
             Dictionary<string, string> typeMap = new Dictionary<string, string> {
                 { "Click", "Click." },
                 { "RightClick", "Right click." },
@@ -127,7 +128,7 @@ namespace WinEvents {
                 { "MultiSelect", "Select multiple elements." },
                 { "Drag", "Drag." },
                 { "FunctionKey", "Press." },
-                { "Enter", "Press." },
+                { "Enter", "Press Enter key." },
                 { "WindowClose", "Close window." },
                 { "SwitchTab", "Switch tab." },
                 { "SelectText", "Select text." },
@@ -136,6 +137,10 @@ namespace WinEvents {
 
             if (typeMap.ContainsKey(type)) {
                 string ret = typeMap[type];
+
+                if (top_window.ContainsKey("process_name")) {
+                    ret += $" App: {top_window["process_name"]}.";
+                }
 
                 if (type == Operation.Copy.ToString()
                     || type == Operation.Paste.ToString()
