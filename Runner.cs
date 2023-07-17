@@ -23,8 +23,6 @@ using Emgu.CV.Util;
 using Emgu.CV.Cuda;
 using System.Buffers;
 using UIAutomationClient;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Tab;
-using CefSharp.Structs;
 
 namespace WinEvents {
     public class Runner {
@@ -562,6 +560,12 @@ namespace WinEvents {
                     case "WindowFocusChange":
                         succeeded = true;
                         break;
+                    case "SelectText":
+                        if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
+                            JObject element = param["element"].First() as JObject;
+                            succeeded = select_text(element);
+                        }
+                        break;
                     default:
                         break;
                 }
@@ -628,12 +632,23 @@ namespace WinEvents {
         }
 
 
-        /*
-        public IUIAutomationElement find_element(JObject element_obj) {
+        public object find_element(JObject element_obj) {
+            string src = element_obj.Value<string>("src");
+            if (src == "win") {
+                if (element_obj["type"].ToString() == "TextRange") {
+                    return UIController.findTextRangeByAutoIds(element_obj["origin_info"]["autoids"] as JArray);
+                } else {
+                    return UIController.findElementByAutoIds(element_obj["origin_info"]["autoids"] as JArray);
+                }
+            } else if (src == "list") {
+                //IUIAutomationElement x = findElementByParent(element);
+            } else if (src == "image") {
+
+            }
             Console.WriteLine("element not found: " + element_obj.ToString());
             return null;
         }
-        */
+
 
         // click
         public bool click(JObject element) {
@@ -641,25 +656,19 @@ namespace WinEvents {
             if (element == null) return false;
             bool succeeded = false;
 
-            string src = element.Value<string>("src");
-            if (src == "win") {
-                IUIAutomationElement x = UIController.findElementByAutoIds((JArray)element["origin_info"]["autoids"]);
-                if (x != null) {
-                    //UIController.highlight(x);
-                    do_click(x);
+            object target = find_element(element);
+            if (target != null) {
+                if (target is IUIAutomationElement) {
+                    do_click((IUIAutomationElement)target);
+                    succeeded = true;
+                } else if (target is IUIAutomationTextRange) {
+                    do_click((IUIAutomationTextRange)target);
                     succeeded = true;
                 } else {
-                    Console.WriteLine("element not found: " + element.ToString());
+
                 }
+            }
 
-            } else if (src == "list") {
-                //IUIAutomationElement x = findElementByParent(element);
-            } else if (src == "image") {
-                
-
-            } 
-
-            
             return succeeded;
         }
 
@@ -699,15 +708,17 @@ namespace WinEvents {
             }
             */
 
-
             if (!invoke && !setfocus) {
                 int dx = (int)(element.CurrentBoundingRectangle.left + element.CurrentBoundingRectangle.right) / 2;
                 int dy = (int)(element.CurrentBoundingRectangle.top + element.CurrentBoundingRectangle.bottom) / 2;
-                SetCursorPos(dx, dy);
-                SetCursorPos(dx, dy);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-                mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+                do_click(dx, dy);
             }
+            return;
+        }
+
+        public void do_click(IUIAutomationTextRange range) {
+            List<int> center = UIController.get_range_center(range);
+            do_click(center[0], center[1]);
             return;
         }
 
@@ -725,20 +736,17 @@ namespace WinEvents {
             if (element == null) return false;
             bool succeeded = false;
 
-            string src = element.Value<string>("src");
-            if (src == "win") {
-                IUIAutomationElement x = UIController.findElementByAutoIds((JArray)element["origin_info"]["autoids"]);
-                if (x != null) {
-                    //UIController.highlight(x);
-                    do_rightclick(x);
+            object target = find_element(element);
+            if (target != null) {
+                if (target is IUIAutomationElement) {
+                    do_rightclick((IUIAutomationElement)target);
                     succeeded = true;
+                } else if (target is IUIAutomationTextRange) {
+                    do_rightclick((IUIAutomationTextRange)target);
+                    succeeded = true;
+                } else {
+
                 }
-
-            } else if (src == "list") {
-                //IUIAutomationElement x = findElementByParent(element);
-            } else if (src == "image") {
-
-
             }
 
 
@@ -761,9 +769,13 @@ namespace WinEvents {
         public void do_rightclick(IUIAutomationElement element) {
             int dx = (int)(element.CurrentBoundingRectangle.left + element.CurrentBoundingRectangle.right) / 2;
             int dy = (int)(element.CurrentBoundingRectangle.top + element.CurrentBoundingRectangle.bottom) / 2;
-            SetCursorPos(dx, dy);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_RIGHTUP, dx, dy, 0, 0);
+            do_rightclick(dx, dy);
+            return;
+        }
+
+        public void do_rightclick(IUIAutomationTextRange range) {
+            List<int> center = UIController.get_range_center(range);
+            do_rightclick(center[0], center[1]);
             return;
         }
 
@@ -780,20 +792,17 @@ namespace WinEvents {
             if (element == null) return false;
             bool succeeded = false;
 
-            string src = element.Value<string>("src");
-            if (src == "win") {
-                IUIAutomationElement x = UIController.findElementByAutoIds((JArray)element["origin_info"]["autoids"]);
-                if (x != null) {
-                    //UIController.highlight(x);
-                    do_double_click(x);
+            object target = find_element(element);
+            if (target != null) {
+                if (target is IUIAutomationElement) {
+                    do_double_click((IUIAutomationElement)target);
                     succeeded = true;
+                } else if (target is IUIAutomationTextRange) {
+                    do_double_click((IUIAutomationTextRange)target);
+                    succeeded = true;
+                } else {
+
                 }
-
-            } else if (src == "list") {
-                //IUIAutomationElement x = findElementByParent(element);
-            } else if (src == "image") {
-
-
             }
 
 
@@ -816,13 +825,13 @@ namespace WinEvents {
         public void do_double_click(IUIAutomationElement element) {
             int dx = (int)(element.CurrentBoundingRectangle.left + element.CurrentBoundingRectangle.right) / 2;
             int dy = (int)(element.CurrentBoundingRectangle.top + element.CurrentBoundingRectangle.bottom) / 2;
-            SetCursorPos(dx, dy);
-            SetCursorPos(dx, dy);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-            //Thread.Sleep(50);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            do_double_click(dx, dy);
+            return;
+        }
+
+        public void do_double_click(IUIAutomationTextRange range) {
+            List<int> center = UIController.get_range_center(range);
+            do_double_click(center[0], center[1]);
             return;
         }
 
@@ -840,17 +849,7 @@ namespace WinEvents {
         public void do_triple_click(IUIAutomationElement element) {
             int dx = (int)(element.CurrentBoundingRectangle.left + element.CurrentBoundingRectangle.right) / 2;
             int dy = (int)(element.CurrentBoundingRectangle.top + element.CurrentBoundingRectangle.bottom) / 2;
-            SetCursorPos(dx, dy);
-            SetCursorPos(dx, dy);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-            Thread.Sleep(10);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-            Thread.Sleep(10);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
-            Thread.Sleep(10);
+            do_triple_click(dx, dy);
             return;
         }
 
@@ -874,22 +873,18 @@ namespace WinEvents {
             if (from_element == null || to_element == null) return false;
             bool succeeded = false;
 
-            string src = from_element.Value<string>("src");
-            if (src == "win") {
-                IUIAutomationElement from = UIController.findElementByAutoIds((JArray)from_element["origin_info"]["autoids"]);
-                IUIAutomationElement to = UIController.findElementByAutoIds((JArray)to_element["origin_info"]["autoids"]);
-                if (from != null && to != null) {
-                    //UIController.highlight(from);
-                    //UIController.highlight(to);
-                    do_drag(from, to);
+            object from_target = find_element(from_element);
+            object to_target = find_element(to_element);
+            if (from_target != null && to_target != null) {
+                if (from_target is IUIAutomationElement && to_target is IUIAutomationElement) {
+                    do_drag(from_target as IUIAutomationElement, to_target as IUIAutomationElement);
                     succeeded = true;
+                } else if (from_target is IUIAutomationTextRange && to_target is IUIAutomationTextRange) {
+                    do_drag(from_target as IUIAutomationTextRange, to_target as IUIAutomationTextRange);
+                    succeeded = true;
+                } else {
+
                 }
-
-            } else if (src == "list") {
-                //IUIAutomationElement x = findElementByParent(element);
-            } else if (src == "image") {
-
-
             }
 
 
@@ -901,11 +896,18 @@ namespace WinEvents {
             int from_y = (int)(from_element.CurrentBoundingRectangle.top + from_element.CurrentBoundingRectangle.bottom) / 2;
             int to_x = (int)(to_element.CurrentBoundingRectangle.left + to_element.CurrentBoundingRectangle.right) / 2;
             int to_y = (int)(to_element.CurrentBoundingRectangle.top + to_element.CurrentBoundingRectangle.bottom) / 2;
-            var screenBounds = Screen.PrimaryScreen.Bounds;
-            SetCursorPos(from_x, from_y); 
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, from_x, from_y, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_MOVE, to_x * 65535 / screenBounds.Width, to_y * 65535 / screenBounds.Height, 0, 0);
-            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, to_x, to_y, 0, 0);
+            do_drag(from_x, from_y, to_x, to_y);
+            return;
+        }
+
+        public void do_drag(IUIAutomationTextRange from_range, IUIAutomationTextRange to_range) {
+            List<int> from_center = UIController.get_range_center(from_range);
+            List<int> to_center = UIController.get_range_center(to_range);
+            int from_x = from_center[0];
+            int from_y = from_center[1];
+            int to_x = to_center[0];
+            int to_y = to_center[1];
+            do_drag(from_x, from_y, to_x, to_y);
             return;
         }
 
@@ -926,22 +928,15 @@ namespace WinEvents {
             if (from_element == null || to_element == null) return false;
             bool succeeded = false;
 
-            string src = from_element.Value<string>("src");
-            if (src == "win") {
-                IUIAutomationElement from = UIController.findElementByAutoIds((JArray)from_element["origin_info"]["autoids"]);
-                IUIAutomationElement to = UIController.findElementByAutoIds((JArray)to_element["origin_info"]["autoids"]);
-                if (from != null && to != null) {
-                    //UIController.highlight(from);
-                    //UIController.highlight(to);
-                    do_move(from, to);
+            object from_target = find_element(from_element);
+            object to_target = find_element(to_element);
+            if (from_target != null && to_target != null) {
+                if (from_target is IUIAutomationElement && to_target is IUIAutomationElement) {
+                    do_move(from_target as IUIAutomationElement, to_target as IUIAutomationElement);
                     succeeded = true;
+                } else {
+
                 }
-
-            } else if (src == "list") {
-                //IUIAutomationElement x = findElementByParent(element);
-            } else if (src == "image") {
-
-
             }
 
 
@@ -1006,18 +1001,15 @@ namespace WinEvents {
 
             bool succeeded = false;
 
-            string src = element.Value<string>("src");
-            if (src == "win") {
-                IUIAutomationElement x = UIController.findElementByAutoIds((JArray)element["origin_info"]["autoids"]);
+            object target = find_element(element);
+            if (target != null) {
+                if (target is IUIAutomationElement) {
 
-                if (x != null) {
-                    //UIController.highlight(x);
-                    //按照window类型分类讨论
                     switch (process_name) {
                         case "EXCEL":
                             //点击单元格左上角，进入excel覆盖输入模式
-                            int dx = (int)x.CurrentBoundingRectangle.right - 1;
-                            int dy = (int)x.CurrentBoundingRectangle.bottom - 1;
+                            int dx = (int)(target as IUIAutomationElement).CurrentBoundingRectangle.right - 1;
+                            int dy = (int)(target as IUIAutomationElement).CurrentBoundingRectangle.bottom - 1;
                             SetCursorPos(dx, dy);
                             SetCursorPos(dx, dy);
                             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
@@ -1027,7 +1019,7 @@ namespace WinEvents {
                             SendKeys.SendWait(current_text);
                             break;
                         case "explorer":
-                            do_click(x);
+                            do_click(target as IUIAutomationElement);
                             SendKeys.SendWait("{F2}");
                             SendKeys.SendWait("^A");
                             SendKeys.SendWait("{DELETE}");
@@ -1038,24 +1030,37 @@ namespace WinEvents {
                             ///todo
                             //Console.WriteLine("element found and default textinput!!!!!!!!!!!");
                             //Console.WriteLine(current_text);
-                            do_textinput(x, current_text, process_name);
+                            do_textinput(target as IUIAutomationElement, current_text, process_name);
                             break;
                     }
+
                     succeeded = true;
+                } else if (target is IUIAutomationTextRange) {
+                    IUIAutomationTextRange range = (IUIAutomationTextRange)target;
+                    do_click(range);
+                    Thread.Sleep(500);
+                    if (range.GetText(-1).Trim('\r') != "") {
+                        range.Select();
+                        SendKeys.SendWait("{BACKSPACE}");
+                        Thread.Sleep(1000);
+                    }
+                    // todo: 剪切板中其它数据格式；剪切板总是失效
+                    string backup = Clipboard.GetText();
+                    Clipboard.SetText(current_text);
+                    SendKeys.SendWait("^v");
+                    if (backup != null && backup != "") {
+                        Clipboard.SetText(backup);
+                    }
 
-
+                    succeeded = true;
                 } else {
-                    Console.WriteLine("element not found: " + element.ToString());
 
-                    IUIAutomationElement current_element = UIController.getFocusedElement();
-                    succeeded = do_textinput(current_element, current_text, process_name);
                 }
 
-            } else if (src == "list") {
-                //IUIAutomationElement x = findElementByParent(element);
-            } else if (src == "image") {
-
-
+            } else {
+                Console.WriteLine("element not found: " + element.ToString());
+                IUIAutomationElement current_element = UIController.getFocusedElement();
+                succeeded = do_textinput(current_element, current_text, process_name);
             }
 
 
@@ -1113,6 +1118,23 @@ namespace WinEvents {
                 Clipboard.SetText(backup);
             }
             return true;
+        }
+
+        public bool select_text(JObject element) {
+            if (element == null) return false;
+            bool succeeded = false;
+
+            object target = find_element(element);
+            if (target != null) {
+                if (target is IUIAutomationTextRange) {
+                    ((IUIAutomationTextRange)target).Select();
+                    succeeded = true;
+                } else {
+                    return false;
+                }
+            }
+
+            return succeeded;
         }
 
 
@@ -1188,20 +1210,14 @@ namespace WinEvents {
             if (element == null) return false;
             bool succeeded = false;
 
-            string src = element.Value<string>("src");
-            if (src == "win") {
-                IUIAutomationElement x = UIController.findElementByAutoIds((JArray)element["origin_info"]["autoids"]);
-                if (x != null) {
-                    //UIController.highlight(x);
-                    do_middle_click(x, delta);
+            object target = find_element(element);
+            if (target != null) {
+                if (target is IUIAutomationElement) {
+                    do_middle_click((IUIAutomationElement)target, delta);
                     succeeded = true;
+                } else {
+
                 }
-
-            } else if (src == "list") {
-                //IUIAutomationElement x = findElementByParent(element);
-            } else if (src == "image") {
-
-
             }
 
 
@@ -1258,73 +1274,6 @@ namespace WinEvents {
             }
             //找不到匹配度高的
             return new Rectangle();
-        }
-
-
-        
-
-
-        ///通过name查找桌面元素
-        public IUIAutomationElement tryFindDesktopElement(string name_) {
-            try {
-                var root = UIController.getRootElement();
-                var condition1 = UIController.cui.CreatePropertyCondition(UIA_PropertyIds.UIA_NamePropertyId, "Program Manager");
-                var condition2 = UIController.cui.CreatePropertyCondition(UIA_PropertyIds.UIA_NamePropertyId, "桌面");
-                var condition3 = UIController.cui.CreatePropertyCondition(UIA_PropertyIds.UIA_NamePropertyId, name_);
-                var program_manager = root.FindFirst(TreeScope.TreeScope_Children, condition1);
-                var desktop = program_manager.FindFirst(TreeScope.TreeScope_Children, condition2);
-                var ele = desktop.FindFirst(TreeScope.TreeScope_Children, condition3);
-                return ele;
-            } catch (Exception) { }
-            return null;
-        }
-
-        ///查找目标窗口
-        IUIAutomationElement tryFindWindowByAutoIds(JObject autoids) {
-            Console.WriteLine("try find window by autoids");
-            //三个属性分别找一遍，直到找到，否则返回空
-            if (autoids["name"].ToString() != "") {
-                foreach (IUIAutomationElement window in getVisibleWindowElements()) {
-                    if (window.CurrentName == autoids["name"].ToString())
-                        return window;
-                }
-            }
-            if (autoids["autoid"].ToString() != "") {
-                foreach (IUIAutomationElement window in getVisibleWindowElements()) {
-                    if (window.CurrentAutomationId == autoids["autoid"].ToString())
-                        return window;
-                }
-            }
-            if (autoids["classname"].ToString() != "") {
-                foreach (IUIAutomationElement window in getVisibleWindowElements()) {
-                    if (window.CurrentClassName == autoids["classname"].ToString())
-                        return window;
-                }
-            }
-            return null;
-        }
-
-        IUIAutomationElement findElementContainsScrollBar(IUIAutomationElement element) {
-            if (element == null) return null;
-            IUIAutomationTreeWalker walker = UIController.cui.ControlViewWalker;
-            IUIAutomationElement parent = walker.GetParentElement(element);
-            try {
-                while (parent != null) {
-                    // 判断element是否有滚动条
-
-                    IUIAutomationElement child = walker.GetFirstChildElement(parent);
-                    while (child != null) {
-                        if (Equals(child.GetCurrentPropertyValue(UIA_PropertyIds.UIA_ControlTypePropertyId), UIA_ControlTypeIds.UIA_ScrollBarControlTypeId)) {
-                            return element;
-                        }
-                        child = walker.GetNextSiblingElement(child);
-                    }
-                    // 取父级
-                    parent = walker.GetParentElement(parent);
-                }
-
-            } catch { }
-            return element;
         }
 
 
@@ -1438,18 +1387,6 @@ namespace WinEvents {
             // 信号量阻塞
             await Utils.semaphore.WaitAsync();
 
-            /*
-            for (int i = 0; i < 100; i++) {//等待operation完成，同步阻塞，最多等待10s
-                if (todo_status == TODO_STATUS.SUCCESS) {
-                    return true;
-                } else if (todo_status == TODO_STATUS.FAIL) {
-                    return false;
-                }
-                Thread.Sleep(100);
-
-            }
-            */
-            //Console.WriteLine(todo_status.ToString());
             if (todo_status == TODO_STATUS.SUCCESS) {
                 return true;
             } else if (todo_status == TODO_STATUS.FAIL) {
@@ -1459,29 +1396,8 @@ namespace WinEvents {
             return false;
         }
 
-        /// 获取桌面上所有可见窗口（可能会包含某些不可见窗口）
-        public List<IUIAutomationElement> getVisibleWindowElements() {
-            /// 找到所有可见窗口
-            var desktop = UIController.getRootElement();
-            var condition = UIController.cui.CreateAndCondition(
-                UIController.cui.CreatePropertyCondition(UIA_PropertyIds.UIA_IsOffscreenPropertyId, false),
-                UIController.cui.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_WindowControlTypeId)
-                );
-            var elementCollection = desktop.FindAll(TreeScope.TreeScope_Children, condition);
 
-            /// 过滤已经最小化的窗口
-            var windows = new List<IUIAutomationElement>();
-            for (int i = 0; i < elementCollection.Length; i++) {
-                IUIAutomationElement window = elementCollection.GetElement(i);
-                var windowPattern = window.GetCurrentPattern(UIA_PatternIds.UIA_WindowPatternId);
-                if (windowPattern != null) {
-                    IUIAutomationWindowPattern windowpattern = (IUIAutomationWindowPattern)windowPattern;
-                    if (windowpattern.CurrentWindowVisualState != WindowVisualState.WindowVisualState_Minimized)
-                        windows.Add(window);
-                }
-            }
-            return windows;
-        }
+
 
 
 

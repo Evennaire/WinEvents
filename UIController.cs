@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Xml.Linq;
 //using System.Windows.Automation;
 using UIAutomationClient;
 
@@ -584,8 +585,9 @@ namespace WinEvents {
                             IUIAutomationTextRange range = range_arr.GetElement(0);
                             JObject selected_range_obj = new JObject();
                             dump_textrange_info(range, ref selected_range_obj, 0);
-                            int x = (int)selected_range_obj["left"];
-                            int y = (int)selected_range_obj["top"];
+                            //highlight(selected_range_obj, "blue");
+                            int x = ((int)selected_range_obj["left"] + (int)selected_range_obj["right"])/ 2;
+                            int y = ((int)selected_range_obj["top"] + (int)selected_range_obj["bottom"]) /2;
 
                             element = range.GetEnclosingElement();
                             IUIAutomationTextRangeArray array = textpattern.GetVisibleRanges();
@@ -1112,6 +1114,50 @@ namespace WinEvents {
 
         // ========================= 执行 ==========================
 
+        public static List<int> get_range_center(IUIAutomationTextRange range) {
+            Array bbox = range.GetBoundingRectangles(); // [x, y, width, height]*n
+
+            List<int> lefts = new List<int>();
+            List<int> rights = new List<int>();
+            List<int> tops = new List<int>();
+            List<int> bottoms = new List<int>();
+            for (int i = 0; i < bbox.Length / 4; i++) {
+                lefts.Add((int)(double)bbox.GetValue(i * 4 + 0));
+                rights.Add((int)((double)bbox.GetValue(i * 4 + 0) + (double)bbox.GetValue(i * 4 + 2)));
+                tops.Add((int)(double)bbox.GetValue(i * 4 + 1));
+                bottoms.Add((int)((double)bbox.GetValue(i * 4 + 1) + (double)bbox.GetValue(i * 4 + 3)));
+            }
+            int dx = rights.Max()-2;//(int)(lefts.Min() + rights.Max()) / 2;
+            int dy = bottoms.Max()-2;//(int)(tops.Min() + bottoms.Max()) / 2;
+            return new List<int> { dx, dy };
+        }
+
+        public static IUIAutomationTextRange findTextRangeByAutoIds(JArray autoids) {
+            if (autoids.Count == 0) return null;
+            if (autoids[0]["control_type"].ToString() == "TextRange") {
+                JArray autoids_edit = new JArray(autoids);
+                autoids_edit.RemoveAt(0);
+                JObject textrange_autoid = autoids[0] as JObject;
+                IUIAutomationElement edit = findElementByAutoIds(autoids_edit);
+                if (edit != null) {
+                    var textPattern = edit.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
+                    if (textPattern != null) {
+                        IUIAutomationTextPattern textpattern = (IUIAutomationTextPattern)textPattern;
+                        IUIAutomationTextRangeArray array = textpattern.GetVisibleRanges();
+
+                        for (int i = 0; i < array.Length; i++) {
+                            IUIAutomationTextRange range = array.GetElement(i);
+                            string text = range.GetText(-1).TrimEnd('\r');
+                            if ((textrange_autoid.ContainsKey("text") && text == textrange_autoid["text"].ToString())
+                                || i == int.Parse(textrange_autoid["autoid"].ToString())) {
+                                return range;
+                            }
+                        }
+                    }
+                }
+            }
+            return null;
+        }
 
 
         ///通过autoids查找目标元素，定期刷新
