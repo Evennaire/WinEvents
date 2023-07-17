@@ -1,4 +1,6 @@
-﻿using Newtonsoft.Json.Linq;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Sunny.UI.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -13,7 +15,7 @@ using System.Windows;
 using UIAutomationClient;
 
 namespace WinEvents {
-    public class UIController {
+    public static class UIController {
 
         public static CUIAutomation cui = new CUIAutomation();
 
@@ -532,7 +534,6 @@ namespace WinEvents {
             return true;
         }
 
-        JObject current_focused_element_info = new JObject();
         public static IUIAutomationElement getFocusedElementInfo(JObject element_obj, bool thread = false) {
             Stopwatch alltime = new Stopwatch();
             alltime.Start();
@@ -558,7 +559,6 @@ namespace WinEvents {
             //element_obj.Add("path", getPath(element));
             //element_obj.Add("type", getType(element));
             element_obj.Add("autoids", getAutoIds(element));
-            //current_focused_element_info = element_obj;
 
             
             if (element_obj["autoids"].Count() > 0) {
@@ -669,36 +669,6 @@ namespace WinEvents {
             return element;
         }
 
-
-        public static JObject getEditedText(IUIAutomationElement element) {
-            if (element != null) {
-                string text = getText(element);
-                if (text != null) {
-                    JObject element_obj = new JObject();
-
-                    element_obj.Add("text", text);
-                    //element_obj.Add("original_text", current_focused_element_info["text"]);
-                    element_obj.Add("autoids", getAutoIds(element));
-
-
-                    // 对于excel特别判断
-                    if (element.CurrentClassName.ToString() == "EXCEL6") {
-                        element_obj.Add("is_excel_edit", true);
-                    } else {
-                        element_obj.Add("is_excel_edit", false);
-                    }
-
-                    // 判断输入法
-                    //Console.WriteLine(InputLanguage.CurrentInputLanguage.LayoutName + " " + InputLanguage.CurrentInputLanguage.Culture.Name
-                    //    + " " + InputLanguage.CurrentInputLanguage.Handle + " " + InputLanguage.CurrentInputLanguage.Culture.DisplayName);
-                    //element_obj.Add("input_lang", InputLanguage.CurrentInputLanguage.Culture.Name);
-
-                    return element_obj;
-                }
-
-            }
-            return null;
-        }
 
 
         public static void highlight(IUIAutomationElement element, string color = "red") {
@@ -1129,19 +1099,31 @@ namespace WinEvents {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
         // ========================= 执行 ==========================
+
 
 
         ///通过autoids查找目标元素，定期刷新
         public static IUIAutomationElement findElementByAutoIds(JArray autoids) {
             IUIAutomationElement res = null;
-            Task tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids); });
+            
             int count_try = 0;
             while (res == null && count_try < 5) {
-                tryFindElement.Wait();
+                if (count_try > 0) { Thread.Sleep(500); }
                 count_try += 1;
-                Thread.Sleep(500);
-                tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids); });
+                Task tryFindElement = Task.Run(() => { res = tryFindElementByAutoIds(autoids); });
+                tryFindElement.Wait();
             }
             if (count_try <= 5)
                 return res;
@@ -1149,7 +1131,7 @@ namespace WinEvents {
         }
 
         public static IUIAutomationElement tryFindElementByAutoIds(JArray autoids) {
-            //Console.WriteLine("try find element by autoids ");
+            //Console.WriteLine("   ~~ try find element by autoids ");
             if (autoids.Count() == 0) return null;
 
             List<IUIAutomationElement> xs = new List<IUIAutomationElement>();
@@ -1157,11 +1139,12 @@ namespace WinEvents {
             /// 如果当前topwindow类型相同，则跳过window步骤
             IUIAutomationElement current_window = get_top_window_element();
             int start_index = autoids.Count() - 1;
-            if (current_window != null && autoids[autoids.Count - 1]["classname"].ToString() == current_window.CurrentClassName) {
+            if (current_window != null && autoids[autoids.Count - 1]["classname"].ToString() == current_window.CurrentClassName
+                && autoids[autoids.Count - 1]["classname"].ToString() != "#32769") {
                 start_index = autoids.Count() - 2;
                 xs.Add(current_window);
             } else {
-                xs.Add(UIController.getRootElement());
+                xs.Add(getRootElement());
             }
 
             int max_len = 5;
@@ -1172,6 +1155,7 @@ namespace WinEvents {
                     is_root = false;
                 }
                 JObject element = (JObject)autoids[i];
+                //Console.WriteLine($"        --- try find layer {i}" + element.ToString());
                 //找同时符合name、autoid、classname的
                 List<IUIAutomationElement> ys = new List<IUIAutomationElement>();
                 foreach (IUIAutomationElement x in xs) {
@@ -1189,9 +1173,9 @@ namespace WinEvents {
                 if (ys.Count > 0) {
                     xs = ys;
                     /*
-                    Console.WriteLine("===== loop " + i + "found");
+                    Console.WriteLine($"        layer {i} found");
                     foreach (IUIAutomationElement child in xs) {
-                        Console.WriteLine(child.Current.Name + " " + child.Current.ClassName + child.Current.BoundingRectangle.Location);
+                        Console.WriteLine(child.CurrentName + " " + child.CurrentClassName +  " " + child.CurrentAutomationId);
                     }
                     */
                     continue;
@@ -1216,7 +1200,7 @@ namespace WinEvents {
 
         /// 通过treeview查找，查找范围包括Element本身和Descedants
         public static List<IUIAutomationElement> FindTreeViewDescendants(IUIAutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth, bool is_root = false) {
-            //Console.WriteLine("try find " + target_name + " " +target_classname);
+            //Console.WriteLine("try find " + target_name + " " + target_classname);
             List<IUIAutomationElement> res = new List<IUIAutomationElement>();
             if (rootElement == null) {
                 return null;
@@ -1225,29 +1209,30 @@ namespace WinEvents {
             //三个条件都为空时
             if (target_name == "" && target_autoid == "" && target_classname == "")
                 return null;
-            //Console.WriteLine("root " + treeviewIndex + " " + rootElement.Current.Name +" " + rootElement.Current.ClassName);
+            //Console.WriteLine("root " + treeviewIndex + " " + rootElement.CurrentName +" " + rootElement.CurrentClassName);
             if (is_root) {
                 try {
                     bool flag = true;
-                    if (target_name != "") {
+                    if (target_name != "" && rootElement.CurrentName != "") {
                         if (target_name != rootElement.CurrentName) {
                             flag = false;
                         }
                     }
-                    if (target_autoid != "") {
+                    if (target_autoid != "" && rootElement.CurrentAutomationId != "") {
                         if (target_autoid != rootElement.CurrentAutomationId) {
                             flag = false;
                         }
                     }
-                    if (target_classname != "") {
+                    if (target_classname != "" && rootElement.CurrentClassName != "") {
                         if (target_classname != rootElement.CurrentClassName) {
                             flag = false;
                         }
                     }
                     if (flag) {
                         res.Add(rootElement);
-                        if (target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId)) {
-                            return res;// 对于窗口，找到一个符合的就够了
+                        if (target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId)
+                            || target_classname == "#32769") {
+                            return res;// 对于窗口/桌面，找到一个符合的就够了
                         }
 
                     }
@@ -1273,9 +1258,9 @@ namespace WinEvents {
 
             while (elementNode != null) {
                 try {
-                    //Console.WriteLine(treeviewIndex + " " + elementNode.Current.Name + " " + elementNode.Current.ClassName + elementNode.Current.BoundingRectangle.Location);
+                    //Console.WriteLine(treeviewIndex + " " + elementNode.CurrentName + " " + elementNode.CurrentClassName);
                     bool flag = true;
-                    if (target_name != "") {
+                    if (target_name != "" && elementNode.CurrentName != "") {
                         if (target_name != elementNode.CurrentName) {
                             flag = false;
                         }
@@ -1287,15 +1272,16 @@ namespace WinEvents {
                          }
                     }
                     */
-                    if (target_classname != "") {
+                    if (target_classname != "" && elementNode.CurrentClassName != "") {
                         if (target_classname != elementNode.CurrentClassName) {
                             flag = false;
                         }
                     }
                     if (flag) {
                         res.Add(elementNode);
-                        if (target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId)) {
-                            return res;// 对于窗口，找到一个符合的就够了
+                        if (target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId)
+                            || target_name == "Program Manager") {
+                            return res;// 对于窗口/Program Manager，找到一个符合的就够了
                         }
 
                     }
@@ -1318,6 +1304,82 @@ namespace WinEvents {
             return null;
         }
 
+
+
+        public static bool windowFocusChange(bool isDesktop, JObject top_window) {
+
+            if (isDesktop) { // 1.切换到桌面
+                Console.WriteLine("switched to desktop");
+                //IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
+                //SwitchToThisWindow(handle, true);
+                //Console.WriteLine(Thread.CurrentThread.GetApartmentState().ToString());
+                Shell32.ShellClass objShel = new Shell32.ShellClass();
+                objShel.MinimizeAll();
+
+                return true;
+
+            } else {
+                if (top_window == null) { return false; }
+
+                string process_name = "";
+                if (top_window.ContainsKey("process_name")) {
+                    process_name = top_window.Value<string>("process_name");
+                }
+                string title = "";
+                if (top_window.ContainsKey("title")) {
+                    title = top_window.Value<string>("title");
+                }
+
+
+                if (process_name == "Chrome") { // 2.Chrome浏览器
+                    EnumWindows(delegate (IntPtr hWnd, int lParam) {
+                        StringBuilder sb = new StringBuilder(256);
+                        //get window name
+                        GetWindowTextW(hWnd, sb, sb.Capacity);
+                        string WindowName = sb.ToString();
+                        if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
+                            //Console.WriteLine(WindowName);
+                            if (WindowName.Contains("Chrome")) {
+                                SwitchToThisWindow(hWnd, true);
+                            }
+                        }
+                        return true;
+                    }, 0);
+
+                    return true;
+
+                } else {  // 3.切换到指定窗口
+                    IntPtr windowHandle = IntPtr.Zero;
+
+                    if (process_name != "" && title != "") {
+                        Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
+                        foreach (Process process in processes) {
+                            if (process.MainWindowTitle == title) {
+                                windowHandle = process.MainWindowHandle;
+                            }
+                        }
+                    }
+                    if (windowHandle == IntPtr.Zero && title != "") {
+                        windowHandle = FindWindow(null, top_window.Value<string>("title"));
+                    }
+                    if (windowHandle == IntPtr.Zero && process_name != "") {
+                        Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
+                        if (processes.Length > 0) {
+                            windowHandle = processes[0].MainWindowHandle;
+                        }
+                    }
+
+                    if (windowHandle != IntPtr.Zero && IsWindow(windowHandle)) {
+                        Console.WriteLine("Switched to window " + top_window.ToString(Formatting.None));
+                        SwitchToThisWindow(windowHandle, true);
+                        return true;
+                    }
+
+                }
+            }
+
+            return false;
+        }
 
 
 
@@ -1532,6 +1594,24 @@ namespace WinEvents {
 
             return true;
         }
+
+
+        [DllImport("User32.dll", EntryPoint = "FindWindow")]
+        private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsWindow(IntPtr hWnd);
+
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern void SwitchToThisWindow(IntPtr hWnd, bool turnOn);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern IntPtr GetThreadDesktop(uint dwThreadId);
+
+        [DllImport("user32.dll")]
+        static extern bool SwitchDesktop(IntPtr hDesktop);
 
     }
 

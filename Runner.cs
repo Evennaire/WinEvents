@@ -24,6 +24,7 @@ using Emgu.CV.Cuda;
 using System.Buffers;
 using UIAutomationClient;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.Tab;
+using CefSharp.Structs;
 
 namespace WinEvents {
     public class Runner {
@@ -120,7 +121,7 @@ namespace WinEvents {
                     Console.WriteLine($"====== iter number: {iteration_number}");
                     for (var op_index = 0; op_index < operations.Count; op_index++) {
                         JObject new_op = get_param(operations, op_index, dependencies, iteration_number);
-                        bool res = await run_operation(new_op);
+                        bool res = RunSTAOperation(new_op);
                         if (!res) { // 执行失败
                             Console.WriteLine("failed");
                             //break;
@@ -135,7 +136,7 @@ namespace WinEvents {
 
                 for (var op_index = 0; op_index < operations.Count; op_index++) {
                     JObject new_op = get_param(operations, op_index, dependencies);
-                    bool res = await run_operation(new_op);
+                    bool res = RunSTAOperation(new_op);
                     if (!res) { // 执行失败
                         Console.WriteLine("failed");
                         //break;
@@ -323,6 +324,37 @@ namespace WinEvents {
         }
 
 
+
+        bool RunSTAOperation(JObject new_op) {
+            // 创建一个TaskCompletionSource用于获取异步方法的结果
+            var tcs = new TaskCompletionSource<bool>();
+
+            // 创建并配置一个新的STAThread
+            Thread thread = new Thread(() =>
+            {
+                run_operation(new_op).ContinueWith(t =>
+                {
+                    if (t.IsFaulted) {
+                        tcs.TrySetException(t.Exception);
+                    } else if (t.IsCanceled) {
+                        tcs.TrySetCanceled();
+                    } else {
+                        tcs.TrySetResult(t.Result);
+                    }
+                });
+
+                // 开始消息循环，这是必要的，因为STAThread通常被用于UI线程，它需要一个消息循环
+                System.Windows.Threading.Dispatcher.Run();
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+
+            // 等待异步方法完成并获取结果
+            bool result = tcs.Task.Result;
+            return result;
+
+        }
+
         /* op:
         {
             "src": "win"/"chrome",
@@ -386,13 +418,28 @@ namespace WinEvents {
             //Console.WriteLine("continue " + op["type"]);
             //Thread.Sleep(10);
 
-
-            // todo1: 窗口是桌面，记录也要改
-            //JArray autoids_top = (JArray)op["top_window"]["autoids"];
-            //bool topwindow_flag = windowFocusChange(false, autoids_top);
-            //first_op = false;
-
-            windowFocusChange(false, top_window);
+            // 切换窗口，先判断是否为桌面
+            bool is_desktop = false;
+            if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
+                JArray elements = param["element"] as JArray;
+                foreach (JObject element in elements) {
+                    if (element["src"].ToString() == "win" 
+                        && element.ContainsKey("origin_info")
+                        && ((JObject)element["origin_info"]).ContainsKey("autoids")
+                        && ((JArray)element["origin_info"]["autoids"]).Count > 0) {
+                        JArray autoids = element["origin_info"]["autoids"] as JArray;
+                        if (autoids[autoids.Count - 1]["classname"].ToString() == "#32769") {
+                            is_desktop = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (is_desktop) {
+                UIController.windowFocusChange(true, null);
+            } else {
+                UIController.windowFocusChange(false, top_window);
+            }
 
             List<string> chrome_ops = new List<string>() {
                 Operation.Click.ToString(),
@@ -790,6 +837,38 @@ namespace WinEvents {
             return;
         }
 
+        public void do_triple_click(IUIAutomationElement element) {
+            int dx = (int)(element.CurrentBoundingRectangle.left + element.CurrentBoundingRectangle.right) / 2;
+            int dy = (int)(element.CurrentBoundingRectangle.top + element.CurrentBoundingRectangle.bottom) / 2;
+            SetCursorPos(dx, dy);
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            Thread.Sleep(10);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            Thread.Sleep(10);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            Thread.Sleep(10);
+            return;
+        }
+
+        public void do_triple_click(int dx, int dy) {
+            SetCursorPos(dx, dy);
+            SetCursorPos(dx, dy);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            Thread.Sleep(10);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            Thread.Sleep(10);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
+            mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
+            Thread.Sleep(10);
+            return;
+        }
+
 
         public bool drag(JObject from_element, JObject to_element) {
             if (from_element == null || to_element == null) return false;
@@ -959,22 +1038,7 @@ namespace WinEvents {
                             ///todo
                             //Console.WriteLine("element found and default textinput!!!!!!!!!!!");
                             //Console.WriteLine(current_text);
-                            var textPattern = x.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
-                            if (textPattern != null) {
-                                var textpattern = (IUIAutomationTextPattern)textPattern;
-                                //x.SetFocus();
-                                do_click(x);
-                                //Console.WriteLine("has textpattern " + textpattern.DocumentRange.GetText(-1));
-                                textpattern.DocumentRange.Select();
-                                SendKeys.SendWait("{BACKSPACE}");
-                            }
-                            // todo: 剪切板中其它数据格式
-                            string backup = Clipboard.GetText();
-                            Clipboard.SetText(current_text);
-                            SendKeys.SendWait("^v");
-                            if(backup != null && backup != "") {
-                                Clipboard.SetText(backup);
-                            }
+                            do_textinput(x, current_text, process_name);
                             break;
                     }
                     succeeded = true;
@@ -984,24 +1048,7 @@ namespace WinEvents {
                     Console.WriteLine("element not found: " + element.ToString());
 
                     IUIAutomationElement current_element = UIController.getFocusedElement();
-                    if (current_element != null) {
-                        var textPattern = current_element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
-                        if (textPattern != null) {
-                            var textpattern = (IUIAutomationTextPattern)textPattern;
-                            //x.SetFocus();
-                            do_click(current_element);
-                            textpattern.DocumentRange.Select();
-                            SendKeys.SendWait("{BACKSPACE}");
-                        }
-                        // todo: 剪切板中其它数据格式
-                        string backup = Clipboard.GetText();
-                        Clipboard.SetText(current_text);
-                        SendKeys.SendWait("^v");
-                        if (backup != null && backup != "") {
-                            Clipboard.SetText(backup);
-                        }
-                        succeeded = true;
-                    }
+                    succeeded = do_textinput(current_element, current_text, process_name);
                 }
 
             } else if (src == "list") {
@@ -1013,6 +1060,59 @@ namespace WinEvents {
 
 
             return succeeded;
+        }
+
+        public bool do_textinput(IUIAutomationElement element, string text, string process_name) {
+            if (element == null) return false;
+
+            var textPattern = element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
+            if (textPattern != null) {
+                var textpattern = (IUIAutomationTextPattern)textPattern;
+                string origin_text = textpattern.DocumentRange.GetText(-1).TrimEnd('\r');
+                if (text.StartsWith(origin_text)) {
+                    text = text.Substring(origin_text.Length);
+                } else if (origin_text != "") {
+                    // 清除已有数据，PPT会失败
+                    if (process_name == "POWERPNT" && UIController.getControlTypeStringbyId(element.CurrentControlType) == "Image") { // 判断是PPT里的文本框
+                        var invokePattern = element.GetCurrentPattern(UIA_PatternIds.UIA_InvokePatternId);
+                        if (invokePattern != null) {
+                            var invokepattern = (IUIAutomationInvokePattern)invokePattern;
+                            invokepattern.Invoke();
+                            Thread.Sleep(500);
+                        } else {
+                            do_click(element);
+                            Thread.Sleep(500);
+                        }
+
+                        Array bbox = textpattern.DocumentRange.GetBoundingRectangles();
+                        if (bbox.Length > 4) {
+                            int left = (int)(double)bbox.GetValue(0);
+                            int right = (int)((double)bbox.GetValue(0) + (double)bbox.GetValue(2));
+                            int top = (int)(double)bbox.GetValue(1);
+                            int bottom = (int)((double)bbox.GetValue(1) + (double)bbox.GetValue(3));
+                            do_triple_click((left+right)/2, (top+bottom)/2);
+                        } else {
+                            do_triple_click(element);
+                        }
+
+                        Thread.Sleep(500);
+                    } else {
+                        //x.SetFocus();
+                        do_click(element);
+                        textpattern.DocumentRange.Select();
+                    }
+                    SendKeys.SendWait("{BACKSPACE}");
+                    Thread.Sleep(1000);
+                }
+            }
+            // todo: 剪切板中其它数据格式；剪切板总是失效
+            string backup = Clipboard.GetText();
+            Clipboard.SetText(text);
+            SendKeys.SendWait("^v");
+            if (backup != null && backup != "") {
+                Clipboard.SetText(backup);
+            }
+            return true;
         }
 
 
@@ -1117,80 +1217,6 @@ namespace WinEvents {
             mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTF_WHEEL, 0, 0, delta, 0);
             return;
         }
-
-
-
-        public bool windowFocusChange(bool isDesktop, JObject top_window) {
-
-            if (top_window == null) { return false; }
-
-            string process_name = "";
-            if (top_window.ContainsKey("process_name")) {
-                process_name = top_window.Value<string>("process_name");
-            }
-            string title = "";
-            if (top_window.ContainsKey("title")) {
-                title = top_window.Value<string>("title");
-            }
-
-           
-            if (process_name == "Chrome") { // 1.Chrome浏览器
-                EnumWindows(delegate (IntPtr hWnd, int lParam) {
-                    StringBuilder sb = new StringBuilder(256);
-                    //get window name
-                    GetWindowTextW(hWnd, sb, sb.Capacity);
-                    string WindowName = sb.ToString();
-                    if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
-                        //Console.WriteLine(WindowName);
-                        if (WindowName.Contains("Chrome")) {
-                            SwitchToThisWindow(hWnd, true);
-                        }
-                    }
-                    return true;
-                }, 0);
-
-                return true;
-
-            } else if (!isDesktop) {  // 2.切换到指定窗口
-                IntPtr windowHandle = IntPtr.Zero;
-                
-                if (process_name != "" && title != "") {
-                    Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
-                    foreach (Process process in processes) {
-                        if (process.MainWindowTitle == title) {
-                            windowHandle = process.MainWindowHandle;
-                        }
-                    }
-                }
-                if (windowHandle == IntPtr.Zero && title != "") {
-                    windowHandle = FindWindow(null, top_window.Value<string>("title"));
-                }
-                if (windowHandle == IntPtr.Zero && process_name != "") {
-                    Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
-                    if (processes.Length > 0) {
-                        windowHandle = processes[0].MainWindowHandle;
-                    }
-                }
-
-                if (windowHandle != IntPtr.Zero && IsWindow(windowHandle)) {
-                    Console.WriteLine("Switched to window " + top_window.ToString(Formatting.None));
-                    SwitchToThisWindow(windowHandle, true);
-                    return true;
-                }
-
-            } else if (isDesktop) {  // 3.切换到桌面
-
-                IntPtr handle = GetThreadDesktop(GetCurrentThreadId());
-                SwitchToThisWindow(handle, true);
-                return true;
-            }
-            return false;
-        }
-
-
-
-
-
 
 
 

@@ -640,8 +640,8 @@ namespace WinEvents {
                         text_around.Add(element.parent.nextSibling().text);
                     }
                 }
-                // (如果是word/表格，不要相邻文本)
-                if (text_around.HasValues && top_window_process != "WINWORD" && top_window_process != "EXCEL") {
+                // (如果是word/表格/explorer，不要相邻文本)
+                if (text_around.HasValues && top_window_process != "WINWORD" && top_window_process != "EXCEL" && top_window_process != "explorer") {
                     description["text_around"] = text_around;
                 }
 
