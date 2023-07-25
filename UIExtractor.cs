@@ -17,112 +17,108 @@ using System.Collections;
 using CefSharp.DevTools.DOM;
 
 namespace WinEvents {
-    public class UIExtractor {
 
-        public List<JObject> op_list = null;
-        public readonly List<JObject> ui_list = null;
-        JsonWriter data_json = null;
-        StreamWriter data_sw = null;
-        List<JObject> data_list = null;
+    public class TreeNode : ICloneable {
+        public string src = "";
+        public string id = "-1";
 
+        public string type = "";
+        public string name = "";
+        public string text = "";
+        public JObject description = null;
 
-        public class TreeNode : ICloneable {
-            public string src = "";
-            public string id = "-1";
+        public float top = -1;
+        public float bottom = -1;
+        public float left = -1;
+        public float right = -1;
 
-            public string type = "";
-            public string name = "";
-            public string text = "";
-            public JObject description = null;
+        public string img_path = "";
 
-            public float top = -1;
-            public float bottom = -1;
-            public float left = -1;
-            public float right = -1;
+        public JObject origin_info = null;
+        public JObject list = new JObject();
 
-            public string img_path = "";
+        public List<TreeNode> children = new List<TreeNode>();
+        public TreeNode parent = null;
 
-            public JObject origin_info = null;
-            public JObject list = new JObject();
+        public TreeNode prevSibling() {
+            if (parent == null) return null;
+            int index = index_in_parent() - 1;
+            if (index < 0 || index >= parent.children.Count) return null;
+            return parent.children[index];
+        }
 
-            public List<TreeNode> children = new List<TreeNode>();
-            public TreeNode parent = null;
+        public TreeNode nextSibling() {
+            if (parent == null) return null;
+            int index = index_in_parent() + 1;
+            if (index < 0 || index >= parent.children.Count) return null;
+            return parent.children[index];
+        }
 
-            public TreeNode prevSibling() {
-                if (parent == null) return null;
-                int index = index_in_parent() - 1;
-                if (index < 0 || index >= parent.children.Count) return null;
-                return parent.children[index];
+        public int index_in_parent() {
+            return parent.children.IndexOf(this);
+        }
+
+        public bool equals(TreeNode another) {
+            if (another == null) return false;
+
+            if (this.id == another.id
+                && this.type == another.type
+                && this.name == another.name
+                && this.text == another.text) {
+                return true;
             }
+            return false;
+        }
 
-            public TreeNode nextSibling() {
-                if (parent == null) return null;
-                int index = index_in_parent() + 1;
-                if (index < 0 || index >= parent.children.Count) return null;
-                return parent.children[index];
-            }
-
-            public int index_in_parent() {
-                return parent.children.IndexOf(this);
-            }
-
-            public bool equals(TreeNode another) {
-                if (another == null) return false;
-
-                if (this.id == another.id
-                    && this.type == another.type
-                    && this.name == another.name
-                    && this.text == another.text) {
-                    return true;
-                }
-                return false;
-            }
-
-            public JArray get_path_to_descendant(TreeNode descendant) {
-                JArray path = new JArray();
-                TreeNode child = descendant;
-                while (child != null && !this.equals(child)) {
-                    JObject path_node = new JObject {
+        public JArray get_path_to_descendant(TreeNode descendant) {
+            JArray path = new JArray();
+            TreeNode child = descendant;
+            while (child != null && !this.equals(child)) {
+                JObject path_node = new JObject {
                         { "index", child.index_in_parent() },
                         { "type", child.type }
                     };
-                    path.Insert(0, path_node);
-                    child = child.parent;
-                }
-                return path;
+                path.Insert(0, path_node);
+                child = child.parent;
+            }
+            return path;
+        }
+
+        public TreeNode from_path_to_child(JArray path) {
+            TreeNode child = this;
+            foreach (JObject path_node in path) {
+                int index = path_node.Value<int>("index");
+                if (index >= child.children.Count) return null;
+                child = child.children[index];
+                if (child.type != path_node.Value<string>("type")) return null;
+            }
+            return child;
+        }
+
+        public void print() {
+            Console.WriteLine(get_string());
+        }
+
+        public string get_string() {
+            string descrption = "{}";
+            if (this.description != null) {
+                descrption = this.description.ToString(Formatting.None);
             }
 
-            public TreeNode from_path_to_child(JArray path) {
-                TreeNode child = this;
-                foreach (JObject path_node in path) {
-                    int index = path_node.Value<int>("index");
-                    if (index >= child.children.Count) return null;
-                    child = child.children[index];
-                    if (child.type != path_node.Value<string>("type")) return null;
-                }
-                return child;
-            }
+            return "<" + this.type
+                + " id=\"" + this.id
+                + "\" name=\"" + this.name
+                + "\" info=\"" + descrption
+                + "\" text=\"" + this.text
+                + "\" left=\"" + this.left
+                + "\" right=\"" + this.right
+                + "\" top=\"" + this.top
+                + "\" bottom=\"" + this.bottom
+                + "\"/>";
+        }
 
-            public void print() {
-                string descrption = "{}";
-                if (this.description != null) {
-                    descrption = this.description.ToString(Formatting.None);
-                }
-
-                Console.WriteLine("<" + this.type
-                    + " id=\"" + this.id
-                    + "\" name=\"" + this.name
-                    + "\" info=\"" + descrption
-                    + "\" text=\"" + this.text
-                    + "\" left=\"" + this.left
-                    + "\" right=\"" + this.right
-                    + "\" top=\"" + this.top
-                    + "\" bottom=\"" + this.bottom
-                    + "\"/>");
-            }
-
-            public JObject json_object() {
-                JObject element = new JObject {
+        public JObject json_object() {
+            JObject element = new JObject {
                     { "src", this.src },
                     { "id", this.id },
                     { "type", this.type },
@@ -138,11 +134,11 @@ namespace WinEvents {
                     { "list", this.list },
                 };
 
-                return element;
-            }
+            return element;
+        }
 
-            public JObject json_object_without_list() {
-                JObject element = new JObject {
+        public JObject json_object_without_list() {
+            JObject element = new JObject {
                     { "src", this.src },
                     { "id", this.id },
                     { "type", this.type },
@@ -158,64 +154,73 @@ namespace WinEvents {
                     { "list", new JObject() },
                 };
 
-                return element;
-            }
-
-            public object Clone() {
-                var node = (TreeNode)MemberwiseClone();
-                return node;
-            }
-
+            return element;
         }
 
-        public class ElementTree {
-            public TreeNode root = null;
-            public TreeNode root_textonly = null;
-            public List<TreeNode> elements = null;
-            public JObject ui_raw = null;
+        public object Clone() {
+            var node = (TreeNode)MemberwiseClone();
+            return node;
+        }
 
-            public ElementTree(TreeNode root, List<TreeNode> elements, JObject ui_raw, TreeNode root_textonly) {
-                this.root = root;
-                this.elements = elements;
-                this.ui_raw = ui_raw;
-                this.root_textonly = root_textonly;
+    }
+
+    public class ElementTree {
+        public TreeNode root = null;
+        public TreeNode root_textonly = null;
+        public List<TreeNode> elements = null;
+        public List<TreeNode> elements_textonly = null;
+        public JObject ui_raw = null;
+
+        public ElementTree(TreeNode root, List<TreeNode> elements, JObject ui_raw, TreeNode root_textonly, List<TreeNode> elements_textonly) {
+            this.root = root;
+            this.elements = elements;
+            this.ui_raw = ui_raw;
+            this.root_textonly = root_textonly;
+            this.elements_textonly = elements_textonly;
+        }
+
+        public void print() {
+            //Console.WriteLine(" ================== print tree: ==================");
+            print_tree_traverse(root);
+        }
+
+        public void print_textonly() {
+            print_tree_traverse(root_textonly);
+        }
+
+        private void print_tree_traverse(TreeNode node, int depth = 0) {
+
+            if (node == null)
+                return;
+
+
+            for (int i = 0; i < depth; i++) { Console.Write("\t"); }
+            node.print();
+
+            //if (node.children.Count > 0) { Console.WriteLine(); }
+
+
+            foreach (TreeNode child in node.children) {
+                print_tree_traverse(child, depth + 1);
             }
 
-            public void print() {
-                //Console.WriteLine(" ================== print tree: ==================");
-                print_tree_traverse(root);
-            }
-
-            public void print_textonly() {
-                print_tree_traverse(root_textonly);
-            }
-
-            private void print_tree_traverse(TreeNode node, int depth = 0) {
-
-                if (node == null)
-                    return;
-
-
+            /*
+            if (node.children.Count > 0)
                 for (int i = 0; i < depth; i++) { Console.Write("\t"); }
-                node.print();
 
-                //if (node.children.Count > 0) { Console.WriteLine(); }
-
-
-                foreach (TreeNode child in node.children) {
-                    print_tree_traverse(child, depth + 1);
-                }
-
-                /*
-                if (node.children.Count > 0)
-                    for (int i = 0; i < depth; i++) { Console.Write("\t"); }
-
-                Console.WriteLine("</" + node.type + ">");
-                */
-            }
+            Console.WriteLine("</" + node.type + ">");
+            */
         }
+    }
 
 
+    public class UIExtractor {
+
+        public List<JObject> op_list = null;
+        public readonly List<JObject> ui_list = null;
+        JsonWriter data_json = null;
+        StreamWriter data_sw = null;
+        List<JObject> data_list = null;
 
 
         // 外部调用
@@ -405,17 +410,28 @@ namespace WinEvents {
 
         // 处理UI为Tree结构，提取所有元素的description
         // 输入：UI；输出：UI中所有元素和信息
-        public ElementTree ui2tree(JObject ui_raw, string top_window_process) {
+        public static ElementTree ui2tree(JObject ui_raw, string top_window_process) {
             if (ui_raw == null) return null;
 
             List<TreeNode> elements = new List<TreeNode>();
             List<TreeNode> elements_textonly = new List<TreeNode>();
-            TreeNode root = traverse_ui_tree((JObject)ui_raw, top_window_process, 0, null, new List<JObject>() , elements);
-            TreeNode root_textonly = traverse_ui_tree((JObject)ui_raw, top_window_process, 0, null, new List<JObject>(), elements_textonly, text_only: true);
+            TreeNode root = traverse_ui_tree(ui_raw, top_window_process, 0, null, new List<JObject>() , elements);
+            TreeNode root_textonly = traverse_ui_tree(ui_raw, top_window_process, 0, null, new List<JObject>(), elements_textonly, text_only: true);
 
             get_info_uitree(elements, top_window_process);
+            
+            // element_textonly补充description
+            foreach (TreeNode element_textonly in elements_textonly) {
+                string id = element_textonly.id;
+                foreach (TreeNode element in elements) {
+                    if (element.id == id) {
+                        element_textonly.description = element.description;
+                        break;
+                    }
+                }
+            }
 
-            ElementTree elementTree = new ElementTree(root, elements, ui_raw, root_textonly);
+            ElementTree elementTree = new ElementTree(root, elements, ui_raw, root_textonly, elements_textonly);
 
 
             //elementTree.print_textonly();
@@ -427,7 +443,7 @@ namespace WinEvents {
         }
 
         // 遍历ui_raw原始数据，生成Tree结构
-        public TreeNode traverse_ui_tree(JObject node, string top_window_process, int depth, JObject parent, List<JObject> parent_autoids, List<TreeNode> elements, bool text_only = false) {
+        public static TreeNode traverse_ui_tree(JObject node, string top_window_process, int depth, JObject parent, List<JObject> parent_autoids, List<TreeNode> elements, bool text_only = false) {
             JArray children = null;
             if (node.ContainsKey("children")) {
                 children = (JArray)node["children"];
@@ -441,7 +457,6 @@ namespace WinEvents {
             TreeNode element = new TreeNode();
             bool valid = false;
             if (!node.ContainsKey("root_info")) {// win的叶子结点  && children == null
-
                 string name = node["name"].ToString();
                 string classname = node["classname"].ToString();
                 string autoid = node["autoid"].ToString();
@@ -465,7 +480,7 @@ namespace WinEvents {
                 };
                 autoids.Insert(0, current_autoid);
 
-                if (!text_only || (top_window_process == "EXCEL" && name != "" && text != "") || (top_window_process != "EXCEL" && (name != "" || text != ""))) {
+                if (!text_only || (name != "" || text != "")) { //(top_window_process == "EXCEL" && name != "" && text != "") || (top_window_process != "EXCEL" &&
                     //Console.WriteLine(depth + " | " + name + " | " + type + " | " + text);
 
                     element.src = "win";
@@ -615,7 +630,7 @@ namespace WinEvents {
         }
 
         // 对每个元素补充description信息
-        private void get_info_uitree(List<TreeNode> elements, string top_window_process) {
+        private static void get_info_uitree(List<TreeNode> elements, string top_window_process) {
             foreach (TreeNode element in elements) {
                 // 额外补充信息
                 JObject description = new JObject();

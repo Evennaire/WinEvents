@@ -23,6 +23,8 @@ using Emgu.CV.Util;
 using Emgu.CV.Cuda;
 using System.Buffers;
 using UIAutomationClient;
+using System.Text.RegularExpressions;
+using System.Collections;
 
 namespace WinEvents {
     public class Runner {
@@ -36,7 +38,28 @@ namespace WinEvents {
         public bool pause = false;
         public bool next = false;
         public bool resume = false;
-        bool first_op = true;
+
+        
+        int iter_time = 0;
+        private List<JObject> new_params = new List<JObject>();
+        // D1: 第几步; D2: 第几个iter
+        // 从已有data迭代展开得到的迭代点参数列表,iter从1开始
+        private Dictionary<int, Dictionary<int, JObject>> iter_param_list = new Dictionary<int, Dictionary<int, JObject>>();
+        // 根据依赖推断得到的涉及iteration number的参数列表
+        private Dictionary<int, Dictionary<int, JObject>> iter_params_inferred = new Dictionary<int, Dictionary<int, JObject>>();
+
+        public void set_2d_dict_value(Dictionary<int, Dictionary<int, JObject>> dict, int d1_key, int d2_key, JObject value) {
+            if (!dict.ContainsKey(d1_key)) {
+                dict.Add(d1_key, new Dictionary<int, JObject>());
+            }
+            if (!dict[d1_key].ContainsKey(d2_key)) {
+                dict[d1_key].Add(d2_key, value);
+            } else {
+                dict[d1_key][d2_key] = value;
+            }
+        }
+
+
         public Runner(Form1_Main _mainForm) {
             init_listener();
             mainForm = _mainForm;
@@ -112,13 +135,20 @@ namespace WinEvents {
             if (task_type == "iter") { 
                 dependencies = graph.Value<JArray>("dependencies_iterable");
                 // 找出循环次数
-                int iter_time = TaskGraph.get_iter_time(operations);
+                iter_time = TaskGraph.get_iter_time(operations);
                 Console.WriteLine($"iter time: {iter_time}");
+
+                // 先找出迭代点的参数列表
+                fill_iter_param_list(operations);
+
                 for (int i = 0; i < iter_time; i++) {
                     int iteration_number = i + 2; // 用户已做是第一遍，自动执行从第二遍开始
                     Console.WriteLine($"====== iter number: {iteration_number}");
+
+                    new_params.Clear();
                     for (var op_index = 0; op_index < operations.Count; op_index++) {
                         JObject new_op = get_param(operations, op_index, dependencies, iteration_number);
+                        new_params.Add(new_op["param"] as JObject);
                         bool res = RunSTAOperation(new_op);
                         if (!res) { // 执行失败
                             Console.WriteLine("failed");
@@ -132,8 +162,11 @@ namespace WinEvents {
             } else if (task_type == "normal") {
                 dependencies = graph.Value<JArray>("dependencies");
 
+                new_params.Clear();
+
                 for (var op_index = 0; op_index < operations.Count; op_index++) {
                     JObject new_op = get_param(operations, op_index, dependencies);
+                    new_params.Add(new_op["param"] as JObject);
                     bool res = RunSTAOperation(new_op);
                     if (!res) { // 执行失败
                         Console.WriteLine("failed");
@@ -151,27 +184,88 @@ namespace WinEvents {
             return fail_list;
         }
 
-        // op_index:从0开始计数
-        /*
-            {
-                "param_type": "normal"/"slot"/"iter", // normal:普通操作,slot:需要用户输入参数的操作,iter:迭代点
-                "iterable": "true"/"false", //参数是否可迭代，根据list是否含有内容来判断
-                "src": "win"/"chrome",
-                "type": <OperationType>,
-                "top_window": {
-                    "process_name": <string>,
-                    "title": <string>
-                },
-                "param": {
-                    "element"?: List<ElementData>,
-                    "text"?: <string>,
-                    "url"?: <string>,
-                    "keydata"?: <string>
-                },
-                "slot_value"?: { // 和param格式相同，不属于Graph里的内容，只是为了即时运行
+
+        // 获取迭代点的参数列表iter_param_list
+        // 目前只支持即时accessibility列表
+
+        public void fill_iter_param_list(JArray operations) {
+            for (int op_index = 0; op_index < operations.Count; op_index ++) {
+
+                JObject op = operations[op_index] as JObject;
+                string param_type = op.Value<string>("param_type");
+
+                if (param_type == "iter") {
+                    // 对每个type为iter（即迭代点）的步骤
+
+                    // 第一步原始数据
+                    //Console.WriteLine();
+                    set_2d_dict_value(iter_param_list, op_index + 1, 1, op["param"] as JObject);
+
+                    // 迭代推断
+                    for (int i = 0; i < iter_time; i++) {
+                        int iteration_number = i + 2;
+                        
+                        JArray elements_new = new JArray();
+
+                        if (!((JObject)op["param"]).ContainsKey("element")
+                            || ((JArray)op["param"]["element"]).Count == 0) {
+                            Console.Error.WriteLine("fill_iter_param_list: 执行错误：循环操作不含元素参数");
+                            continue;
+                        }
+
+                        JArray elements = op["param"]["element"] as JArray;
+                        // 对每个element检查迭代
+                        foreach (JObject element in elements) {
+                            JObject list = element["list"] as JObject;
+                            if (list.ContainsKey("direction") && list["direction"].ToString() != "none") {
+                                string direction = list["direction"].ToString();
+                                if (list.ContainsKey(direction) && list[direction].HasValues) {
+                                    JArray siblings = list[direction]["siblings"] as JArray;
+                                    int iter_sibling_cnt = 0;
+                                    JObject element_new = null;
+                                    foreach (JObject sibling in siblings) {
+                                        if (sibling["selected"].ToString() == "true") {
+                                            iter_sibling_cnt += 1;
+                                            if (iter_sibling_cnt == iteration_number - 1) {
+                                                element_new = sibling["element"] as JObject;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (element_new != null) {
+                                        elements_new.Add(element_new);
+                                    } else {
+                                        Console.Error.WriteLine("fill_iter_param_list: 执行错误：循环元素不在列表");
+                                        continue;
+                                    }
+
+
+                                } else {
+                                    Console.Error.WriteLine("fill_iter_param_list: 执行错误：某个元素循环方向数据缺失");
+                                    continue;
+                                }
+                            } else {
+                                // 不迭代，不变
+                                elements_new.Add(element);
+                            }
+                        }
+
+                        JObject new_param = new JObject() { { "element", elements_new } };
+
+                        set_2d_dict_value(iter_param_list, op_index + 1, iteration_number, new_param);
+
+                    }
+
+
+
                 }
             }
-         */
+
+        }
+
+
+        // op_index:从0开始计数
+        // 随取随用
         public JObject get_param(JArray operations, int op_index, JArray dependencies, int iteration_number=0) {
             JObject op = operations[op_index] as JObject;
 
@@ -186,16 +280,17 @@ namespace WinEvents {
             if (param_type == "normal") {
                 // 1.固定或依赖
 
-                // 查找依赖关系
+                // 查找Text/Element依赖关系，仅有一个
                 IEnumerable<JObject> result = dependencies.OfType<JObject>()
-                                              .Where(jobj => (int)jobj["output"] == op_index + 1);
+                                              .Where(jobj => ((int)jobj["output"] == op_index + 1 
+                                                              && jobj["type"].ToString() != "Structure"));
                 JObject dependency = null;
                 if (result.Count() == 1) {
                     dependency = result.First();
                 }
 
                 if (dependency != null) { // 有依赖关系，调用
-                    JObject param = param_from_dependency(operations, dependency, iteration_number);
+                    JObject param = param_infer_from_dependency(operations, dependency, iteration_number);
                     new_op["param"] = param;
                 } else { // 固定
                     new_op["param"] = op["param"];
@@ -211,59 +306,19 @@ namespace WinEvents {
                 }
 
             } else if (param_type == "iter") {
-                // 3.元素迭代，目前只支持即时accessibility列表
-                JArray elements_new = new JArray();
-                
-
-                if (!((JObject)op["param"]).ContainsKey("element")
-                    || ((JArray)op["param"]["element"]).Count == 0) {
-                    Console.WriteLine("执行错误：循环操作不含元素参数");
-                    return null;
-                }
-
-                JArray elements = op["param"]["element"] as JArray;
-                // 对每个element检查迭代
-                foreach (JObject element in elements) {
-                    JObject list = element["list"] as JObject;
-                    if (list.ContainsKey("direction") && list["direction"].ToString() != "none") {
-                        string direction = list["direction"].ToString();
-                        if (list.ContainsKey(direction) && list[direction].HasValues) {
-                            JArray siblings = list[direction]["siblings"] as JArray;
-                            int iter_sibling_cnt = 0;
-                            JObject element_new = null;
-                            foreach (JObject sibling in siblings) {
-                                if (sibling["selected"].ToString() == "true") {
-                                    iter_sibling_cnt += 1;
-                                    if (iter_sibling_cnt == iteration_number - 1) {
-                                        element_new = sibling["element"] as JObject;
-                                        break;
-                                    }
-                                }
-                            }
-                            if (element_new != null) {
-                                elements_new.Add(element_new);
-                            } else {
-                                Console.WriteLine("执行错误：循环元素不再列表");
-                                return null;
-                            }
-                           
-
-                        } else {
-                            Console.WriteLine("执行错误：某个元素循环方向数据缺失");
-                            return null;
-                        }
-                    } else {
-                        // 不迭代，不变
-                        elements_new.Add(element);
-                    }
-                }
-
-                new_op["param"] = new JObject() { { "element", elements_new } };
+                // 3.元素迭代
+                new_op["param"] = iter_param_list[op_index+1][iteration_number];
 
             } else {
                 Console.WriteLine("执行错误：param_type不存在");
                 return null;
             }
+
+            // 查找并完成结构依赖，可能有多个
+            IEnumerable<JObject> structure_dependencies = dependencies.OfType<JObject>()
+                                          .Where(jobj => ((int)jobj["output"] == op_index + 1
+                                                          && jobj["type"].ToString() == "Structure"));
+            param_infer_from_dependency_structure(operations, structure_dependencies, new_op);
 
             return new_op;
         }
@@ -277,7 +332,7 @@ namespace WinEvents {
         //  "additional": <string>,
         //  "inputs": List<int> // 允许多个输入
         // }
-        public JObject param_from_dependency(JArray operations, JObject dependency, int iteration_number=0) {
+        public JObject param_infer_from_dependency(JArray operations, JObject dependency, int iteration_number=0) {
             JObject param = new JObject();
 
             List<int> inputs = ((JArray)dependency["inputs"]).Select(jv => (int)jv).ToList();
@@ -298,6 +353,7 @@ namespace WinEvents {
                     "keydata"?: <string>
                 },
             */
+            bool is_iter = false;
             List<JObject> inputs_param = new List<JObject>();
 
             foreach (int input in inputs) {
@@ -305,25 +361,359 @@ namespace WinEvents {
                     JObject input_op = operations[input - 1] as JObject;
                     inputs_param.Add(input_op["param"] as JObject);
                 } else {
+                    is_iter = true;
                     inputs_param.Add(new JObject() { { "iteration_number", iteration_number } });
                 }
             }
 
+            List<JObject> new_inputs_param = new List<JObject>();
+            foreach (int input in inputs) {
+                if (input > 0) {
+                    new_inputs_param.Add(new_params[input - 1]);
+                } else {
+                    new_inputs_param.Add(new JObject() { { "iteration_number", iteration_number } });
+                }
+            }
+
+
 
             if (type == "Text") {
+                if (!is_iter) {
+                    // 1. Text依赖普通版
+                    string prompt_text_infer_path = Path.Combine(Utils.res_dir, "prompt-text-infer.txt");
+                    string prompt_text_infer = File.ReadAllText(prompt_text_infer_path);
+                    // relation
+                    string xs = inputs.Count == 1 ? "x" : "x1";
+                    for (int i = 1; i < inputs.Count; i++) {
+                        xs += $" x{i + 1}";
+                    }
+                    string relation = $"y={dep_class}<{additional}>({xs})";
 
+                    // inputs & output example
+                    string inputs_str = inputs.Count == 1 ? $"x: {get_param_string_infer(inputs_param[0])}"
+                                                        : $"x1: {get_param_string_infer(inputs_param[0])}";
+                    for (int i = 1; i < inputs_param.Count; i++) {
+                        inputs_str += "\n";
+                        inputs_str += $"x{i + 1}: {get_param_string_infer(inputs_param[i])}";
+                    }
+
+                    string output_str = $"y: {get_param_string_infer(output_op["param"] as JObject, text_only: true)}";
+
+                    // new inputs
+                    string new_inputs = new_inputs_param.Count == 1 ? $"x: {get_param_string_infer(new_inputs_param[0])}"
+                                                                    : $"x1: {get_param_string_infer(new_inputs_param[0])}";
+                    for (int i = 1; i < new_inputs_param.Count; i++) {
+                        new_inputs += "\n";
+                        new_inputs += $"x{i + 1}: {get_param_string_infer(new_inputs_param[i])}";
+                    }
+
+                    prompt_text_infer = prompt_text_infer.Replace("/*RELATION*/", relation);
+                    prompt_text_infer = prompt_text_infer.Replace("/*INPUTS*/", inputs_str);
+                    prompt_text_infer = prompt_text_infer.Replace("/*OUTPUT*/", output_str);
+                    prompt_text_infer = prompt_text_infer.Replace("/*NEW_INPUTS*/", new_inputs);
+
+                    prompt_text_infer = prompt_text_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+
+                    Console.WriteLine(prompt_text_infer);
+
+                    string res = Utils.GPT.call_gpt_35(prompt_text_infer);
+                    Match match = Regex.Match(res, @"Text: ""([^""]+)""");
+
+                    if (match.Success) {
+                        param["text"] = match.Groups[1].Value;
+                        Console.WriteLine(param);
+                        return param;
+
+                    } else {
+                        Console.Error.WriteLine("Text依赖推断格式错误");
+                    }
+                } else {
+                    // 2. Text依赖迭代版
+
+                    // 如果没有则初始化
+                    if (!iter_params_inferred.ContainsKey(output) 
+                        || !iter_params_inferred[output].ContainsKey(iteration_number)) {
+                        string prompt_text_infer_path = Path.Combine(Utils.res_dir, "prompt-text-infer-iter.txt");
+                        string prompt_text_infer = File.ReadAllText(prompt_text_infer_path);
+                        // relation
+                        string xs = inputs.Count == 1 ? "" : "x, ";
+                        xs += "iteration number";
+
+                        string relation = $"y={dep_class}<{additional}>({xs})";
+
+                        set_2d_dict_value(iter_params_inferred, output, 1, output_op["param"] as JObject);
+
+
+                        // inputs for all iters
+                        string inputs_iters_intro = "Here are parameter x in each iteration.";
+
+                        Dictionary<int, string> inputs_iters = new Dictionary<int, string>();
+                        // 从第一次循环开始都加进去
+                        for (int iter = 1; iter < iter_time + 2; iter++) {
+
+                            List<JObject> inputs_iter_param = new List<JObject>();
+                            foreach (int input in inputs) {
+                                if (input > 0) {
+                                    JObject input_iter_param = iter_param_list[input][iter];
+                                    inputs_iter_param.Add(input_iter_param);
+                                }
+                            }
+
+                            // inputs
+                            string inputs_iter = get_param_string_infer(inputs_iter_param[0]);
+                            for (int i = 1; i < inputs_iter_param.Count; i++) {
+                                inputs_iter += $" {get_param_string_infer(inputs_iter_param[i])}";
+                            }
+
+                            inputs_iters[iter] = inputs_iter;
+
+                            inputs_iters_intro += $"\\nx{iter}: {inputs_iter}";
+                        }
+
+                        // 已经推断出的列表
+                        string to_infer = "";
+
+                        for (int iter = 1; iter <= iteration_number; iter++) {
+                            if (iter < iteration_number) {
+                                string output_str = get_param_string_infer(iter_params_inferred[output][iter]);
+                                to_infer += $"relation: {relation}\\niteration number: {iter}\\nx{iter}: {inputs_iters[iter]}\\ny{iter}: {output_str}\\n\\n";
+                            } else {
+                                to_infer += $"relation: {relation}\\niteration number: {iter}\\nx{iter}: {inputs_iters[iter]}\\ny{iter}: ";
+                            }
+
+                        }
+
+
+                        prompt_text_infer = prompt_text_infer.Replace("/*RELATION*/", relation);
+                        prompt_text_infer = prompt_text_infer.Replace("/*INPUTS_ITERS*/", inputs_iters_intro);
+                        prompt_text_infer = prompt_text_infer.Replace("/*TO_INFER*/", to_infer);
+
+                        prompt_text_infer = prompt_text_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+
+                        Console.WriteLine(prompt_text_infer.Replace("\\n", Environment.NewLine));
+
+                        string res = Utils.GPT.call_gpt_35(prompt_text_infer);
+                        Console.WriteLine(res);
+                        // 匹配y{iteration_number}
+                        Match match_y_iteration_number = Regex.Match(res, @"Text: ""([^""]+)""");
+
+                        if (match_y_iteration_number.Success) {
+                            string infer_text = match_y_iteration_number.Groups[1].Value;
+                            Console.WriteLine(infer_text);
+                            set_2d_dict_value(iter_params_inferred, output, iteration_number, new JObject() { { "text", infer_text } });
+
+                        } else {
+                            Console.Error.WriteLine("Text依赖推断格式错误");
+                        }
+
+                        // 匹配y{iteration_number+1}, y{iteration_number+2}, ...
+                        MatchCollection matches = Regex.Matches(res, @"y(\d+): Text: ""([^""]+)""");
+
+                        foreach (Match match in matches) {
+                            int infer_iter = int.Parse(match.Groups[1].Value);
+                            string infer_text = match.Groups[2].Value;
+                            Console.WriteLine(infer_text);
+                            set_2d_dict_value(iter_params_inferred, output, infer_iter, new JObject() { { "text", infer_text } });
+                        }
+                    }
+
+                    param = iter_params_inferred[output][iteration_number];
+                    Console.WriteLine(param);
+                    return param;
+
+                }
             } else if (type == "Element") {
+                // 3. Element依赖
+                string prompt_element_infer_path = Path.Combine(Utils.res_dir, "prompt-element-infer.txt");
+                string prompt_element_infer = File.ReadAllText(prompt_element_infer_path);
+                // relation
+                string xs = inputs.Count == 1 ? "x" : "x1";
+                for (int i = 1; i < inputs.Count; i++) {
+                    xs += $" x{i + 1}";
+                }
+                string relation = $"y={dep_class}<{additional}>({xs})";
 
-            } else if (type == "Structure") {
+                // inputs & output example
+                string inputs_str = inputs.Count == 1 ? $"x: {get_param_string_infer(inputs_param[0])}"
+                                                    : $"x1: {get_param_string_infer(inputs_param[0])}";
+                for (int i = 1; i < inputs_param.Count; i++) {
+                    inputs_str += "\n";
+                    inputs_str += $"x{i + 1}: {get_param_string_infer(inputs_param[i])}";
+                }
 
-            }
+                string output_str = $"y: {get_param_string_infer(output_op["param"] as JObject, element_only: true)}";
+
+                // new inputs
+                string new_inputs = new_inputs_param.Count == 1 ? $"x: {get_param_string_infer(new_inputs_param[0])}"
+                                                                : $"x1: {get_param_string_infer(new_inputs_param[0])}";
+                for (int i = 1; i < new_inputs_param.Count; i++) {
+                    new_inputs += "\n";
+                    new_inputs += $"x{i + 1}: {get_param_string_infer(new_inputs_param[i])}";
+                }
+
+                // elements on screen
+                string elements_str = "";
+                JObject top_window = output_op["top_window"] as JObject;
+                if (top_window != null && top_window.ContainsKey("process_name")) {
+                    string process_name = top_window["process_name"].ToString();
+                    // 切换
+                    UIController.windowFocusChange(false, top_window);
+                    // 获取element列表
+                    List<JObject> ui_list = new List<JObject>();
+
+
+                    Stopwatch alltime = new Stopwatch();
+                    alltime.Start();
+
+                    var element_arr = UIController.cache_uitree();
+                    UIController.record_uitree_run(element_arr, ui_list);
+
+                    alltime.Stop();
+                    TimeSpan tt = alltime.Elapsed;
+                    double at = tt.TotalMilliseconds;
+                    Console.WriteLine("RECORD total run time: " + at.ToString());
+                    
+
+                    if (ui_list.Count > 0 && ui_list[0].ContainsKey("uitree")) {
+                        JObject uitree = ui_list[0]["uitree"] as JObject;
+
+                        ElementTree element_tree = UIExtractor.ui2tree(uitree, process_name);
+                        List<TreeNode> elements_textonly = element_tree.elements_textonly;
+
+                        for (int i = 0; i < elements_textonly.Count; i++) {
+                            // 对于excel，过滤掉text为空且（description没有column_header）的
+                            if (process_name == "EXCEL") {
+                                if (elements_textonly[i].text == "") {
+                                    if (! (elements_textonly[i].description.ContainsKey("column_header")
+                                         //&& elements_textonly[i].description.ContainsKey("other_properties")
+                                         )) {
+                                        continue;
+                                    }
+                                }
+                                
+                            }
+
+                            // 打id标签
+                            elements_textonly[i].id = i.ToString();
+                            elements_str += $"{elements_textonly[i].get_string()}\\n";
+                        }
+
+                        prompt_element_infer = prompt_element_infer.Replace("/*RELATION*/", relation);
+                        prompt_element_infer = prompt_element_infer.Replace("/*INPUTS*/", inputs_str);
+                        prompt_element_infer = prompt_element_infer.Replace("/*OUTPUT*/", output_str);
+                        prompt_element_infer = prompt_element_infer.Replace("/*NEW_INPUTS*/", new_inputs);
+                        prompt_element_infer = prompt_element_infer.Replace("/*ELEMENTS*/", elements_str);
+
+                        prompt_element_infer = prompt_element_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+
+                        Console.WriteLine(prompt_element_infer.Replace("\\n", "\n"));
+
+                        string res = Utils.GPT.call_gpt_35(prompt_element_infer);
+                        Console.WriteLine(res);
+
+
+                        Match match = Regex.Match(res, @"id=""(\d+)""");
+
+                        if (match.Success) {
+                            int element_id = int.Parse(match.Groups[1].Value);
+                            TreeNode element = elements_textonly[element_id];
+                            param["element"] = new JArray() { element.json_object_without_list() };
+                            Console.WriteLine(param);
+                            return param;
+
+                        } else {
+                            Console.Error.WriteLine("Element依赖推断：格式错误");
+                        }
+
+
+                    } else {
+                        Console.Error.WriteLine("Element依赖推断错误：当前UI Tree记录失败");
+                    }
+
+                    
+                    
+                } else {
+                    Console.Error.WriteLine("Element依赖推断错误: top_window缺失");
+                }
+                
+
+
+            } 
             return output_op["param"] as JObject;
             return param;
+        }
+
+        JObject param_infer_from_dependency_structure(JArray operations, IEnumerable<JObject> dependencies, JObject new_op) {
+            JObject param = new JObject();
+
+            foreach (JObject dependency in dependencies) {
+                List<int> inputs = ((JArray)dependency["inputs"]).Select(jv => (int)jv).ToList();
+                int output = dependency.Value<int>("output");
+                string type = dependency.Value<string>("type");
+                string dep_class = dependency.Value<string>("class");
+                string additional = dependency.Value<string>("additional");
+
+                JObject output_op = operations[output - 1] as JObject;
+
+
+                if (type == "Structure") {
+                    Console.WriteLine(additional);
+                    Match match = Regex.Match(additional, @"same (\w+) with interval (\d+)");
+                    if (match.Success) {
+                        // 1. same list
+                        string direction = match.Groups[1].Value;
+                        int interval = int.Parse(match.Groups[2].Value);
+                        Console.WriteLine("same list");
+                        Console.WriteLine(direction + " " + interval);
+
+
+                    } else if (additional == "same element") {
+                        // 2. same element
+                        Console.WriteLine("same element");
+                        //Console.WriteLine(inputs_param[0]);
+                    } else if (additional == "same window") {
+                        // 3. same window
+                        Console.WriteLine("same window");
+                        Console.WriteLine(output_op["top_window"] as JObject);
+                    } else {
+                        Console.Error.WriteLine("Structure依赖: additional描述错误");
+                    }
+                }
+            }
+
+
+            return new_op;
+        }
+
+
+        string get_param_string_infer(JObject param, bool text_only=false, bool element_only=false) {
+            string ret = "";
+            if (!element_only && param.ContainsKey("text")) {
+                ret += $"Text: \"{param["text"]}\".";
+            }
+            if (text_only) return ret;
+
+            if (param.ContainsKey("element")) {
+                JArray elements = param["element"] as JArray;
+                if (ret != "") ret += " ";
+                if (elements.Count > 0) ret += "Element:";
+                foreach (JObject element in elements) {
+                    ret += $" {DependencyExtractor.Element2Text(element)}";
+                }
+                
+            }
+            if (element_only) return ret;
+
+            // todo: add other param types
+
+            return ret;
+
         }
 
 
 
         bool RunSTAOperation(JObject new_op) {
+            return true;
             // 创建一个TaskCompletionSource用于获取异步方法的结果
             var tcs = new TaskCompletionSource<bool>();
 
@@ -410,7 +800,6 @@ namespace WinEvents {
                 }
                 resume = false;
                 pause = false;
-                first_op = true;
             }
 
             //Console.WriteLine("continue " + op["type"]);
@@ -475,8 +864,10 @@ namespace WinEvents {
                         succeeded = save();
                         break;
                     case "TextInput":
-                        if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0 && param.ContainsKey("text")) {
-                            JObject element = param["element"].First() as JObject;
+                        if (param.ContainsKey("text")) {
+                            JObject element = null;
+                            if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0)
+                                element = param["element"].First() as JObject;
                             string process_name = top_window.Value<string>("process_name");
                             string current_text = param.Value<string>("text");
                             succeeded = textInput(current_text, element, process_name);
@@ -501,7 +892,7 @@ namespace WinEvents {
                         }
                         if (succeeded) window_opened = false; /// 如果windowopen成功则等待窗口打开
                         break;
-                    case "WindowClose":  //todo
+                    case "WindowClose": 
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
                             succeeded = windowClose(element);
@@ -633,6 +1024,7 @@ namespace WinEvents {
 
 
         public object find_element(JObject element_obj) {
+            if (element_obj == null) return null;
             string src = element_obj.Value<string>("src");
             if (src == "win") {
                 if (element_obj["type"].ToString() == "TextRange") {
@@ -995,7 +1387,7 @@ namespace WinEvents {
         }
 
         public bool textInput(string current_text, JObject element, string process_name) {
-            if (element == null) return false;
+            //if (element == null) return false;
             if (current_text == null) return false;
             if (current_text == "") return true;
 
@@ -1058,7 +1450,10 @@ namespace WinEvents {
                 }
 
             } else {
-                Console.WriteLine("element not found: " + element.ToString());
+                Console.WriteLine("element not found");
+                if (element != null) {
+                    Console.WriteLine(element.ToString());
+                }
                 IUIAutomationElement current_element = UIController.getFocusedElement();
                 succeeded = do_textinput(current_element, current_text, process_name);
             }
@@ -1095,7 +1490,7 @@ namespace WinEvents {
                             int right = (int)((double)bbox.GetValue(0) + (double)bbox.GetValue(2));
                             int top = (int)(double)bbox.GetValue(1);
                             int bottom = (int)((double)bbox.GetValue(1) + (double)bbox.GetValue(3));
-                            do_triple_click((left+right)/2, (top+bottom)/2);
+                            do_triple_click((left + right) / 2, (top + bottom) / 2);
                         } else {
                             do_triple_click(element);
                         }
@@ -1112,8 +1507,10 @@ namespace WinEvents {
             }
             // todo: 剪切板中其它数据格式；剪切板总是失效
             string backup = Clipboard.GetText();
-            Clipboard.SetText(text);
-            SendKeys.SendWait("^v");
+            if (text != "") {
+                Clipboard.SetText(text);
+                SendKeys.SendWait("^v");
+            }
             if (backup != null && backup != "") {
                 Clipboard.SetText(backup);
             }

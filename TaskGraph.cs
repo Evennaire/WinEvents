@@ -99,11 +99,16 @@ namespace WinEvents {
                 for (int i = 0; i < operations.Count; i++) {
                     JObject op_data = operations[i] as JObject;
                     int index = i + 1;
-                    // 如果index是某一个dependency的input，且不是任何dependencies的output，则是slot
+                    // 如果index是某一个dependency(除same window)的input，且不是任何dependencies(除same window)的output，则是slot
                     // 如果是slot，而且判断为一个循环任务，而且op_data["param"]里有"element"且op_data["param"]["element"][0]["list"]中有内容，不为空，则为iterable
 
                     bool isSlot = false;
                     foreach (var dependency in dependencies_normal) {
+                        if (dependency["type"].ToString() == "Structure" &&
+                            dependency["additional"].ToString() == "same window") {
+                            continue;
+                        }
+
                         JArray inputs = (JArray)dependency["inputs"];
 
                         bool isInput = false;
@@ -119,6 +124,10 @@ namespace WinEvents {
                         }
                     }
                     foreach (var dependency in dependencies_normal) {
+                        if (dependency["type"].ToString() == "Structure" &&
+                            dependency["additional"].ToString() == "same window") {
+                            continue;
+                        }
                         int outputIndex = (int)dependency["output"];
                         if (outputIndex == index) {
                             isSlot = false;

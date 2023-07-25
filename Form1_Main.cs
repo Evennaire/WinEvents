@@ -880,6 +880,7 @@ namespace WinEvents {
             // 调用gpt发现依赖关系，生成graph文件
             stopwatch.Start();
             DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
+            //return;
             stopwatch.Stop();
             TimeSpan tt = stopwatch.Elapsed;
             double at = tt.TotalSeconds;

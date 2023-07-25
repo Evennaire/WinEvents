@@ -1,0 +1,9 @@
+You need to infer y based on the relation and x. You should only answer 'Text:"{}"'.
+
+relation: /*RELATION*/
+/*INPUTS*/
+/*OUTPUT*/
+
+relation: /*RELATION*/
+/*NEW_INPUTS*/
+y: 

@@ -776,8 +776,10 @@ namespace WinEvents {
             
         }
 
-        static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token, Form1_Main form) {
-            string this_frame = UITree.capture_screen(task_token, event_idx);
+        static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, Form1_Main form=null) {
+            if (task_token != null) {
+                string this_frame = UITree.capture_screen(task_token, event_idx);
+            }
             List<string> disabled_process = new List<string> { 
                 "WeChat", 
                 "Notion", 
@@ -796,7 +798,9 @@ namespace WinEvents {
                 string process_name = p.ProcessName;
                 string title = p.MainWindowTitle;
 
-                form.update_app(process_name);
+                if (form != null) {
+                    form.update_app(process_name);
+                }
  
                 if (process_name == "chrome" || title == "PCHelper") return null;
 
@@ -839,7 +843,7 @@ namespace WinEvents {
             
         }
 
-        public static void record_uitree_run(IUIAutomationElementArray element_arr, List<JObject> uitree_arr, int event_idx) {
+        public static void record_uitree_run(IUIAutomationElementArray element_arr, List<JObject> uitree_arr, int event_idx=0) {
             if (element_arr == null) return;
 
             JObject uitree = new JObject();

@@ -34,6 +34,14 @@ namespace WinEvents {
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
         static public SemaphoreSlim semaphore = new SemaphoreSlim(0);
 
+        // 规定没有参数的操作
+        static public List<string> operation_no_param = new List<string> {
+            Operation.Copy.ToString(),
+            Operation.Paste.ToString(),
+            Operation.Cut.ToString(),
+            Operation.Enter.ToString(),
+        };
+
 
         // 方法：从嵌入的资源中读取内容
         public static string GetEmbeddedResource(string resourceName) {
@@ -139,7 +147,7 @@ namespace WinEvents {
             }
 
             public static string call_gpt_35(string prompt) {
-                return "";
+                //return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);

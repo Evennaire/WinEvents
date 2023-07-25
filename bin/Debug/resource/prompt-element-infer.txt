@@ -1,0 +1,15 @@
+relation: /*RELATION*/
+/*INPUTS*/
+/*OUTPUT*/
+
+relation: /*RELATION*/
+/*NEW_INPUTS*/
+
+You need to infer y based on the relation and x. 
+Your answer y should be chosen only from the element nodes bellow. Please output the element node. You should answer in format 'id="{}", Element={element node}'. 
+
+Element nodes that you can choose:
+/*ELEMENTS*/
+
+So the answer is:
+y: 
