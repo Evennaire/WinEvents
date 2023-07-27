@@ -1380,8 +1380,16 @@ namespace WinEvents {
                     title = top_window.Value<string>("title");
                 }
 
+                
 
                 if (process_name == "Chrome") { // 2.Chrome浏览器
+                    var top_window_element = get_top_window_element();
+
+                    if (get_top_window(ref top_window_element)["process_name"].ToString() == "Chrome") {
+                        Console.WriteLine("already in chrome");
+                        return true;
+                    }
+
                     EnumWindows(delegate (IntPtr hWnd, int lParam) {
                         StringBuilder sb = new StringBuilder(256);
                         //get window name
@@ -1396,6 +1404,7 @@ namespace WinEvents {
                         return true;
                     }, 0);
 
+                    Console.WriteLine("swtiched to chrome");
                     return true;
 
                 } else {  // 3.切换到指定窗口

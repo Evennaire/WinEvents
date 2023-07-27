@@ -1,15 +1,15 @@
+This is a choice of the last round as an example:
 relation: /*RELATION*/
 /*INPUTS*/
 /*OUTPUT*/
 
+Now You need to choose new element y based on the relation and input x only from the elements nodes listed below on the new page. Please print the element id only in the format id="<the chosen id>".
+
 relation: /*RELATION*/
 /*NEW_INPUTS*/
-
-You need to infer y based on the relation and x. 
-Your answer y should be chosen only from the element nodes bellow. Please output the element node. You should answer in format 'id="{}", Element={element node}'. 
 
 Element nodes that you can choose:
 /*ELEMENTS*/
 
 So the answer is:
-y: 
+new y: 

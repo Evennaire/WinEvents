@@ -105,15 +105,33 @@ namespace WinEvents {
                 descrption = this.description.ToString(Formatting.None);
             }
 
+            
+
+            if (src == "chrome") {
+                string ret = "<" + this.type
+                + " id=\"" + this.id;
+
+                if (this.description.HasValues) {
+                    ret += "\" info=\"" + descrption;
+                }
+                if (this.text != "") {
+                    ret += "\" text=\"" + this.text;
+                }
+
+                ret += "\"/>";
+
+                return ret;
+            }
+
             return "<" + this.type
                 + " id=\"" + this.id
                 + "\" name=\"" + this.name
                 + "\" info=\"" + descrption
                 + "\" text=\"" + this.text
-                + "\" left=\"" + this.left
-                + "\" right=\"" + this.right
-                + "\" top=\"" + this.top
-                + "\" bottom=\"" + this.bottom
+                //+ "\" left=\"" + this.left
+                //+ "\" right=\"" + this.right
+                //+ "\" top=\"" + this.top
+                //+ "\" bottom=\"" + this.bottom
                 + "\"/>";
         }
 
@@ -222,6 +240,7 @@ namespace WinEvents {
         StreamWriter data_sw = null;
         List<JObject> data_list = null;
 
+        public static string regexPattern = @"^[\s—·!:\$\(\)*+,-./:;<=>?@[\\\]^_`{|}~]+$";
 
         // 外部调用
         public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path) {
@@ -556,8 +575,9 @@ namespace WinEvents {
                     center_y = (top + bottom) / 2;
                 }
 
+                
 
-                if (!text_only || (size > 0 && has_pos && (text_trim != "" || type == "INPUT" || type == "TEXTAREA"))) {
+                if (!text_only || (size > 0 && has_pos && ((text_trim != "" && !Regex.IsMatch(text, regexPattern)) || type == "INPUT" || type == "TEXTAREA"))) {
                     //Console.WriteLine(depth + " | " + type + " | " + name + " | " + text + " | " + xpath);
                     element.src = "chrome";
                     element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
@@ -638,20 +658,20 @@ namespace WinEvents {
 
                 // 找邻近文本，包括前后sibling，parent，parent的前后sibling
                 JArray text_around = new JArray();
-                if (element.prevSibling() != null && element.prevSibling().text != "") {
+                if (element.prevSibling() != null && element.prevSibling().text != "" && !Regex.IsMatch(element.prevSibling().text, regexPattern)) {
                     text_around.Add(element.prevSibling().text);
                 }
-                if (element.nextSibling() != null && element.nextSibling().text != "") {
+                if (element.nextSibling() != null && element.nextSibling().text != "" && !Regex.IsMatch(element.nextSibling().text, regexPattern)) {
                     text_around.Add(element.nextSibling().text);
                 }
                 if (element.parent != null) {
-                    if (element.parent.text != "") {
+                    if (element.parent.text != "" && !Regex.IsMatch(element.parent.text, regexPattern)) {
                         text_around.Add(element.parent.text);
                     }
-                    if (element.parent.prevSibling() != null && element.parent.prevSibling().text != "") {
+                    if (element.parent.prevSibling() != null && element.parent.prevSibling().text != "" && !Regex.IsMatch(element.parent.prevSibling().text, regexPattern)) {
                         text_around.Add(element.parent.prevSibling().text);
                     }
-                    if (element.parent.nextSibling() != null && element.parent.nextSibling().text != "") {
+                    if (element.parent.nextSibling() != null && element.parent.nextSibling().text != "" && !Regex.IsMatch(element.parent.nextSibling().text, regexPattern)) {
                         text_around.Add(element.parent.nextSibling().text);
                     }
                 }
@@ -664,7 +684,7 @@ namespace WinEvents {
                 JArray text_inside = new JArray();
                 if (element.children.Count > 0) {
                     foreach (var child in element.children) {
-                        if (child.text != "") {
+                        if (child.text != "" &&  !Regex.IsMatch(child.text, regexPattern)) {
                             text_inside.Add(child.text);
                         }
                     }

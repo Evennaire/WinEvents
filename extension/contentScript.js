@@ -306,6 +306,13 @@ chrome.runtime.onMessage.addListener(
 
 
 
+    } else if (request.type === "uitree") {
+
+      dom_tree = get_dom()
+      var data = {uitree: dom_tree, success: true}
+      var res = {cmd: "UITreeDone", data: data, request: request}
+      sendResponse(res)
+
     } else if (request.type === "automate") {/// replay
       // wait until loaded
 
@@ -422,6 +429,15 @@ chrome.runtime.onMessage.addListener(
           }
         )
 
+      } else if (request.op === "Copy") {
+        console.log("copy copied ")
+        document.execCommand("copy");
+        success = true
+        var data = {op: request.op, success: success}
+        var res = {cmd: "AutomateDone", data: data, request: request}
+        console.log("copy done")
+        sendResponse(res)
+
       } else if (request.op === "SelectText") {
         retryCount = 0;
         findElement(request.param.element[0].origin_info.root_info,
@@ -429,23 +445,27 @@ chrome.runtime.onMessage.addListener(
 
             var success = false
             if (element != null) {
-              var text = request.param.text
+              var text = ""//request.param.text
               console.log("!!!!!!!!!!!try select text " + text)
-              
+              element.focus()
               if (window.getSelection) {
                 var selection = window.getSelection();
                 var elementText = element.textContent;
                 console.log("elementext: "+ elementText)
-                if (elementText.includes(text)) {
+                if (text != "" && elementText.includes(text)) {
                   console.log("include")
                   var startIndex = elementText.indexOf(text);
                   var endIndex = startIndex + text.length;
-            
+
+
                   var range = document.createRange();
+
+                  range.selectNodeContents(element);
+                  
+                  
                   var currentNode = element.firstChild;
                   var accumulatedLength = 0;
                   var foundStartNode = false;
-            
                   while (currentNode) {
                     if (currentNode.nodeType === Node.TEXT_NODE) {
                       var nodeLength = currentNode.length;
@@ -473,7 +493,9 @@ chrome.runtime.onMessage.addListener(
                 } else {
                   console.log("select all")
                   selection.selectAllChildren(element);
+                  //element.focus()
                 }
+                
             
                 success = true;
               }

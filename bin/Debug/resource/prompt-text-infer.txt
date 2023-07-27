@@ -1,9 +1,10 @@
-You need to infer y based on the relation and x. You should only answer 'Text:"{}"'.
+You need to infer y based on the relation and x according to the example. The new text y should not be the same as the old text output y. You should only answer 'Text:"{}"'.
 
+Example:
 relation: /*RELATION*/
 /*INPUTS*/
 /*OUTPUT*/
 
 relation: /*RELATION*/
 /*NEW_INPUTS*/
-y: 
+new y: 
