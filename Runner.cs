@@ -45,6 +45,7 @@ namespace WinEvents {
         public string selected_text_chrome = "";
 
 
+
         int iter_time = 0;
         private List<JObject> new_ops = new List<JObject>();
         // D1: 第几步; D2: 第几个iter
@@ -750,37 +751,52 @@ namespace WinEvents {
                         new_element["list"][direction]["index"] = new_index;
                         new_element["list"][direction]["path"] = new JArray(path);
 
-
-                        /*
-
-                        // siblings 里没有
-                        JArray siblings = old_element["list"][direction]["siblings"] as JArray;
-                        foreach (JObject sibling in siblings) {
-                            Console.WriteLine(sibling);
-                            if (int.Parse(sibling["index"].ToString()) == new_index) {
-                                new_element = sibling["element"] as JObject;
-                                Console.WriteLine("found " + new_element);
-                                new_element["list"] = old_element["list"];
-                                
-                                break;
+                        if (((JObject)new_op["param"]).ContainsKey("element") 
+                            && ((JArray)new_op["param"]["element"]).Count > 0) {
+                            // 已有element参数
+                            if (((JArray)new_op["param"]["element"]).Count > 1) {
+                                // 替换
+                                new_op["param"]["element"][output_ele_index] = new_element;
+                            } else if (((JArray)new_op["param"]["element"]).Count == 1 && output_ele_index == 0) {
+                                // 向前插入
+                                ((JArray)new_op["param"]["element"]).Insert(0, new_element);
+                            } else {
+                                // 添加
+                                ((JArray)new_op["param"]["element"]).Add(new_element);
                             }
+                        } else {
+                            new_op["param"]["element"] = new JArray() { new_element };
                         }
-                        */
 
-                        // todo : output_ele_index
-                        new_op["param"]["element"] = new JArray() { new_element };
+                        //Console.WriteLine(new_op);
 
                     } else if (match_same.Success) {
                         // 2. same element
                         int output_ele_index = int.Parse(match_same.Groups[1].Value);
                         int input_ele_index = int.Parse(match_same.Groups[2].Value);
                         Console.WriteLine("same element " + output_ele_index + " " + input_ele_index);
-                        //if (output_ele_index == 0) {
-                        // todo : output_ele_index
-                        new_op["param"]["element"] = new JArray() { input_op_new["param"]["element"][output_ele_index] };
-                       
-                        
-                        //Console.WriteLine(inputs_param[0]);
+
+                        JObject new_element = input_op_new["param"]["element"][input_ele_index] as JObject;
+
+                        if (((JObject)new_op["param"]).ContainsKey("element")
+                            && ((JArray)new_op["param"]["element"]).Count > 0) {
+                            // 已有element参数
+                            if (((JArray)new_op["param"]["element"]).Count > 1) {
+                                // 替换
+                                new_op["param"]["element"][output_ele_index] = new_element;
+                            } else if (((JArray)new_op["param"]["element"]).Count == 1 && output_ele_index == 0) {
+                                // 向前插入
+                                ((JArray)new_op["param"]["element"]).Insert(0, new_element);
+                            } else {
+                                // 添加
+                                ((JArray)new_op["param"]["element"]).Add(new_element);
+                            }
+                        } else {
+                            new_op["param"]["element"] = new JArray() { new_element };
+                        }
+
+                        //Console.WriteLine(new_op);
+
                     } else if (additional == "same window") {
                         // 3. same window
                         Console.WriteLine("same window");
