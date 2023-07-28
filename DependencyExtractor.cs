@@ -35,6 +35,10 @@ namespace WinEvents {
             indexed_inputs = indexed_inputs.Replace("\n", "\\n");
             Console.WriteLine(indexed_inputs.Replace("\\n", "\n"));
 
+            // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
+            string res = "";
+            string res2 = "";
+
             // prompt1组装和预处理
             string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.txt");
             string prompt1 = File.ReadAllText(promptFilePath1);
@@ -43,9 +47,26 @@ namespace WinEvents {
             prompt1 += indexed_inputs.Replace("\"", "\\\"");
             prompt1 += "\\n\\nOutput:\\n\\n";
 
-            // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
+            // prompt2组装和预处理
+            string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
+            string prompt2 = File.ReadAllText(promptFilePath2);
+            prompt2 = prompt2.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+            prompt2 += "\\n\\nInput:\\n\\n";
+            prompt2 += indexed_inputs.Replace("\"", "\\\"");
+            prompt2 += "\\n\\nOutput:\\n\\n";
+
             // prompt1调用
-            string res = Utils.GPT.call_gpt_4(prompt1);
+            Task task = Task.Factory.StartNew(() => {
+                res = Utils.GPT.call_gpt_4(prompt1);
+            });
+
+            // prompt2调用
+            Task task2 = Task.Factory.StartNew(() => {
+                res2 = Utils.GPT.call_gpt_4(prompt2);
+            });
+
+            Task.WaitAll(task, task2);
+
             JArray dependencies = res2dependencies(res);
             Trace.WriteLine(dependencies, "【gpt result1】");
             dependencies = dependencies_filter(dependencies, data_arr);
@@ -55,16 +76,7 @@ namespace WinEvents {
             Trace.WriteLine(dependencies, "【普通依赖关系结果】");
 
             JArray dependencies_normal = dependencies.DeepClone() as JArray;
-
-            // prompt2组装和预处理
-            string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
-            string prompt2 = File.ReadAllText(promptFilePath2);
-            prompt2 = prompt2.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
-            prompt2 += "\\n\\nInput:\\n\\n";
-            prompt2 += indexed_inputs.Replace("\"", "\\\"");
-            prompt2 += "\\n\\nOutput:\\n\\n";
-            // prompt2调用
-            string res2 = Utils.GPT.call_gpt_4(prompt2);
+            
             JArray dependencies2 = res2dependencies(res2);
             if (dependencies2 != null)
                 Trace.WriteLine(dependencies2, "gpt result2【迭代关系结果】");
