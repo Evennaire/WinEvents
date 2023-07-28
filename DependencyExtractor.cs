@@ -429,12 +429,12 @@ namespace WinEvents {
                                 // 找到了
                                 JArray inputs = new JArray { j + 1 };
                                 JObject structure_dependency = new JObject() {
-                                        { "output", i + 1 },
-                                        { "type", "Structure" },
-                                        { "class", "relate" },
-                                        { "additional", "same window" },
-                                        { "inputs", inputs }
-                                    };
+                                    { "output", i + 1 },
+                                    { "type", "Structure" },
+                                    { "class", "relate" },
+                                    { "additional", "same window" },
+                                    { "inputs", inputs }
+                                };
                                 results.Add(structure_dependency);
                                 break;
 
