@@ -120,9 +120,18 @@ namespace WinEvents {
                         }
                     }
                     Utils.semaphore.Release();
+                } else if (received["cmd"].ToString() == "UITreeDone") {
+                    JObject jsonObject = (JObject)received["data"];// data: {op, success}
+                    JObject uitree = jsonObject["uitree"] as JObject;
+                    bool success = (bool)jsonObject["success"];
+                    if (mainForm.script != null) {
+                        //Console.WriteLine(mainForm.script.todo_type + " " + op);
+                        mainForm.script.uitree = uitree;
+                    }
+                    Utils.semaphore.Release();
                 }
-                
-                
+
+
 
             } catch (Exception e) {
                 Console.WriteLine("exception: " + e.ToString());

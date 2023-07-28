@@ -128,24 +128,52 @@ namespace WinEvents {
 
             Dictionary<int, List<JObject>> outputLinks = new Dictionary<int, List<JObject>>();
             Dictionary<int, List<JObject>> outputLinks_iterable = new Dictionary<int, List<JObject>>();
+            JArray restoredDependencies = new JArray();
+            JArray restoredDependencies_iterable = new JArray();
 
             foreach (JObject link in links) {
                 if (link.ContainsKey("category")) {
                     int output = link.Value<int>("to");
                     if (link.Value<string>("task_type") == "normal") {
-                        if (!outputLinks.ContainsKey(output)) {
-                            outputLinks[output] = new List<JObject>();
+                        if (link.Value<string>("type") != "Structure") { // 对于Text和Element依赖需要合并output相同的依赖
+                            if (!outputLinks.ContainsKey(output)) {
+                                outputLinks[output] = new List<JObject>();
+                            }
+                            outputLinks[output].Add(link);
+
+                        } else { // 对于Structure依赖不需要合并，直接加入
+                            var dependency = new JObject();
+                            dependency["output"] = output;
+                            dependency["class"] = link.Value<string>("class");
+                            dependency["additional"] = link.Value<string>("info");
+                            dependency["type"] = link.Value<string>("type");
+                            dependency["inputs"] = new JArray() { link.Value<int>("from") };
+
+                            restoredDependencies.Add(dependency);
                         }
-                        outputLinks[output].Add(link);
                     } else if (link.Value<string>("task_type") == "iter") {
-                        if (!outputLinks_iterable.ContainsKey(output)) {
-                            outputLinks_iterable[output] = new List<JObject>();
+                        if (link.Value<string>("type") != "Structure") { // 对于Text和Element依赖需要合并output相同的依赖
+                            if (!outputLinks_iterable.ContainsKey(output)) {
+                                outputLinks_iterable[output] = new List<JObject>();
+                            }
+                            outputLinks_iterable[output].Add(link);
+
+                        } else {
+                            var dependency = new JObject();
+                            dependency["output"] = output;
+                            dependency["class"] = link.Value<string>("class");
+                            dependency["additional"] = link.Value<string>("info");
+                            dependency["type"] = link.Value<string>("type");
+                            dependency["inputs"] = new JArray() { link.Value<int>("from") };
+
+                            restoredDependencies_iterable.Add(dependency);
                         }
-                        outputLinks_iterable[output].Add(link);
                     }
+
+                    
                 }
             }
-            JArray restoredDependencies = new JArray();
+
             foreach (var kvp in outputLinks) {
                 int output = kvp.Key;
                 List<JObject> links_same_output = kvp.Value;
@@ -161,7 +189,6 @@ namespace WinEvents {
                 
             }
 
-            JArray restoredDependencies_iterable = new JArray();
             foreach (var kvp in outputLinks_iterable) {
                 int output = kvp.Key;
                 List<JObject> links_same_output = kvp.Value;

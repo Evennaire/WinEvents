@@ -1,0 +1,5 @@
+You need to infer y based on the relation, iteration number and x (if exists). Your answer should contain 'y2: Text:"{}"','y3: Text:"{}"', ...
+
+/*INPUTS_ITERS*/
+
+/*TO_INFER*/

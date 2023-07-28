@@ -212,7 +212,7 @@ function send(data) {
     //console.log("ready state: "+ connection.readyState)
     if (connection.readyState != 1) {
     } else {
-        console.log("sent binary " + data)
+        console.log("sent binary ", data)
         const encoder = new TextEncoder();
         const encodedData = encoder.encode(JSON.stringify(data));
         connection.send(encodedData);
@@ -336,12 +336,32 @@ async function automate_callback(response) {// response: {cmd: "AutomateDone", d
     return true
 }
 
+async function uitree_callback(response) {// response: {cmd: "AutomateDone", data: {op:"click", success:true}, request: {}}
+    automate_time_window = false
+    console.log('来自content的回复：'+JSON.stringify(response));
+    // 如果网页刷新或新开了一个网页
+    if ( (response === undefined)) { // 其实返回值是undefined已经可以说明在automate的时候网页刷新了
+        console.log("网页已刷新，重发消息")
+        await wait(1000);
+        // 等待网页加载完成
+        while (readyState != 'complete') {
+            await wait(500);
+        }
+        page_refresh_status = "none"
+        automate_time_window = true
+        sendMessageToContentScript(automate_request, uitree_callback)
+    } else {
+        send(response)
+    }
+    return true
+}
+
 
 // request: {type: "automate", op: "Click", param: {}}
 async function receive(data, callback_send){
-    console.log(data)
+    //console.log(data)
     var request = JSON.parse(data);
-    console.log("bg received: " + request)
+    console.log("!!!!!!!!!!!! BackGround received: ", request)
     if (request.type === 'get') {
         sendMessageToContentScript(
             request,
@@ -354,12 +374,12 @@ async function receive(data, callback_send){
     } else if (request.type === 'automate') {
         if (request.op === "Click" || 
             request.op === "TextInput" ||
-            //request.op === "Copy" ||
+            request.op === "Copy" ||
             request.op === "Paste" ||
             //request.op === "Cut" ||
             //request.op === "DoubleClick" ||
             request.op === "SelectText") {
-            console.log("sending to content... " + readyState)
+            console.log("try automate, sending to content... " + readyState)
             // chrome.tabs.onUpdated.addListener(function listener (tabId, info) {
             //     console.log("onupdated " + tabId + " " + info.status)
             //     if (info.status === 'complete' && tabId === tab.id) {
@@ -400,6 +420,19 @@ async function receive(data, callback_send){
             callback_send(response)
         }
 
+    } else if (request.type === 'uitree') {
+        console.log("try get uitree, sending to content... " + readyState)
+        await wait(1000);
+        while (readyState != 'complete') {
+            console.log("wating for content script ready... " + readyState)
+            await wait(500);
+        }
+        console.log("send to content..")
+        page_refresh_status = "none"
+        automate_time_window = true
+        automate_request = request
+        sendMessageToContentScript(request, uitree_callback)
+
     }
     
 }
@@ -414,10 +447,25 @@ async function receive(data, callback_send){
 // send
 function sendMessageToContentScript(message, callback) {
 	chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
-        console.log("background sent to " + tabs[0].id)
-		chrome.tabs.sendMessage(tabs[0].id, message, function(response) {
-			if(callback) callback(response);
-		});
+        var valid_id = -1
+        for (const tab of tabs) {
+            if ("id" in tab) {
+              console.log("valid id: ", tab.id);
+              valid_id = tab.id;
+              break;
+            }
+        }
+
+        if (valid_id === -1) {
+            callback(undefined)
+
+        } else {
+            console.log("background sent to " + valid_id)
+            chrome.tabs.sendMessage(valid_id, message, function(response) {
+                if(callback) callback(response);
+            });
+        }
+        
 	});
 }
 

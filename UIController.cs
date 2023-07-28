@@ -776,8 +776,10 @@ namespace WinEvents {
             
         }
 
-        static public IUIAutomationElementArray cache_uitree(int event_idx, string task_token, Form1_Main form) {
-            string this_frame = UITree.capture_screen(task_token, event_idx);
+        static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, Form1_Main form=null) {
+            if (task_token != null) {
+                string this_frame = UITree.capture_screen(task_token, event_idx);
+            }
             List<string> disabled_process = new List<string> { 
                 "WeChat", 
                 "Notion", 
@@ -796,7 +798,9 @@ namespace WinEvents {
                 string process_name = p.ProcessName;
                 string title = p.MainWindowTitle;
 
-                form.update_app(process_name);
+                if (form != null) {
+                    form.update_app(process_name);
+                }
  
                 if (process_name == "chrome" || title == "PCHelper") return null;
 
@@ -839,7 +843,7 @@ namespace WinEvents {
             
         }
 
-        public static void record_uitree_run(IUIAutomationElementArray element_arr, List<JObject> uitree_arr, int event_idx) {
+        public static void record_uitree_run(IUIAutomationElementArray element_arr, List<JObject> uitree_arr, int event_idx=0) {
             if (element_arr == null) return;
 
             JObject uitree = new JObject();
@@ -1376,8 +1380,16 @@ namespace WinEvents {
                     title = top_window.Value<string>("title");
                 }
 
+                
 
                 if (process_name == "Chrome") { // 2.Chrome浏览器
+                    var top_window_element = get_top_window_element();
+
+                    if (get_top_window(ref top_window_element)["process_name"].ToString() == "Chrome") {
+                        Console.WriteLine("already in chrome");
+                        return true;
+                    }
+
                     EnumWindows(delegate (IntPtr hWnd, int lParam) {
                         StringBuilder sb = new StringBuilder(256);
                         //get window name
@@ -1392,6 +1404,7 @@ namespace WinEvents {
                         return true;
                     }, 0);
 
+                    Console.WriteLine("swtiched to chrome");
                     return true;
 
                 } else {  // 3.切换到指定窗口

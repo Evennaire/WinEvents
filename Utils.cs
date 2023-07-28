@@ -34,6 +34,14 @@ namespace WinEvents {
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
         static public SemaphoreSlim semaphore = new SemaphoreSlim(0);
 
+        // 规定没有参数的操作
+        static public List<string> operation_no_param = new List<string> {
+            Operation.Copy.ToString(),
+            Operation.Paste.ToString(),
+            Operation.Cut.ToString(),
+            Operation.Enter.ToString(),
+        };
+
 
         // 方法：从嵌入的资源中读取内容
         public static string GetEmbeddedResource(string resourceName) {
@@ -95,11 +103,20 @@ namespace WinEvents {
                 request.ContentType = "application/json";
                 request.Timeout = 10 * 60 * 1000; // 设置超时时间，单位为毫秒 10分钟
 
-                string requestBody = $@"{{
-                    ""model"": ""gpt-4-0613"",
-                    ""messages"": [{{""role"": ""user"", ""content"": ""{prompt}""}}],
-                    ""temperature"": 0
-                }}";
+                JObject messages = new JObject() {
+                    { "role", "user"},
+                    { "content", prompt},
+                };
+
+                JObject request_obj = new JObject() {
+                    { "model" , "gpt-4-0613"},
+                    { "messages", new JArray() {messages } },
+                    { "temperature", 0.2 }
+                };
+
+                Console.WriteLine(request_obj);
+
+                string requestBody = request_obj.ToString();
 
                 Console.WriteLine("Request to GPT: " + requestBody);
 
@@ -131,6 +148,12 @@ namespace WinEvents {
                             using (StreamReader reader = new StreamReader(responseStream)) {
                                 string errorJson = reader.ReadToEnd();
                                 Console.WriteLine(errorJson);
+                                JObject error = JObject.Parse(errorJson);
+                                if (error["error"]["code"].ToString() == "rate_limit_exceeded") {
+                                    Thread.Sleep(2000);
+                                    return call_gpt_4(prompt);
+                                }
+                                
                                 return "";
                             }
                         }
@@ -139,7 +162,7 @@ namespace WinEvents {
             }
 
             public static string call_gpt_35(string prompt) {
-                return "";
+                //return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
@@ -147,13 +170,25 @@ namespace WinEvents {
                 request.Headers["Authorization"] = "Bearer " + apiKey;
                 request.ContentType = "application/json";
 
-                string requestBody = $@"{{
-                    ""model"": ""gpt-3.5-turbo"",
-                    ""messages"": [{{""role"": ""user"", ""content"": ""{prompt}""}}],
-                    ""temperature"": 0
-                }}";
+                JObject message = new JObject() {
+                    { "role", "user"},
+                    { "content", prompt },
+                };
 
-                Console.WriteLine(requestBody);
+                JObject request_obj =  new JObject() { 
+                    { "model" , "gpt-3.5-turbo-16k-0613"},
+                    { "messages", new JArray() { message } },
+                    { "temperature", 0.9 },
+                    { "max_tokens", 2048 },
+                    { "top_p", 1 },
+                    { "frequency_penalty", 0},
+                    { "presence_penalty", 0},
+                };
+
+                Console.WriteLine(request_obj);
+
+                string requestBody = request_obj.ToString();
+
 
                 byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
                 request.ContentLength = byteArray.Length;

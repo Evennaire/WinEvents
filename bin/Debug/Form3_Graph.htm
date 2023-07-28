@@ -167,7 +167,7 @@
                     });
 
                     if (set_iter_key != null) { 
-                        // 修改节点的param_type：把所有循环节点取消循环，且对仅有出边没有入边的节点设置为slot
+                        // 修改节点的param_type：把所有循环节点取消循环，且对仅有出边没有入边（不包括same window）的节点设置为slot
                         myDiagram.nodes.each(function (node) {
                             if (node.data.param_type && node.data.param_type === "iter") {
                                 node.data.param_type = "normal";
@@ -175,12 +175,12 @@
 
                             var outEdges = node.findLinksOutOf();
                             var hasDependencyOutEdge = outEdges.any(function (edge) {
-                                return edge.category === "Dependency";
+                                return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                             });
 
                             var inEdges = node.findLinksInto();
                             var hasDependencyInEdge = inEdges.any(function (edge) {
-                                return edge.category === "Dependency";
+                                return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                             });
 
                             if (node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
@@ -226,18 +226,18 @@
                     });
 
                     if (set_iter_key != null && set_iter_key === "") {
-                        // 修改节点的param_type：对仅有出边没有入边的可迭代点设置为迭代点
+                        // 修改节点的param_type：对仅有出边没有入边（不包括same window）的可迭代点设置为迭代点
                         var has_iter = false;
                         myDiagram.nodes.each(function (node) {
 
                             var outEdges = node.findLinksOutOf();
                             var hasDependencyOutEdge = outEdges.any(function (edge) {
-                                return edge.category === "Dependency";
+                                return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                             });
 
                             var inEdges = node.findLinksInto();
                             var hasDependencyInEdge = inEdges.any(function (edge) {
-                                return edge.category === "Dependency";
+                                return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                             });
 
                             if (node.data.iterable === "true" && node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
@@ -596,10 +596,14 @@
 
                         },
                         new go.Binding("curviness", "type", function (type) {
-                            if (type === "Text") {
-                                return 60;
-                            } else if (type === "Element" || type === "Structure") {
-                                return -60;
+                            const min = 50;
+                            const max = 200;
+                            const randomInt = Math.floor(Math.random() * (max - min + 1)) + min;
+
+                            if (type === "Text" || type === "Element") {
+                                return randomInt;
+                            } else if (type === "Structure") {
+                                return -randomInt;
                             } else {
                                 return 60;
                             }
@@ -617,7 +621,7 @@
                                 } else if (type === "Element") {
                                     return "green";
                                 } else {
-                                    return "black";
+                                    return "gray";
                                 }
                             }),
                         ),
@@ -629,7 +633,7 @@
                                 } else if (type === "Element") {
                                     return "green";
                                 } else {
-                                    return "black";
+                                    return "gray";
                                 }
                             }),
                             new go.Binding("fill", "type", function (type) {
@@ -638,7 +642,7 @@
                                 } else if (type === "Element") {
                                     return "green";
                                 } else {
-                                    return "black";
+                                    return "gray";
                                 }
                             }),
                         ),
@@ -758,6 +762,7 @@
                     link.category = "Dependency";
                     link.data.info = "Edit this Dependency";
                     link.data.class = "relate";
+                    link.data.task_type = document.querySelector('input[name="option"]:checked').value;
                     if (toNode.data.type === "TextInput") {
                         link.data.type = "Text";
                     } else {

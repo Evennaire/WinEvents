@@ -15,7 +15,7 @@ If it is an action with element parameter (except "Input text" action), the rela
 (D) Input "HCI" in search box, then Select element with text "Human–computer interaction - Wikipedia". y=relate<element most related to>(x).
 (E) Select element with column header "1月3日单板" in table 1, then select element with column header "1月3日单板" in another table. y=relate<element with same column header>(x). 
 
-Especially, the index of y should be larger than x, which means the parameter must come from the previous parameters.
+Especially, the index of y should be larger than x, which means the parameter must come from the previous parameters. Also, Copy, Paste and other types of actions without parameters should not be the input or output of a dependency.
 
 For example:
 

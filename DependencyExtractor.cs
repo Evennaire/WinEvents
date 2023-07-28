@@ -55,6 +55,7 @@ namespace WinEvents {
             prompt2 += indexed_inputs.Replace("\"", "\\\"");
             prompt2 += "\\n\\nOutput:\\n\\n";
 
+
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
                 res = Utils.GPT.call_gpt_4(prompt1);
@@ -154,9 +155,7 @@ namespace WinEvents {
                     ret += $" App: {top_window["process_name"]}.";
                 }
 
-                if (type == Operation.Copy.ToString()
-                    || type == Operation.Paste.ToString()
-                    || type == Operation.Cut.ToString()) {
+                if (Utils.operation_no_param.Contains(type)) {
                     return ret;
                 }
 
@@ -273,20 +272,13 @@ namespace WinEvents {
                 }
 
                 // 去掉Copy Paste等没有参数的操作
-                List<string> invalid_operation = new List<string> {
-                    Operation.Copy.ToString(),
-                    Operation.Paste.ToString(),
-                    Operation.Cut.ToString(),
-                    Operation.Enter.ToString(),
-                };
-
                 JObject output_op = data_arr[output - 1] as JObject;
-                if (invalid_operation.Contains(output_op["type"].ToString())) {
+                if (Utils.operation_no_param.Contains(output_op["type"].ToString())) {
                     is_valid = false;
                 }
                 foreach (int input in inputs) {
                     JObject input_op = data_arr[input - 1] as JObject;
-                    if (invalid_operation.Contains(input_op["type"].ToString())) {
+                    if (Utils.operation_no_param.Contains(input_op["type"].ToString())) {
                         is_valid = false;
                         break;
                     }
@@ -309,136 +301,149 @@ namespace WinEvents {
         public JArray extract_structure_dependencies(JArray data_arr) {
             JArray results = new JArray();
 
-            // 检查两个操作的参数的element是否一样
+            
+            // every output
             for (int i = 0; i < data_arr.Count; i++) {
-                for (int j = i-1; j >=0; j--) {
-                    JObject param_input = data_arr[j]["param"] as JObject;
-                    JObject param_output = data_arr[i]["param"] as JObject;
-                    if (param_input.ContainsKey("element") && param_output.ContainsKey("element")
-                        && !param_input.ContainsKey("text") && !param_output.ContainsKey("text")
-                        && ((JArray)param_input["element"]).Count > 0
-                        && ((JArray)param_input["element"]).Count == ((JArray)param_output["element"]).Count) {
+                // 先检查element参数
+                JObject param_output = data_arr[i]["param"] as JObject;
+                if (!Utils.operation_no_param.Contains(data_arr[i]["type"].ToString())
+                    && param_output.ContainsKey("element") && ((JArray)param_output["element"]).Count > 0) {
+                    
+                    for (int output_ele_index = 0; output_ele_index < ((JArray)param_output["element"]).Count; output_ele_index++) {
 
-                        // 1.判断是否相同
-                        bool is_same = true;
-                        bool is_same_list_all = true;
-                        //Console.WriteLine($" ==== checking same element...{i} {j}");
-                        for (int k = 0; k < ((JArray)param_input["element"]).Count; k++) {
-                            JObject element1 = ((JArray)param_input["element"])[k] as JObject;
-                            JObject element2 = ((JArray)param_output["element"])[k] as JObject;
-                            if (!UIExtractor.compare_element(element1, element2)) {
-                                is_same = false;
-                            }
-                        }
+                        // every input
+                        for (int j = i - 1; j >= 0; j--) {
+                            JObject param_input = data_arr[j]["param"] as JObject;
+                            if (!Utils.operation_no_param.Contains(data_arr[j]["type"].ToString())
+                                && param_input.ContainsKey("element") && ((JArray)param_input["element"]).Count > 0) {
 
-                        if (is_same) {
-                            JArray inputs = new JArray { j + 1 };
-                            JObject structure_dependency = new JObject() {
-                                { "output", i + 1 },
-                                { "type", "Structure" },
-                                { "class", "relate" },
-                                { "additional", "same element" },
-                                { "inputs", inputs }
-                            };
-                            results.Add(structure_dependency);
-                        } else {
-                            // 2.判断是否在同一列表
-                            string direction_all = "";
-                            int interval_all = 0;
-                            //Console.WriteLine($" ==== checking same list...{i} {j}");
-
-                            for (int k = 0; k < ((JArray)param_input["element"]).Count; k++) {
-                                JObject element1 = ((JArray)param_input["element"])[k] as JObject;
-                                JObject element2 = ((JArray)param_output["element"])[k] as JObject;
-
+                                bool is_same = false;
                                 bool is_same_list = false;
                                 string direction = "";
                                 int interval = 0;
+                                int input_ele_i = -1;
 
-                                if (element1["list"].HasValues && element2["list"].HasValues) {
-                                    
-                                    JObject horizontal_1 = element1["list"]["horizontal"] as JObject;
-                                    JObject vertical_1 = element1["list"]["vertical"] as JObject;
-                                    JObject horizontal_2 = element2["list"]["horizontal"] as JObject;
-                                    JObject vertical_2 = element2["list"]["vertical"] as JObject;
+                                for (int input_ele_index = 0; input_ele_index < ((JArray)param_input["element"]).Count; input_ele_index++) {
+                                    JObject element_input = ((JArray)param_input["element"])[input_ele_index] as JObject;
+                                    JObject element_output = ((JArray)param_output["element"])[output_ele_index] as JObject;
+
+                                    // 1. 判断是否相同元素
+                                    if (UIExtractor.compare_element(element_input, element_output)) {
+                                        is_same = true;
+                                        input_ele_i = input_ele_index;
+                                        break;
+                                    }
+
+                                    // 2. 判断是否在同一列表
+                                    if (element_input["list"].HasValues && element_output["list"].HasValues) {
+
+                                        JObject horizontal_1 = element_input["list"]["horizontal"] as JObject;
+                                        JObject vertical_1 = element_input["list"]["vertical"] as JObject;
+                                        JObject horizontal_2 = element_output["list"]["horizontal"] as JObject;
+                                        JObject vertical_2 = element_output["list"]["vertical"] as JObject;
 
 
-                                    if (!is_same_list && horizontal_1 != null && horizontal_2 != null) {
-                                        //Console.WriteLine("checking row...");
-                                        if (UIExtractor.compare_element(horizontal_1["parent"] as JObject, horizontal_2["parent"] as JObject)) {
-                                            JArray siblings_1 = horizontal_1["siblings"] as JArray;
-                                            JArray siblings_2 = horizontal_2["siblings"] as JArray;
-                                            foreach (JObject sibling_1 in siblings_1) {
-                                                if (UIExtractor.compare_element(sibling_1["element"] as JObject, element2)) {
-                                                    is_same_list = true;
-                                                    direction = "horizontal";
-                                                    interval = horizontal_2.Value<int>("index") - horizontal_1.Value<int>("index");
-                                                    //Console.WriteLine($" is same row with interval {interval}");
-                                                    break;
+                                        if (!is_same_list && horizontal_1 != null && horizontal_2 != null) {
+                                            //Console.WriteLine("checking row...");
+                                            if (UIExtractor.compare_element(horizontal_1["parent"] as JObject, horizontal_2["parent"] as JObject)) {
+                                                JArray siblings_1 = horizontal_1["siblings"] as JArray;
+                                                JArray siblings_2 = horizontal_2["siblings"] as JArray;
+                                                foreach (JObject sibling_1 in siblings_1) {
+                                                    if (UIExtractor.compare_element(sibling_1["element"] as JObject, element_output)) {
+                                                        is_same_list = true;
+                                                        direction = "horizontal";
+                                                        interval = horizontal_2.Value<int>("index") - horizontal_1.Value<int>("index");
+                                                        input_ele_i = input_ele_index;
+                                                        //Console.WriteLine($" is same row with interval {interval}");
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        if (!is_same_list && vertical_1 != null && vertical_2 != null) {
+                                            //Console.WriteLine("checking col...");
+                                            if (UIExtractor.compare_element(vertical_1["parent"] as JObject, vertical_2["parent"] as JObject)) {
+                                                JArray siblings_1 = vertical_1["siblings"] as JArray;
+                                                JArray siblings_2 = vertical_2["siblings"] as JArray;
+                                                foreach (JObject sibling_1 in siblings_1) {
+                                                    if (UIExtractor.compare_element(sibling_1["element"] as JObject, element_output)) {
+                                                        is_same_list = true;
+                                                        direction = "vertical";
+                                                        interval = vertical_2.Value<int>("index") - vertical_1.Value<int>("index");
+                                                        input_ele_i = input_ele_index;
+                                                        //Console.WriteLine($" is same col with interval {interval}");
+                                                        break;
+                                                    }
                                                 }
                                             }
                                         }
                                     }
 
-                                    if (!is_same_list && vertical_1 != null && vertical_2 != null) {
-                                        //Console.WriteLine("checking col...");
-                                        if (UIExtractor.compare_element(vertical_1["parent"] as JObject, vertical_2["parent"] as JObject)) {
-                                            JArray siblings_1 = vertical_1["siblings"] as JArray;
-                                            JArray siblings_2 = vertical_2["siblings"] as JArray;
-                                            foreach (JObject sibling_1 in siblings_1) {
-                                                if (UIExtractor.compare_element(sibling_1["element"] as JObject, element2)) {
-                                                    is_same_list = true;
-                                                    direction = "vertical";
-                                                    interval = vertical_2.Value<int>("index") - vertical_1.Value<int>("index");
-                                                    //Console.WriteLine($" is same col with interval {interval}");
-                                                    break;
-                                                }
-                                            }
-                                        }
-                                    }
+                                    if (is_same_list) break;
+
                                 }
 
-                                // 判断所有element的同列表数据是否一样，必须全部一样
-                                if (is_same_list == false) {
-                                    is_same_list_all = false;
+                                string additional = "";
+
+                                if (is_same) {
+                                    additional = $"{output_ele_index}: same element as {input_ele_i}";
+                                } else if (is_same_list) {
+                                    additional = $"{output_ele_index}: same {direction} with interval {interval} as {input_ele_i}";
+                                }
+
+
+                                if (additional != "") {
+                                    JArray inputs = new JArray { j + 1 };
+                                    JObject structure_dependency = new JObject() {
+                                        { "output", i + 1 },
+                                        { "type", "Structure" },
+                                        { "class", "relate" },
+                                        { "additional", additional },
+                                        { "inputs", inputs }
+                                    };
+                                    results.Add(structure_dependency);
                                     break;
                                 }
 
-                                if (direction_all == "" || direction_all == direction) {
-                                    direction_all = direction;
-                                } else {
-                                    is_same_list_all = false;
-                                    break;
-                                }
 
-                                if (interval_all == 0 || interval_all == interval) {
-                                    interval_all = interval;
-                                } else {
-                                    is_same_list_all = false;
-                                    break;
-                                }
+
                             }
-                            
-                            if (is_same_list_all) {
-                                JArray inputs = new JArray { j + 1 };
-                                JObject structure_dependency = new JObject() {
-                                    { "output", i + 1 },
-                                    { "type", "Structure" },
-                                    { "class", "relate" },
-                                    { "additional", $"same {direction_all} with interval {interval_all}" },
-                                    { "inputs", inputs }
-                                };
-                                results.Add(structure_dependency);
-                            }
-
-
                         }
 
-                        if (is_same || is_same_list_all) {
-                            break;
+
+                    }
+
+                }
+
+                // 3. 判断窗口是否相同
+                
+                JObject top_window_output = data_arr[i]["top_window"] as JObject;
+                if (top_window_output != null && top_window_output.HasValues) {
+                    // 如果和上一个不一样，就往前找和他一样的窗口
+                    if (i > 0 && !compare_top_window(top_window_output, data_arr[i-1]["top_window"] as JObject)) {
+                        // every input
+                        for (int j = i - 2; j >= 0; j--) {
+                            JObject top_window_input = data_arr[j]["top_window"] as JObject;
+                            if (compare_top_window(top_window_input, top_window_output)) {
+                                // 找到了
+                                JArray inputs = new JArray { j + 1 };
+                                JObject structure_dependency = new JObject() {
+                                        { "output", i + 1 },
+                                        { "type", "Structure" },
+                                        { "class", "relate" },
+                                        { "additional", "same window" },
+                                        { "inputs", inputs }
+                                    };
+                                results.Add(structure_dependency);
+                                break;
+
+                            }
+
                         }
 
                     }
+                    
                 }
             }
 
@@ -450,14 +455,43 @@ namespace WinEvents {
             foreach (JObject dependency_structure in dependencies_structure) {
                 foreach (JObject dependency in dependencies) {
                     if (dependency_structure["output"].ToString() == dependency["output"].ToString()
-                        && dependency_structure["inputs"].ToString() == dependency["inputs"].ToString()) {
+                        //&& dependency_structure["inputs"].ToString() == dependency["inputs"].ToString()
+                        // TextInput不覆盖
+                        && data_arr[int.Parse(dependency_structure["output"].ToString()) - 1]["type"].ToString() != "TextInput"
+                        ) {
                         dependencies.Remove(dependency);
                         break;
                     }
                 }
+            }
+
+            //dependency_structure 本身不相互覆盖
+            foreach (JObject dependency_structure in dependencies_structure) {
                 dependencies.Add(dependency_structure);
             }
+
             return dependencies;
+        }
+
+
+        public bool compare_top_window(JObject top_window_1, JObject top_window_2) {
+            if (top_window_1.ContainsKey("process_name") && top_window_2.ContainsKey("process_name")) {
+                if (top_window_1["process_name"].ToString() == top_window_2["process_name"].ToString()) {
+                    if (top_window_1["process_name"].ToString() == "Chrome") {
+                        if (top_window_1["top_tab"]["tab_id"].ToString() == top_window_2["top_tab"]["tab_id"].ToString()) {
+                            return true;
+                        }
+                    } else {
+                        if (top_window_1.ContainsKey("title") && top_window_2.ContainsKey("title")
+                            && top_window_1["title"].ToString() == top_window_2["title"].ToString()) {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+
         }
 
         
