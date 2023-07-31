@@ -214,7 +214,18 @@ namespace WinEvents {
                     // 更新param_type
                     string param_type = node.Value<string>("param_type");
                     operations[index - 1]["param_type"] = param_type;
-                
+
+                    // 更新slot value
+                    string slot_text = node.Value<string>("slot_text");
+                    if (slot_text != "" && param_type == "slot") {
+                        if (!(operations[index - 1] as JObject).ContainsKey("slot_value")) {
+                            operations[index - 1]["slot_value"] = new JObject();
+                        }
+                        operations[index - 1]["slot_value"]["text"] = slot_text;
+                    } 
+                    // todo: 更新slot elements
+                    
+
                     // 更新列表信息
                     JArray elements_modified = node.Value<JArray>("element");
                     for (int i = 0; i < elements_modified.Count; i++) {
@@ -267,19 +278,22 @@ namespace WinEvents {
             nodes.Add(node_counter);
 
             for (int i = 0; i < op_array.Count; i++) {
-                var op = op_array[i];
+                JObject op = op_array[i] as JObject;
 
                 string op_type = op.Value<string>("type");
                 string param_type = op.Value<string>("param_type");
                 string iterable = op.Value<string>("iterable");
-                string op_text = "";
-                List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
+
+                // top_window
                 string op_window = "";
                 if (op_type != Operation.WindowFocusChange.ToString()) {
                     op_window = op["top_window"]["process_name"].ToString();
                 }
 
-
+                // param
+                string op_text = "";
+                List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
+                
                 JObject param = op["param"] as JObject;
                 if (param.ContainsKey("text")) {
                     op_text = param["text"].ToString();
@@ -303,6 +317,35 @@ namespace WinEvents {
                     }
                 }
 
+                // slot value
+                string slot_text = "";
+                List<Dictionary<string, object>> slot_elements = new List<Dictionary<string, object>>();
+                if (op.ContainsKey("slot_value")) {
+                    JObject slot_value = op["slot_value"] as JObject;
+                    if (slot_value.ContainsKey("text")) {
+                        slot_text = slot_value["text"].ToString();
+                    }
+                    if (slot_value.ContainsKey("element")) {
+                        JArray elements = slot_value["element"] as JArray;
+
+
+                        foreach (JObject element in elements) {
+                            Dictionary<string, object> list = element["list"].ToObject<Dictionary<string, object>>();
+
+                            Dictionary<string, object> element_dict = new Dictionary<string, object>() {
+                                { "type",  element["type"].ToString() },
+                                { "name", element["name"].ToString() },
+                                { "text", element["text"].ToString() },
+                                { "description",  element["description"].ToString() },
+                                { "list", list },
+                            };
+
+                            slot_elements.Add(element_dict);
+                        }
+                    }
+                }
+
+
                 var node = new Dictionary<string, object>() {
                     { "key", (i+1).ToString() },
                     { "type", op_type },
@@ -311,6 +354,8 @@ namespace WinEvents {
                     { "element", op_elements },
                     { "text", op_text },
                     { "window", op_window },
+                    { "slot_text", slot_text },
+                    { "slot_element", slot_elements }
                 };
                 nodes.Add(node);
 

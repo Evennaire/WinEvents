@@ -27,6 +27,7 @@ using System.Text.RegularExpressions;
 using System.Collections;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.TextBox;
 using Emgu.CV.Stitching;
+using SharpToken;
 
 namespace WinEvents {
     public class Runner {
@@ -183,13 +184,16 @@ namespace WinEvents {
                 new_ops.Clear();
 
                 for (var op_index = 0; op_index < operations.Count; op_index++) {
-                    Console.WriteLine($"--- op {op_index + 1}");
+                    Console.WriteLine($"!!!!!--- start relay op {op_index + 1} {operations[op_index]["type"]}");
                     JObject new_op = await get_param(operations, op_index, dependencies);
+                    Console.WriteLine("!!!!!--- get param done");
                     new_ops.Add(new_op);
                     bool res = RunSTAOperation(new_op);
                     if (!res) { // 执行失败
-                        Console.WriteLine("failed");
+                        Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                         break;
+                    } else {
+                        Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} done");
                     }
                 }
                 Console.WriteLine("runner done");
@@ -302,7 +306,7 @@ namespace WinEvents {
                 { "src", op.Value<string>("src") },
                 { "type", op.Value<string>("type") },
                 { "top_window", op["top_window"] },
-                { "param", new JObject() },
+                { "param", op["param"] },
             };
 
 
@@ -336,10 +340,17 @@ namespace WinEvents {
                 }
             
             } else if (param_type == "slot") {
-                // 2.输入参数Teach Once and Use Everywhere -- Building AI Assistant Eco-Skills via User Instruction and Demonstration (poster)
+                // 2.输入参数
 
                 if (op.ContainsKey("slot_value")) {
-                    new_op["param"] = op["slot_value"];
+                    JObject slot_value = op["slot_value"] as JObject;
+                    if (slot_value.ContainsKey("text")) {
+                        new_op["param"]["text"] = op["slot_value"]["text"];
+                    }
+                    if (slot_value.ContainsKey("element")) {
+                        new_op["param"]["element"] = op["slot_value"]["element"];
+                    }
+                    
                 } else {
                     Console.WriteLine("执行错误：输入参数未确定");
                     return null;
@@ -382,6 +393,13 @@ namespace WinEvents {
 
             JObject output_op = operations[output-1] as JObject;
             JObject top_window = new_op["top_window"] as JObject;
+
+            /*
+            if (Utils.call_gpt == false) {
+                new_op["param"] = output_op["param"];
+                return new_op;
+            }
+            */
 
 
             // 如果param有text就是text类型，否则为element类型
@@ -455,7 +473,10 @@ namespace WinEvents {
                     prompt_text_infer = prompt_text_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
 
                     Console.WriteLine(prompt_text_infer.Replace("\\n", "\n"));
-
+                    if (Utils.call_gpt == false) {
+                        new_op["param"] = output_op["param"];
+                        return new_op;
+                    }
                     string res = Utils.GPT.call_gpt_35(prompt_text_infer);
                     Match match = Regex.Match(res, @"Text: ""([^""]+)""");
 
@@ -583,6 +604,7 @@ namespace WinEvents {
                 }
 
                 string output_str = $"y: id=\"<the chosen id>\" {get_param_string_infer(output_op["param"] as JObject, element_only: true)}";
+                string old_y_type = output_op["param"]["element"][0]["type"].ToString();
 
                 // new inputs
                 string new_inputs = new_inputs_param.Count == 1 ? $"new x: {get_param_string_infer(new_inputs_param[0])}"
@@ -637,24 +659,47 @@ namespace WinEvents {
                         JObject uitree = ui_list[0]["uitree"] as JObject;
 
                         ElementTree element_tree = UIExtractor.ui2tree(uitree, process_name);
-                        List<TreeNode> elements_textonly = element_tree.elements_textonly;
+                        List<TreeNode> elements_textonly = new List<TreeNode>();
 
-                        for (int i = 0; i < elements_textonly.Count; i++) {
+                        /// 过滤
+                        for (int i = 0; i < element_tree.elements_textonly.Count; i++) {
                             // 对于excel，过滤掉text为空且（description没有column_header）的
                             if (process_name == "EXCEL") {
-                                if (elements_textonly[i].text == "") {
-                                    if (! (elements_textonly[i].description.ContainsKey("column_header")
+                                if (element_tree.elements_textonly[i].text == "") {
+                                    if (!(element_tree.elements_textonly[i].description.ContainsKey("column_header")
                                          //&& elements_textonly[i].description.ContainsKey("other_properties")
                                          )) {
                                         continue;
                                     }
                                 }
-                                
                             }
 
-                            // 打id标签
-                            elements_textonly[i].id = i.ToString();
-                            elements_str += $"{elements_textonly[i].get_string()}\\n";
+                            // 试验：只选择和旧的y一样类型的element作为备选
+                            if (element_tree.elements_textonly[i].type != old_y_type) {
+                                continue;
+                            }
+
+                            elements_textonly.Add(element_tree.elements_textonly[i]);
+                        }
+
+                        /// 根据text长度对元素进行排序，取前200个，但保持顺序不变
+                        /// （todo：可以改成别的规则或语义匹配度）
+                        var indexedElements = elements_textonly.Select((node, index) => new { node, index }).ToList();
+                        var top200ByLength = indexedElements
+                            .OrderByDescending(x => x.node.text.Length)
+                            .Take(200)
+                            .ToList();
+                        var orderedTop200 = top200ByLength.OrderBy(x => x.index).Select(x => x.node).ToList();
+
+                        /// 打id标签
+                        int char_cnt = 0;
+                        for (int i = 0; i < orderedTop200.Count; i++) {
+                            orderedTop200[i].id = i.ToString();
+                            string element_str = $"{orderedTop200[i].get_string()}\\n";
+                            elements_str += element_str;
+
+                            char_cnt += element_str.Length;// Utils.GPT.get_token_num(element_str);
+                            if (char_cnt > 9000) break;// 7000
                         }
 
                         prompt_element_infer = prompt_element_infer.Replace("/*RELATION*/", relation);
@@ -668,6 +713,11 @@ namespace WinEvents {
                         //prompt_element_infer = JsonConvert.SerializeObject(prompt_element_infer);
                         //Replace("\"", "\\\"").
                         //Console.WriteLine(prompt_element_infer);
+                        if (Utils.call_gpt == false) {
+                            Utils.GPT.call_gpt_4(prompt_element_infer);
+                            new_op["param"] = output_op["param"];
+                            return new_op;
+                        }
                         Thread.Sleep(1000);
                         string res = Utils.GPT.call_gpt_4(prompt_element_infer);
                         Console.WriteLine(res);
@@ -677,7 +727,7 @@ namespace WinEvents {
 
                         if (match.Success) {
                             int element_id = int.Parse(match.Groups[1].Value);
-                            TreeNode element = elements_textonly[element_id];
+                            TreeNode element = orderedTop200[element_id];
                             new_op["param"]["element"] = new JArray() { element.json_object() }; // todo: 位置
                             if (new_op["type"].ToString() == "SelectText") {
                                 new_op["param"]["text"] = element.text;
@@ -971,6 +1021,7 @@ namespace WinEvents {
 
             if (src == "chrome" && chrome_ops.Contains(type)) {
                 succeeded = await do_chrome_operation(type, param);
+                Console.WriteLine("do_chrome_operation done reslt: " + succeeded);
                 if (succeeded == false) {
                     if (type == Operation.Paste.ToString()) {
                         succeeded = paste();
@@ -1565,6 +1616,7 @@ namespace WinEvents {
                     IUIAutomationTextRange range = (IUIAutomationTextRange)target;
                     do_click(range);
                     Thread.Sleep(500);
+                    Console.WriteLine(range.GetText(-1).Trim('\r'));
                     if (range.GetText(-1).Trim('\r') != "") {
                         range.Select();
                         SendKeys.SendWait("{BACKSPACE}");
@@ -1573,7 +1625,10 @@ namespace WinEvents {
                     // todo: 剪切板中其它数据格式；剪切板总是失效
                     string backup = Clipboard.GetText();
                     Clipboard.SetText(current_text);
+                    Console.WriteLine("set" + current_text);
+                    Thread.Sleep(100);
                     SendKeys.SendWait("^v");
+                    Console.WriteLine("pasted" + current_text);
                     if (backup != null && backup != "") {
                         Clipboard.SetText(backup);
                     }
@@ -1601,6 +1656,7 @@ namespace WinEvents {
 
             var textPattern = element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
             if (textPattern != null) {
+                Console.WriteLine("control text pattern");
                 var textpattern = (IUIAutomationTextPattern)textPattern;
                 string origin_text = textpattern.DocumentRange.GetText(-1).TrimEnd('\r');
                 if (text.StartsWith(origin_text)) {
@@ -1640,9 +1696,11 @@ namespace WinEvents {
                 }
             }
             // todo: 剪切板中其它数据格式；剪切板总是失效
+            Console.WriteLine("control clipboard");
             string backup = Clipboard.GetText();
             if (text != "") {
                 Clipboard.SetText(text);
+                Thread.Sleep(100);
                 SendKeys.SendWait("^v");
             }
             if (backup != null && backup != "") {
@@ -1860,7 +1918,6 @@ namespace WinEvents {
         public TODO_STATUS todo_status = TODO_STATUS.TODO;
         public enum TODO_STATUS { TODO = 0, SUCCESS = 1, FAIL = 2 }
 
-        // todo3: chrome runner
         public async Task<bool> do_chrome_operation(string type, JObject param) {
             Console.WriteLine("do_chrome_operation");
             if (type == "Copy" && selected_text_chrome != "") {

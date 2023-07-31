@@ -105,7 +105,9 @@ namespace WinEvents {
                 descrption = this.description.ToString(Formatting.None);
             }
 
-            
+            if (this.text.Length > 500) {
+                this.text = this.text.Substring(500);
+            }
 
             if (src == "chrome") {
                 string ret = "<" + this.type
@@ -240,7 +242,7 @@ namespace WinEvents {
         StreamWriter data_sw = null;
         List<JObject> data_list = null;
 
-        public static string regexPattern = @"^[\s—·!:\$\(\)*+,-./:;<=>?@[\\\]^_`{|}~]+$";
+        public static string regexPattern = @"^[\s—·!:\$\(\)*+,-./:;<=>?@[\\\]^_`{|}~\u3000\uFF0C\u3002\uFF1F\uFF01\uFF1A\uFF1B\uFF08\uFF09\u201C\u201D\uE000-\uF8FF]+$";
 
         // 外部调用
         public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path) {
@@ -575,8 +577,8 @@ namespace WinEvents {
                     center_y = (top + bottom) / 2;
                 }
 
-                
 
+                //Console.WriteLine($"text: {text}, match: {Regex.IsMatch(text, regexPattern)}");
                 if (!text_only || (size > 0 && has_pos && ((text_trim != "" && !Regex.IsMatch(text, regexPattern)) || type == "INPUT" || type == "TEXTAREA"))) {
                     //Console.WriteLine(depth + " | " + type + " | " + name + " | " + text + " | " + xpath);
                     element.src = "chrome";

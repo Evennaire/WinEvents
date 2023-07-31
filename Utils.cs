@@ -12,6 +12,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using SharpToken;
 
 namespace WinEvents {
     class Utils {
@@ -24,7 +25,7 @@ namespace WinEvents {
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
 
-        static public bool cv_speedup = false;
+        static public bool call_gpt = true;
 
         static public int max_iter_num = 100;
 
@@ -92,9 +93,22 @@ namespace WinEvents {
         public class GPT {
 
             public static string apiKey = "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";
+            public static int token_limit_4 = 8192;
+
+            public static int get_token_num(string prompt) {
+                var encoding = GptEncoding.GetEncodingForModel("gpt-4");
+                var encoded = encoding.Encode(prompt); // Output: [9906, 11, 1917, 0]
+                return encoded.Count;
+            }
 
             public static string call_gpt_4(string prompt) {
-                //return "";
+                int token_num = get_token_num(prompt);
+                Console.WriteLine("token num: " + token_num);
+                if (token_num > token_limit_4) {
+                    Console.Error.WriteLine("callGPT错误：token长度超过限制");
+                    return "";
+                }
+                if (!call_gpt) return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
@@ -162,7 +176,8 @@ namespace WinEvents {
             }
 
             public static string call_gpt_35(string prompt) {
-                //return "";
+                Console.WriteLine("token num: " + get_token_num(prompt));
+                if (!call_gpt) return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
