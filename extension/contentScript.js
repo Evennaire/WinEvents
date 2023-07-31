@@ -163,6 +163,12 @@ function get_element_info(element){
       nodeName == "SCRIPT") {
     text = ""
   }
+  if (text.startsWith("<style")) {
+    text = "";
+  }
+  if (text.length > 500) {
+    text = text.substring(0, 500);
+  }
 	element_info["text"] = text
 
 	var bbox = element.getBoundingClientRect() // 相对于浏览器的位置
@@ -393,9 +399,10 @@ chrome.runtime.onMessage.addListener(
         retryCount = 0;
         findElement(request.param.element[0].origin_info.root_info,
           function(element) {
-
+            console.log(" text input callback")
             var success = false
             if (element != null) {
+              console.log("element found")
               element.value = String(request.param.text)
               element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
               success = true
