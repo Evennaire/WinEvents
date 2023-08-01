@@ -674,8 +674,13 @@ namespace WinEvents {
                                 }
                             }
 
+                            Dictionary<string, List<string>> type_group = new Dictionary<string, List<string>>() {
+                                { "P", new List<string>() { "P", "DIV"} },
+                            };
+
                             // 试验：只选择和旧的y一样类型的element作为备选
-                            if (element_tree.elements_textonly[i].type != old_y_type) {
+                            if ((!type_group.ContainsKey(old_y_type) && element_tree.elements_textonly[i].type != old_y_type)
+                                || (type_group.ContainsKey(old_y_type) && !type_group[old_y_type].Contains(element_tree.elements_textonly[i].type))) {
                                 continue;
                             }
 
@@ -1622,16 +1627,7 @@ namespace WinEvents {
                         SendKeys.SendWait("{BACKSPACE}");
                         Thread.Sleep(1000);
                     }
-                    // todo: 剪切板中其它数据格式；剪切板总是失效
-                    string backup = Clipboard.GetText();
-                    Clipboard.SetText(current_text);
-                    Console.WriteLine("set" + current_text);
-                    Thread.Sleep(100);
-                    SendKeys.SendWait("^v");
-                    Console.WriteLine("pasted" + current_text);
-                    if (backup != null && backup != "") {
-                        Clipboard.SetText(backup);
-                    }
+                    do_textinput_as_paste(current_text);
 
                     succeeded = true;
                 } else {
@@ -1643,8 +1639,16 @@ namespace WinEvents {
                 if (element != null) {
                     Console.WriteLine(element.ToString());
                 }
-                IUIAutomationElement current_element = UIController.getFocusedElement();
-                succeeded = do_textinput(current_element, current_text, process_name);
+
+                if (element.Value<string>("type") == "TextRange") {
+                    IUIAutomationElement current_element = UIController.getFocusedElement();
+                    do_click(current_element);
+                    do_textinput_as_paste(current_text);
+                } else {
+                    IUIAutomationElement current_element = UIController.getFocusedElement();
+                    succeeded = do_textinput(current_element, current_text, process_name);
+                }
+                
             }
 
 
@@ -1656,7 +1660,6 @@ namespace WinEvents {
 
             var textPattern = element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
             if (textPattern != null) {
-                Console.WriteLine("control text pattern");
                 var textpattern = (IUIAutomationTextPattern)textPattern;
                 string origin_text = textpattern.DocumentRange.GetText(-1).TrimEnd('\r');
                 if (text.StartsWith(origin_text)) {
@@ -1695,8 +1698,12 @@ namespace WinEvents {
                     Thread.Sleep(1000);
                 }
             }
+            do_textinput_as_paste(text);
+            return true;
+        }
+
+        public void do_textinput_as_paste(string text) {
             // todo: 剪切板中其它数据格式；剪切板总是失效
-            Console.WriteLine("control clipboard");
             string backup = Clipboard.GetText();
             if (text != "") {
                 Clipboard.SetText(text);
@@ -1706,7 +1713,6 @@ namespace WinEvents {
             if (backup != null && backup != "") {
                 Clipboard.SetText(backup);
             }
-            return true;
         }
 
         public bool select_text(JObject element) {

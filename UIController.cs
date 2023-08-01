@@ -1152,6 +1152,7 @@ namespace WinEvents {
                         for (int i = 0; i < array.Length; i++) {
                             IUIAutomationTextRange range = array.GetElement(i);
                             string text = range.GetText(-1).TrimEnd('\r');
+                            //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
                             if ((textrange_autoid.ContainsKey("text") && text == textrange_autoid["text"].ToString())
                                 || i == int.Parse(textrange_autoid["autoid"].ToString())) {
                                 return range;
