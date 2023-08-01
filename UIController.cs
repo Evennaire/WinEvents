@@ -555,7 +555,7 @@ namespace WinEvents {
             double at = tt.TotalMilliseconds;
             Console.WriteLine("get focused element split run time: " + at.ToString());
             alltime.Restart();
-
+            //highlight(element);
             element_obj.Add("text", getText(element));
             //element_obj.Add("path", getPath(element));
             //element_obj.Add("type", getType(element));
@@ -696,6 +696,8 @@ namespace WinEvents {
         }
 
         public static void highlight(JObject element_obj, string color = "red") {
+            if (!element_obj.ContainsKey("autoids") || (element_obj["autoids"] as JArray).Count == 0) return;
+            JObject autoid = element_obj["autoids"][0] as JObject;
             try {
                 Color c = Color.Red;
                 if (color == "red") {
@@ -707,10 +709,10 @@ namespace WinEvents {
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);
                 Graphics g = Graphics.FromHdc(desktopPtr);
                 Pen b = new Pen(c, 2);
-                g.DrawRectangle(b, new Rectangle((int)element_obj["left"], 
-                                                 (int)element_obj["top"], 
-                                                 (int)element_obj["right"] - (int)element_obj["left"], 
-                                                 (int)element_obj["bottom"] - (int)element_obj["top"]));
+                g.DrawRectangle(b, new Rectangle((int)autoid["left"], 
+                                                 (int)autoid["top"], 
+                                                 (int)autoid["right"] - (int)autoid["left"], 
+                                                 (int)autoid["bottom"] - (int)autoid["top"]));
 
                 g.Dispose();
                 ReleaseDC(IntPtr.Zero, desktopPtr);

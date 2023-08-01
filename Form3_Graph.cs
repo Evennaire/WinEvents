@@ -1,18 +1,22 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Linq;
 using CefSharp;
 using CefSharp.WinForms;
 using Newtonsoft.Json.Linq;
+using UIAutomationClient;
 
 namespace WinEvents {
 
@@ -24,6 +28,8 @@ namespace WinEvents {
 
         public string _data_filename = "";
         public string _graph_filename = "";
+
+        private Form6_SelectElement select_element_form;
         public Form3_Graph() {
             InitializeComponent();
             
@@ -31,7 +37,66 @@ namespace WinEvents {
             chromiumWebBrowser1.JavascriptMessageReceived += OnBrowserJavascriptMessageReceived;
         }
 
-        private void OnBrowserJavascriptMessageReceived(object sender, JavascriptMessageReceivedEventArgs e) {
+        // 记录用户点击的元素信息
+        private JObject left_click(MouseEventArgs e) {
+            JObject event_object = new JObject();
+
+            char[] separators = { '\\', '/' };
+            string[] paths = _data_filename.Split(separators);
+            string task_token = paths[paths.Length - 2];
+            string cap_path = UITree.capture_screen(task_token);
+            event_object.Add("cap_path", cap_path);
+
+            JObject element_fromcursor = new JObject();
+            UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor);
+            event_object.Add("element", element_fromcursor);
+            
+            IUIAutomationElement top_window_element = null;
+            JObject top_window_info = UIController.get_top_window(ref top_window_element);
+            event_object.Add("top_window", top_window_info);
+
+            List<JObject> ui_list = new List<JObject>();
+            var element_arr = UIController.cache_uitree();
+            UIController.record_uitree_run(element_arr, ui_list);
+            if (ui_list.Count > 0) {
+                event_object.Add("uitree", ui_list[0]["uitree"]);
+            } else {
+                event_object.Add("uitree", null);
+            }
+            UIController.highlight(element_fromcursor);
+
+            return event_object;
+        }
+
+
+        void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp) {
+            if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
+                if (UIController.get_process() == "chrome") {
+                    return;
+                }
+
+                if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
+                    try {
+                        JObject event_obj = left_click(e);
+
+                        // 显示全局按钮窗口
+                        this.Invoke((MethodInvoker)(() =>
+                        {
+                            select_element_form.event_object = event_obj;
+                            Point buttonsLocation = new Point(e.X + 10, e.Y); // 可以根据需要调整偏移量
+                            select_element_form.Location = buttonsLocation;
+                            select_element_form.TopMost = true;
+                            select_element_form.Show();
+                        }));
+                        
+
+                    } catch (Exception x) { MessageBox.Show("mouse left click error: " + x.ToString()); }
+
+                }
+            }
+        }
+
+        private async void OnBrowserJavascriptMessageReceived(object sender, JavascriptMessageReceivedEventArgs e) {
             var res_json = (string)e.Message;
             JObject res = JObject.Parse(res_json);
             //Console.WriteLine(res);
@@ -80,7 +145,7 @@ namespace WinEvents {
                 JArray data_json = JArray.Parse(data);
 
                 Form5_EditIter edit_iter = null;
-                // 创建和显示 Form3 必须在 UI 线程上进行
+                // 创建和显示 Form5 必须在 UI 线程上进行
                 this.Invoke((MethodInvoker)(() =>
                 {
                     edit_iter = new Form5_EditIter();
@@ -104,6 +169,75 @@ namespace WinEvents {
                     chromiumWebBrowser1.ExecuteScriptAsync(script);
                 }
 
+            } else if (cmd == "SelectElement") {
+                // 用户选择Element参数（目前只支持一个element的选择）
+                string node_key = res["node_key"].ToString();
+
+                this.Invoke((MethodInvoker)(async () => {
+                    if (select_element_form != null) select_element_form.Dispose();
+                    select_element_form = new Form6_SelectElement();
+                    // 开hook
+                    GlobalHook select_hook = new GlobalHook();
+                    select_hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
+                    bool r = select_hook.Start();
+                    if (r) {
+                        await Utils.semaphore.WaitAsync();
+                        // 用户在Form6选择确认或取消后关闭hook
+                        select_hook.Stop();
+
+                        if (select_element_form.result == "OK") {
+                            Console.WriteLine("ok element get");
+
+                            JObject event_obj = select_element_form.event_object;
+
+                            // top_window
+                            JObject top_window = new JObject();
+                            JObject top_window_info = event_obj["top_window"] as JObject;
+                            if (top_window_info.ContainsKey("process_name")) {
+                                top_window.Add("process_name", top_window_info["process_name"]);
+                            } else {
+                                top_window.Add("process_name", "");
+                            }
+                            if (top_window_info.ContainsKey("title")) {
+                                top_window.Add("title", top_window_info["title"]);
+                            } else {
+                                top_window.Add("title", "");
+                            }
+                            if (top_window_info.ContainsKey("top_tab")) {
+                                top_window.Add("top_tab", top_window_info["top_tab"]);
+                            }
+
+                            Dictionary<string, object> top_window_dict = top_window.ToObject<Dictionary<string, object>>();
+                            string top_window_string = Newtonsoft.Json.JsonConvert.SerializeObject(top_window_dict);
+
+                            // elements
+                            JObject element = event_obj["element"] as JObject;
+                            JObject uitree = event_obj["uitree"] as JObject;
+                            string cap_path = event_obj["cap_path"].ToString();
+                            ElementTree element_tree = UIExtractor.ui2tree(uitree, top_window["process_name"].ToString());
+                            JObject element_full = UIExtractor.element_info(element, element_tree, cap_path);
+
+                            JArray selected_elements = new JArray() { element_full };
+                            List<Dictionary<string, object>> elements = selected_elements.ToObject<List<Dictionary<string, object>>>();
+                            string elements_string = Newtonsoft.Json.JsonConvert.SerializeObject(elements);
+
+
+                            string script = $"select_element({elements_string}, {top_window_string}, {node_key});";
+                            chromiumWebBrowser1.ExecuteScriptAsync(script);
+
+                        } else {
+                            Console.WriteLine("cancel element selection");
+                        }
+
+                        this.TopMost = true;
+                        this.Refresh(); // 刷新窗口，以确保外观更新
+                        this.TopMost = false;
+
+
+                    } else {
+                        Console.WriteLine("安装钩子失败");
+                    }
+                }));
             }
         }
 
@@ -222,9 +356,22 @@ namespace WinEvents {
                             operations[index - 1]["slot_value"] = new JObject();
                         }
                         operations[index - 1]["slot_value"]["text"] = slot_text;
-                    } 
-                    // todo: 更新slot elements
-                    
+                    }
+                    // 更新slot elements
+                    JArray slot_elements = node["slot_element"] as JArray;
+                    if (slot_elements != null && param_type == "slot") {
+                        if (!(operations[index - 1] as JObject).ContainsKey("slot_value")) {
+                            operations[index - 1]["slot_value"] = new JObject();
+                        }
+                        operations[index - 1]["slot_value"]["element"] = slot_elements;
+                    }
+                    JObject slot_top_window = node["slot_top_window"] as JObject;
+                    if (slot_top_window != null && param_type == "slot") {
+                        if (!(operations[index - 1] as JObject).ContainsKey("slot_value")) {
+                            operations[index - 1]["slot_value"] = new JObject();
+                        }
+                        operations[index - 1]["slot_value"]["top_window"] = slot_top_window;
+                    }
 
                     // 更新列表信息
                     JArray elements_modified = node.Value<JArray>("element");
@@ -319,7 +466,9 @@ namespace WinEvents {
 
                 // slot value
                 string slot_text = "";
-                List<Dictionary<string, object>> slot_elements = new List<Dictionary<string, object>>();
+                List<Dictionary<string, object>> slot_elements = null;
+                Dictionary<string, object> slot_top_window = null;
+
                 if (op.ContainsKey("slot_value")) {
                     JObject slot_value = op["slot_value"] as JObject;
                     if (slot_value.ContainsKey("text")) {
@@ -327,21 +476,11 @@ namespace WinEvents {
                     }
                     if (slot_value.ContainsKey("element")) {
                         JArray elements = slot_value["element"] as JArray;
-
-
-                        foreach (JObject element in elements) {
-                            Dictionary<string, object> list = element["list"].ToObject<Dictionary<string, object>>();
-
-                            Dictionary<string, object> element_dict = new Dictionary<string, object>() {
-                                { "type",  element["type"].ToString() },
-                                { "name", element["name"].ToString() },
-                                { "text", element["text"].ToString() },
-                                { "description",  element["description"].ToString() },
-                                { "list", list },
-                            };
-
-                            slot_elements.Add(element_dict);
-                        }
+                        slot_elements = elements.ToObject<List<Dictionary<string, object>>>();
+                    }
+                    if (slot_value.ContainsKey("top_window")) {
+                        JObject top_window = slot_value["top_window"] as JObject;
+                        slot_top_window = top_window.ToObject<Dictionary<string, object>>();
                     }
                 }
 
@@ -355,7 +494,8 @@ namespace WinEvents {
                     { "text", op_text },
                     { "window", op_window },
                     { "slot_text", slot_text },
-                    { "slot_element", slot_elements }
+                    { "slot_element", slot_elements },
+                    { "slot_top_window", slot_top_window }
                 };
                 nodes.Add(node);
 

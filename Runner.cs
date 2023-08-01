@@ -350,6 +350,9 @@ namespace WinEvents {
                     if (slot_value.ContainsKey("element")) {
                         new_op["param"]["element"] = op["slot_value"]["element"];
                     }
+                    if (slot_value.ContainsKey("top_window")) {
+                        new_op["top_window"] = slot_value["top_window"];
+                    }
                     
                 } else {
                     Console.WriteLine("执行错误：输入参数未确定");
@@ -1209,12 +1212,13 @@ namespace WinEvents {
 
         public object find_element(JObject element_obj) {
             if (element_obj == null) return null;
+            object element = null;
             string src = element_obj.Value<string>("src");
             if (src == "win") {
                 if (element_obj["type"].ToString() == "TextRange") {
-                    return UIController.findTextRangeByAutoIds(element_obj["origin_info"]["autoids"] as JArray);
+                    element = UIController.findTextRangeByAutoIds(element_obj["origin_info"]["autoids"] as JArray);
                 } else {
-                    return UIController.findElementByAutoIds(element_obj["origin_info"]["autoids"] as JArray);
+                    element = UIController.findElementByAutoIds(element_obj["origin_info"]["autoids"] as JArray);
                 }
             } else if (src == "list") {
                 string direction = element_obj["list"]["direction"].ToString();
@@ -1223,12 +1227,14 @@ namespace WinEvents {
                 int new_index = int.Parse(element_obj["list"][direction]["index"].ToString());
                 JArray path = element_obj["list"][direction]["path"] as JArray;
 
-                return findElementByParent(parent, new_index, path);
+                element = findElementByParent(parent, new_index, path);
             } else if (src == "image") {
 
             }
-            Console.WriteLine("element not found: " + element_obj.ToString());
-            return null;
+            if (element == null) {
+                Console.WriteLine("element not found: " + element_obj.ToString());
+            }
+            return element;
         }
 
 

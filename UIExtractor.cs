@@ -759,7 +759,7 @@ namespace WinEvents {
 
 
         // 在Tree里找到element并输出element所有信息
-        public JObject element_info(JObject element, ElementTree elementTree, string cap_path = "") {
+        public static JObject element_info(JObject element, ElementTree elementTree, string cap_path = "") {
             TreeNode element_treenode = null;
             
             if (elementTree != null) {
@@ -873,7 +873,7 @@ namespace WinEvents {
 
 
         // 在Tree里定位element
-        public TreeNode locate_element(JObject element, List<TreeNode> elements) {
+        public static TreeNode locate_element(JObject element, List<TreeNode> elements) {
             List<TreeNode> element_treenode = new List<TreeNode>();
 
             foreach (TreeNode element_tmp in elements) {
@@ -1206,7 +1206,7 @@ namespace WinEvents {
         }
 
 
-        public JObject extend_param_element_node(TreeNode element, int min_iter_num) {
+        public static JObject extend_param_element_node(TreeNode element, int min_iter_num) {
             if (element == null) return null;
 
             //Console.WriteLine("Extend Param: ");
