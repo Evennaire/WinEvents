@@ -83,10 +83,11 @@ namespace WinEvents {
                         this.Invoke((MethodInvoker)(() =>
                         {
                             select_element_form.event_object = event_obj;
+                            select_element_form.Show();
                             Point buttonsLocation = new Point(e.X + 10, e.Y); // 可以根据需要调整偏移量
                             select_element_form.Location = buttonsLocation;
                             select_element_form.TopMost = true;
-                            select_element_form.Show();
+                            
                         }));
                         
 
@@ -181,9 +182,33 @@ namespace WinEvents {
                     select_hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
                     bool r = select_hook.Start();
                     if (r) {
+                        /*
+                        Form floatingForm = new Form();
+                        floatingForm.FormBorderStyle = FormBorderStyle.None;
+                        floatingForm.StartPosition = FormStartPosition.Manual;
+                        floatingForm.BackColor = Color.White;
+                        floatingForm.ShowInTaskbar = false;
+                        floatingForm.Size = new Size(32, 32); // 设置悬浮图标的大小
+                        /*
+                        // 创建PictureBox控件用于显示图标
+                        iconPictureBox = new PictureBox();
+                        iconPictureBox.Image = Properties.Resources.your_icon; // 将你的图标资源文件添加到项目中
+                        iconPictureBox.SizeMode = PictureBoxSizeMode.StretchImage;
+                        iconPictureBox.Dock = DockStyle.Fill;
+                        floatingForm.Controls.Add(iconPictureBox);
+                        */
+                        // 将悬浮窗体定位到鼠标当前位置
+                        /*
+                        Point mousePos = Cursor.Position;
+                        floatingForm.Location = new Point(mousePos.X - floatingForm.Width / 2, mousePos.Y - floatingForm.Height / 2);
+                        // 显示悬浮窗体
+                        floatingForm.Show();
+                        */
+
                         await Utils.semaphore.WaitAsync();
                         // 用户在Form6选择确认或取消后关闭hook
                         select_hook.Stop();
+                        //floatingForm.Close();
 
                         if (select_element_form.result == "OK") {
                             Console.WriteLine("ok element get");

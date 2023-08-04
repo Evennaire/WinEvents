@@ -1122,6 +1122,7 @@ namespace WinEvents {
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
             if (script != null) {
                 if (e.KeyCode == Keys.Delete) {
+                    Console.WriteLine(" key " + e.KeyValue);
                     if (!script_pause) {
                         script.pause = true;
                         script_pause = true;
@@ -1138,7 +1139,7 @@ namespace WinEvents {
                     if (script.pause) {
                         script.next = true;
                     }
-                } else if (e.KeyCode == Keys.Escape) {
+                } else if (e.KeyCode == Keys.Escape && e.Shift) {
                     script_abort();
                 }
             }

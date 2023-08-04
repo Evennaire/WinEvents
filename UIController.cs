@@ -1155,8 +1155,15 @@ namespace WinEvents {
                             IUIAutomationTextRange range = array.GetElement(i);
                             string text = range.GetText(-1).TrimEnd('\r');
                             //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
-                            if ((textrange_autoid.ContainsKey("text") && text == textrange_autoid["text"].ToString())
-                                || i == int.Parse(textrange_autoid["autoid"].ToString())) {
+                            if (textrange_autoid.ContainsKey("text") && text == textrange_autoid["text"].ToString()) {
+                                return range;
+                            }
+                        }
+                        for (int i = 0; i < array.Length; i++) {
+                            IUIAutomationTextRange range = array.GetElement(i);
+                            string text = range.GetText(-1).TrimEnd('\r');
+                            //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
+                            if (i == int.Parse(textrange_autoid["autoid"].ToString())) {
                                 return range;
                             }
                         }
@@ -1214,7 +1221,7 @@ namespace WinEvents {
                 foreach (IUIAutomationElement x in xs) {
                     List<IUIAutomationElement> y = null;
                     Task findall = Task.Run(() => {
-                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["control_type"].ToString(), max_len, is_root);
+                        y = FindTreeViewDescendants(x, 1, element["name"].ToString(), element["autoid"].ToString(), element["classname"].ToString(), element["control_type"].ToString(), max_len, is_root, i==0);
                     });
                     TimeSpan ts = TimeSpan.FromMilliseconds(3000);
                     if (findall.Wait(ts) == true && y != null) {
@@ -1252,7 +1259,7 @@ namespace WinEvents {
         }
 
         /// 通过treeview查找，查找范围包括Element本身和Descedants
-        public static List<IUIAutomationElement> FindTreeViewDescendants(IUIAutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth, bool is_root = false) {
+        public static List<IUIAutomationElement> FindTreeViewDescendants(IUIAutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth, bool is_root = false, bool is_leaf = false) {
             //Console.WriteLine("try find " + target_name + " " + target_classname);
             List<IUIAutomationElement> res = new List<IUIAutomationElement>();
             if (rootElement == null) {
@@ -1311,9 +1318,9 @@ namespace WinEvents {
 
             while (elementNode != null) {
                 try {
-                    //Console.WriteLine(treeviewIndex + " " + elementNode.CurrentName + " " + elementNode.CurrentClassName);
+                    //Console.WriteLine("     child " + (treeviewIndex+1) + " " + elementNode.CurrentName + " " + elementNode.CurrentClassName);
                     bool flag = true;
-                    if (target_name != "" && elementNode.CurrentName != "") {
+                    if (is_leaf && target_name != "" && elementNode.CurrentName != "") {
                         if (target_name != elementNode.CurrentName) {
                             flag = false;
                         }
@@ -1325,7 +1332,12 @@ namespace WinEvents {
                          }
                     }
                     */
-                    if (target_classname != "" && elementNode.CurrentClassName != "") {
+                    if (target_controltype != "") {
+                        if (target_controltype != getControlTypeStringbyId(elementNode.CurrentControlType)) {
+                            flag = false;
+                        }
+                    }
+                    if (is_leaf && target_classname != "" && elementNode.CurrentClassName != "") {
                         if (target_classname != elementNode.CurrentClassName) {
                             flag = false;
                         }
@@ -1337,12 +1349,14 @@ namespace WinEvents {
                             return res;// 对于窗口/Program Manager，找到一个符合的就够了
                         }
 
+                    } else if (elementNode.CurrentName == "Program Manager") { // Program Manager会卡住
+                        return res;
                     }
 
 
                 } catch { }
 
-                var ret = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, target_controltype, max_depth);
+                var ret = FindTreeViewDescendants(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, target_controltype, max_depth, false, is_leaf);
                 if (ret != null) {
                     res = res.Union(ret).ToList();
                 }
@@ -1425,15 +1439,36 @@ namespace WinEvents {
                         windowHandle = FindWindow(null, top_window.Value<string>("title"));
                     }
                     if (windowHandle == IntPtr.Zero && process_name != "") {
-                        Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
-                        if (processes.Length > 0) {
-                            windowHandle = processes[0].MainWindowHandle;
+                        // explorer单独处理
+                        if (process_name == "explorer") {
+                            EnumWindows(delegate (IntPtr hWnd, int lParam) {
+                                StringBuilder sb = new StringBuilder(256);
+                                //get window name
+                                GetWindowTextW(hWnd, sb, sb.Capacity);
+                                string WindowName = sb.ToString();
+                                if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
+
+                                    GetWindowThreadProcessId(hWnd, out int processId);
+                                    Process process = Process.GetProcessById(processId);
+                                    if (process.ProcessName == "explorer" && WindowName != "Program Manager") {
+                                        windowHandle = hWnd;
+                                    }
+                                }
+                                return true;
+                            }, 0);
+                        } else {
+                            Process[] processes = Process.GetProcessesByName(top_window.Value<string>("process_name"));
+                            if (processes.Length > 0) {
+                                windowHandle = processes[0].MainWindowHandle;
+                            }
                         }
+                        
                     }
 
+
                     if (windowHandle != IntPtr.Zero && IsWindow(windowHandle)) {
-                        Console.WriteLine("Switched to window " + top_window.ToString(Formatting.None));
                         SwitchToThisWindow(windowHandle, true);
+                        Console.WriteLine("Switched to window " + top_window.ToString(Formatting.None) + " " + windowHandle);
                         return true;
                     }
 
@@ -1674,6 +1709,9 @@ namespace WinEvents {
 
         [DllImport("user32.dll")]
         static extern bool SwitchDesktop(IntPtr hDesktop);
+
+        [DllImport("user32.dll")]
+        static extern int GetWindowThreadProcessId(IntPtr hWnd, out int processId);
 
     }
 

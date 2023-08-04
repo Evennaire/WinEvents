@@ -105,6 +105,9 @@ namespace WinEvents {
 
                         new_event.Add("uncomplete", 0);
                     }
+
+
+
                 } else if (received["cmd"].ToString() == "AutomateDone") { 
                     JObject jsonObject = (JObject)received["data"];// data: {op, success}
                     string op = jsonObject["op"].ToString();
