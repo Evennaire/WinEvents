@@ -12,6 +12,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Emgu.CV;
 using System.Diagnostics;
+using Emgu.CV.Face;
 
 namespace WinEvents {
     public class DependencyExtractor {
@@ -59,6 +60,10 @@ namespace WinEvents {
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
                 res = Utils.GPT.call_gpt_4(prompt1);
+                //保存prompt1分析结果
+                Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
+                Trace.WriteLine("#### save gpt result!");
+                Form1_Main.actionInfoCollection.printAll();
             });
 
             // prompt2调用

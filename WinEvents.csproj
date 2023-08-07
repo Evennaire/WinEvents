@@ -61,6 +61,7 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ActionInfoCollection.cs" />
     <Compile Include="Form5_EditIter.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -180,7 +181,7 @@
       <Version>3.0.1</Version>
     </PackageReference>
     <PackageReference Include="SharpToken">
-      <Version>1.2.2</Version>
+      <Version>1.2.6</Version>
     </PackageReference>
     <PackageReference Include="SunnyUI">
       <Version>3.2.3.1</Version>
