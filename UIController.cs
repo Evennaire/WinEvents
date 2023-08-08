@@ -233,6 +233,16 @@ namespace WinEvents {
             return text;
         }
 
+        public static string getText(object element) {
+            if (element is IUIAutomationElement) {
+                return getText((IUIAutomationElement)element);
+            } else if (element is IUIAutomationTextRange) {
+                return (element as IUIAutomationTextRange).GetText(-1).TrimEnd('\r');
+            } else {
+                return "";
+            }
+        }
+
 
 
         public static string getTextCached(IUIAutomationElement element) {
@@ -313,6 +323,7 @@ namespace WinEvents {
                 string name = element.CurrentName;
                 string classname = element.CurrentClassName;
                 string controltype = getControlTypeStringbyId(element.CurrentControlType);
+                string process_name = Process.GetProcessById(element.CurrentProcessId).ProcessName;
 
                 while (autoid != "" || name != "" || classname != "" || controltype != "") {
                     //if (autoid == null && name == null) break;
@@ -321,6 +332,7 @@ namespace WinEvents {
                     temp.Add("name", name);
                     temp.Add("classname", classname);
                     temp.Add("control_type", controltype);
+                    temp.Add("process_name", process_name);
                     //temp.Add("text", getText(element));
                     temp.Add("left", element.CurrentBoundingRectangle.left);
                     temp.Add("right", element.CurrentBoundingRectangle.right);
@@ -381,8 +393,13 @@ namespace WinEvents {
                 element = cui.GetFocusedElement();
             } catch (COMException) {
                 //return null;
-                Task.Factory.StartNew(() => { element = cui.GetFocusedElement(); }).Wait();
-            } catch (ArgumentException) { } catch (Exception) { }
+                Task.Factory.StartNew(() => {
+                    try {
+                        element = cui.GetFocusedElement();
+                    }
+                     catch (Exception) { }
+                }).Wait();
+            } catch (Exception) { }
 
 
             return element;
@@ -421,12 +438,6 @@ namespace WinEvents {
 
             element_obj.RemoveAll();
             element_obj.Add("text", getText(element));
-            if (element_obj["text"].ToString() == "ERROR!") {
-                if (thread) {
-                    element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
-                }
-                return null;
-            }
             string path = null;//getPath(element);
             if (path != null) element_obj.Add("path", path);
             else element_obj.Add("path", "");
@@ -794,7 +805,10 @@ namespace WinEvents {
             IUIAutomationElement top_window = get_top_window_element();
 
             // check top window
-            if (top_window == null) return null;
+            if (top_window == null) {
+                Console.WriteLine("top window is null");
+                return null;
+            }
             try {
                 Process p = Process.GetProcessById(top_window.CurrentProcessId);
                 string process_name = p.ProcessName;
@@ -803,7 +817,7 @@ namespace WinEvents {
                 if (form != null) {
                     form.update_app(process_name);
                 }
- 
+
                 if (process_name == "chrome" || title == "PCHelper") return null;
 
                 // 去掉无法记录的窗口
@@ -954,6 +968,7 @@ namespace WinEvents {
             obj.Add("name", name);
             obj.Add("classname", classname);
             obj.Add("autoid", autoid);
+            obj.Add("process_name", "WINWORD");
 
             if (lefts.Count > 0) {
                 obj.Add("left", lefts.Min());
@@ -1159,14 +1174,20 @@ namespace WinEvents {
                                 return range;
                             }
                         }
-                        for (int i = 0; i < array.Length; i++) {
-                            IUIAutomationTextRange range = array.GetElement(i);
-                            string text = range.GetText(-1).TrimEnd('\r');
-                            //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
-                            if (i == int.Parse(textrange_autoid["autoid"].ToString())) {
-                                return range;
+                        
+                        if (textrange_autoid["text"].ToString() == "") {
+                            for (int i = 0; i < array.Length; i++) {
+                                IUIAutomationTextRange range = array.GetElement(i);
+                                string text = range.GetText(-1).TrimEnd('\r');
+                                //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
+                                if (i == int.Parse(textrange_autoid["autoid"].ToString())) {
+                                    return range;
+                                }
                             }
                         }
+                        
+                        
+                        
                     }
                 }
             }
@@ -1251,7 +1272,9 @@ namespace WinEvents {
 
 
             if (xs.Count > 0) {
-                //Console.WriteLine("found");
+                if (xs.Count > 1) {
+                    Console.WriteLine("found multiple");
+                }
                 return xs.First();
             }
             return null;
@@ -1320,7 +1343,7 @@ namespace WinEvents {
                 try {
                     //Console.WriteLine("     child " + (treeviewIndex+1) + " " + elementNode.CurrentName + " " + elementNode.CurrentClassName);
                     bool flag = true;
-                    if (is_leaf && target_name != "" && elementNode.CurrentName != "") {
+                    if ((is_leaf || target_classname == "UIItem") && target_name != "" && elementNode.CurrentName != "") {
                         if (target_name != elementNode.CurrentName) {
                             flag = false;
                         }
@@ -1337,7 +1360,7 @@ namespace WinEvents {
                             flag = false;
                         }
                     }
-                    if (is_leaf && target_classname != "" && elementNode.CurrentClassName != "") {
+                    if ((is_leaf || target_classname == "UIItem") && target_classname != "" && elementNode.CurrentClassName != "") {
                         if (target_classname != elementNode.CurrentClassName) {
                             flag = false;
                         }
@@ -1425,6 +1448,11 @@ namespace WinEvents {
                     return true;
 
                 } else {  // 3.切换到指定窗口
+                    if (title == "" && process_name == get_process()) {
+                        Console.WriteLine("Already in process " + process_name);
+                        return true;
+                    }
+
                     IntPtr windowHandle = IntPtr.Zero;
 
                     if (process_name != "" && title != "") {

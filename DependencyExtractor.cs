@@ -222,7 +222,7 @@ namespace WinEvents {
             if (gptResponse.Contains("results are:") || gptResponse.Contains("result is:")) {
                 string[] resultsSections = gptResponse.Split(new string[] { "results are", "result is" }, StringSplitOptions.None);
                 string resultsSection = resultsSections[resultsSections.Length - 1];
-                foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=(\w+)<([^>]+)>(\((\d+|iteration number)(,\d+)*(,iteration number)*)\)")) {
+                foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\d+)*(,iteration number)*)\)")) {
                     int output = int.Parse(match.Groups[1].Value);
                     string className = match.Groups[2].Value;
                     string additional = match.Groups[3].Value;
@@ -455,6 +455,7 @@ namespace WinEvents {
             foreach (JObject dependency_structure in dependencies_structure) {
                 foreach (JObject dependency in dependencies) {
                     if (dependency_structure["output"].ToString() == dependency["output"].ToString()
+                        && dependency_structure["additional"].ToString() != "same window"
                         //&& dependency_structure["inputs"].ToString() == dependency["inputs"].ToString()
                         // TextInput不覆盖
                         && data_arr[int.Parse(dependency_structure["output"].ToString()) - 1]["type"].ToString() != "TextInput"

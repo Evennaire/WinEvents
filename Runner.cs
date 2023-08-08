@@ -161,15 +161,16 @@ namespace WinEvents {
                             success = false;
                             break;
                         }
-                        new_ops.Add(new_op);
                         Console.WriteLine("!!!!!--- get param done");
-                        bool res = RunSTAOperation(new_op);
+                        JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
                         
-                        if (!res) { // 执行失败
+                        if (res == null) { // 执行失败
                             Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
+                            new_ops.Add(new_op);
                             success = false;
                             break;
                         } else {
+                            new_ops.Add(res);
                             Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} done");
                         }
                     }
@@ -187,12 +188,13 @@ namespace WinEvents {
                     Console.WriteLine($"!!!!!--- start relay op {op_index + 1} {operations[op_index]["type"]}");
                     JObject new_op = await get_param(operations, op_index, dependencies);
                     Console.WriteLine("!!!!!--- get param done");
-                    new_ops.Add(new_op);
-                    bool res = RunSTAOperation(new_op);
-                    if (!res) { // 执行失败
+                    JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
+                    if (res == null) { // 执行失败
+                        new_ops.Add(new_op);
                         Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                         break;
                     } else {
+                        new_ops.Add(res);
                         Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} done");
                     }
                 }
@@ -529,7 +531,10 @@ namespace WinEvents {
                             }
 
                             // inputs
-                            string inputs_iter = get_param_string_infer(inputs_iter_param[0]);
+                            string inputs_iter = "";
+                            if (inputs_iter_param.Count > 0) {
+                                inputs_iter += get_param_string_infer(inputs_iter_param[0]);
+                            }
                             for (int i = 1; i < inputs_iter_param.Count; i++) {
                                 inputs_iter += $" {get_param_string_infer(inputs_iter_param[i])}";
                             }
@@ -540,14 +545,14 @@ namespace WinEvents {
                         }
 
                         // 已经推断出的列表
-                        string to_infer = "";
+                        string to_infer = $"relation: {relation}\\n"; //iteration number: {iter}\\n //
 
                         for (int iter = 1; iter <= iteration_number; iter++) {
                             if (iter < iteration_number) {
                                 string output_str = get_param_string_infer(iter_params_inferred[output][iter]);
-                                to_infer += $"relation: {relation}\\niteration number: {iter}\\nx{iter}: {inputs_iters[iter]}\\ny{iter}: {output_str}\\n\\n";
+                                to_infer += $"x{iter}: {inputs_iters[iter]}\\ny{iter}: {output_str}\\n";
                             } else {
-                                to_infer += $"relation: {relation}\\niteration number: {iter}\\nx{iter}: {inputs_iters[iter]}\\ny{iter}: ";
+                                to_infer += $"x{iter}: {inputs_iters[iter]}\\ny{iter}: ";
                             }
 
                         }
@@ -902,15 +907,15 @@ namespace WinEvents {
 
 
 
-        bool RunSTAOperation(JObject new_op) {
+        JObject RunSTAOperation(JObject new_op, JObject old_op) {
             //return true;
             // 创建一个TaskCompletionSource用于获取异步方法的结果
-            var tcs = new TaskCompletionSource<bool>();
+            var tcs = new TaskCompletionSource<JObject>();
 
             // 创建并配置一个新的STAThread
             Thread thread = new Thread(() =>
             {
-                run_operation(new_op).ContinueWith(t =>
+                run_operation(new_op, old_op).ContinueWith(t =>
                 {
                     if (t.IsFaulted) {
                         tcs.TrySetException(t.Exception);
@@ -928,7 +933,7 @@ namespace WinEvents {
             thread.Start();
 
             // 等待异步方法完成并获取结果
-            bool result = tcs.Task.Result;
+            JObject result = tcs.Task.Result;
             return result;
 
         }
@@ -950,12 +955,13 @@ namespace WinEvents {
         }
         */
         // 执行单个操作
-        public async Task<bool> run_operation(JObject op) {
-            if (op == null) return false;
+        public async Task<JObject> run_operation(JObject op, JObject old_op) {
+            if (op == null) return null;
             string type = op.Value<string>("type");
             string src = op.Value<string>("src");
             JObject top_window = op["top_window"] as JObject;
             JObject param = op["param"] as JObject;
+            JObject old_param = old_op["param"] as JObject;
 
 
             /// 页面达到静态后再继续，still_threshold
@@ -986,7 +992,7 @@ namespace WinEvents {
                 }
                 if (next) {
                     next = false;
-                    return true;
+                    return op;
                 }
                 resume = false;
                 pause = false;
@@ -996,6 +1002,7 @@ namespace WinEvents {
             //Thread.Sleep(10);
 
             // 切换窗口，先判断是否为桌面
+            Console.WriteLine(top_window);
             bool is_desktop = false;
             if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                 JArray elements = param["element"] as JArray;
@@ -1058,11 +1065,14 @@ namespace WinEvents {
                     case "TextInput":
                         if (param.ContainsKey("text")) {
                             JObject element = null;
+                            JObject old_element = null;
                             if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0)
                                 element = param["element"].First() as JObject;
+                            if (old_param.ContainsKey("element") && ((JArray)old_param["element"]).Count > 0)
+                                old_element = old_param["element"].First() as JObject;
                             string process_name = top_window.Value<string>("process_name");
                             string current_text = param.Value<string>("text");
-                            succeeded = textInput(current_text, element, process_name);
+                            succeeded = textInput(current_text, element, process_name, old_element);
                         }
                         break;
                     case "Click":
@@ -1185,8 +1195,11 @@ namespace WinEvents {
             }
             */
 
-
-            return succeeded;
+            if (succeeded) {
+                return op;
+            } else {
+                return null;
+            }
         }
 
 
@@ -1237,10 +1250,15 @@ namespace WinEvents {
             } else if (src == "image") {
 
             }
+
+
             if (element == null) {
-                Console.WriteLine("element not found: " + element_obj.ToString());
+                Console.WriteLine("element not found: " + element_obj.ToString(formatting: Formatting.None));
+            } else {
+                element_obj["text"] = UIController.getText(element);
             }
             return element;
+
         }
 
 
@@ -1588,7 +1606,7 @@ namespace WinEvents {
             return false;
         }
 
-        public bool textInput(string current_text, JObject element, string process_name) {
+        public bool textInput(string current_text, JObject element, string process_name, JObject old_element) {
             //if (element == null) return false;
             if (current_text == null) return false;
             if (current_text == "") return true;
@@ -1596,7 +1614,14 @@ namespace WinEvents {
             bool succeeded = false;
 
             object target = find_element(element);
-            if (target != null && element.Value<string>("type") != "TextRange") {
+
+            string old_text = "";
+            if (old_element != null && old_element.ContainsKey("text")) {
+                old_text = old_element["text"].ToString();
+            }
+
+            if (target != null 
+                && (element.Value<string>("type") != "TextRange" || old_text != "")) {
                 if (target is IUIAutomationElement) {
 
                     switch (process_name) {
@@ -1639,17 +1664,22 @@ namespace WinEvents {
 
                     succeeded = true;
                 } else if (target is IUIAutomationTextRange) {
+                    // 找到文本相同的TextRange，【且原文本不为空】，替换文本
+                    Console.WriteLine("找到文本相同的TextRange，【且原文本不为空】，替换文本");
                     IUIAutomationTextRange range = (IUIAutomationTextRange)target;
                     do_click(range);
                     Thread.Sleep(500);
                     Console.WriteLine(range.GetText(-1).Trim('\r'));
                     if (range.GetText(-1).Trim('\r') != "") {
                         range.Select();
+                        Thread.Sleep(100);
                         SendKeys.SendWait("{BACKSPACE}");
-                        Thread.Sleep(1000);
+                        Thread.Sleep(500);
                     }
                     do_textinput_as_paste(current_text);
 
+                    Thread.Sleep(100);
+                    SendKeys.SendWait("{ENTER}");
                     succeeded = true;
                 } else {
 
@@ -1658,6 +1688,8 @@ namespace WinEvents {
             } else {
                 // 未找到元素
                 if (element.Value<string>("type") == "TextRange") {
+                    // 未找到文本相同的TextRange，追加文本
+                    Console.WriteLine("未找到文本相同的TextRange，追加文本");
                     IUIAutomationElement current_element = UIController.getFocusedElement();
                     var textPattern = current_element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
                     if (textPattern != null) {
