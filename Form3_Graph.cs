@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Linq;
@@ -238,15 +239,17 @@ namespace WinEvents {
 
             }
 
-            //判断增加/修改了哪些依赖关系
+            //判断用户增加/修改了哪些依赖关系
             JArray old_dependencies = (Utils.read_json(_graph_filename) as JObject)["dependencies"] as JArray;
             JArray new_dependencies = restoredDependencies;
             JArray added_dependencies = GetAddedDependency(old_dependencies, new_dependencies);
             JArray modified_dependencies = GetModifiedDependency(old_dependencies, new_dependencies);
             Trace.WriteLine("Add Dependency!" + added_dependencies.ToString());
             Trace.WriteLine("Modify Dependency!" + modified_dependencies.ToString());
-            //todo 反馈模块
-
+            // 反思模块
+            // TODO 加上用户反馈
+            string user_feedback = "9=write email on(6)";
+            ExecuteReflection(added_dependencies, modified_dependencies, user_feedback);
             //
             if (TaskGraph.check_task(operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
                 Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
@@ -254,6 +257,105 @@ namespace WinEvents {
             }else {
                 return false;
             }
+        }
+
+        public void ExecuteReflection(JArray added_dependencies, JArray modified_dependencies, string user_feedback)
+        {
+            Trace.WriteLine("【反思模块】");
+            // 如果没有增加/修改，不进行反思
+            if(added_dependencies == null && modified_dependencies == null)
+                return;
+            // 反思prompt的组装和预处理
+            string promptFilePath = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
+            string prompt = File.ReadAllText(promptFilePath);
+            prompt = prompt.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+            prompt += "\\nInput:\\n";
+            JArray data_arr = (JArray)Utils.read_json(_data_filename);
+            string indexed_inputs = DependencyExtractor.IndexedInputs(data_arr);
+            indexed_inputs = indexed_inputs.Replace("\n", "\\n");
+            prompt += indexed_inputs.Replace("\"", "\\\"");
+            prompt += "\\nOutput:\\n\\n";
+            prompt += "The Error in Your Response:\\n";
+            foreach (JObject dependency in added_dependencies){
+                int output_index = (int)dependency["output"];
+                string analyse = Form1_Main.actionInfoCollection.GetActionContent(output_index);
+                if (analyse != null)
+                    analyse = analyse.Replace("\n", "\\n");
+                else analyse = "";
+                prompt += analyse + "\\n";
+            }
+            foreach (JObject dependency in modified_dependencies){
+                int output_index = (int)dependency["output"];
+                string analyse = Form1_Main.actionInfoCollection.GetActionContent(output_index);
+                if (analyse != null)
+                    analyse = analyse.Replace("\n", "\\n");
+                else analyse = "";
+                prompt += analyse + "\\n";
+            }
+            prompt += "\\nUser's Correction:\\n";            
+            prompt += user_feedback;
+            prompt += "\\nYour Reflection:\\n1.why my previous answer was incorrect:\\n";
+            // prompt调用
+            Task task = Task.Factory.StartNew(() => {
+                string gpt_response = Utils.GPT.call_gpt_4(prompt);
+                // 处理gpt反思结果
+                Trace.WriteLine("【gpt_response】" + gpt_response);
+                string gpt_suggestion = "";
+                string pattern_suggestion = @"4\.suggestion(\(only output the choosen suggestion\))?[：:](.*)";
+                MatchCollection matches = Regex.Matches(gpt_response, pattern_suggestion, RegexOptions.Singleline);
+                if (matches.Count > 0){
+                    gpt_suggestion = matches[0].Groups[2].Value;
+                    Trace.WriteLine("【提取gpt_suggestion】" + gpt_suggestion);
+                }
+                else
+                    Trace.WriteLine("没有从反思回复中提取出gpt_suggestion！");
+                // 提取出具体修改方式
+                string pattern_modify_rule = @"A\.RULE-DATABASE\.modify\((\d+)[.,](.+)\)\.content\((.+)\)";
+                string pattern_add_rule  = @"B\.RULE-DATABASE\.add\((.+)\)";
+                string pattern_modify_category = @"C\.SUBCATEGORY\.modify\((.+)\.(.+)\)\.name\((.+)\.(.+)\)\.example1\((.+)\)\.example2\((.+)\)";
+                string pattern_add_category = @"D\.SUBCATEGORY\.add\((.+)\.(.+)\)\.example1\((.+)\)\.example2\((.+)\)";
+                string pattern_none = @"E\.(NONE|none)";
+                
+                MatchCollection matches_modify_rule = Regex.Matches(gpt_suggestion, pattern_modify_rule);
+                if (matches_modify_rule.Count > 0){
+                    int rule_index = int.Parse(matches_modify_rule[0].Groups[1].Value);
+                    string rule_content_old = matches_modify_rule[0].Groups[2].Value;
+                    string rule_content_new = matches_modify_rule[0].Groups[3].Value;
+                    Trace.WriteLine("【修改A】modify_rule: rule_index=" + rule_index + ", rule_content_old = " + rule_content_old + ", rule_content_new="+ rule_content_new);
+                }
+                MatchCollection matches_add_rule = Regex.Matches(gpt_suggestion, pattern_add_rule);
+                if (matches_add_rule.Count > 0)
+                {
+                    string new_rule = matches_add_rule[0].Groups[1].Value;
+                    Trace.WriteLine("【修改B】add_rule: new_rule=" + new_rule);
+                }
+                MatchCollection matches_modify_category = Regex.Matches(gpt_suggestion, pattern_modify_category);
+                if (matches_modify_category.Count > 0){
+                    string main_category_old = matches_modify_category[0].Groups[1].Value;
+                    string sub_category_old = matches_modify_category[0].Groups[2].Value;
+                    string main_category_new = matches_modify_category[0].Groups[3].Value;
+                    string sub_category_new = matches_modify_category[0].Groups[4].Value;
+                    string example1 = matches_modify_category[0].Groups[5].Value;
+                    string example2 = matches_modify_category[0].Groups[6].Value;
+                    Trace.WriteLine("【修改C】modify_category: main_category_old="+ main_category_old + ", sub_category_old="+ sub_category_old + ", main_category_new="+ main_category_new
+                        + ", sub_category_new="+ sub_category_new+ ", example1="+ example1+ ", example2="+ example2);
+                }
+                MatchCollection matches_add_category = Regex.Matches(gpt_suggestion, pattern_add_category);
+                if (matches_add_category.Count > 0)
+                {
+                    string main_category = matches_add_category[0].Groups[1].Value;
+                    string sub_category = matches_add_category[0].Groups[2].Value;
+                    string example1 = matches_add_category[0].Groups[3].Value;
+                    string example2 = matches_add_category[0].Groups[4].Value;
+                    Trace.WriteLine("【修改D】add_category: main_category=" + main_category + ", sub_category=" + sub_category + ", example1=" + example1 + ", example2=" + example2);
+                }
+                MatchCollection matches_none = Regex.Matches(gpt_suggestion, pattern_none);
+                if (matches_none.Count > 0){
+                    Trace.WriteLine("【修改E】none");
+                }
+
+
+            });
         }
 
         public static JArray GetAddedDependency(JArray oldDependencies, JArray newDependencies)
