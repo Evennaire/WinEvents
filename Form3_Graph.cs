@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -237,17 +238,72 @@ namespace WinEvents {
 
             }
 
+            //判断增加/修改了哪些依赖关系
+            JArray old_dependencies = (Utils.read_json(_graph_filename) as JObject)["dependencies"] as JArray;
+            JArray new_dependencies = restoredDependencies;
+            JArray added_dependencies = GetAddedDependency(old_dependencies, new_dependencies);
+            JArray modified_dependencies = GetModifiedDependency(old_dependencies, new_dependencies);
+            Trace.WriteLine("Add Dependency!" + added_dependencies.ToString());
+            Trace.WriteLine("Modify Dependency!" + modified_dependencies.ToString());
+            //todo 反馈模块
+
+            //
             if (TaskGraph.check_task(operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
                 Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
                 return true;
             }else {
                 return false;
             }
-
-            
-
         }
 
+        public static JArray GetAddedDependency(JArray oldDependencies, JArray newDependencies)
+        {
+            List<JToken> result = new List<JToken>();
+
+            foreach (JToken newDep in newDependencies)
+            {
+                bool foundMatch = false;
+
+                foreach (JToken oldDep in oldDependencies)
+                {
+                    if (JToken.DeepEquals(newDep["output"], oldDep["output"]) && JToken.DeepEquals(newDep["inputs"], oldDep["inputs"]))
+                    {
+                        foundMatch = true;
+                        break;
+                    }
+                }
+
+                if (!foundMatch)
+                {
+                    result.Add(newDep);
+                }
+            }
+
+            return new JArray(result);
+        }
+
+        public static JArray GetModifiedDependency(JArray oldDependencies, JArray newDependencies)
+        {
+            List<JToken> result = new List<JToken>();
+
+            foreach (JToken newDep in newDependencies)
+            {
+                foreach (JToken oldDep in oldDependencies)
+                {
+                    // Compare 'output' and 'inputs' fields using JToken.DeepEquals
+                    if (JToken.DeepEquals(newDep["output"], oldDep["output"]) && JToken.DeepEquals(newDep["inputs"], oldDep["inputs"]))
+                    {
+                        // Compare 'class' and 'additional' fields
+                        if (!JToken.DeepEquals(newDep["class"], oldDep["class"]) || !JToken.DeepEquals(newDep["additional"], oldDep["additional"]))
+                        {
+                            result.Add(newDep);
+                        }
+                        break;
+                    }
+                }
+            }
+            return new JArray(result);
+        }
 
         public void init(string data_filename, string graph_filename, string task_name="") {
             _data_filename = data_filename;
