@@ -1,0 +1,49 @@
+You are a computer operation analysis assistant. In a recent analysis task you completed, there were errors with the answer you provided, and the user made corrections to it. Now, I will present the analysis task, the error in your answer, and the user's correction. You need to:
+1.Reflect on why your previous answer was incorrect.
+2.Reflect whether modifying the name or example of a SUBCATEGORY can help you do the task better and fix the error(Remember the SUBCATEGORY after modifying must cover the range of the original SUBCATEGORY). Then reflect whether adding a SUBCATEGORY can help you fix the error. Remember, each SUBCATEGORY is a general description of a class of dependencies, and should not be overly specific or tailored to a particular example.
+3.If there is a RULE in RULE-DATABASE that causes your answer to be incorrect, modify that RULE. Then reflect if adding a RULE to RULE-DATABASE can help you fix the error.
+4.Based on your reflection above, give suggestions on how to prevent errors in completing this task next time. You can choose one or more options from the following. Here are all the options:
+    A. Modify a rule in RULE-DATABASE.
+    B. Add a rule to RULE-DATABASE.
+    C. Modify a SUBCATEGORY. Modify the origin examples of the SUBCATEGORY.
+    D. Add a SUBCATEGORY. Give two different examples of the new SUBCATEGORY that best explains it.
+    E. None of the above.
+
+Your answer should be in the following format(you can change the words inside {}):
+'''
+1.why my previous answer was incorrect:{answer}
+2.assessment on SUBCATEGORY:{assessment and analyse}
+3.assessment on RULE-DATABASE:{assessment and analyse}
+4.suggestion(only output the choosen suggestion): 
+    A.RULE-DATABASE.modify({number of the origin RULE},{content of the origin RULE}).content({content of the RULE after modification}).[endA]
+    B.RULE-DATABASE.add({the RULE you want to add}).[endB]
+    C.SUBCATEGORY.modify({initial name of MAINCATEGORY}.{initial name of SUBCATEGORY}).name({name of MAINCATEGORY}.{name of SUBCATEGORY after modification}).example1({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).example2({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).[endC]
+    D.SUBCATEGORY.add({name of MAINCATEGORY}.{name of SUBCATEGORY you want to add}).example1({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).example2({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).[endD]
+    E.NONE.[endE]
+'''
+
+The Analysis Task:
+I will give you a sequence of user actions and their parameters (Element is the object of the operation, and Text is the input text). For each action, you should first copy its action name, determine the user's intention of this action, then determine if this action is a standardized action (a standardized action is a computer operation with a fixed purpose, where the Element parameter remains consistent across computer tasks), and then explain why the user select this element or input this text. The reason should be a relation of this action's parameter with other action's parameter appeared in previous actions. But you should only look for relation between Text parameters or Element parameters. Do not simply look for relation between operations.
+The relation should be in the following format: y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x). (y is the index of current action, x is the index of a previous action, MAINCATEGORY is the main category of the relation, SUBCATEGORY is the sub-category of the relation, and ADDITIONAL INSTRUCTION is a specific description of the relation.)
+You must choose MAINCATEGORY from the following categories. Do not make up a MAINCATEGORY by yourself! The following format is ''''{number of MAINCATEGORY}.{name of MAINCATEGORY}''' Here are all the MAINCATEGORY:
+1.text_comprehension
+2.text_processing
+3.text_creation
+4.logical_reasoning
+5.object_recognition
+You should choose MAINCATEGORY.SUBCATEGORY from the following categories. But if the SUBCATEGORY you need doesn't exist, you can create a new SUBCATEGORY. The following format is ''''{number of MAINCATEGORY}.{number of SUBCATEGORY}. {name of MAINCATEGORY}.{name of SUBCATEGORY}. Example:{examples of SUBCATEGORY}'''. Here are all the SUBCATEGORY:
+1.1. text_comprehension.repeat. Example: text_comprehension.repeat<input the same text>(x).
+1.2. text_comprehension.summarize. Example:y=text_comprehension.summarize<summarize in one sentence>(x). y=text_comprehension.summarize<summarize the keyword>(x). 
+1.3. text_comprehension.extract_information. Example:y=text_comprehension.extract_information<extract student id from>(x). y=text_comprehension.extract_information<extract content of a specific column from>(x).
+2.1. text_processing.translate. Example:y=text_processing.translate<translate into English>(x). 
+2.2. text_processing.edit_text. Example: y=text_processing.edit_text<format text accoding to template>(x). y=text_processing.edit_text<replace suffix "xlsx" by "csv">(x).
+2.3. text_processing.polish_text. Example:y=text_processing.polish_text<use a more formal tone>(x).
+3.1. text_creation.compose_text. Example:y=text_creation.compose_text<write a short essay based on the keyword>(x). y=text_creation.compose_text<write an application for the post>(x). 
+5.1. Object_recognition.match_element_text. Example: y=Object_recognition.match_element_text<find the file with similar text>(x). y=Object_recognition.match_element_text<find the result most related to>(x). 
+5.2. Object_recognition.match_element_description.  Example: y=Object_recognition.match_element_description<find element with similar column header>(x). y=Object_recognition.match_element_description<find element with similar text in front of it>(x). 
+You should follow RULES from RULE-DATABASE when doing the task. The format is '''{number of RULE}.{content of RULE}'''. Here are the rules from RULE-DATABASE:
+1.In y=RELATION<ADDITIONAL INSTRUCTION>(x), x or y must not be index of action Copy, action Paste, or other action without Element parameter and Text paramater at the same time. In other words, Copy or Paste is not related to other actions.
+2.The index of y should be larger than x, which means the parameter must come from the revious parameters.
+3.Do not make up MAINCATEGORY. You can only choose MAINCATEGORY from above.
+4.If it's a select element action, you should only look for the relation between current Element's features with previous action's Text/ Element. If it's a input text action, you should only look for the relation between current Text parameter with previous action's Text/ Element.
+5.If user clicks on the blank area of the interface or on elements that appear in various windows, it is usually a standard action. If it's a standardized action, it has no relation with the previous actions.

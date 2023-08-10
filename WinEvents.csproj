@@ -68,6 +68,7 @@
     <Compile Include="Form5_EditIter.Designer.cs">
       <DependentUpon>Form5_EditIter.cs</DependentUpon>
     </Compile>
+    <Compile Include="PromptEvolvement.cs" />
     <Compile Include="Runner.cs" />
     <Compile Include="UIController.cs" />
     <Compile Include="ChromeExtension.cs" />
