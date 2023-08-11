@@ -291,8 +291,6 @@
             this.tableLayoutPanel1.ResumeLayout(false);
             this.tableLayoutPanel1.PerformLayout();
             this.ResumeLayout(false);
-            // 最新的gpt分析结果，用于进化性
-            actionInfoCollection = new ActionInfoCollection();
 
         }
 

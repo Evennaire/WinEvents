@@ -171,7 +171,7 @@ chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
 // connection.onclose = function() {
 // }
 
-
+var enabled = true
 
 var url = 'ws://127.0.0.1:50000'
 
@@ -210,12 +210,14 @@ function reconnect(service) {
 
 function send(data) {
     //console.log("ready state: "+ connection.readyState)
-    if (connection.readyState != 1) {
-    } else {
-        console.log("sent binary ", data)
-        const encoder = new TextEncoder();
-        const encodedData = encoder.encode(JSON.stringify(data));
-        connection.send(encodedData);
+    if (enabled) {
+        if (connection.readyState != 1) {
+        } else {
+            console.log("sent binary ", data)
+            const encoder = new TextEncoder();
+            const encodedData = encoder.encode(JSON.stringify(data));
+            connection.send(encodedData);
+        }
     }
 }
 
@@ -433,6 +435,10 @@ async function receive(data, callback_send){
         automate_request = request
         sendMessageToContentScript(request, uitree_callback)
 
+    } else if (request.type === 'start') {
+        enabled = true;
+    } else if (request.type === 'stop') {
+        enabled = false;
     }
     
 }

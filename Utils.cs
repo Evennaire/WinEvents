@@ -271,6 +271,7 @@ namespace WinEvents {
                 refresh_ui();
                 if (server != null) {
                     server.ListenerSocket.Close();
+                    server.Dispose();
                     server = null;
                 }
                 if (serverThread != null) {

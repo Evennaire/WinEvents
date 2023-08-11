@@ -14,15 +14,6 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
 using System.Threading;
-using System.Runtime.InteropServices;
-using System.Windows.Automation;
-using System.Diagnostics;
-using Microsoft.ML.OnnxRuntime;
-using System.Drawing.Imaging;
-using System.Drawing.Drawing2D;
-using Microsoft.ML.OnnxRuntime.Tensors;
-using System.Drawing;
-using System.Runtime.Remoting.Messaging;
 using Captura;
 using UIAutomationClient;
 using CefSharp.WinForms;
@@ -53,6 +44,7 @@ namespace WinEvents {
 
 
         JArray down_keys = new JArray();
+        List<string> down_keys_script_control = new List<string>();
 
         //判断左键
         double mouseVerticalPosition;
@@ -70,6 +62,7 @@ namespace WinEvents {
         public string task_token = "undefined";
 
         public ChromeExtension extension = null;
+        bool extension_enabled = false;
         public WordExtension word_extension = null;
         Form2_Loop task_form = null;
         Form4_TaskSelection taskSelectionForm = null;
@@ -125,19 +118,19 @@ namespace WinEvents {
             load_file_name = load_file_path.Split('\\').Last();
             initialize();
 
-
-
-            extension = new ChromeExtension(this);
-            extension.start(50000);
-            word_extension = new WordExtension();
-            word_extension.start(50001);
-
         }
 
         private void Form1_Paint(object sender, PaintEventArgs e) {
         }
 
         public void call_refresh() {
+            // 新连接，或断开连接
+            if (extension_enabled) {
+                start_chrome();
+            } else {
+                stop_chrome();
+            }
+
         }
 
         public void update_app(string app_name) {
@@ -208,8 +201,16 @@ namespace WinEvents {
 
             if (hook_auto_control == null) {
                 hook_auto_control = new GlobalHook();
+                hook_auto_control.KeyDown += new KeyEventHandler(Form1_KeyDown);
                 hook_auto_control.KeyUp += new KeyEventHandler(Form1_KeyUp);
             }
+
+            /// 初始化chrome插件
+            extension = new ChromeExtension(this);
+            extension.start(50000);
+            word_extension = new WordExtension();
+            word_extension.start(50001);
+
             /// 记录文件
             if (!Directory.Exists(Utils.log_dir)) {
                 Directory.CreateDirectory(Utils.log_dir);
@@ -233,6 +234,9 @@ namespace WinEvents {
                 if (r) {
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
+                    start_chrome();
+                    extension_enabled = true;
+
                     /// 设置记录文件
                     task_token = get_timestamp_ms().ToString(); // 根据时间戳随机生成task记录名，也可以自己指定
                     extension.task_token = task_token;
@@ -287,6 +291,8 @@ namespace WinEvents {
                 hook.Stop();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
+                stop_chrome();
+                extension_enabled = false;
 
                 // 保存文件
                 for (int i = 0; i < event_list.Count; i++) {
@@ -511,10 +517,8 @@ namespace WinEvents {
             } catch (Exception x) {
                 MessageBox.Show("key up error: " + x.Message);
             }
+        }
 
-
-
-}
         /// <summary>
         /// 键盘输入
         /// </summary>
@@ -1067,11 +1071,16 @@ namespace WinEvents {
 
         private async void execute_script_run(object graph_filename) {
             script = new Runner(this);
+            start_chrome();
+            extension_enabled = true;
+            Thread.Sleep(100);
             await script.run((string)graph_filename);
             MessageBox.Show("已为您执行完毕！", "Loop Helper");
             script = null;
             script_pause = true;
             hook_auto_control.Stop();
+            stop_chrome();
+            extension_enabled = false;
         }
 
 
@@ -1110,6 +1119,8 @@ namespace WinEvents {
 
         private void script_abort() {
             if (execute_script_thread != null) {
+                stop_chrome();
+                extension_enabled = false;
                 Utils.semaphore.Release();
                 execute_script_thread.Abort();
                 execute_script_thread = null;
@@ -1122,10 +1133,22 @@ namespace WinEvents {
 
 
         /// 键盘控制自动执行流程（暂停，继续，跳过）
-        private void Form1_KeyUp(object sender, KeyEventArgs e) {
+        private void Form1_KeyDown(object sender, KeyEventArgs e) {
+            try {
+                bool contains = false;
+                foreach (string key in down_keys_script_control) {
+                    if (key == e.KeyData.ToString()) {
+                        contains = true;
+                        break;
+                    }
+                }
+                if (!contains) {
+                    down_keys_script_control.Add(e.KeyData.ToString());
+                }
+            } catch { }
+
             if (script != null) {
                 if (e.KeyCode == Keys.Delete) {
-                    Console.WriteLine(" key " + e.KeyValue);
                     if (!script_pause) {
                         script.pause = true;
                         script_pause = true;
@@ -1142,9 +1165,26 @@ namespace WinEvents {
                     if (script.pause) {
                         script.next = true;
                     }
-                } else if (e.KeyCode == Keys.Escape && e.Shift) {
-                    script_abort();
+                } else if (e.KeyCode == Keys.Escape) {
+                    if (down_keys_script_control.Contains("RShiftKey") || down_keys_script_control.Contains("LShiftKey")) {
+                        Console.WriteLine("abort script from key shortcut");
+                        script_abort();
+                    }
                 }
+                    
+            }
+
+        }
+        private void Form1_KeyUp(object sender, KeyEventArgs e) {
+            try {
+                foreach (string key in down_keys_script_control) {
+                    if (key == e.KeyData.ToString()) {
+                        down_keys_script_control.Remove(key);
+                        break;
+                    }
+                }
+            } catch (Exception x) {
+                MessageBox.Show("key up error: " + x.Message);
             }
         }
 
@@ -1180,6 +1220,20 @@ namespace WinEvents {
             script = null;
             */
             Console.WriteLine("replay not implemented");
+        }
+
+        public void start_chrome() {
+            JObject send_op = new JObject {
+                { "type", "start" }
+            };
+            extension.send(send_op.ToString(formatting: Formatting.None));
+        }
+
+        public void stop_chrome() {
+            JObject send_op = new JObject {
+                { "type", "stop" }
+            };
+            extension.send(send_op.ToString(formatting: Formatting.None));
         }
 
     }
