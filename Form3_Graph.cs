@@ -419,17 +419,23 @@ namespace WinEvents {
             }
 
             // 用户反馈
-            string user_feedback = "";
-            //判断用户增加/修改了哪些依赖关系,并组装用户反馈(user_feedback)
-            JArray old_dependencies = (Utils.read_json(_graph_filename) as JObject)["dependencies"] as JArray;
-            JArray new_dependencies = restoredDependencies;
-            JArray added_dependencies = GetAddedDependency(old_dependencies, new_dependencies, ref user_feedback);
-            JArray modified_dependencies = GetModifiedDependency(old_dependencies, new_dependencies, ref user_feedback);
-            Trace.WriteLine("Add Dependency!" + added_dependencies.ToString());
-            Trace.WriteLine("Modify Dependency!" + modified_dependencies.ToString());
-            Trace.WriteLine("user_feedback:" + user_feedback);
-            // 反思模块
-            ExecuteReflection(added_dependencies, modified_dependencies, user_feedback);
+            if (Utils.do_prompt_reflection) {
+                string user_feedback = "";
+                //判断用户增加/修改了哪些依赖关系,并组装用户反馈(user_feedback)
+                JArray old_dependencies = (Utils.read_json(_graph_filename) as JObject)["dependencies"] as JArray;
+                JArray new_dependencies = restoredDependencies;
+                JArray added_dependencies = GetAddedDependency(old_dependencies, new_dependencies, ref user_feedback);
+                JArray modified_dependencies = GetModifiedDependency(old_dependencies, new_dependencies, ref user_feedback);
+                Trace.WriteLine("Add Dependency!" + added_dependencies.ToString());
+                Trace.WriteLine("Modify Dependency!" + modified_dependencies.ToString());
+                Trace.WriteLine("user_feedback:" + user_feedback);
+                // 反思模块
+                if ((added_dependencies == null || added_dependencies.Count == 0) && (modified_dependencies == null || modified_dependencies.Count == 0))
+                    Trace.WriteLine("用户没有修改，不用进行反思");
+                else
+                    ExecuteReflection(added_dependencies, modified_dependencies, user_feedback);
+            }else
+                Trace.WriteLine("未开启反思开关");
             //
             if (TaskGraph.check_task(operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
                 Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));

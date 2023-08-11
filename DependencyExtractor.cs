@@ -42,6 +42,8 @@ namespace WinEvents {
 
             // prompt1组装和预处理
             string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.txt");
+            if (Utils.do_prompt_reflection) //如果打开反思开关，就用进化性的prompt
+                promptFilePath1 = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
             string prompt1 = File.ReadAllText(promptFilePath1);
             prompt1 = prompt1.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
             prompt1 += "\\n\\nInput:\\n\\n";

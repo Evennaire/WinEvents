@@ -26,6 +26,7 @@ namespace WinEvents {
         static public string screenshot_diff_prefix = "diff_";
 
         static public bool call_gpt = true;
+        static public bool do_prompt_reflection = false;
 
         static public int max_iter_num = 100;
 
