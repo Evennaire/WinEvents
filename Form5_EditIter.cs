@@ -73,6 +73,7 @@ namespace WinEvents {
             List<Dictionary<string, object>> elements = data.ToObject<List<Dictionary<string, object>>>();
 
             string elementsJson = Newtonsoft.Json.JsonConvert.SerializeObject(elements);
+            Console.WriteLine(elementsJson);
 
             string htmlFilePath = "WinEvents.Form5_EditIter.htm";//Path.Combine(Utils.res_dir, "Form_EditIter.htm");
             //string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;

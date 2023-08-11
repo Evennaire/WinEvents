@@ -971,39 +971,6 @@ namespace WinEvents {
             else
                 set_info("未检测到循环");
 
-
-            /*
-            Console.WriteLine(msg);
-            //MessageBox.Show(msg);
-            // todo: loop confirm
-            // 执行：暂停后执行
-            // 取消：继续
-            // 不点，点别的地方：继续
-
-
-            Thread t = new Thread(() =>
-            {
-                Form3 form3 = new Form3();
-                form3.Show();
-
-                //AutoClosingMessageBox box = new AutoClosingMessageBox();
-                //box.Show("检测到循环", "Loop", 2000);
-
-                System.Windows.Threading.Dispatcher.Run();
-            }
-            );
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-
-            /*
-            using (Form3 form3 = new Form3()) {
-                form3.TopMost = true;
-                Application.Run(form3);
-            }
-            */
-            
-
-            //Global.manualResetEvent.Set();
         }
 
 
@@ -1158,6 +1125,7 @@ namespace WinEvents {
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
             if (script != null) {
                 if (e.KeyCode == Keys.Delete) {
+                    Console.WriteLine(" key " + e.KeyValue);
                     if (!script_pause) {
                         script.pause = true;
                         script_pause = true;
@@ -1174,7 +1142,7 @@ namespace WinEvents {
                     if (script.pause) {
                         script.next = true;
                     }
-                } else if (e.KeyCode == Keys.Escape) {
+                } else if (e.KeyCode == Keys.Escape && e.Shift) {
                     script_abort();
                 }
             }

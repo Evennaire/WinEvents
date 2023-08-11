@@ -69,6 +69,12 @@
       <DependentUpon>Form5_EditIter.cs</DependentUpon>
     </Compile>
     <Compile Include="PromptEvolvement.cs" />
+    <Compile Include="Form6_SelectElement.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form6_SelectElement.Designer.cs">
+      <DependentUpon>Form6_SelectElement.cs</DependentUpon>
+    </Compile>
     <Compile Include="Runner.cs" />
     <Compile Include="UIController.cs" />
     <Compile Include="ChromeExtension.cs" />
@@ -126,6 +132,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Form5_EditIter.resx">
       <DependentUpon>Form5_EditIter.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form6_SelectElement.resx">
+      <DependentUpon>Form6_SelectElement.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

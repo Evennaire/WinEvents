@@ -260,7 +260,7 @@ namespace WinEvents {
         public static bool IsFunctionalKey(string inputStr) {
             string[] functionalKeys = {
                 "Tab", "LControlKey", "LWin", "LMenu", "RMenu", "RControlKey", 
-                "RWin", "Delete", "Escape", //"Space", "Back", "Left", "Up", "Down", "Right","RShiftKey","Capital", "LShiftKey",
+                "RWin", "Escape", //"Delete", "Space", "Back", "Left", "Up", "Down", "Right","RShiftKey","Capital", "LShiftKey",
                 "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
             return Array.IndexOf(functionalKeys, inputStr) != -1;
         }
@@ -299,46 +299,6 @@ namespace WinEvents {
                         current_event["context"]["changed"] = "add";
                     else if (last_cnt > cur_cnt)
                         current_event["context"]["changed"] = "subtract";
-                }
-            }
-            
-
-            /// 判断windowopen和windowclose (to be deleted)
-            if (last_event != null 
-                && current_event["context"] is JObject
-                && ((JObject)current_event["context"]).ContainsKey("windows_cnt")
-                && last_event["context"] is JObject
-                && ((JObject)last_event["context"]).ContainsKey("windows_cnt")) {
-
-                int last_cnt = int.Parse(last_event["context"]["windows_cnt"].ToString());
-                int cur_cnt = int.Parse(current_event["context"]["windows_cnt"].ToString());
-                if (last_cnt < cur_cnt) {/// windowopen
-                    JObject op_object = new JObject();
-                    op_object.Add("src", "win");
-                    op_object.Add("type", Operation.WindowOpen.ToString());
-                    op_object.Add("timestamp_ms", last_event["timestamp_ms"]);
-                    op_object.Add("event_index", last_event["event_index"]);
-                    op_object.Add("top_window", last_event["top_window"]);
-                    op_object.Add("context", last_event["context"]);
-                    op_object.Add("focused_element", last_event["focused_element"]);
-                    //操作的参数
-                    JObject param = new JObject();
-                    param.Add("element", last_event["element"]);
-                    op_object.Add("param", param);
-                    //
-                    this.insert(op_object);
-                    Console.WriteLine("WindowOpen from keyevent");
-                } else if (last_cnt > cur_cnt) { ///windowclose
-                    JObject op_object = new JObject();
-                    op_object.Add("src", "win");
-                    op_object.Add("type", Operation.WindowClose.ToString());
-                    op_object.Add("timestamp_ms", last_event["timestamp_ms"]);
-                    op_object.Add("event_index", last_event["event_index"]);
-                    op_object.Add("top_window", last_event["top_window"]);
-                    op_object.Add("context", last_event["context"]);
-                    op_object.Add("focused_element", last_event["focused_element"]);
-                    this.insert(op_object);
-                    Console.WriteLine("WindowClose from keyevent");
                 }
             }
 

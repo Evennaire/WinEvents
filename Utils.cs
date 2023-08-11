@@ -193,7 +193,7 @@ namespace WinEvents {
                 JObject request_obj =  new JObject() { 
                     { "model" , "gpt-3.5-turbo-16k-0613"},
                     { "messages", new JArray() { message } },
-                    { "temperature", 0.9 },
+                    { "temperature", 0.2 },
                     { "max_tokens", 2048 },
                     { "top_p", 1 },
                     { "frequency_penalty", 0},

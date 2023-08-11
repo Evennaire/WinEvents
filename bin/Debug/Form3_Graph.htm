@@ -368,16 +368,16 @@
                                         strokeWidth: 3, // Adjust the strokeWidth for the desired border thickness
                                         stroke: "black" // Set the stroke color for the border
                                     },
-                                    new go.Binding("visible", "param_type", function (type) {
-                                        if (type === "slot") {
+                                    new go.Binding("visible", "", function (data) {
+                                        if (data.param_type === "slot" && data.type === "TextInput") {
                                             return true;
                                         } else {
                                             return false;
                                         }
-                                    }), 
+                                    }),
 
                                 ),
-                                
+
                                 $(go.Panel, "Vertical",  // Position the text blocks vertically
                                     { alignment: go.Spot.Center },
                                     $(go.TextBlock,
@@ -396,8 +396,8 @@
                                             wrap: go.TextBlock.None,
                                         },
                                         new go.Binding("text", "slot_text").makeTwoWay(),
-                                        new go.Binding("visible", "param_type", function (type) {
-                                            if (type === "slot") {
+                                        new go.Binding("visible", "", function (data) {
+                                            if (data.param_type === "slot" && data.type === "TextInput") {
                                                 return true;
                                             } else {
                                                 return false;
@@ -406,9 +406,59 @@
                                     ),
                                 ),
                             ),
-                        ),
-                        
 
+
+                            // slot-element按钮
+                            $(go.Panel, "Position",  // Position the text blocks vertically
+                                {
+                                    position: new go.Point(0, -40),
+                                    width: 103,  // 文本框的宽度
+                                    height: 40,
+                                },
+                                /*
+                                $(go.Adornment, "Auto", // Add an Adornment to hold the tooltip
+                                    $(go.ToolTip,  // Create a ToolTip
+                                        {
+                                            "text": "Tooltip text here",  // Add your tooltip text here
+                                        }
+                                    ),
+                                ),
+                                */
+                                
+
+                                $("Button",
+                                    {
+                                        width: 100,
+                                        height: 30,
+                                        click: function (e, port) {
+                                            var node = port.part;
+                                            var res = { "cmd": "SelectElement", "node_key": node.key };
+                                            CefSharp.PostMessage(JSON.stringify(res));
+                                        }
+                                    },
+                                    
+                                    $(go.Shape, "Rectangle",
+                                        {
+                                            width: 100,
+                                            height: 30,
+                                            fill: "lightyellow",
+                                            strokeWidth: 3,
+                                            stroke: "black"
+                                        },
+                                    ),
+                                    new go.Binding("visible", "", function (data) {
+                                        if (data.param_type === "slot" && data.type !== "TextInput") {
+                                            return true;
+                                        } else {
+                                            return false;
+                                        }
+                                    }),
+                                    
+                                ),
+
+                            ),
+
+                        ),
 
 
 
@@ -1003,6 +1053,13 @@
 
                 myDiagram.updateAllTargetBindings();
                 
+            }
+
+            // 选择参数回传
+            function select_element(selected_elements, top_window, node_key) {
+                var nodeData = myDiagram.model.findNodeDataForKey(node_key);
+                nodeData.slot_element = selected_elements;
+                nodeData.slot_top_window = top_window;
             }
 
         </script>

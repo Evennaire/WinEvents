@@ -25,6 +25,7 @@ You should follow RULES from RULE-DATABASE when doing the task. The format is ''
 3.Do not make up MAINCATEGORY. You can only choose MAINCATEGORY from above.
 4.If it's a select element action, you should only look for the relation between current Element's features with previous action's Text/ Element. If it's a input text action, you should only look for the relation between current Text parameter with previous action's Text/ Element.
 5.If user clicks on the blank area of the interface or on elements that appear in various windows, it is usually a standard action. If it's a standardized action, it has no relation with the previous actions.
+6.{the RULE you want to add}
 
 Now let's do the task step by step. 
 

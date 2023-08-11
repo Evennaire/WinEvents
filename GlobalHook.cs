@@ -347,9 +347,11 @@ namespace WinEvents
                             mouseDelta);
 
 
-                        if (is_up)
-                            OnMouseUp(this, e, MyMouseHookStruct.time);
-                        else
+                        if (is_up) {
+                            if (OnMouseUp != null) {
+                                OnMouseUp(this, e, MyMouseHookStruct.time);
+                            }
+                        } else
                             OnMouseActivity(this, e, MyMouseHookStruct.time);
                     }
 

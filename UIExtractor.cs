@@ -265,47 +265,9 @@ namespace WinEvents {
             while (tail < op_list.Count) {
                 JObject op = op_list[tail];
                 JObject data = new JObject();
-                //Console.WriteLine("\r================== " + tail.ToString() + "/" + op_list.Count + " " + op["type"].ToString());
+                Console.WriteLine("================== " + (tail + 1).ToString() + "/" + op_list.Count + " " + op["type"].ToString());
 
-                // 找到下一个op对应的top_window
-                JObject op_next = op_list[tail];
-                if (tail < op_list.Count - 1) {
-                    op_next = op_list[tail + 1];
-                }
-                if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
-                    || op["type"].ToString() == Operation.WindowFocusChange.ToString()
-                    || op["type"].ToString() == Operation.WindowOpen.ToString()
-                    || (op_next["top_window"]["process_name"].ToString() == "Chrome" && op["top_window"]["process_name"].ToString() != "Chrome")
-                    || op["top_window"]["process_name"].ToString() == "Chrome") {
-                    op_next = op_list[tail];
-                }
-                JObject next_top_window = op_next["top_window"] as JObject;
-                string top_window_process = "";
-                if (next_top_window != null) {
-                    top_window_process = next_top_window["process_name"].ToString();
-                }
-
-                // 找到上个op的event_index，从这里开始找ui
-                JObject op_last = op_list[tail];
-                if (tail > 0) {
-                    op_last = op_list[tail - 1];
-                }
-                int last_event_index = op_last.Value<int>("event_index");
-
-                // 找到op对应的ui
-                JObject ui = get_uitree(last_event_index, next_top_window, ui_dict);
-                //Console.WriteLine(op_next["top_window"]["process_name"]);
-                //Console.WriteLine(ui["event_index"]);
-
-
-                // 找到op对应的图片
-                int event_index = op.Value<int>("event_index");
-                string cap_path = _op_file_path.Replace("_op.json", "_" + event_index + Utils.screenshot_suffix);
-                if (!File.Exists(cap_path)) {
-                    cap_path = "";
-                }
-
-
+                
                 JObject param = (JObject)op["param"];
 
                 // 有没有element
@@ -323,8 +285,65 @@ namespace WinEvents {
                     element_list.Add((JObject)param["to_element"]);
                 }
 
-                JArray elements = new JArray();
+
+
+                // 找到下一个op对应的top_window
+                JObject op_next = op_list[tail];
+                /*
+                if (tail < op_list.Count - 1) {
+                    op_next = op_list[tail + 1];
+                }
+                
+                if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
+                    || op["type"].ToString() == Operation.WindowFocusChange.ToString()
+                    || op["type"].ToString() == Operation.WindowOpen.ToString()
+                    || (op_next["top_window"]["process_name"].ToString() == "Chrome" && op["top_window"]["process_name"].ToString() != "Chrome")
+                    || op["top_window"]["process_name"].ToString() == "Chrome") {
+                    op_next = op_list[tail];
+                }
+                */
+                JObject next_top_window = new JObject(op_next["top_window"] as JObject);
+                string top_window_process = "";
+                if (next_top_window != null) {
+                    top_window_process = next_top_window["process_name"].ToString();
+                }
+                // 根据元素autoid确定窗口，针对直接点击另一个窗口的元素造成窗口切换的情况
+                if (//top_window_process == "explorer"
+                    element_list.Count > 0 
+                    && element_list[0].ContainsKey("autoids")
+                    && (element_list[0]["autoids"] as JArray).Count > 0) {
+                    JArray autoids = element_list[0]["autoids"] as JArray;
+                    if (top_window_process != "explorer" || autoids[autoids.Count - 1]["classname"].ToString() != "#32769") {
+                        next_top_window["title"] = autoids[autoids.Count - 1]["name"];
+                        next_top_window["process_name"] = autoids[autoids.Count - 1]["process_name"];
+                        next_top_window["autoids"] = new JArray() { autoids[autoids.Count - 1] };
+                    }
+                }
+
+
+                // 找到上个op的event_index，从这里开始找ui
+                JObject op_last = op_list[tail];
+                if (tail > 0) {
+                    op_last = op_list[tail - 1];
+                }
+                int last_event_index = op_last.Value<int>("event_index");
+
+                // 找到op对应的ui
+                JObject ui = get_uitree(last_event_index, next_top_window, ui_dict);
+                Console.WriteLine($"try find uitree of event_index {op.Value<int>("event_index")} with process {next_top_window["process_name"]} {next_top_window["title"]}");
+                if (ui != null) Console.WriteLine($"found uitree of index {ui["event_index"]}" );
+
+
+                // 找到op对应的图片
+                int event_index = op.Value<int>("event_index");
+                string cap_path = _op_file_path.Replace("_op.json", "_" + event_index + Utils.screenshot_suffix);
+                if (!File.Exists(cap_path)) {
+                    cap_path = "";
+                }
+
+
                 // 在ui中定位到element并记录信息；爬取list信息
+                JArray elements = new JArray();
 
                 ElementTree element_tree = ui2tree(ui, top_window_process);
                 //if (element_tree != null) element_tree.print();
@@ -477,7 +496,7 @@ namespace WinEvents {
             // parse node
             TreeNode element = new TreeNode();
             bool valid = false;
-            if (!node.ContainsKey("root_info")) {// win的叶子结点  && children == null
+            if (!node.ContainsKey("root_info") && node.ContainsKey("name")) {// win的叶子结点  && children == null
                 string name = node["name"].ToString();
                 string classname = node["classname"].ToString();
                 string autoid = node["autoid"].ToString();
@@ -759,14 +778,14 @@ namespace WinEvents {
 
 
         // 在Tree里找到element并输出element所有信息
-        public JObject element_info(JObject element, ElementTree elementTree, string cap_path = "") {
+        public static JObject element_info(JObject element, ElementTree elementTree, string cap_path = "") {
             TreeNode element_treenode = null;
             
             if (elementTree != null) {
                 element_treenode = locate_element(element, elementTree.elements);
 
                 if (element_treenode != null) {
-                    //Console.WriteLine("found element");
+                    Console.WriteLine("found element in uitree");
                     //element_treenode.print();
                     // 找到元素图像
                     if (cap_path != "" && (int)element_treenode.right - (int)element_treenode.left > 0
@@ -784,8 +803,9 @@ namespace WinEvents {
             }
 
 
-            //Console.WriteLine("not found");
+            Console.WriteLine("element not found in uitree");
             //Console.WriteLine(element.ToString());
+            //if (elementTree != null) elementTree.print();
             element_treenode = new TreeNode();
             JObject node = element;
             if (!node.ContainsKey("XPath")) {// win
@@ -873,7 +893,7 @@ namespace WinEvents {
 
 
         // 在Tree里定位element
-        public TreeNode locate_element(JObject element, List<TreeNode> elements) {
+        public static TreeNode locate_element(JObject element, List<TreeNode> elements) {
             List<TreeNode> element_treenode = new List<TreeNode>();
 
             foreach (TreeNode element_tmp in elements) {
@@ -1206,7 +1226,7 @@ namespace WinEvents {
         }
 
 
-        public JObject extend_param_element_node(TreeNode element, int min_iter_num) {
+        public static JObject extend_param_element_node(TreeNode element, int min_iter_num) {
             if (element == null) return null;
 
             //Console.WriteLine("Extend Param: ");
