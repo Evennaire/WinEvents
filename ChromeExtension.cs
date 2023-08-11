@@ -37,8 +37,10 @@ namespace WinEvents {
         }
 
         public void stop() {
+            Trace.WriteLine("Extension stop");
             if (ws != null) {
                 ws.stop();
+                ws = null;
             }
         }
 

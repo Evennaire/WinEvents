@@ -1571,22 +1571,14 @@ namespace WinEvents {
                         Console.WriteLine("already in chrome");
                         return true;
                     }
-
-                    EnumWindows(delegate (IntPtr hWnd, int lParam) {
-                        StringBuilder sb = new StringBuilder(256);
-                        //get window name
-                        GetWindowTextW(hWnd, sb, sb.Capacity);
-                        string WindowName = sb.ToString();
-                        if (WindowName.Length != 0 && IsAltTabWindow(hWnd)) {
-                            //Console.WriteLine(WindowName);
-                            if (WindowName.Contains("Chrome")) {
-                                SwitchToThisWindow(hWnd, true);
-                            }
+                    Process[] processes = Process.GetProcessesByName("Chrome");
+                    foreach (Process process in processes) {
+                        if (process.MainWindowTitle.Contains("Chrome")) {
+                            SwitchToThisWindow(process.MainWindowHandle, true);
                         }
-                        return true;
-                    }, 0);
+                    }
 
-                    Console.WriteLine("swtiched to chrome");
+                    Console.WriteLine("switched to chrome");
                     return true;
 
                 } else {  // 3.切换到指定窗口
