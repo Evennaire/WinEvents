@@ -88,6 +88,9 @@ namespace WinEvents {
         // 记录点击element
         IUIAutomationElement clicked = null;
 
+        // 最新的gpt分析结果，用于进化性
+        public static ActionInfoCollection actionInfoCollection = new ActionInfoCollection();
+
 
         public Form1_Main() {
             InitializeComponent();
