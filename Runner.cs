@@ -162,6 +162,7 @@ namespace WinEvents {
                             break;
                         }
                         Console.WriteLine("!!!!!--- get param done");
+                        /*
                         JObject print_param = new JObject(new_op["param"] as JObject);
                         if (print_param.ContainsKey("element")) {
                             foreach (JObject element in print_param["element"] as JArray) {
@@ -169,6 +170,7 @@ namespace WinEvents {
                             }
                         }
                         Console.WriteLine(print_param);
+                        */
                         JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
                         
                         if (res == null) { // 执行失败
@@ -1240,7 +1242,6 @@ namespace WinEvents {
 
         
         public object find_element(JObject element_obj) {
-            Console.WriteLine("find_element " + element_obj);
             if (element_obj == null) return null;
             object element = null;
             string src = element_obj.Value<string>("src");

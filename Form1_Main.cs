@@ -14,15 +14,6 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Security.Permissions;
 using System.Threading;
-using System.Runtime.InteropServices;
-using System.Windows.Automation;
-using System.Diagnostics;
-using Microsoft.ML.OnnxRuntime;
-using System.Drawing.Imaging;
-using System.Drawing.Drawing2D;
-using Microsoft.ML.OnnxRuntime.Tensors;
-using System.Drawing;
-using System.Runtime.Remoting.Messaging;
 using Captura;
 using UIAutomationClient;
 using CefSharp.WinForms;
@@ -53,6 +44,7 @@ namespace WinEvents {
 
 
         JArray down_keys = new JArray();
+        List<string> down_keys_script_control = new List<string>();
 
         //判断左键
         double mouseVerticalPosition;
@@ -208,6 +200,7 @@ namespace WinEvents {
 
             if (hook_auto_control == null) {
                 hook_auto_control = new GlobalHook();
+                hook_auto_control.KeyDown += new KeyEventHandler(Form1_KeyDown);
                 hook_auto_control.KeyUp += new KeyEventHandler(Form1_KeyUp);
             }
             /// 记录文件
@@ -511,10 +504,8 @@ namespace WinEvents {
             } catch (Exception x) {
                 MessageBox.Show("key up error: " + x.Message);
             }
+        }
 
-
-
-}
         /// <summary>
         /// 键盘输入
         /// </summary>
@@ -1122,10 +1113,22 @@ namespace WinEvents {
 
 
         /// 键盘控制自动执行流程（暂停，继续，跳过）
-        private void Form1_KeyUp(object sender, KeyEventArgs e) {
+        private void Form1_KeyDown(object sender, KeyEventArgs e) {
+            try {
+                bool contains = false;
+                foreach (string key in down_keys_script_control) {
+                    if (key == e.KeyData.ToString()) {
+                        contains = true;
+                        break;
+                    }
+                }
+                if (!contains) {
+                    down_keys_script_control.Add(e.KeyData.ToString());
+                }
+            } catch { }
+
             if (script != null) {
                 if (e.KeyCode == Keys.Delete) {
-                    Console.WriteLine(" key " + e.KeyValue);
                     if (!script_pause) {
                         script.pause = true;
                         script_pause = true;
@@ -1142,9 +1145,26 @@ namespace WinEvents {
                     if (script.pause) {
                         script.next = true;
                     }
-                } else if (e.KeyCode == Keys.Escape && e.Shift) {
-                    script_abort();
+                } else if (e.KeyCode == Keys.Escape) {
+                    if (down_keys_script_control.Contains("RShiftKey") || down_keys_script_control.Contains("LShiftKey")) {
+                        Console.WriteLine("abort script from key shortcut");
+                        script_abort();
+                    }
                 }
+                    
+            }
+
+        }
+        private void Form1_KeyUp(object sender, KeyEventArgs e) {
+            try {
+                foreach (string key in down_keys_script_control) {
+                    if (key == e.KeyData.ToString()) {
+                        down_keys_script_control.Remove(key);
+                        break;
+                    }
+                }
+            } catch (Exception x) {
+                MessageBox.Show("key up error: " + x.Message);
             }
         }
 
