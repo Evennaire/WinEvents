@@ -54,14 +54,42 @@ namespace WinEvents {
 
         }
 
-        public static IUIAutomationElement get_top_window_element() {
+        public static IUIAutomationElement get_top_window_element(JObject target_top_window=null) {
             // get top window
-            IntPtr handle = GetForegroundWindow();
-            while (true) {
-                IntPtr parent = GetParent(handle);
-                if (parent != IntPtr.Zero) {
-                    handle = parent;
-                } else break;
+            IntPtr handle = IntPtr.Zero;
+
+            if (target_top_window != null) {
+                IUIAutomationElement desktop = getRootElement();
+                IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+                IUIAutomationElement child= walker.GetFirstChildElement(desktop);
+                Console.WriteLine(child == null);
+                List<IUIAutomationElement> windows = FindAll(desktop, 1, target_top_window["title"].ToString(), "", "", "Window", max_depth: 5);
+                //IUIAutomationCondition condition1 = cui.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_WindowControlTypeId);
+                //IUIAutomationElementArray windows = cui.GetRootElement().FindAll(TreeScope.TreeScope_Descendants, condition1);
+                if (windows != null) {
+                    Console.WriteLine("find all windows cnt: " + windows.Count);
+                    for (int i = 0; i < windows.Count; i++) {
+                        IUIAutomationElement window = windows[i];
+                        Console.WriteLine("window: " + window.CurrentName);
+                        if (Process.GetProcessById(window.CurrentProcessId).ProcessName == target_top_window["process_name"].ToString()
+                            && window.CurrentName == target_top_window["title"].ToString()) {
+                            handle = window.CurrentNativeWindowHandle;
+                        }
+                    }
+                } else {
+                    Console.WriteLine("find all windows: 0");
+                }
+            }
+            
+            if (handle == IntPtr.Zero) {
+                handle = GetForegroundWindow();
+
+                while (true) {
+                    IntPtr parent = GetParent(handle);
+                    if (parent != IntPtr.Zero) {
+                        handle = parent;
+                    } else break;
+                }
             }
             IUIAutomationElement top_window = null;
             if (handle != null && handle != IntPtr.Zero) {
@@ -789,7 +817,7 @@ namespace WinEvents {
             
         }
 
-        static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, Form1_Main form=null) {
+        static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, Form1_Main form=null, JObject target_top_window = null) {
             if (task_token != null) {
                 string this_frame = UITree.capture_screen(task_token, event_idx);
             }
@@ -802,7 +830,7 @@ namespace WinEvents {
             };
 
             // get top window
-            IUIAutomationElement top_window = get_top_window_element();
+            IUIAutomationElement top_window = get_top_window_element(target_top_window);
 
             // check top window
             if (top_window == null) {
@@ -1153,6 +1181,31 @@ namespace WinEvents {
             return new List<int> { dx, dy };
         }
 
+        public static IUIAutomationTextRange findTextRangeByParent(JObject parent, int index, JArray path) {
+            // 找到parent
+            if (parent == null) return null;
+
+            IUIAutomationElement parent_element = findElementByAutoIds(parent["origin_info"]["autoids"] as JArray);
+            if (parent_element == null) return null;
+            if (getControlTypeStringbyId(parent_element.CurrentControlType) != "Edit") {
+                return null;
+            }
+
+            // 找到第index个TextRange
+            var textPattern = parent_element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
+            if (textPattern != null) {
+                IUIAutomationTextPattern textpattern = (IUIAutomationTextPattern)textPattern;
+                IUIAutomationTextRangeArray array = textpattern.GetVisibleRanges();
+
+                IUIAutomationTextRange range = array.GetElement(index);
+
+                return range;
+
+            }
+
+            return null;
+        }
+
         public static IUIAutomationTextRange findTextRangeByAutoIds(JArray autoids) {
             if (autoids.Count == 0) return null;
             if (autoids[0]["control_type"].ToString() == "TextRange") {
@@ -1288,11 +1341,14 @@ namespace WinEvents {
             if (rootElement == null) {
                 return null;
             }
+            bool target_is_window = target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId);
 
             //三个条件都为空时
             if (target_name == "" && target_autoid == "" && target_classname == "")
                 return null;
-            //Console.WriteLine("root " + treeviewIndex + " " + rootElement.CurrentName +" " + rootElement.CurrentClassName);
+
+            //for (int i = 1; i < treeviewIndex; i++) Console.Write("    ");
+            ////Console.WriteLine(treeviewIndex + " " + rootElement.CurrentName +" " + rootElement.CurrentClassName);
             if (is_root) {
                 try {
                     bool flag = true;
@@ -1313,8 +1369,7 @@ namespace WinEvents {
                     }
                     if (flag) {
                         res.Add(rootElement);
-                        if (target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId)
-                            || target_classname == "#32769") {
+                        if (target_is_window || target_classname == "#32769") {
                             return res;// 对于窗口/桌面，找到一个符合的就够了
                         }
 
@@ -1360,15 +1415,15 @@ namespace WinEvents {
                             flag = false;
                         }
                     }
-                    if ((is_leaf || target_classname == "UIItem") && target_classname != "" && elementNode.CurrentClassName != "") {
+                    if ((is_leaf || target_classname == "UIItem" || target_is_window) && target_classname != "" && elementNode.CurrentClassName != "") {
                         if (target_classname != elementNode.CurrentClassName) {
                             flag = false;
                         }
                     }
+                    if (elementNode.CurrentName == Utils.window_name) flag = false;
                     if (flag) {
                         res.Add(elementNode);
-                        if (target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId)
-                            || target_name == "Program Manager") {
+                        if (target_is_window || target_name == "Program Manager") {
                             return res;// 对于窗口/Program Manager，找到一个符合的就够了
                         }
 
@@ -1383,6 +1438,93 @@ namespace WinEvents {
                 if (ret != null) {
                     res = res.Union(ret).ToList();
                 }
+                if (res.Count > 0 && target_is_window) { break; }
+                elementNode = walker.GetNextSiblingElement(elementNode);
+
+            }
+
+
+            if (res.Count > 0) {
+                return res;
+            }
+            return null;
+        }
+
+
+        public static List<IUIAutomationElement> FindAll(IUIAutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth) {
+            //Console.WriteLine("try find " + target_name + " " + target_classname);
+            Console.WriteLine("max depth: " + max_depth);
+            List<IUIAutomationElement> res = new List<IUIAutomationElement>();
+            if (rootElement == null) {
+                return null;
+            }
+            bool target_is_window = target_controltype == getControlTypeStringbyId(UIA_ControlTypeIds.UIA_WindowControlTypeId);
+
+            //三个条件都为空时
+            if (target_name == "" && target_autoid == "" && target_classname == "")
+                return null;
+
+            //for (int i = 1; i < treeviewIndex; i++) Console.Write("    ");
+            //Console.WriteLine(treeviewIndex + " " + rootElement.CurrentName + " " + rootElement.CurrentClassName);
+            
+
+            if (treeviewIndex > max_depth) { // 规定最大查找深度
+                Console.WriteLine(treeviewIndex + " " + max_depth);
+                Console.WriteLine("max depth exceeded");
+                return null;
+            }
+            IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+            IUIAutomationElement elementNode = null;
+            try {
+                elementNode = walker.GetFirstChildElement(rootElement);
+            } catch { }
+
+            if (elementNode == null) {
+                Console.WriteLine("no child");
+            }
+
+            while (elementNode != null) {
+                try {
+                    //Console.WriteLine("     child " + (treeviewIndex+1) + " " + elementNode.CurrentName + " " + elementNode.CurrentClassName);
+                    bool flag = true;
+                    if (target_name != "" && elementNode.CurrentName != "") {
+                        if (target_name != elementNode.CurrentName) {
+                            flag = false;
+                        }
+                    }
+                    
+                    if(target_autoid != ""){
+                         if (target_autoid != elementNode.CurrentAutomationId) {
+                               flag = false;
+                         }
+                    }
+                    
+                    if (target_controltype != "") {
+                        if (target_controltype != getControlTypeStringbyId(elementNode.CurrentControlType)) {
+                            flag = false;
+                        }
+                    }
+                    if (target_classname != "" && elementNode.CurrentClassName != "") {
+                        if (target_classname != elementNode.CurrentClassName) {
+                            flag = false;
+                        }
+                    }
+                    if (elementNode.CurrentName == Utils.window_name) flag = false;
+                    if (flag) {
+                        res.Add(elementNode);
+                    }
+                    if (elementNode.CurrentName == "Program Manager") { // Program Manager会卡住
+                        return res;
+                    }
+
+
+                } catch { }
+
+                var ret = FindAll(elementNode, treeviewIndex + 1, target_name, target_autoid, target_classname, target_controltype, max_depth);
+                if (ret != null) {
+                    res = res.Union(ret).ToList();
+                }
+                if (res.Count > 0 && target_is_window) { break; }
                 elementNode = walker.GetNextSiblingElement(elementNode);
 
             }
@@ -1740,6 +1882,10 @@ namespace WinEvents {
 
         [DllImport("user32.dll")]
         static extern int GetWindowThreadProcessId(IntPtr hWnd, out int processId);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool EnumChildWindows(IntPtr hwndParent, WNDENUMPROC lpEnumFunc, IntPtr lParam);
 
     }
 

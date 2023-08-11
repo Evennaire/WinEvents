@@ -30,11 +30,15 @@ namespace WinEvents {
         public string _graph_filename = "";
 
         private Form6_SelectElement select_element_form;
+        GlobalHook select_hook = null;
         public Form3_Graph() {
             InitializeComponent();
             
             chromiumWebBrowser1.Dock = DockStyle.Fill;
             chromiumWebBrowser1.JavascriptMessageReceived += OnBrowserJavascriptMessageReceived;
+
+            select_hook = new GlobalHook();
+            select_hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
         }
 
         // 记录用户点击的元素信息
@@ -178,8 +182,6 @@ namespace WinEvents {
                     if (select_element_form != null) select_element_form.Dispose();
                     select_element_form = new Form6_SelectElement();
                     // 开hook
-                    GlobalHook select_hook = new GlobalHook();
-                    select_hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
                     bool r = select_hook.Start();
                     if (r) {
                         /*

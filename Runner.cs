@@ -162,6 +162,13 @@ namespace WinEvents {
                             break;
                         }
                         Console.WriteLine("!!!!!--- get param done");
+                        JObject print_param = new JObject(new_op["param"] as JObject);
+                        if (print_param.ContainsKey("element")) {
+                            foreach (JObject element in print_param["element"] as JArray) {
+                                element.Remove("list");
+                            }
+                        }
+                        Console.WriteLine(print_param);
                         JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
                         
                         if (res == null) { // 执行失败
@@ -634,6 +641,9 @@ namespace WinEvents {
                     // 切换
                     UIController.windowFocusChange(false, top_window);
                     List<JObject> ui_list = new List<JObject>();
+                    JObject target_top_window = null;
+                    if (top_window.ContainsKey("title"))
+                        target_top_window = top_window;
 
                     if (process_name == "Chrome") {
                         Thread.Sleep(1000);
@@ -657,7 +667,7 @@ namespace WinEvents {
                         Stopwatch alltime = new Stopwatch();
                         alltime.Start();
 
-                        var element_arr = UIController.cache_uitree();
+                        var element_arr = UIController.cache_uitree(target_top_window: target_top_window);
                         UIController.record_uitree_run(element_arr, ui_list);
 
                         alltime.Stop();
@@ -1228,8 +1238,9 @@ namespace WinEvents {
             return true;
         }
 
-
+        
         public object find_element(JObject element_obj) {
+            Console.WriteLine("find_element " + element_obj);
             if (element_obj == null) return null;
             object element = null;
             string src = element_obj.Value<string>("src");
@@ -1246,7 +1257,11 @@ namespace WinEvents {
                 int new_index = int.Parse(element_obj["list"][direction]["index"].ToString());
                 JArray path = element_obj["list"][direction]["path"] as JArray;
 
-                element = findElementByParent(parent, new_index, path);
+                if (element_obj["type"].ToString() == "TextRange") {
+                    element = UIController.findTextRangeByParent(parent, new_index, path);
+                } else {
+                    element = findElementByParent(parent, new_index, path);
+                }
             } else if (src == "image") {
 
             }
@@ -1780,8 +1795,9 @@ namespace WinEvents {
             string backup = Clipboard.GetText();
             if (text != "") {
                 Clipboard.SetText(text);
-                Thread.Sleep(100);
+                Thread.Sleep(500);
                 SendKeys.SendWait("^v");
+                Thread.Sleep(500);
             }
             if (backup != null && backup != "") {
                 Clipboard.SetText(backup);
