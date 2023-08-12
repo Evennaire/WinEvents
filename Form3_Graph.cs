@@ -379,6 +379,10 @@ namespace WinEvents {
             foreach (JObject node in nodes) {
                 int index = node.Value<int>("key");
                 if (index > 0) {
+                    // 更新standard_type
+                    string standard_type = node.Value<string>("standard");
+                    operations[index - 1]["standard"] = standard_type;
+
                     // 更新param_type
                     string param_type = node.Value<string>("param_type");
                     operations[index - 1]["param_type"] = param_type;
@@ -632,6 +636,7 @@ namespace WinEvents {
                 JObject op = op_array[i] as JObject;
 
                 string op_type = op.Value<string>("type");
+                string standard_type = op.Value<string>("standard");
                 string param_type = op.Value<string>("param_type");
                 string iterable = op.Value<string>("iterable");
 
@@ -692,6 +697,7 @@ namespace WinEvents {
                 var node = new Dictionary<string, object>() {
                     { "key", (i+1).ToString() },
                     { "type", op_type },
+                    { "standard", standard_type },
                     { "param_type", param_type },
                     { "iterable", iterable },
                     { "element", op_elements },

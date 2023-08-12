@@ -30,7 +30,7 @@ namespace WinEvents {
         public DependencyExtractor(string _data_file_path, string _gragh_file_path) {
             // 加载operations
             data_arr = (JArray)Utils.read_json(_data_file_path);
-
+            
             // operation数据转化成plain text
             string indexed_inputs = IndexedInputs(data_arr);
             indexed_inputs = indexed_inputs.Replace("\n", "\\n");
@@ -74,6 +74,25 @@ namespace WinEvents {
             });
 
             Task.WaitAll(task, task2);
+
+            // 为 data_arr 添加 standard
+            List<int> resultTypes = new List<int>();
+            int operationIndex = 0;
+            foreach (Match match in Regex.Matches(res, @"Type:\s?(standardized|non-standardized)\.?"))
+            {
+
+                string standard = match.Groups[1].Value.ToLower();
+                if (standard == "standardized")
+                {
+                    data_arr[operationIndex]["standard"] = true;
+                }
+                else
+                {
+                    data_arr[operationIndex]["standard"] = false;
+                }
+                operationIndex++;
+            }
+            Console.WriteLine($"【这是组装后的】: {data_arr}");
 
             JArray dependencies = res2dependencies(res);
             Trace.WriteLine(dependencies, "【gpt result1】");
