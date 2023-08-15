@@ -1278,6 +1278,8 @@ namespace WinEvents {
             JObject list = new JObject();
             JObject horizontal = null;
             JObject vertical = null;
+            int horizontal_selected_cnt = 0;
+            int vertical_selected_cnt = 0;
 
             // 向上判断每一层祖先是否可迭代
             List<Dictionary<string, object>> check_res_list1 = check_list_or_table_node(element);
@@ -1306,24 +1308,29 @@ namespace WinEvents {
                     if (horizontal_list != null) {
 
                         JArray siblings = new JArray();
+                        bool stop_select = false;
                         foreach (TreeNode din_sibling in horizontal_list) {
 
                             string selected = "true";
+                            if (stop_select) selected = "false";
                             // 找index，默认向下或向右迭代，即选择index_sibling > index的
                             int index_sibling = din_sibling.index_in_parent();
-                            if (index_sibling <= index) {
-                                selected = "false";
-                            }
-
-                            // 默认选择text不为空的元素进行迭代
-                            if (din_sibling.text == "") {
-                                selected = "false";
-                            }
-
                             TreeNode sibling_node = din_sibling.from_path_to_child(path);
                             if (sibling_node == null) {
                                 continue;
                             }
+                            if (index_sibling <= index) {
+                                selected = "false";
+                            } else {
+                                // 默认选择text不为空的元素进行迭代
+                                if (sibling_node.text == "" && !(sibling_node.description.ContainsKey("column_header")
+                                                                && sibling_node.description.ContainsKey("other_properties"))) {
+                                    stop_select = true;
+                                    selected = "false";
+                                }
+                            }
+
+                            if (selected == "true") horizontal_selected_cnt += 1;
 
                             JObject sibling = new JObject() {
                                 { "index", index_sibling },
@@ -1350,24 +1357,31 @@ namespace WinEvents {
                     if (vertical_list != null) {
 
                         JArray siblings = new JArray();
+                        bool stop_select = false;
                         foreach (TreeNode din_sibling in vertical_list) {
 
                             string selected = "true";
+                            if (stop_select) selected = "false";
                             // 找index，默认向下或向右迭代，即选择index_sibling > index的
                             int index_sibling = din_sibling.index_in_parent();
-                            if (index_sibling <= index) {
-                                selected = "false";
-                            }
-
-                            // 默认选择text不为空的元素进行迭代
-                            if (din_sibling.text == "") {
-                                selected = "false";
-                            }
-
                             TreeNode sibling_node = din_sibling.from_path_to_child(path);
                             if (sibling_node == null) {
                                 continue;
                             }
+
+                            if (index_sibling <= index) {
+                                selected = "false";
+                            } else {
+                                // 默认选择text不为空或description有的元素进行迭代
+                                if (sibling_node.text == "" && !(sibling_node.description.ContainsKey("column_header")
+                                                                && sibling_node.description.ContainsKey("other_properties"))) {
+                                    stop_select = true;
+                                    selected = "false";
+                                }
+                            }
+
+                            if (selected == "true") vertical_selected_cnt += 1;
+
 
                             JObject sibling = new JObject() {
                                 { "index", index_sibling },
@@ -1409,7 +1423,7 @@ namespace WinEvents {
                 } else if (horizontal == null) {
                     list.Add("direction", "vertical");
                 } else {
-                    if (((JArray)vertical["siblings"]).Count >= ((JArray)horizontal["siblings"]).Count) {
+                    if (vertical_selected_cnt >= horizontal_selected_cnt) {
                         list.Add("direction", "vertical");
                     } else {
                         list.Add("direction", "horizontal");
