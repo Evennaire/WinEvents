@@ -96,10 +96,10 @@ namespace WinEvents {
         }
 
         public void print() {
-            Console.WriteLine(get_string());
+            Console.WriteLine(get_string(true));
         }
 
-        public string get_string() {
+        public string get_string(bool pos=false) {
             string descrption = "{}";
             if (this.description != null) {
                 descrption = this.description.ToString(Formatting.None);
@@ -118,6 +118,13 @@ namespace WinEvents {
                 }
                 if (this.text != "") {
                     ret += "\" text=\"" + this.text;
+                }
+
+                if (pos) {
+                    ret += "\" left=\"" + this.left;
+                    ret += "\" right=\"" + this.right;
+                    ret += "\" top=\"" + this.top;
+                    ret += "\" bottom=\"" + this.bottom;
                 }
 
                 ret += "\"/>";
@@ -555,6 +562,7 @@ namespace WinEvents {
                 if (((JObject)node["root_info"]).ContainsKey("class")) class_ = node["root_info"]["class"].ToString();
                 string name = "";
                 if (((JObject)node["root_info"]).ContainsKey("name")) name = node["root_info"]["name"].ToString();
+                if (((JObject)node["root_info"]).ContainsKey("href")) name = node["root_info"]["href"].ToString();
                 string text = "";
                 if (((JObject)node["root_info"]).ContainsKey("text")) text = node["root_info"]["text"].ToString();
                 string xpath = node["root_info"]["XPath"].ToString();
@@ -602,7 +610,7 @@ namespace WinEvents {
                     //Console.WriteLine(depth + " | " + type + " | " + name + " | " + text + " | " + xpath);
                     element.src = "chrome";
                     element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
-                    element.id = element.id.Substring(0, Math.Min(element.id.Length, 50));
+                    element.id = element.id.Substring(0, Math.Min(element.id.Length, 100));
                     element.type = type;
                     element.text = text;
                     element.name = name;
@@ -806,8 +814,14 @@ namespace WinEvents {
             Console.WriteLine("element not found in uitree");
             //Console.WriteLine(element.ToString());
             //if (elementTree != null) elementTree.print();
-            element_treenode = new TreeNode();
-            JObject node = element;
+            element_treenode = element_info_without_uitree(element);
+
+            //Console.WriteLine(element_treenode.json_object());
+            return element_treenode.json_object();
+        }
+
+        public static TreeNode element_info_without_uitree(JObject node) {
+            TreeNode element_treenode = new TreeNode();
             if (!node.ContainsKey("XPath")) {// win
 
                 if (node.ContainsKey("autoids") && node["autoids"] is JArray && ((JArray)node["autoids"]).Count > 0) {
@@ -851,6 +865,7 @@ namespace WinEvents {
                 if (node.ContainsKey("class")) class_ = node["class"].ToString();
                 string name = "";
                 if (node.ContainsKey("name")) name = node["name"].ToString();
+                if (node.ContainsKey("href")) name = node["href"].ToString();
                 string text = "";
                 if (node.ContainsKey("text")) text = node["text"].ToString();
                 string xpath = node["XPath"].ToString();
@@ -886,9 +901,7 @@ namespace WinEvents {
                 };
                 element_treenode.origin_info = origin_info;
             }
-
-            //Console.WriteLine(element_treenode.json_object());
-            return element_treenode.json_object();
+            return element_treenode;
         }
 
 
@@ -1102,7 +1115,7 @@ namespace WinEvents {
                         top_same_list.Insert(0, prev_element);
                     if (prev_element.bottom == current_layer_element.bottom)
                         bottom_same_list.Insert(0, prev_element);
-                    if (prev_element.left == current_layer_element.left)
+                    if (prev_element.left == current_layer_element.left || current_layer_element.type == "TextRange")
                         left_same_list.Insert(0, prev_element);
                     if (prev_element.right == current_layer_element.right)
                         right_same_list.Insert(0, prev_element);
@@ -1115,7 +1128,7 @@ namespace WinEvents {
                         top_same_list.Add(next_element);
                     if (next_element.bottom == current_layer_element.bottom)
                         bottom_same_list.Add(next_element);
-                    if (next_element.left == current_layer_element.left)
+                    if (next_element.left == current_layer_element.left || current_layer_element.type == "TextRange")
                         left_same_list.Add(next_element);
                     if (next_element.right == current_layer_element.right)
                         right_same_list.Add(next_element);

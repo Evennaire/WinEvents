@@ -38,6 +38,8 @@ namespace WinEvents {
         long still_threshold = 0;
         static long last_event_timestamp = 0;
         static bool window_opened = true;
+        public bool not_chrome_yet = true;
+        public bool same_window = false;// 当前op是否有same window依赖
         public bool pause = false;
         public bool next = false;
         public bool resume = false;
@@ -153,16 +155,16 @@ namespace WinEvents {
                     Console.WriteLine($"====== iter number: {iteration_number}");
                     bool success = true;
                     new_ops.Clear();
+                    not_chrome_yet = true;
                     for (var op_index = 0; op_index < operations.Count; op_index++) {
-                        Console.WriteLine($"!!!!!--- start relay op {op_index + 1} {operations[op_index]["type"]}");
+                        Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
                         JObject new_op = await get_param(operations, op_index, dependencies, iteration_number);
                         if (new_op == null) {
-                            Console.WriteLine($"!!!!!--- get param failed");
+                            //Console.WriteLine($"!!!!!--- get param failed");
                             success = false;
                             break;
                         }
-                        Console.WriteLine("!!!!!--- get param done");
-                        /*
+                        
                         JObject print_param = new JObject(new_op["param"] as JObject);
                         if (print_param.ContainsKey("element")) {
                             foreach (JObject element in print_param["element"] as JArray) {
@@ -170,17 +172,17 @@ namespace WinEvents {
                             }
                         }
                         Console.WriteLine(print_param);
-                        */
+                        
                         JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
                         
                         if (res == null) { // 执行失败
-                            Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
+                            Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                             new_ops.Add(new_op);
                             success = false;
                             break;
                         } else {
                             new_ops.Add(res);
-                            Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} done");
+                            Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} done");
                         }
                     }
                     if (!success) break;
@@ -192,19 +194,27 @@ namespace WinEvents {
                 dependencies = graph.Value<JArray>("dependencies");
 
                 new_ops.Clear();
-
+                not_chrome_yet = true;
                 for (var op_index = 0; op_index < operations.Count; op_index++) {
-                    Console.WriteLine($"!!!!!--- start relay op {op_index + 1} {operations[op_index]["type"]}");
+                    Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
                     JObject new_op = await get_param(operations, op_index, dependencies);
-                    Console.WriteLine("!!!!!--- get param done");
+                    /*
+                    JObject print_param = new JObject(new_op["param"] as JObject);
+                    if (print_param.ContainsKey("element")) {
+                        foreach (JObject element in print_param["element"] as JArray) {
+                            element.Remove("list");
+                        }
+                    }
+                    Console.WriteLine(print_param);
+                    */
                     JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
                     if (res == null) { // 执行失败
                         new_ops.Add(new_op);
-                        Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
+                        Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                         break;
                     } else {
                         new_ops.Add(res);
-                        Console.WriteLine($"!!!!!--- replay op {op_index + 1} {operations[op_index]["type"]} done");
+                        Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} done");
                     }
                 }
                 Console.WriteLine("runner done");
@@ -315,7 +325,7 @@ namespace WinEvents {
         // op_index:从0开始计数
         // 随取随用
         public async Task<JObject> get_param(JArray operations, int op_index, JArray dependencies, int iteration_number=0) {
-            Console.WriteLine("try get param");
+            Console.WriteLine("start get param");
             JObject op = operations[op_index] as JObject;
 
             JObject new_op = new JObject() {
@@ -332,6 +342,11 @@ namespace WinEvents {
                                                           && jobj["type"].ToString() == "Structure"
                                                           && jobj["additional"].ToString() == "same window"));
             new_op = param_infer_from_dependency_structure(operations, window_dependencies, new_op);
+            if (window_dependencies.Count() > 0) {
+                same_window = true;
+            } else {
+                same_window = false;
+            }
 
 
             // 确定新的param
@@ -390,6 +405,29 @@ namespace WinEvents {
                                                           && jobj["type"].ToString() == "Structure"
                                                           && jobj["additional"].ToString() != "same window"));
             new_op = param_infer_from_dependency_structure(operations, structure_dependencies, new_op);
+
+
+            // 补丁：chrome paste操作补充参数为上一个click的元素
+            if (op["src"].ToString() == "chrome" && op["type"].ToString() == Operation.Paste.ToString() 
+                && op_index > 0
+                && operations[op_index - 1]["src"].ToString() == "chrome"
+                && operations[op_index - 1]["type"].ToString() == Operation.Click.ToString()) {
+                JObject new_last_param = new_ops[op_index - 1]["param"] as JObject;
+                if (new_last_param.ContainsKey("element") && ((JArray)new_last_param["element"]).Count > 0) {
+                    JObject new_element = new_last_param["element"][0] as JObject;
+
+                    if (!((JObject)new_op["param"]).ContainsKey("element")) {
+                        ((JObject)new_op["param"]).Add("element", new JArray());
+                    }
+                    if (((JArray)new_op["param"]["element"]).Count == 0) {
+                        ((JArray)new_op["param"]["element"]).Add(new_element);
+                    } else {
+                        new_op["param"]["element"][0] = new_element;
+                    }
+                }
+                
+            }
+
             Console.WriteLine("get param done");
             return new_op;
         }
@@ -457,14 +495,15 @@ namespace WinEvents {
             if (type == "Text") {
                 if (!is_iter) {
                     // 1. Text依赖普通版
+                    Console.WriteLine("Semantic Dependency: Text Normal");
                     string prompt_text_infer_path = Path.Combine(Utils.res_dir, "prompt-text-infer.txt");
                     string prompt_text_infer = File.ReadAllText(prompt_text_infer_path);
                     // relation
                     string xs = inputs.Count == 1 ? "x" : "x1";
                     for (int i = 1; i < inputs.Count; i++) {
-                        xs += $" x{i + 1}";
+                        xs += $", x{i + 1}";
                     }
-                    string relation = $"{additional}"; // y={dep_class}<{additional}>({xs})
+                    string relation = $"y={dep_class}<{additional}>({xs})"; // y={dep_class}<{additional}>({xs})
 
                     // inputs & output example
                     string inputs_str = inputs.Count == 1 ? $"x: {get_param_string_infer(inputs_param[0])}"
@@ -489,9 +528,9 @@ namespace WinEvents {
                     prompt_text_infer = prompt_text_infer.Replace("/*OUTPUT*/", output_str);
                     prompt_text_infer = prompt_text_infer.Replace("/*NEW_INPUTS*/", new_inputs);
 
-                    prompt_text_infer = prompt_text_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+                    //prompt_text_infer = prompt_text_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
 
-                    Console.WriteLine(prompt_text_infer.Replace("\\n", "\n"));
+                    Console.WriteLine(prompt_text_infer);
                     if (Utils.call_gpt == false) {
                         new_op["param"] = output_op["param"];
                         return new_op;
@@ -509,7 +548,7 @@ namespace WinEvents {
                     }
                 } else {
                     // 2. Text依赖迭代版
-
+                    Console.WriteLine("Semantic Dependency: Text Iterative");
                     // 如果没有则初始化
                     if (!iter_params_inferred.ContainsKey(output) 
                         || !iter_params_inferred[output].ContainsKey(iteration_number)) {
@@ -550,18 +589,18 @@ namespace WinEvents {
 
                             inputs_iters[iter] = inputs_iter;
 
-                            inputs_iters_intro += $"\\nx{iter}: {inputs_iter}";
+                            inputs_iters_intro += $"\nx{iter}: {inputs_iter}";
                         }
 
                         // 已经推断出的列表
-                        string to_infer = $"relation: {relation}\\n"; //iteration number: {iter}\\n //
+                        string to_infer = $"relation: {relation}\n"; //iteration number: {iter}\\n //
 
                         for (int iter = 1; iter <= iteration_number; iter++) {
                             if (iter < iteration_number) {
                                 string output_str = get_param_string_infer(iter_params_inferred[output][iter]);
-                                to_infer += $"x{iter}: {inputs_iters[iter]}\\ny{iter}: {output_str}\\n";
+                                to_infer += $"x{iter}: {inputs_iters[iter]}\ny{iter}: {output_str}\n";
                             } else {
-                                to_infer += $"x{iter}: {inputs_iters[iter]}\\ny{iter}: ";
+                                to_infer += $"x{iter}: {inputs_iters[iter]}\ny{iter}: ";
                             }
 
                         }
@@ -571,9 +610,9 @@ namespace WinEvents {
                         prompt_text_infer = prompt_text_infer.Replace("/*INPUTS_ITERS*/", inputs_iters_intro);
                         prompt_text_infer = prompt_text_infer.Replace("/*TO_INFER*/", to_infer);
 
-                        prompt_text_infer = prompt_text_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+                        //prompt_text_infer = prompt_text_infer.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
 
-                        Console.WriteLine(prompt_text_infer.Replace("\\n", Environment.NewLine));
+                        Console.WriteLine(prompt_text_infer);
 
                         string res = Utils.GPT.call_gpt_35(prompt_text_infer);
                         Console.WriteLine(res);
@@ -608,12 +647,13 @@ namespace WinEvents {
                 }
             } else if (type == "Element") {
                 // 3. Element依赖
+                Console.WriteLine("Semantic Dependency: Element");
                 string prompt_element_infer_path = Path.Combine(Utils.res_dir, "prompt-element-infer.txt");
                 string prompt_element_infer = File.ReadAllText(prompt_element_infer_path);
                 // relation
                 string xs = inputs.Count == 1 ? "x" : "x1";
                 for (int i = 1; i < inputs.Count; i++) {
-                    xs += $" x{i + 1}";
+                    xs += $", x{i + 1}";
                 }
                 string relation = $"y={dep_class}<{additional}>({xs})";
 
@@ -627,6 +667,7 @@ namespace WinEvents {
 
                 string output_str = $"y: id=\"<the chosen id>\" {get_param_string_infer(output_op["param"] as JObject, element_only: true)}";
                 string old_y_type = output_op["param"]["element"][0]["type"].ToString();
+                bool no_column_header = !((JObject)output_op["param"]["element"][0]["description"]).ContainsKey("column_header");
 
                 // new inputs
                 string new_inputs = new_inputs_param.Count == 1 ? $"new x: {get_param_string_infer(new_inputs_param[0])}"
@@ -654,7 +695,7 @@ namespace WinEvents {
                             { "op", type },
                             { "param", "" }
                         };
-                        mainForm.extension.send(send_op.ToString(formatting: Formatting.None));
+                        Utils.extension.send(send_op.ToString(formatting: Formatting.None));
 
                         // 信号量阻塞
                         await Utils.semaphore.WaitAsync();
@@ -666,6 +707,7 @@ namespace WinEvents {
                         
                     } else {
                         // 获取element列表
+                        Thread.Sleep(500);
                         Stopwatch alltime = new Stopwatch();
                         alltime.Start();
 
@@ -697,10 +739,15 @@ namespace WinEvents {
                                         continue;
                                     }
                                 }
+                                if (no_column_header && element_tree.elements_textonly[i].description.ContainsKey("column_header")) {
+                                    continue;
+                                }
                             }
 
                             Dictionary<string, List<string>> type_group = new Dictionary<string, List<string>>() {
                                 { "P", new List<string>() { "P", "DIV"} },
+                                { "INPUT", new List<string>() { "INPUT", "TEXTAREA" } },
+                                { "TEXTAREA", new List<string>() { "INPUT", "TEXTAREA" } },
                             };
 
                             // 试验：只选择和旧的y一样类型的element作为备选
@@ -725,7 +772,7 @@ namespace WinEvents {
                         int char_cnt = 0;
                         for (int i = 0; i < orderedTop200.Count; i++) {
                             orderedTop200[i].id = i.ToString();
-                            string element_str = $"{orderedTop200[i].get_string()}\\n";
+                            string element_str = $"{orderedTop200[i].get_string()}\n";
                             elements_str += element_str;
 
                             char_cnt += element_str.Length;// Utils.GPT.get_token_num(element_str);
@@ -738,10 +785,10 @@ namespace WinEvents {
                         prompt_element_infer = prompt_element_infer.Replace("/*NEW_INPUTS*/", new_inputs);
                         prompt_element_infer = prompt_element_infer.Replace("/*ELEMENTS*/", elements_str);
 
-                        prompt_element_infer = prompt_element_infer.Replace("\\\"", "\"").Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
-                        Console.WriteLine(prompt_element_infer.Replace("\\n", "\n"));
+                        Console.WriteLine(prompt_element_infer);
+                        //prompt_element_infer = prompt_element_infer.Replace("\\\"", "\"").Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+                        //Console.WriteLine(prompt_element_infer.Replace("\\n", "\n"));
                         //prompt_element_infer = JsonConvert.SerializeObject(prompt_element_infer);
-                        //Replace("\"", "\\\"").
                         //Console.WriteLine(prompt_element_infer);
                         if (Utils.call_gpt == false) {
                             Utils.GPT.call_gpt_4(prompt_element_infer);
@@ -758,7 +805,9 @@ namespace WinEvents {
                         if (match.Success) {
                             int element_id = int.Parse(match.Groups[1].Value);
                             TreeNode element = orderedTop200[element_id];
-                            new_op["param"]["element"] = new JArray() { element.json_object() }; // todo: 位置
+                            // 对选中的元素补充列表信息
+                            element.list = UIExtractor.extend_param_element_node(element, 100);
+                            new_op["param"]["element"] = new JArray() { element.json_object() };
                             if (new_op["type"].ToString() == "SelectText") {
                                 new_op["param"]["text"] = element.text;
                             }
@@ -804,8 +853,7 @@ namespace WinEvents {
                 JObject input_op_new = new_ops[inputs[0] - 1];
 
                 if (type == "Structure") {
-                    Console.WriteLine(additional);
-                    Match match_same_list = Regex.Match(additional, @"(\d+): same (\w+) with interval (\d+) as (\d+)");
+                    Match match_same_list = Regex.Match(additional, @"(\d+): same (\w+) with interval (-?\d+) as (\d+)");
                     Match match_same = Regex.Match(additional, @"(\d+): same element as (\d+)");
                     if (match_same_list.Success) {
                         // 1. same list
@@ -813,8 +861,7 @@ namespace WinEvents {
                         string direction = match_same_list.Groups[2].Value;
                         int interval = int.Parse(match_same_list.Groups[3].Value);
                         int input_ele_index = int.Parse(match_same_list.Groups[4].Value);
-                        Console.WriteLine("same list");
-                        Console.WriteLine(output_ele_index + " " + direction + " " + interval + " " + input_ele_index);
+                        Console.WriteLine("Structure Dependency: same list " + output_ele_index + " " + direction + " " + interval + " as " + input_ele_index);
 
                         JObject old_element = input_op_new["param"]["element"][input_ele_index] as JObject;
                         //Console.WriteLine(old_element);
@@ -834,15 +881,17 @@ namespace WinEvents {
                         if (((JObject)new_op["param"]).ContainsKey("element") 
                             && ((JArray)new_op["param"]["element"]).Count > 0) {
                             // 已有element参数
-                            if (((JArray)new_op["param"]["element"]).Count > 1) {
+                            if (((JArray)new_op["param"]["element"]).Count > output_ele_index) {
                                 // 替换
                                 new_op["param"]["element"][output_ele_index] = new_element;
-                            } else if (((JArray)new_op["param"]["element"]).Count == 1 && output_ele_index == 0) {
-                                // 向前插入
-                                ((JArray)new_op["param"]["element"]).Insert(0, new_element);
                             } else {
-                                // 添加
-                                ((JArray)new_op["param"]["element"]).Add(new_element);
+                                if (output_ele_index == 0) {
+                                    // 向前插入
+                                    ((JArray)new_op["param"]["element"]).Insert(0, new_element);
+                                } else {
+                                    // 添加
+                                    ((JArray)new_op["param"]["element"]).Add(new_element);
+                                }
                             }
                         } else {
                             new_op["param"]["element"] = new JArray() { new_element };
@@ -854,22 +903,24 @@ namespace WinEvents {
                         // 2. same element
                         int output_ele_index = int.Parse(match_same.Groups[1].Value);
                         int input_ele_index = int.Parse(match_same.Groups[2].Value);
-                        Console.WriteLine("same element " + output_ele_index + " " + input_ele_index);
+                        Console.WriteLine("Structure Dependency: same element " + output_ele_index + " as " + input_ele_index);
 
                         JObject new_element = input_op_new["param"]["element"][input_ele_index] as JObject;
 
                         if (((JObject)new_op["param"]).ContainsKey("element")
                             && ((JArray)new_op["param"]["element"]).Count > 0) {
                             // 已有element参数
-                            if (((JArray)new_op["param"]["element"]).Count > 1) {
+                            if (((JArray)new_op["param"]["element"]).Count > output_ele_index) {
                                 // 替换
                                 new_op["param"]["element"][output_ele_index] = new_element;
-                            } else if (((JArray)new_op["param"]["element"]).Count == 1 && output_ele_index == 0) {
-                                // 向前插入
-                                ((JArray)new_op["param"]["element"]).Insert(0, new_element);
                             } else {
-                                // 添加
-                                ((JArray)new_op["param"]["element"]).Add(new_element);
+                                if (output_ele_index == 0) {
+                                    // 向前插入
+                                    ((JArray)new_op["param"]["element"]).Insert(0, new_element);
+                                } else {
+                                    // 添加
+                                    ((JArray)new_op["param"]["element"]).Add(new_element);
+                                }
                             }
                         } else {
                             new_op["param"]["element"] = new JArray() { new_element };
@@ -879,9 +930,9 @@ namespace WinEvents {
 
                     } else if (additional == "same window") {
                         // 3. same window
-                        Console.WriteLine("same window");
+                        Console.WriteLine("Structure Dependency: same window");
                         new_op["top_window"] = input_op_new["top_window"];
-                        Console.WriteLine(new_op);
+                        Console.WriteLine(new_op["top_window"]);
                     } else {
                         Console.Error.WriteLine("Structure依赖: additional描述错误");
                     }
@@ -945,9 +996,13 @@ namespace WinEvents {
             thread.Start();
 
             // 等待异步方法完成并获取结果
-            JObject result = tcs.Task.Result;
-            return result;
-
+            try {
+                JObject result = tcs.Task.Result;
+                return result;
+            } catch {
+                return null;
+            }
+            
         }
 
         /* op:
@@ -990,7 +1045,7 @@ namespace WinEvents {
 
             bool succeeded = false;
 
-            Console.WriteLine("--- replay " + type);
+            Console.WriteLine("::: run operation " + type);
             //Console.WriteLine(op);
             mainForm.set_replay_text("Auto: " + op["type"]);
             Thread.Sleep(300);
@@ -1004,6 +1059,7 @@ namespace WinEvents {
                 }
                 if (next) {
                     next = false;
+                    resume = false;
                     return op;
                 }
                 resume = false;
@@ -1014,7 +1070,6 @@ namespace WinEvents {
             //Thread.Sleep(10);
 
             // 切换窗口，先判断是否为桌面
-            Console.WriteLine(top_window);
             bool is_desktop = false;
             if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                 JArray elements = param["element"] as JArray;
@@ -1035,8 +1090,13 @@ namespace WinEvents {
             if (is_desktop) {
                 UIController.windowFocusChange(true, null);
             } else {
-                UIController.windowFocusChange(false, top_window);
+                JObject new_top_window = UIController.windowFocusChange(false, top_window);
+                if (new_top_window != null) {
+                    // 更新top_window
+                    op["top_window"] = new_top_window;
+                }
             }
+            Thread.Sleep(100);
 
             List<string> chrome_ops = new List<string>() {
                 Operation.Click.ToString(),
@@ -1053,11 +1113,32 @@ namespace WinEvents {
             };
 
             if (src == "chrome" && chrome_ops.Contains(type)) {
-                succeeded = await do_chrome_operation(type, param);
+                if (not_chrome_yet || same_window) {// 每个循环的第一个chrome，或和前面有same window依赖，则需要切换tab
+                    succeeded = await do_chrome_operation(type, param, top_window);
+                } else {
+                    succeeded = await do_chrome_operation(type, param);
+                }
+
+                if (not_chrome_yet) {
+                    not_chrome_yet = false;
+                }
+                
                 Console.WriteLine("do_chrome_operation done reslt: " + succeeded);
                 if (succeeded == false) {
                     if (type == Operation.Paste.ToString()) {
                         succeeded = paste();
+                    }
+                } else { // element和top_window信息回传
+                    if (element_info_chrome_sent_back != null) {
+                        if (((JArray)param["element"]).Count > 0) {
+                            JObject new_element_chrome = UIExtractor.element_info_without_uitree(element_info_chrome_sent_back).json_object();
+
+                            op["param"]["element"][0] = new_element_chrome;
+                        }
+                        // todo: select text
+                    }
+                    if (new_top_window_chrome_sent_back != null) {
+                        op["top_window"] = new_top_window_chrome_sent_back;
                     }
                 }
             } else {
@@ -1267,7 +1348,7 @@ namespace WinEvents {
 
             }
 
-
+            // todo: 更新element信息
             if (element == null) {
                 Console.WriteLine("element not found: " + element_obj.ToString(formatting: Formatting.None));
             } else {
@@ -2012,9 +2093,11 @@ namespace WinEvents {
 
         public string todo_type = null;
         public TODO_STATUS todo_status = TODO_STATUS.TODO;
+        public JObject element_info_chrome_sent_back = null;
+        public JObject new_top_window_chrome_sent_back = null;
         public enum TODO_STATUS { TODO = 0, SUCCESS = 1, FAIL = 2 }
 
-        public async Task<bool> do_chrome_operation(string type, JObject param) {
+        public async Task<bool> do_chrome_operation(string type, JObject param, JObject top_window=null) {
             Console.WriteLine("do_chrome_operation");
             if (type == "Copy" && selected_text_chrome != "") {
                 Clipboard.Clear();
@@ -2025,6 +2108,8 @@ namespace WinEvents {
             }
             if (type == "SelectText") {
                 selected_text_chrome = param["text"].ToString();
+            } else {
+                selected_text_chrome = "";
             }
 
             Thread.Sleep(500);
@@ -2034,9 +2119,10 @@ namespace WinEvents {
             JObject send_op = new JObject {
                 { "type", "automate" },
                 { "op", type },
-                { "param", param }
+                { "param", param },
+                { "top_window", top_window }
             };
-            mainForm.extension.send(send_op.ToString(formatting:Formatting.None));
+            Utils.extension.send(send_op.ToString(formatting:Formatting.None));
 
             // 信号量阻塞
             await Utils.semaphore.WaitAsync();

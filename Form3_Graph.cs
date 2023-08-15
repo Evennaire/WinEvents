@@ -48,7 +48,7 @@ namespace WinEvents {
             select_hook.OnMouseActivity += new MyMouseEventHandler(hook_OnMouseActivity);
         }
 
-        // 记录用户点击的元素信息
+        // 记录用户点击的元素信息 win
         private JObject left_click(MouseEventArgs e) {
             JObject event_object = new JObject();
 
@@ -108,6 +108,68 @@ namespace WinEvents {
             }
         }
 
+        // 记录用户点击的元素信息 chrome
+        public void on_chrome_element_clicked(JObject chrome_event) {
+            // 需要cap_path, element, top_window, uitree
+
+            string cap_path = "";
+            // 保存截图
+            if (chrome_event.ContainsKey("capture")) {
+                char[] separators = { '\\', '/' };
+                string[] paths = _data_filename.Split(separators);
+                string task_token = paths[paths.Length - 2];
+
+                string base64 = chrome_event["capture"].ToString();
+                base64 = base64.Substring(base64.IndexOf(',') + 1);
+                byte[] byteBuffer = Convert.FromBase64String(base64);
+                MemoryStream memoryStream = new MemoryStream(byteBuffer);
+                memoryStream.Position = 0;
+                using (Bitmap image = (Bitmap)Bitmap.FromStream(memoryStream)) { //image =  Global.Base64StringToBitmap(base64)
+                    cap_path = Path.Combine(Utils.log_dir, task_token, Utils.screenshot_prefix + task_token + "_" + Guid.NewGuid() + Utils.screenshot_suffix);
+                    image.Save(cap_path);
+                }
+                memoryStream.Close();
+                memoryStream = null;
+                byteBuffer = null;
+            }
+
+            JObject top_window = new JObject {
+                { "process_name", "Chrome" }
+            };
+            if (chrome_event.ContainsKey("top_tab")) {
+                top_window.Add("top_tab", chrome_event["top_tab"]);
+            }
+
+
+            JObject event_obj = new JObject() {
+                { "cap_path", cap_path },
+                { "uitree", chrome_event["uitree"] },
+                { "top_window", top_window },
+                { "element", chrome_event["element"] },
+            };
+
+            // 计算浏览器坐标的offset
+            int offset_x = 0, offset_y = 0;
+            if (chrome_event.ContainsKey("relative_x") && chrome_event.ContainsKey("relative_y")) {
+                offset_x = Cursor.Position.X - int.Parse(chrome_event["relative_x"].ToString());
+                offset_y = Cursor.Position.Y - int.Parse(chrome_event["relative_y"].ToString());
+            }
+
+            // highlight
+            UIController.highlight(chrome_event["element"] as JObject, offset_x: offset_x, offset_y: offset_y);
+
+            // 显示全局按钮窗口
+            this.Invoke((MethodInvoker)(() => {
+                select_element_form.event_object = event_obj;
+                select_element_form.Show();
+                Point buttonsLocation = new Point(Cursor.Position.X + 10, Cursor.Position.Y); // 可以根据需要调整偏移量
+                select_element_form.Location = buttonsLocation;
+                select_element_form.TopMost = true;
+
+            }));
+        }
+
+
         private async void OnBrowserJavascriptMessageReceived(object sender, JavascriptMessageReceivedEventArgs e) {
             var res_json = (string)e.Message;
             JObject res = JObject.Parse(res_json);
@@ -155,6 +217,13 @@ namespace WinEvents {
                 string data = res["data"].ToString();
                 string node_key = res["node_key"].ToString();
                 JArray data_json = JArray.Parse(data);
+
+                // 补丁：处理每个element的description字段
+                foreach (JObject element in data_json) {
+                    if (element.ContainsKey("description")) {
+                        element["description"] = JObject.Parse(element["description"].ToString());
+                    }
+                }
 
                 Form5_EditIter edit_iter = null;
                 // 创建和显示 Form5 必须在 UI 线程上进行
@@ -214,9 +283,19 @@ namespace WinEvents {
                         floatingForm.Show();
                         */
 
+                        if (Utils.extension != null) {
+                            Utils.selecting = true;
+                            Utils.extension.start_chrome();
+                            
+                        }
+
                         await Utils.semaphore.WaitAsync();
                         // 用户在Form6选择确认或取消后关闭hook
                         select_hook.Stop();
+                        if (Utils.extension != null) {
+                            Utils.selecting = false;
+                            Utils.extension.stop_chrome();
+                        }
                         //floatingForm.Close();
 
                         if (select_element_form.result == "OK") {
@@ -638,7 +717,7 @@ namespace WinEvents {
                 // top_window
                 string op_window = "";
                 if (op_type != Operation.WindowFocusChange.ToString()) {
-                    op_window = op["top_window"]["process_name"].ToString();
+                    op_window = op["top_window"]["process_name"].ToString() + " " + op["top_window"]["title"].ToString();
                 }
 
                 // param

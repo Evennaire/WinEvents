@@ -33,8 +33,7 @@ namespace WinEvents {
 
             // operation数据转化成plain text
             string indexed_inputs = IndexedInputs(data_arr);
-            indexed_inputs = indexed_inputs.Replace("\n", "\\n");
-            Console.WriteLine(indexed_inputs.Replace("\\n", "\n"));
+            //Console.WriteLine(indexed_inputs);
 
             // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
             string res = "";
@@ -45,18 +44,14 @@ namespace WinEvents {
             if (Utils.do_prompt_reflection) //如果打开反思开关，就用进化性的prompt
                 promptFilePath1 = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
             string prompt1 = File.ReadAllText(promptFilePath1);
-            prompt1 = prompt1.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
-            prompt1 += "\\n\\nInput:\\n\\n";
-            prompt1 += indexed_inputs.Replace("\"", "\\\"");
-            prompt1 += "\\n\\nOutput:\\n\\n";
+            prompt1 += $"\n\nInput:\n{indexed_inputs}\nOutput:\n";
+            Console.WriteLine(prompt1);
 
             // prompt2组装和预处理
             string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
             string prompt2 = File.ReadAllText(promptFilePath2);
-            prompt2 = prompt2.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
-            prompt2 += "\\n\\nInput:\\n\\n";
-            prompt2 += indexed_inputs.Replace("\"", "\\\"");
-            prompt2 += "\\n\\nOutput:\\n\\n";
+            prompt2 += $"\n\nInput:\n{indexed_inputs}\nOutput:\n";
+            //Console.WriteLine(prompt2);
 
 
             // prompt1调用
@@ -122,7 +117,7 @@ namespace WinEvents {
             string text = "";
             for (int i = 0; i < inputs.Count; i++) {
                 string input_nl = Input2Text((JObject)inputs[i]);
-                text += $"{i + 1}. {input_nl}\\n";
+                text += $"{i + 1}. {input_nl}\n";
             }
             return text;
         }
@@ -313,7 +308,7 @@ namespace WinEvents {
             for (int i = 0; i < data_arr.Count; i++) {
                 // 先检查element参数
                 JObject param_output = data_arr[i]["param"] as JObject;
-                if (!Utils.operation_no_param.Contains(data_arr[i]["type"].ToString())
+                if (!Utils.operation_no_param.Contains(data_arr[i]["type"].ToString()) 
                     && param_output.ContainsKey("element") && ((JArray)param_output["element"]).Count > 0) {
                     
                     for (int output_ele_index = 0; output_ele_index < ((JArray)param_output["element"]).Count; output_ele_index++) {

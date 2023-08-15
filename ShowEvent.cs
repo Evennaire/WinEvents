@@ -1499,7 +1499,7 @@ namespace WinEvents
             send_op.Add("type", "automate");
             send_op.Add("op", type);
             send_op.Add("param", param);
-            mainForm.extension.send(send_op.ToString());
+            Utils.extension.send(send_op.ToString());
 
             for (int i = 0; i < 100; i++) {//等待operation完成，同步阻塞，最多等待10s
                 if (todo_status == TODO_STATUS.SUCCESS) {

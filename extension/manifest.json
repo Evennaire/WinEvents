@@ -44,9 +44,6 @@
 				"http://*/*",
 				"https://*/*"
 			],
-			"css": [
-				"contentScript.css"
-			],
 			"js": [
 				"contentScript.js"
 			],

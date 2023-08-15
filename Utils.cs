@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 using SharpToken;
 
 namespace WinEvents {
-    class Utils {
+    static class Utils {
         static public string process_name = "WinEvents";
         static public string window_name = "PCHelper";
         static public string root_dir = Application.StartupPath;
@@ -24,6 +24,13 @@ namespace WinEvents {
         static public string screenshot_prefix = "log_";
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
+
+        static public ChromeExtension extension = null;
+        static public WordExtension word_extension = null;
+        // status trigger
+        static public bool recording = false;
+        static public bool selecting = false;
+        static public bool automating = false;
 
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
@@ -35,6 +42,8 @@ namespace WinEvents {
 
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
         static public SemaphoreSlim semaphore = new SemaphoreSlim(0);
+
+        static public Stopwatch stopwatch = new Stopwatch();
 
         // 规定没有参数的操作
         static public List<string> operation_no_param = new List<string> {
@@ -126,10 +135,14 @@ namespace WinEvents {
                 JObject request_obj = new JObject() {
                     { "model" , "gpt-4-0613"},
                     { "messages", new JArray() {messages } },
-                    { "temperature", 0.2 }
+                    { "temperature", 1 },
+                    { "max_tokens", 2048 },
+                    { "top_p", 0.7 },
+                    { "frequency_penalty", 0},
+                    { "presence_penalty", 0},
                 };
 
-                Console.WriteLine(request_obj);
+                //Console.WriteLine(request_obj);
 
                 string requestBody = request_obj.ToString();
 
@@ -196,7 +209,7 @@ namespace WinEvents {
                     { "messages", new JArray() { message } },
                     { "temperature", 0.2 },
                     { "max_tokens", 2048 },
-                    { "top_p", 1 },
+                    { "top_p", 0.1 },
                     { "frequency_penalty", 0},
                     { "presence_penalty", 0},
                 };

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <meta charset="UTF-8">
         <style>
             .container-all {
                 flex-direction: column;
@@ -134,7 +135,9 @@
         </div>
         <script>
 
-            var elements = /*ELEMENTS*/;
+            var elements_base64str = "/*ELEMENTS*/";
+            var decodedElements = decodeURIComponent(escape(atob(elements_base64str))); // 解码Base64数据
+            var elements = JSON.parse(decodedElements); // 解析JSON数据
 
             function init_iter() {
 

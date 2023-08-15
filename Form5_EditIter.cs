@@ -1,5 +1,6 @@
 ﻿using CefSharp;
 using CefSharp.WinForms;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -72,14 +73,15 @@ namespace WinEvents {
             elements_data = data;
             List<Dictionary<string, object>> elements = data.ToObject<List<Dictionary<string, object>>>();
 
-            string elementsJson = Newtonsoft.Json.JsonConvert.SerializeObject(elements);
-            Console.WriteLine(elementsJson);
+            string elementsJson = JsonConvert.SerializeObject(elements);
+            byte[] elementsJsonBytes = Encoding.UTF8.GetBytes(elementsJson);
+            string base64ElementsJson = Convert.ToBase64String(elementsJsonBytes);
 
             string htmlFilePath = "WinEvents.Form5_EditIter.htm";//Path.Combine(Utils.res_dir, "Form_EditIter.htm");
             //string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
 
             string html = Utils.GetEmbeddedResource(htmlFilePath);//File.ReadAllText(htmlFilePath);
-            html = html.Replace("/*ELEMENTS*/", elementsJson);
+            html = html.Replace("/*ELEMENTS*/", base64ElementsJson);
 
             BrowserSettings settings = new BrowserSettings {
                 DefaultEncoding = "utf-8"

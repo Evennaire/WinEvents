@@ -30,7 +30,7 @@ namespace WinEvents {
         public void start(int port) {
             Trace.WriteLine("Extension start");
             if (ws == null) {
-                ws = new Utils.WebSocket();
+                ws = new Utils.WebSocket(mainForm);
             }
             ws.on_receive += new Utils.WebSocket.Receive(receive);
             ws.run(port);
@@ -46,7 +46,7 @@ namespace WinEvents {
 
         public void receive(string message) {
             //Console.WriteLine("received: " + message);
-            Trace.WriteLine("received by extension : " + message);
+            Trace.WriteLine("received by extension : " + message.Length);
             try {
 
                 JObject received = (JObject)JsonConvert.DeserializeObject<JObject>(message, settings).ToObject(typeof(object), _jsonSerializer);//JObject.Parse(message);
@@ -66,7 +66,9 @@ namespace WinEvents {
                         UITree.highlight(jsonObject, null);
                     }
 
-                    if (mainForm != null) {
+                    
+                    if (mainForm != null && Utils.recording) {
+                        // 记录事件
                         JObject new_event = new JObject(jsonObject);
                         mainForm.event_list_add(new_event);
                         
@@ -77,7 +79,7 @@ namespace WinEvents {
 
                         // 记录uitree (DOM Tree)
                         if (mainForm.ui_list != null && jsonObject.ContainsKey("uitree")) {
-                            UITree.capture_screen(task_token, (Int32)new_event["event_index"]);// todo: 采用上一帧的frame
+                            //UITree.capture_screen(task_token, (Int32)new_event["event_index"]);// todo: 采用上一帧的frame
 
 
                             // 保存截图
@@ -106,14 +108,22 @@ namespace WinEvents {
                         }
 
                         new_event.Add("uncomplete", 0);
+                    } else if (mainForm != null && mainForm.task_graph != null && Utils.selecting) {
+                        // 选择参数
+                        if (jsonObject["type_from_chrome"].ToString() == "click") {
+                            mainForm.task_graph.on_chrome_element_clicked(jsonObject);
+                        }
+                        
                     }
 
-
+                    
 
                 } else if (received["cmd"].ToString() == "AutomateDone") { 
-                    JObject jsonObject = (JObject)received["data"];// data: {op, success}
+                    JObject jsonObject = (JObject)received["data"];// data: {op, success, new_element, new_top_window}
                     string op = jsonObject["op"].ToString();
                     bool success = (bool)jsonObject["success"];
+                    JObject new_element = jsonObject["new_element"] as JObject;
+                    JObject new_top_window = jsonObject["new_top_window"] as JObject;
                     if (mainForm.script != null) {
                         //Console.WriteLine(mainForm.script.todo_type + " " + op);
                         if (mainForm.script.todo_status == Runner.TODO_STATUS.TODO && mainForm.script.todo_type == op) {
@@ -122,8 +132,12 @@ namespace WinEvents {
                             } else {
                                 mainForm.script.todo_status = Runner.TODO_STATUS.FAIL;
                             }
+
+                            mainForm.script.element_info_chrome_sent_back = new_element;
+                            mainForm.script.new_top_window_chrome_sent_back = new_top_window;
                         }
                     }
+                    Thread.Sleep(100);
                     Utils.semaphore.Release();
                 } else if (received["cmd"].ToString() == "UITreeDone") {
                     JObject jsonObject = (JObject)received["data"];// data: {op, success}
@@ -174,6 +188,21 @@ namespace WinEvents {
             JObject request = new JObject();
             request["type"] = "test";
             send(request.ToString());
+        }
+
+
+        public void start_chrome() {
+            JObject send_op = new JObject {
+                { "type", "start" }
+            };
+            send(send_op.ToString(formatting: Formatting.None));
+        }
+
+        public void stop_chrome() {
+            JObject send_op = new JObject {
+                { "type", "stop" }
+            };
+            send(send_op.ToString(formatting: Formatting.None));
         }
 
 

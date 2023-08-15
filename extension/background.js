@@ -27,11 +27,17 @@ function get_all_tabs() {
 }
 
 /// 记录当前tab
+is_updating = false;
 current_tab = {"id":0, "url":"", "title":""}
 function update_current_tab() {
-    chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
-        current_tab = tabs[0]
-    });
+    is_updating = true;
+    chrome.windows.getCurrent(w => {
+        chrome.tabs.query({active: true, windowId: w.id}, function(tabs) {
+            current_tab = tabs[0]
+            //console.log("==============> current updated!", current_tab)
+            is_updating = false;
+        })
+    })
 }
 // 初始化current_tab
 update_current_tab()
@@ -184,7 +190,7 @@ function webSocketInit(service) {
         console.log("Connected!");
     };
     ws.onmessage = function (result) {
-        console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: " + result.data);
+        console.log("!!!!!!!!!!!!!!!!!!!!!!!!!!receive: ", result.data);
         receive(result.data, send)
     };
     ws.onerror = function(error){
@@ -306,6 +312,8 @@ chrome.tabs.onUpdated.addListener(function (tabId , info) {
 
 
 chrome.tabs.onActivated.addListener(function(activeInfo) {
+    update_current_tab()
+    
     if (automate_time_window === true) {
         page_refresh_status = "changed"
     }
@@ -314,13 +322,15 @@ chrome.tabs.onActivated.addListener(function(activeInfo) {
         console.log("web activated " + activeInfo.tabId + " status: " + tab.status)
         readyState = tab.status
     });
+
+    
     
 });
 
 
 async function automate_callback(response) {// response: {cmd: "AutomateDone", data: {op:"click", success:true}, request: {}}
     automate_time_window = false
-    console.log('来自content的回复：'+JSON.stringify(response));
+    console.log('来自content的回复：', response);
     // 如果网页刷新或新开了一个网页
     if ( (response === undefined)) { // 其实返回值是undefined已经可以说明在automate的时候网页刷新了
         console.log("网页已刷新，重发消息")
@@ -340,7 +350,7 @@ async function automate_callback(response) {// response: {cmd: "AutomateDone", d
 
 async function uitree_callback(response) {// response: {cmd: "AutomateDone", data: {op:"click", success:true}, request: {}}
     automate_time_window = false
-    console.log('来自content的回复：'+JSON.stringify(response));
+    console.log('来自content的回复：',response);
     // 如果网页刷新或新开了一个网页
     if ( (response === undefined)) { // 其实返回值是undefined已经可以说明在automate的时候网页刷新了
         console.log("网页已刷新，重发消息")
@@ -381,20 +391,55 @@ async function receive(data, callback_send){
             //request.op === "Cut" ||
             //request.op === "DoubleClick" ||
             request.op === "SelectText") {
-            console.log("try automate, sending to content... " + readyState)
-            // chrome.tabs.onUpdated.addListener(function listener (tabId, info) {
-            //     console.log("onupdated " + tabId + " " + info.status)
-            //     if (info.status === 'complete' && tabId === tab.id) {
-            //         chrome.tabs.onUpdated.removeListener(listener);
-            //         chrome.tabs.sendMessage(tab.id, request, function (response) { // response: {cmd: "AutomateDone", data: "data todo"}
-            //             console.log('来自content的回复：'+JSON.stringify(response));
-            //             send(response)
-            //             return true
-            //         });
+
+            // 切换 top_tab
+            if (request.top_window && request.top_window.top_tab) {
+                // 只有第一次切换到chrome和有same window依赖时才切换top_tab
+                console.log(request.top_window.top_tab)
+                var current_top_tab = get_current_tab();
+                // 检查当前url和title是否一致
+                console.log("current ", current_top_tab)
+                if (current_top_tab.tab_url === request.top_window.top_tab.tab_url || current_top_tab.tab_title === request.top_window.top_tab.tab_title) {
+                    // 一致，不改动原有top_window
+                    console.log("already in tab")
+                    request.new_top_window = request.top_window
+                } else {
+                    // 如果不一致，检查在已有标签页中是否有url
+                    var found = false;
+                    var all_tabs = get_all_tabs()
+                    for (var i = 0; i < all_tabs.length; i++) {
+                        if (all_tabs[i].tab_url === request.top_window.top_tab.tab_url) {
+                            // 如果找到匹配的url，切换到该标签页
+                            chrome.tabs.update(parseInt(all_tabs[i].tab_id, 10), { active: true }, update_current_tab);
+                            console.log("switched to existing tab")
+                            found = true;
+
+                            // 获取新的tab信息
+                            request.new_top_window = request.top_window
+                            request.new_top_window.top_tab = all_tabs[i];
+                            break;
+                        }
+                    }
+                    if (found === false) {
+                        // 没有则新建tab，切换到url
+                        chrome.tabs.create({url: request.top_window.top_tab.tab_url})
+                        await wait(500);
+                        update_current_tab();
+                        console.log("new tab with " + request.top_window.top_tab.tab_url)
+
+                        // 获取新的tab信息
+                        request.new_top_window = request.top_window
+                        request.new_top_window.top_tab = get_current_tab();
+                    }
                     
-            //     }
-            // });
-            while (readyState != 'complete') {
+                }
+            } else {
+                request.new_top_window = {process_name: "Chrome", title: "", "top_tab": get_current_tab()};
+            }
+
+            console.log("try automate, sending to content... " + readyState)
+
+            while (readyState != 'complete' && is_updating) {
                 console.log("wating for content script ready... " + readyState)
                 await wait(500);
             }
@@ -417,7 +462,8 @@ async function receive(data, callback_send){
             } else {
 
             }
-            var data = {op: request.op, success: true}
+
+            var data = {op: request.op, success: true, new_element: null, new_top_window: null}
             var response = {cmd: "AutomateDone", data: data}
             callback_send(response)
         }
@@ -439,7 +485,7 @@ async function receive(data, callback_send){
         enabled = true;
     } else if (request.type === 'stop') {
         enabled = false;
-    }
+    } 
     
 }
 
@@ -452,27 +498,31 @@ async function receive(data, callback_send){
 
 // send
 function sendMessageToContentScript(message, callback) {
-	chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
-        var valid_id = -1
-        for (const tab of tabs) {
-            if ("id" in tab) {
-              console.log("valid id: ", tab.id);
-              valid_id = tab.id;
-              break;
+    chrome.windows.getCurrent(w => {
+        chrome.tabs.query({active: true, windowId: w.id}, function(tabs) {
+            console.log("tabs: ", tabs)
+            var valid_id = -1
+            for (const tab of tabs) {
+                if ("id" in tab) {
+                  console.log("valid tab: ", tab);
+                  valid_id = tab.id;
+                  break;
+                }
             }
-        }
-
-        if (valid_id === -1) {
-            callback(undefined)
-
-        } else {
-            console.log("background sent to " + valid_id)
-            chrome.tabs.sendMessage(valid_id, message, function(response) {
-                if(callback) callback(response);
-            });
-        }
-        
-	});
+    
+            if (valid_id === -1) {
+                //callback(undefined)
+                console.log("error: tabs is empty!")
+                
+            } else {
+                chrome.tabs.sendMessage(valid_id, message, function(response) {
+                    if(callback) callback(response);
+                });
+            }
+            
+        });
+    });
+	
 }
 
 

@@ -61,20 +61,15 @@ namespace WinEvents {
 
         public string task_token = "undefined";
 
-        public ChromeExtension extension = null;
-        bool extension_enabled = false;
-        public WordExtension word_extension = null;
         Form2_Loop task_form = null;
         Form4_TaskSelection taskSelectionForm = null;
-        Form3_Graph task_graph = null;
+        public Form3_Graph task_graph = null;
 
 
         // execute
         public Runner script = null;
-        //public ShowEvent script = null;
         bool script_pause = true;
-        Stopwatch stopwatch = new Stopwatch();
-
+        
         // record screen
         Recorder rec = null;
 
@@ -125,10 +120,10 @@ namespace WinEvents {
 
         public void call_refresh() {
             // 新连接，或断开连接
-            if (extension_enabled) {
-                start_chrome();
+            if (Utils.automating || Utils.recording || Utils.selecting) {
+                Utils.extension.start_chrome();
             } else {
-                stop_chrome();
+                Utils.extension.stop_chrome();
             }
 
         }
@@ -180,11 +175,11 @@ namespace WinEvents {
             if (op_list != null) {
                 op_list.thread.Abort();
             }
-            if (extension != null) {
-                extension.stop();
+            if (Utils.extension != null) {
+                Utils.extension.stop();
             }
-            if (word_extension != null) {
-                word_extension.stop();
+            if (Utils.word_extension != null) {
+                Utils.word_extension.stop();
             }
         }
 
@@ -206,10 +201,10 @@ namespace WinEvents {
             }
 
             /// 初始化chrome插件
-            extension = new ChromeExtension(this);
-            extension.start(50000);
-            word_extension = new WordExtension();
-            word_extension.start(50001);
+            Utils.extension = new ChromeExtension(this);
+            Utils.extension.start(50000);
+            Utils.word_extension = new WordExtension();
+            Utils.word_extension.start(50001);
 
             /// 记录文件
             if (!Directory.Exists(Utils.log_dir)) {
@@ -234,12 +229,12 @@ namespace WinEvents {
                 if (r) {
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
-                    start_chrome();
-                    extension_enabled = true;
+                    Utils.extension.start_chrome();
+                    Utils.recording = true;
 
                     /// 设置记录文件
                     task_token = get_timestamp_ms().ToString(); // 根据时间戳随机生成task记录名，也可以自己指定
-                    extension.task_token = task_token;
+                    Utils.extension.task_token = task_token;
 
                     string task_log_path = Utils.log_dir + task_token;
                     if (!Directory.Exists(task_log_path)) {
@@ -291,8 +286,8 @@ namespace WinEvents {
                 hook.Stop();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
-                stop_chrome();
-                extension_enabled = false;
+                Utils.extension.stop_chrome();
+                Utils.recording = false;
 
                 // 保存文件
                 for (int i = 0; i < event_list.Count; i++) {
@@ -530,9 +525,8 @@ namespace WinEvents {
         /// </summary>
         private void left_click(JObject event_object, MouseEventArgs e, long timestamp, bool is_up) {
 
-            Stopwatch alltime = new Stopwatch();
-            alltime.Start();
-            
+            Utils.stopwatch.Restart();
+
 
             event_object.Add("timestamp_ms", timestamp);
             if (is_up)
@@ -591,11 +585,11 @@ namespace WinEvents {
                 JObject msg = new JObject();
                 msg.Add("from", "winevents");
                 msg.Add("request", "word_info");
-                word_extension.send(msg.ToString());
+                Utils.word_extension.send(msg.ToString());
             }
 
-            alltime.Stop();
-            TimeSpan tt = alltime.Elapsed;
+            Utils.stopwatch.Stop();
+            TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
             Console.WriteLine("left click total run time: " + at.ToString());
         }
@@ -604,8 +598,7 @@ namespace WinEvents {
         /// RightClick事件处理
         /// </summary>
         private void right_click(JObject event_object, MouseEventArgs e, long timestamp) {
-            Stopwatch alltime = new Stopwatch();
-            alltime.Start();
+            Utils.stopwatch.Restart();
 
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
@@ -655,8 +648,8 @@ namespace WinEvents {
 
             record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
 
-            alltime.Stop();
-            TimeSpan tt = alltime.Elapsed;
+            Utils.stopwatch.Stop();
+            TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
             Console.WriteLine("right click total run time: " + at.ToString());
         }
@@ -708,9 +701,6 @@ namespace WinEvents {
         /// 双击事件处理
         /// </summary>
         private void double_click(JObject event_object, MouseEventArgs e, long timestamp) {
-            Stopwatch alltime = new Stopwatch();
-            alltime.Start();
-
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -764,8 +754,7 @@ namespace WinEvents {
         /// </summary>
         private void key_input(object _event_object, object _e, long timestamp) {
 
-            Stopwatch alltime = new Stopwatch();
-            alltime.Start();
+            Utils.stopwatch.Restart();
 
             KeyEventArgs e = (KeyEventArgs)_e;
             JObject event_object = (JObject)_event_object;
@@ -831,8 +820,8 @@ namespace WinEvents {
                 record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
             }
 
-            alltime.Stop();
-            TimeSpan tt = alltime.Elapsed;
+            Utils.stopwatch.Stop();
+            TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
             Console.WriteLine("key input total run time: " + at.ToString());
         }
@@ -885,11 +874,11 @@ namespace WinEvents {
 
 
             // 调用gpt发现依赖关系，生成graph文件
-            stopwatch.Start();
+            Utils.stopwatch.Restart();
             DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
             //return;
-            stopwatch.Stop();
-            TimeSpan tt = stopwatch.Elapsed;
+            Utils.stopwatch.Stop();
+            TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalSeconds;
             Console.WriteLine("Dependency Extractor time (s): " + at.ToString());
 
@@ -1071,16 +1060,16 @@ namespace WinEvents {
 
         private async void execute_script_run(object graph_filename) {
             script = new Runner(this);
-            start_chrome();
-            extension_enabled = true;
+            Utils.extension.start_chrome();
+            Utils.automating = true;
             Thread.Sleep(100);
             await script.run((string)graph_filename);
             MessageBox.Show("已为您执行完毕！", "Loop Helper");
             script = null;
             script_pause = true;
             hook_auto_control.Stop();
-            stop_chrome();
-            extension_enabled = false;
+            Utils.extension.stop_chrome();
+            Utils.automating = false;
         }
 
 
@@ -1119,8 +1108,8 @@ namespace WinEvents {
 
         private void script_abort() {
             if (execute_script_thread != null) {
-                stop_chrome();
-                extension_enabled = false;
+                Utils.extension.stop_chrome();
+                Utils.automating = false;
                 Utils.semaphore.Release();
                 execute_script_thread.Abort();
                 execute_script_thread = null;
@@ -1222,19 +1211,6 @@ namespace WinEvents {
             Console.WriteLine("replay not implemented");
         }
 
-        public void start_chrome() {
-            JObject send_op = new JObject {
-                { "type", "start" }
-            };
-            extension.send(send_op.ToString(formatting: Formatting.None));
-        }
-
-        public void stop_chrome() {
-            JObject send_op = new JObject {
-                { "type", "stop" }
-            };
-            extension.send(send_op.ToString(formatting: Formatting.None));
-        }
 
     }
 

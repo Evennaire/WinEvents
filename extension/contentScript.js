@@ -1,5 +1,7 @@
 /// Record ///
 
+// window.addEventListener('DOMContentLoaded', () => {
+// });
 
 /// 事件监听
 document.addEventListener("click", record_action, true)
@@ -21,26 +23,26 @@ document.addEventListener("drop", record_action, true)
 
 // 为iframe添加事件监听
 setTimeout(function() {
-  add_listener_for_iframe()
+    add_listener_for_iframe()
 }, 1000);
 
 function add_listener_for_iframe() {
-  var iframes = document.getElementsByTagName('iframe');
-  console.log(iframes.length)
-  for (var i = 0; i < iframes.length; i++) {
-    console.log(iframes[i].contentWindow.document)
-    iframes[i].contentWindow.document.addEventListener("click", record_action, true)
-    // iframes[i].contentWindow.document.addEventListener("select", record_action, true)
-    // iframes[i].contentWindow.document.addEventListener("focusin", record_action, true)
-    iframes[i].contentWindow.document.addEventListener("input", record_action, true)
-    iframes[i].contentWindow.document.addEventListener("copy", record_action, true)
-    iframes[i].contentWindow.document.addEventListener("paste", record_action, true)
-    iframes[i].contentWindow.document.addEventListener("cut", record_action, true)
-    //iframes[i].contentWindow.document.addEventListener("change", record_action, true)
-    //iframes[i].contentWindow.document.addEventListener("drag", record_action, true)
-    iframes[i].contentWindow.document.addEventListener("drop", record_action, true)
-    //iframes[i].contentWindow.document.addEventListener("dblclick", record_action, true)
-  }
+    var iframes = document.getElementsByTagName('iframe');
+    console.log(iframes.length)
+    for (var i = 0; i < iframes.length; i++) {
+        console.log(iframes[i].contentWindow.document)
+        iframes[i].contentWindow.document.addEventListener("click", record_action, true)
+        // iframes[i].contentWindow.document.addEventListener("select", record_action, true)
+        // iframes[i].contentWindow.document.addEventListener("focusin", record_action, true)
+        iframes[i].contentWindow.document.addEventListener("input", record_action, true)
+        iframes[i].contentWindow.document.addEventListener("copy", record_action, true)
+        iframes[i].contentWindow.document.addEventListener("paste", record_action, true)
+        iframes[i].contentWindow.document.addEventListener("cut", record_action, true)
+        //iframes[i].contentWindow.document.addEventListener("change", record_action, true)
+        //iframes[i].contentWindow.document.addEventListener("drag", record_action, true)
+        iframes[i].contentWindow.document.addEventListener("drop", record_action, true)
+        //iframes[i].contentWindow.document.addEventListener("dblclick", record_action, true)
+    }
 }
 
 
@@ -48,20 +50,20 @@ function add_listener_for_iframe() {
 
 //获取选择文本事件
 function highlightHandler(e) {
-  // get the highlighted text
-  var text = document.getSelection();
-  // check if anything is actually highlighted
-  if(text !== '') {
-      // we've got a highlight, now do your stuff here
-      doStuff(text);
-  }
+    // get the highlighted text
+    var text = document.getSelection();
+    // check if anything is actually highlighted
+    if(text !== '') {
+        // we've got a highlight, now do your stuff here
+        doStuff(text);
+    }
 }
 
 
 document.onmouseup = highlightHandler;
 
 function doStuff(text) {
-  // do something cool
+    // do something cool
 }
 
 
@@ -96,6 +98,8 @@ function record_action(e) {
   if (e.type == "click") {
     data["x"] = e.screenX
     data["y"] = e.screenY
+    data["relative_x"] = e.x
+    data["relative_y"] = e.y
 
     var text = document.getSelection()
     if (text != "") { // 改成选择事件
@@ -126,13 +130,18 @@ function record_action(e) {
 
   var message = {cmd:"AddEvent", data:data}
   
-	chrome.runtime.sendMessage(
-		{cmd: "send", message: message}, 
-		
-		function(response) {
-			//console.log('收到来自后台的回复：' + response);
-		}
-	)
+  try {
+    chrome.runtime.sendMessage(
+      {cmd: "send", message: message}, 
+      
+      function(response) {
+        //console.log('收到来自后台的回复：' + response);
+      }
+    )
+  } catch {
+    console.log("ERROR! record event 事件发送失败")
+  }
+	
 }
 
 
@@ -223,7 +232,10 @@ function get_dom_recursive(root, dom_tree) {
   dom_tree["root_info"] = get_element_info(root)
   dom_tree["children"] = []
   var children = []
+
+  var skipNodeNames = ["SCRIPT", "STYLE", "META", "LINK", "path", "TEMPLATE"]
   for (var i = 0; i < root.children.length; i++) {
+    if (skipNodeNames.includes(root.children[i].nodeName)) continue;
     children.push(root.children[i])
   }
 
@@ -336,7 +348,9 @@ chrome.runtime.onMessage.addListener(
           function(element) {
 
             var success = false
+            var element_info = null
             if (element != null) {
+              element_info = get_element_info(element)
               //var savedTabIndex = element.getAttribute('tabindex')
               element.setAttribute('tabindex', '1')
               element.focus()
@@ -355,12 +369,14 @@ chrome.runtime.onMessage.addListener(
               // var clickEvent  = document.createEvent ('MouseEvents');
               // clickEvent.initEvent ('click', true, true);
               // element.dispatchEvent (clickEvent);
-
+              
+              
 
               success = true
               
             }
-            var data = {op: request.op, success: success}
+
+            var data = {op: request.op, success: success, new_element: element_info, new_top_window: request.new_top_window}
             var res = {cmd: "AutomateDone", data: data, request: request}
             sendResponse(res)
             
@@ -401,14 +417,17 @@ chrome.runtime.onMessage.addListener(
           function(element) {
             console.log(" text input callback")
             var success = false
+            var element_info = null
             if (element != null) {
               console.log("element found")
+              element_info = get_element_info(element)
               element.value = String(request.param.text)
               element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+              
               success = true
               
             }
-            var data = {op: request.op, success: success}
+            var data = {op: request.op, success: success, new_element: element_info, new_top_window: request.new_top_window}
             var res = {cmd: "AutomateDone", data: data, request: request}
             sendResponse(res)
 
@@ -419,17 +438,22 @@ chrome.runtime.onMessage.addListener(
         retryCount = 0;
         findElement(request.param.element[0].origin_info.root_info,
           function(element) {
-
+            console.log("=====> paste event find element end")
             var success = false
+            var element_info = null
             if (element != null) {
+              element_info = get_element_info(element)
               element.value = ""
               element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
+
+              //element.textContent = ''; // todo: dangerous
+              
               element.click()
               document.execCommand('paste')
               success = true
               
             }
-            var data = {op: request.op, success: success}
+            var data = {op: request.op, success: success, new_element: element_info, new_top_window: request.new_top_window}
             var res = {cmd: "AutomateDone", data: data, request: request}
             sendResponse(res)
 
@@ -440,7 +464,7 @@ chrome.runtime.onMessage.addListener(
         console.log("copy copied ")
         document.execCommand("copy");
         success = true
-        var data = {op: request.op, success: success}
+        var data = {op: request.op, success: success, new_element: null, new_top_window: request.new_top_window}
         var res = {cmd: "AutomateDone", data: data, request: request}
         console.log("copy done")
         sendResponse(res)
@@ -451,7 +475,10 @@ chrome.runtime.onMessage.addListener(
           function(element) {
 
             var success = false
+            var element_info = element_info
             if (element != null) {
+              element_info = get_element_info(element)
+
               var text = ""//request.param.text
               console.log("!!!!!!!!!!!try select text " + text)
               element.focus()
@@ -509,7 +536,7 @@ chrome.runtime.onMessage.addListener(
               console.log("test")
             }
             console.log("packaging data")
-            var data = {op: request.op, success: success}
+            var data = {op: request.op, success: success, new_element: element_info, new_top_window: request.new_top_window}
             console.log("data: " + data)
             var res = {cmd: "AutomateDone", data: data, request: request}
             console.log("scrpt sent : " + res)
@@ -529,37 +556,15 @@ chrome.runtime.onMessage.addListener(
 
 
 
-/// 根据XPath定位元素
-function getElementByXpath(xpath){
-  console.log("get element by expath: " + xpath)
-	var element = document.evaluate(xpath,document).iterateNext()
-	return element
-}
-
-// /// 定位元素
-// function getElement(element_info) {
-//   console.log("get element" + element_info)
-//   var element = null
-//   cnt = 0
-
-//   while (element == null && cnt < 10) {
-    
-    
-//     setTimeout(function(){}, 500)
-//     cnt += 1
-//   }
-
-//   console.log("found element: " + element)
-//   return element
-// }
-
-
-
 // 查找元素
 var maxRetryCount = 10; // 最大重试次数
 var retryCount = 0; // 当前重试次数
 
 function findElement(element_info, callback) {
+  if (element_info === undefined) {
+    callback(null);
+    return;
+  }
   // 找元素
   var element = null
   console.log("find element: try find " + retryCount)
@@ -567,13 +572,44 @@ function findElement(element_info, callback) {
   if (element_info.id) {
     element = document.getElementById(element_info.id)
   } else if (element_info.XPath) {
-    element = getElementByXpath(element_info.XPath)
+    element = document.evaluate(element_info.XPath,document).iterateNext()
 
   } else if (element_info.href) {
     var query = "a[href='"+ element_info.href + "']"
     var els = document.querySelectorAll(query);
     if (els.length > 0) element = els[0]
   }
+
+  if (element === null) {
+    // 尝试在iframe里找元素
+    const iframes = document.querySelectorAll('iframe');
+
+    for (const iframe of iframes) {
+      
+      const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
+      if (element_info.id) {
+        const iframeElement = iframeDocument.getElementById(element_info.id);
+        if (iframeElement) {
+            element = iframeElement;
+            break;
+        }
+      } else if (element_info.XPath) {
+        // iframe里xpath需要加上html前缀
+        const xpathResult = iframeDocument.evaluate("/html" + element_info.XPath, iframeDocument).iterateNext();
+        if (xpathResult) {
+            element = xpathResult;
+            break;
+        }
+      } else if (element_info.href) {
+        var query = "a[href='"+ element_info.href + "']"
+        var els = iframeDocument.querySelectorAll(query);
+        if (els.length > 0) element = els[0]
+      }
+      
+      
+    }
+  }
+
 
   if (element) {
     // 找到元素，返回元素对象

@@ -62,7 +62,6 @@ namespace WinEvents {
                 IUIAutomationElement desktop = getRootElement();
                 IUIAutomationTreeWalker walker = cui.ControlViewWalker;
                 IUIAutomationElement child= walker.GetFirstChildElement(desktop);
-                Console.WriteLine(child == null);
                 List<IUIAutomationElement> windows = FindAll(desktop, 1, target_top_window["title"].ToString(), "", "", "Window", max_depth: 5);
                 //IUIAutomationCondition condition1 = cui.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_WindowControlTypeId);
                 //IUIAutomationElementArray windows = cui.GetRootElement().FindAll(TreeScope.TreeScope_Descendants, condition1);
@@ -712,31 +711,31 @@ namespace WinEvents {
 
 
 
-        public static void highlight(IUIAutomationElement element, string color = "red") {
-            try {
-                Color c = Color.Red;
-                if (color == "red") {
-                    c = Color.Red;
-                } else if (color == "blue") {
-                    c = Color.Blue;
-                }
-
-                IntPtr desktopPtr = GetDC(IntPtr.Zero);
-                Graphics g = Graphics.FromHdc(desktopPtr);
-                Pen b = new Pen(c, 2);
-                g.DrawRectangle(b, new Rectangle((int)element.CurrentBoundingRectangle.left, 
-                                                 (int)element.CurrentBoundingRectangle.top, 
-                                                 (int)element.CurrentBoundingRectangle.right - element.CurrentBoundingRectangle.left, 
-                                                 (int)element.CurrentBoundingRectangle.bottom - element.CurrentBoundingRectangle.top));
-
-                g.Dispose();
-                ReleaseDC(IntPtr.Zero, desktopPtr);
-            } catch { }
+        public static void highlight(IUIAutomationElement element, string color="red") {
+            highlight((int)element.CurrentBoundingRectangle.left,
+                      (int)element.CurrentBoundingRectangle.top,
+                      (int)element.CurrentBoundingRectangle.right - element.CurrentBoundingRectangle.left,
+                      (int)element.CurrentBoundingRectangle.bottom - element.CurrentBoundingRectangle.top, color);
         }
 
-        public static void highlight(JObject element_obj, string color = "red") {
-            if (!element_obj.ContainsKey("autoids") || (element_obj["autoids"] as JArray).Count == 0) return;
-            JObject autoid = element_obj["autoids"][0] as JObject;
+        public static void highlight(JObject element_obj, string color="red", int offset_x=0, int offset_y=0) {
+            JObject target = null;
+            if (element_obj.ContainsKey("left")) {
+                target = element_obj;
+            } else if (element_obj.ContainsKey("autoids") && (element_obj["autoids"] as JArray).Count > 0) {
+                target = element_obj["autoids"][0] as JObject;
+            }
+
+            if (target == null) return;
+
+            highlight((int)target["left"] + offset_x,
+                      (int)target["top"] + offset_y,
+                      (int)target["right"] - (int)target["left"],
+                      (int)target["bottom"] - (int)target["top"],
+                      color);
+        }
+
+        public static void highlight(int left, int top, int width, int height, string color="red") {
             try {
                 Color c = Color.Red;
                 if (color == "red") {
@@ -748,10 +747,7 @@ namespace WinEvents {
                 IntPtr desktopPtr = GetDC(IntPtr.Zero);
                 Graphics g = Graphics.FromHdc(desktopPtr);
                 Pen b = new Pen(c, 2);
-                g.DrawRectangle(b, new Rectangle((int)autoid["left"], 
-                                                 (int)autoid["top"], 
-                                                 (int)autoid["right"] - (int)autoid["left"], 
-                                                 (int)autoid["bottom"] - (int)autoid["top"]));
+                g.DrawRectangle(b, new Rectangle(left, top, width, height));
 
                 g.Dispose();
                 ReleaseDC(IntPtr.Zero, desktopPtr);
@@ -1453,7 +1449,6 @@ namespace WinEvents {
 
         public static List<IUIAutomationElement> FindAll(IUIAutomationElement rootElement, int treeviewIndex, string target_name, string target_autoid, string target_classname, string target_controltype, int max_depth) {
             //Console.WriteLine("try find " + target_name + " " + target_classname);
-            Console.WriteLine("max depth: " + max_depth);
             List<IUIAutomationElement> res = new List<IUIAutomationElement>();
             if (rootElement == null) {
                 return null;
@@ -1469,8 +1464,7 @@ namespace WinEvents {
             
 
             if (treeviewIndex > max_depth) { // 规定最大查找深度
-                Console.WriteLine(treeviewIndex + " " + max_depth);
-                Console.WriteLine("max depth exceeded");
+                //Console.WriteLine("max depth exceeded");
                 return null;
             }
             IUIAutomationTreeWalker walker = cui.ControlViewWalker;
@@ -1480,7 +1474,7 @@ namespace WinEvents {
             } catch { }
 
             if (elementNode == null) {
-                Console.WriteLine("no child");
+                //Console.WriteLine("no child");
             }
 
             while (elementNode != null) {
@@ -1538,7 +1532,7 @@ namespace WinEvents {
 
 
 
-        public static bool windowFocusChange(bool isDesktop, JObject top_window) {
+        public static JObject windowFocusChange(bool isDesktop, JObject top_window) {
 
             if (isDesktop) { // 1.切换到桌面
                 Console.WriteLine("switched to desktop");
@@ -1548,10 +1542,10 @@ namespace WinEvents {
                 Shell32.ShellClass objShel = new Shell32.ShellClass();
                 objShel.MinimizeAll();
 
-                return true;
+                return top_window;
 
             } else {
-                if (top_window == null) { return false; }
+                if (top_window == null) { return null; }
 
                 string process_name = "";
                 if (top_window.ContainsKey("process_name")) {
@@ -1569,7 +1563,7 @@ namespace WinEvents {
 
                     if (get_top_window(ref top_window_element)["process_name"].ToString() == "Chrome") {
                         Console.WriteLine("already in chrome");
-                        return true;
+                        return top_window;
                     }
                     Process[] processes = Process.GetProcessesByName("Chrome");
                     foreach (Process process in processes) {
@@ -1579,12 +1573,12 @@ namespace WinEvents {
                     }
 
                     Console.WriteLine("switched to chrome");
-                    return true;
+                    return top_window;
 
                 } else {  // 3.切换到指定窗口
                     if (title == "" && process_name == get_process()) {
                         Console.WriteLine("Already in process " + process_name);
-                        return true;
+                        return top_window;
                     }
 
                     IntPtr windowHandle = IntPtr.Zero;
@@ -1612,7 +1606,8 @@ namespace WinEvents {
 
                                     GetWindowThreadProcessId(hWnd, out int processId);
                                     Process process = Process.GetProcessById(processId);
-                                    if (process.ProcessName == "explorer" && WindowName != "Program Manager") {
+                                    if (process.ProcessName == "explorer" && WindowName != "Program Manager"
+                                        && (title == "" || title == WindowName)) {
                                         windowHandle = hWnd;
                                     }
                                 }
@@ -1631,13 +1626,24 @@ namespace WinEvents {
                     if (windowHandle != IntPtr.Zero && IsWindow(windowHandle)) {
                         SwitchToThisWindow(windowHandle, true);
                         Console.WriteLine("Switched to window " + top_window.ToString(Formatting.None) + " " + windowHandle);
-                        return true;
+                        return top_window;
+                    } else {
+                        if (process_name == get_process()) { // 找不到窗口，就选择当前process一样的窗口
+                            Console.WriteLine("Already in process " + process_name);
+                            IUIAutomationElement top_window_element = null;
+                            JObject new_top_window_obj = get_top_window(ref top_window_element);
+                            JObject new_top_window = new JObject() {
+                                { "process_name", process_name },
+                                { "title", new_top_window_obj["title"] },
+                            };
+                            return new_top_window;
+                        }
                     }
 
                 }
             }
 
-            return false;
+            return null;
         }
 
 
