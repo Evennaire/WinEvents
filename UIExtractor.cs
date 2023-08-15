@@ -99,7 +99,7 @@ namespace WinEvents {
             Console.WriteLine(get_string(true));
         }
 
-        public string get_string(bool pos=false) {
+        public string get_string(bool pos = false) {
             string descrption = "{}";
             if (this.description != null) {
                 descrption = this.description.ToString(Formatting.None);
@@ -274,7 +274,7 @@ namespace WinEvents {
                 JObject data = new JObject();
                 Console.WriteLine("================== " + (tail + 1).ToString() + "/" + op_list.Count + " " + op["type"].ToString());
 
-                
+
                 JObject param = (JObject)op["param"];
 
                 // 有没有element
@@ -316,7 +316,7 @@ namespace WinEvents {
                 }
                 // 根据元素autoid确定窗口，针对直接点击另一个窗口的元素造成窗口切换的情况
                 if (//top_window_process == "explorer"
-                    element_list.Count > 0 
+                    element_list.Count > 0
                     && element_list[0].ContainsKey("autoids")
                     && (element_list[0]["autoids"] as JArray).Count > 0) {
                     JArray autoids = element_list[0]["autoids"] as JArray;
@@ -338,7 +338,7 @@ namespace WinEvents {
                 // 找到op对应的ui
                 JObject ui = get_uitree(last_event_index, next_top_window, ui_dict);
                 Console.WriteLine($"try find uitree of event_index {op.Value<int>("event_index")} with process {next_top_window["process_name"]} {next_top_window["title"]}");
-                if (ui != null) Console.WriteLine($"found uitree of index {ui["event_index"]}" );
+                if (ui != null) Console.WriteLine($"found uitree of index {ui["event_index"]}");
 
 
                 // 找到op对应的图片
@@ -362,7 +362,7 @@ namespace WinEvents {
                         if (compare_element(prev_element, element_full)) {
                             is_same = true;
                             break;
-                        } 
+                        }
                     }
                     if (!is_same) {
                         elements.Add(element_full);
@@ -457,16 +457,17 @@ namespace WinEvents {
 
         // 处理UI为Tree结构，提取所有元素的description
         // 输入：UI；输出：UI中所有元素和信息
-        public static ElementTree ui2tree(JObject ui_raw, string top_window_process) {
+        public static ElementTree ui2tree(JObject ui_raw, string top_window_process, bool text_only=true) {
             if (ui_raw == null) return null;
 
             List<TreeNode> elements = new List<TreeNode>();
             List<TreeNode> elements_textonly = new List<TreeNode>();
-            TreeNode root = traverse_ui_tree(ui_raw, top_window_process, 0, null, new List<JObject>() , elements);
-            TreeNode root_textonly = traverse_ui_tree(ui_raw, top_window_process, 0, null, new List<JObject>(), elements_textonly, text_only: true);
+            List<TreeNode> root_pairs = traverse_ui_tree(ui_raw, top_window_process, 0, null, new List<JObject>(), elements, elements_textonly, text_only);
+            TreeNode root = root_pairs[0];//traverse_ui_tree(ui_raw, top_window_process, 0, null, new List<JObject>() , elements);
+            TreeNode root_textonly = root_pairs[1];//traverse_ui_tree(ui_raw, top_window_process, 0, null, new List<JObject>(), elements_textonly, text_only: true);
 
             get_info_uitree(elements, top_window_process);
-            
+
             // element_textonly补充description
             foreach (TreeNode element_textonly in elements_textonly) {
                 string id = element_textonly.id;
@@ -490,7 +491,7 @@ namespace WinEvents {
         }
 
         // 遍历ui_raw原始数据，生成Tree结构
-        public static TreeNode traverse_ui_tree(JObject node, string top_window_process, int depth, JObject parent, List<JObject> parent_autoids, List<TreeNode> elements, bool text_only = false) {
+        public static List<TreeNode> traverse_ui_tree(JObject node, string top_window_process, int depth, JObject parent, List<JObject> parent_autoids, List<TreeNode> elements, List<TreeNode> elements_textonly, bool text_only=true) {
             JArray children = null;
             if (node.ContainsKey("children")) {
                 children = (JArray)node["children"];
@@ -501,8 +502,8 @@ namespace WinEvents {
             List<JObject> autoids = new List<JObject>(parent_autoids);
 
             // parse node
-            TreeNode element = new TreeNode();
-            bool valid = false;
+            TreeNode element = null;
+            TreeNode element_textonly = null;
             if (!node.ContainsKey("root_info") && node.ContainsKey("name")) {// win的叶子结点  && children == null
                 string name = node["name"].ToString();
                 string classname = node["classname"].ToString();
@@ -527,26 +528,38 @@ namespace WinEvents {
                 };
                 autoids.Insert(0, current_autoid);
 
-                if (!text_only || (name != "" || text != "")) { //(top_window_process == "EXCEL" && name != "" && text != "") || (top_window_process != "EXCEL" &&
+                element = new TreeNode();
+
+                element.src = "win";
+                element.id = string.Join("+", (type + name + classname + autoid).Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
+                element.id = element.id.Substring(0, Math.Min(element.id.Length, 50));
+                element.type = type;
+                element.text = text;
+                element.name = name;
+                element.left = left;
+                element.right = right;
+                element.top = top;
+                element.bottom = bottom;
+
+                JObject origin_info = new JObject() {
+                    { "autoids", new JArray(autoids) },
+                };
+                element.origin_info = origin_info;
+
+
+                if (text_only && (name != "" || text != "")) { //(top_window_process == "EXCEL" && name != "" && text != "") || (top_window_process != "EXCEL" &&
                     //Console.WriteLine(depth + " | " + name + " | " + type + " | " + text);
-
-                    element.src = "win";
-                    element.id = string.Join("+", (type + name + classname + autoid).Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
-                    element.id = element.id.Substring(0, Math.Min(element.id.Length, 50));
-                    element.type = type;
-                    element.text = text;
-                    element.name = name;
-                    element.left = left;
-                    element.right = right;
-                    element.top = top;
-                    element.bottom = bottom;
-
-                    JObject origin_info = new JObject() {
-                        { "autoids", new JArray(autoids) },
-                    };
-                    element.origin_info = origin_info;
-
-                    valid = true;
+                    element_textonly = new TreeNode();
+                    element_textonly.src = element.src;
+                    element_textonly.id = element.id;
+                    element_textonly.type = element.type;
+                    element_textonly.text = element.text;
+                    element_textonly.name = element.name;
+                    element_textonly.left = element.left;
+                    element_textonly.right = element.right;
+                    element_textonly.top = element.top;
+                    element_textonly.bottom = element.bottom;
+                    element_textonly.origin_info = new JObject(element.origin_info);
 
                 }
 
@@ -604,26 +617,39 @@ namespace WinEvents {
                     center_y = (top + bottom) / 2;
                 }
 
+                element = new TreeNode();
+
+                element.src = "chrome";
+                element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
+                element.id = element.id.Substring(0, Math.Min(element.id.Length, 100));
+                element.type = type;
+                element.text = text;
+                element.name = name;
+                element.left = left;
+                element.right = right;
+                element.top = top;
+                element.bottom = bottom;
+                JObject origin_info = new JObject() {
+                    { "root_info", node["root_info"] },
+                };
+                element.origin_info = origin_info;
+
 
                 //Console.WriteLine($"text: {text}, match: {Regex.IsMatch(text, regexPattern)}");
-                if (!text_only || (size > 0 && has_pos && ((text_trim != "" && !Regex.IsMatch(text, regexPattern)) || type == "INPUT" || type == "TEXTAREA"))) {
+                if (text_only && size > 0 && has_pos && ((text_trim != "" && !Regex.IsMatch(text, regexPattern)) || type == "INPUT" || type == "TEXTAREA")) {
                     //Console.WriteLine(depth + " | " + type + " | " + name + " | " + text + " | " + xpath);
-                    element.src = "chrome";
-                    element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
-                    element.id = element.id.Substring(0, Math.Min(element.id.Length, 100));
-                    element.type = type;
-                    element.text = text;
-                    element.name = name;
-                    element.left = left;
-                    element.right = right;
-                    element.top = top;
-                    element.bottom = bottom;
-                    JObject origin_info = new JObject() {
-                        { "root_info", node["root_info"] },
-                    };
-                    element.origin_info = origin_info;
 
-                    valid = true;
+                    element_textonly = new TreeNode();
+                    element_textonly.src = element.src;
+                    element_textonly.id = element.id;
+                    element_textonly.type = element.type;
+                    element_textonly.text = element.text;
+                    element_textonly.name = element.name;
+                    element_textonly.left = element.left;
+                    element_textonly.right = element.right;
+                    element_textonly.top = element.top;
+                    element_textonly.bottom = element.bottom;
+                    element_textonly.origin_info = new JObject(element.origin_info);
                 }
 
 
@@ -632,39 +658,37 @@ namespace WinEvents {
 
 
             // DFS，删去不符合条件的元素节点，并保留剩下的结构关系
-            if (valid) {
-                if (elements != null) {
-                    elements.Add(element);
-                }
-                if (children == null) return element;
-                foreach (JToken child in children) {
-                    TreeNode ret_child = traverse_ui_tree((JObject)child, top_window_process, depth + 1, node, autoids, elements, text_only);
-                    if (ret_child != null) {
-                        element.children.Add(ret_child);
+            if (element != null) {
+                elements.Add(element);
+            }
+            if (text_only && element_textonly != null) {
+                elements_textonly.Add(element_textonly);
+            }
+            if (children == null) return new List<TreeNode> { element, element_textonly };
+
+            foreach (JToken child in children) {
+                List<TreeNode> ret_child_pair = traverse_ui_tree((JObject)child, top_window_process, depth + 1, node, autoids, elements, elements_textonly);
+                if (ret_child_pair[0] != null) {
+                    if (element == null) {
+                        element = new TreeNode();
+                        element.type = "None";
                     }
+                    element.children.Add(ret_child_pair[0]);
                 }
-            } else {
-                element = null;
-                if (children == null) return element;
-                foreach (JToken child in children) {
-                    JObject child_node = (JObject)child;
-                    var ret_child = traverse_ui_tree(child_node, top_window_process, depth + 1, node, autoids, elements, text_only);
-                    if (ret_child != null) {
-                        if (element == null) {
-                            element = new TreeNode();
-                            element.type = "None";
-                        }
-                        element.children.Add(ret_child);
+                if (text_only && ret_child_pair[1] != null) {
+                    if (element_textonly == null) {
+                        element_textonly = new TreeNode();
+                        element_textonly.type = "None";
                     }
+                    element_textonly.children.Add(ret_child_pair[1]);
                 }
             }
 
 
             // 删去多余的空枝干节点，保留最简单的结构关系
-            if (element != null && element.children.Count == 1
-                    && element.children.First<TreeNode>().type == "None") {
-                element.children = element.children.First<TreeNode>().children;
-
+            if (text_only && element_textonly != null && element_textonly.children.Count == 1
+                    && element_textonly.children.First().type == "None") {
+                element_textonly.children = element_textonly.children.First().children;
             }
 
             // 添加parent节点信息
@@ -673,9 +697,13 @@ namespace WinEvents {
                     child.parent = element;
                 }
             }
+            if (text_only && element_textonly != null) {
+                foreach (TreeNode child in element_textonly.children) {
+                    child.parent = element_textonly;
+                }
+            }
 
-
-            return element;
+            return new List<TreeNode> { element, element_textonly };
         }
 
         // 对每个元素补充description信息
@@ -713,7 +741,7 @@ namespace WinEvents {
                 JArray text_inside = new JArray();
                 if (element.children.Count > 0) {
                     foreach (var child in element.children) {
-                        if (child.text != "" &&  !Regex.IsMatch(child.text, regexPattern)) {
+                        if (child.text != "" && !Regex.IsMatch(child.text, regexPattern)) {
                             text_inside.Add(child.text);
                         }
                     }
@@ -788,7 +816,7 @@ namespace WinEvents {
         // 在Tree里找到element并输出element所有信息
         public static JObject element_info(JObject element, ElementTree elementTree, string cap_path = "") {
             TreeNode element_treenode = null;
-            
+
             if (elementTree != null) {
                 element_treenode = locate_element(element, elementTree.elements);
 
@@ -966,7 +994,7 @@ namespace WinEvents {
         // "list": {}
         public static bool compare_element(JObject element1, JObject element2) {
             //Console.WriteLine("comparing " + element1.ToString() + element2);
-            if (element1.Value<string>("src") != element2.Value<string>("src") ) {
+            if (element1.Value<string>("src") != element2.Value<string>("src")) {
                 return false;
             }
             if (element1.Value<string>("src") == "win") {
