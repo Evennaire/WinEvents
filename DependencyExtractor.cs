@@ -87,7 +87,7 @@ namespace WinEvents {
                 }
                 operationIndex++;
             }
-            Console.WriteLine($"【这是组装后的】: {data_arr}");
+            //Console.WriteLine($"【这是组装后的】: {data_arr}");
 
             JArray dependencies = res2dependencies(res);
             Trace.WriteLine(dependencies, "【gpt result1】");

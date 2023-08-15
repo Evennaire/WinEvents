@@ -164,7 +164,7 @@ namespace WinEvents {
                             success = false;
                             break;
                         }
-                        
+                        /*
                         JObject print_param = new JObject(new_op["param"] as JObject);
                         if (print_param.ContainsKey("element")) {
                             foreach (JObject element in print_param["element"] as JArray) {
@@ -172,7 +172,7 @@ namespace WinEvents {
                             }
                         }
                         Console.WriteLine(print_param);
-                        
+                        */
                         JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
                         
                         if (res == null) { // 执行失败
@@ -1123,7 +1123,6 @@ namespace WinEvents {
                     not_chrome_yet = false;
                 }
                 
-                Console.WriteLine("do_chrome_operation done reslt: " + succeeded);
                 if (succeeded == false) {
                     if (type == Operation.Paste.ToString()) {
                         succeeded = paste();
