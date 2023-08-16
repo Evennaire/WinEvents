@@ -99,61 +99,14 @@ namespace WinEvents {
                 for (int i = 0; i < operations.Count; i++) {
                     JObject op_data = operations[i] as JObject;
                     int index = i + 1;
-                    // 如果index是某一个dependency(除same window)的input，且不是任何dependencies(除same window)的output，则是slot
-                    // 如果是slot，而且判断为一个循环任务，而且op_data["param"]里有"element"且op_data["param"]["element"][0]["list"]中有内容，不为空，则为iterable
 
-                    bool isSlot = false;
-                    foreach (var dependency in dependencies_normal) {
-                        if (dependency["type"].ToString() == "Structure" &&
-                            dependency["additional"].ToString() == "same window") {
-                            continue;
-                        }
-
-                        JArray inputs = (JArray)dependency["inputs"];
-
-                        bool isInput = false;
-                        foreach (var item in inputs) {
-                            if ((int)item == index) {
-                                isInput = true;
-                                break;
-                            }
-                        }
-                        if (isInput) {
-                            isSlot = true;
-                            break;
-                        }
-                    }
-                    foreach (var dependency in dependencies_normal) {
-                        if (dependency["type"].ToString() == "Structure" &&
-                            dependency["additional"].ToString() == "same window") {
-                            continue;
-                        }
-                        int outputIndex = (int)dependency["output"];
-                        if (outputIndex == index) {
-                            isSlot = false;
-                        }
-                    }
-
+                    // 判断iterable固有属性
                     bool isIterable = false;
                     if (((JObject)op_data["param"]).ContainsKey("element")) {
                         JObject element_list = op_data["param"]["element"][0]["list"] as JObject;
                         if (element_list != null && element_list.HasValues) {
                             isIterable = true;
                         }
-                    }
-
-                    bool isIter = false;
-                    if (isSlot && isIterable) {
-                        isIter = true;
-                    }
-
-                    if (isIter) {
-                        op_data["param_type"] = "iter";
-                        task_type = "iter";
-                    } else if (isSlot) {
-                        op_data["param_type"] = "slot";
-                    } else {
-                        op_data["param_type"] = "normal";
                     }
 
                     List<string> non_iterable = new List<string>() {
@@ -172,6 +125,68 @@ namespace WinEvents {
                     } else {
                         op_data["iterable"] = "false";
                     }
+
+
+
+
+                    // 如果该节点是任何Semantic dependencies的input且不为任何Semantic dependencies的output，则是slot
+                    // 如果是slot且iterable，则为iterative
+                    /*
+                    bool isSlot = false;
+                    foreach (var dependency in dependencies_normal) {
+                        if (dependency["type"].ToString() == "Structure") {
+                            continue;
+                        }
+
+                        JArray inputs = (JArray)dependency["inputs"];
+
+                        bool isInput = false;
+                        foreach (var item in inputs) {
+                            if ((int)item == index) {
+                                isInput = true;
+                                break;
+                            }
+                        }
+                        if (isInput) {
+                            isSlot = true;
+                            break;
+                        }
+                    }
+                    */
+                    bool isSlot = op_data["standard"].ToString() == "false";
+                    // 排除所有dependency的output
+                    foreach (var dependency in dependencies_normal) {
+                        if (op_data["type"].ToString() == "TextInput") {
+                            if (dependency["type"].ToString() == "Structure") {
+                                continue;
+                            }
+                        } else {
+                            if (dependency["type"].ToString() == "Structure" &&
+                            dependency["additional"].ToString() == "same window") {
+                                continue;
+                            }
+                        }
+                        
+                        int outputIndex = (int)dependency["output"];
+                        if (outputIndex == index) {
+                            isSlot = false;
+                        }
+                    }
+                    
+                    bool isIter = false;
+                    if (isSlot && isIterable) {
+                        isIter = true;
+                    }
+
+                    if (isIter) {
+                        op_data["param_type"] = "iter";
+                        task_type = "iter";
+                    } else if (isSlot) {
+                        op_data["param_type"] = "slot";
+                    } else {
+                        op_data["param_type"] = "normal";
+                    }
+
                 }
             } else {
                 // 手动调整任务结构

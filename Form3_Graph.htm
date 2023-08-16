@@ -167,23 +167,30 @@
                 });
 
                 if (set_iter_key != null) {
-                    // 修改节点的param_type：把所有循环节点取消循环，且对仅有出边没有入边（不包括same window）的节点设置为slot
+                    // 修改节点的param_type：把所有循环节点取消循环，且对没有入边的standard节点设置为slot
                     myDiagram.nodes.each(function (node) {
                         if (node.data.param_type && node.data.param_type === "iter") {
                             node.data.param_type = "normal";
                         }
-
+                        /*
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
-                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
+                            return edge.category === "Dependency" && !(edge.data.type === "Structure");
                         });
-
+                        */
+                        // 判断是否有入边：普通操作，入边包括不是same window的所有依赖；TextInput操作：入边仅包括Semantic依赖
                         var inEdges = node.findLinksInto();
-                        var hasDependencyInEdge = inEdges.any(function (edge) {
-                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
-                        });
-
-                        if (node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
+                        var hasDependencyInEdge;
+                        if (node.data.type === "TextInput") {
+                            hasDependencyInEdge = inEdges.any(function (edge) {
+                                return edge.category === "Dependency" && edge.data.type !== "Structure";
+                            });
+                        } else {
+                            hasDependencyInEdge = inEdges.any(function (edge) {
+                                return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
+                            });
+                        }
+                        if (node.data.param_type && node.data.standard === "false" && !hasDependencyInEdge) {
                             node.data.param_type = "slot";
                         }
                     });
@@ -226,21 +233,28 @@
                 });
 
                 if (set_iter_key != null && set_iter_key === "") {
-                    // 修改节点的param_type：对仅有出边没有入边（不包括same window）的可迭代点设置为迭代点
+                    // 修改节点的param_type：对没有入边的可迭代点设置为迭代点
                     var has_iter = false;
                     myDiagram.nodes.each(function (node) {
-
+                        /*
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
-                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
+                            return edge.category === "Dependency" && !(edge.data.type === "Structure");
                         });
-
+                        */
+                        // 判断是否有入边：普通操作，入边包括不是same window的所有依赖；TextInput操作：入边仅包括Semantic依赖
                         var inEdges = node.findLinksInto();
-                        var hasDependencyInEdge = inEdges.any(function (edge) {
-                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
-                        });
-
-                        if (node.data.iterable === "true" && node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
+                        var hasDependencyInEdge;
+                        if (node.data.type === "TextInput") {
+                            hasDependencyInEdge = inEdges.any(function (edge) {
+                                return edge.category === "Dependency" && edge.data.type !== "Structure";
+                            });
+                        } else {
+                            hasDependencyInEdge = inEdges.any(function (edge) {
+                                return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
+                            });
+                        }
+                        if (node.data.iterable === "true" && node.data.param_type && node.data.standard === "false" && !hasDependencyInEdge) {
                             node.data.param_type = "iter";
                             update_node_iter(node.data);
                             has_iter = true;
@@ -248,15 +262,19 @@
                     });
 
 
-                    // 如果没有迭代点，选择所有可迭代节点为迭代点
+                    // 如果没有迭代点，选择第一个可迭代节点为迭代点
                     if (!has_iter) {
-                        myDiagram.nodes.each(function (node) {
+                        var nodes = myDiagram.nodes;
+
+                        for (var i = 0; i < nodes.length; i++) {
+                            var node = nodes[i];
+
                             if (node.data.param_type && node.data.iterable === "true") {
                                 node.data.param_type = "iter";
                                 update_node_iter(node.data);
-                                return;
+                                break; // 找到第一个满足条件的节点后中断循环
                             }
-                        });
+                        }
                     }
                 } else if (set_iter_key != null) {
                     var nodeData = myDiagram.model.findNodeDataForKey(set_iter_key);
@@ -711,11 +729,8 @@
                                     $('ContextMenuButton',
                                         $(go.TextBlock, { text: '设置为参数入口', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
-                                            if ((data.text !== "" || data.element.length > 0)
-                                                && data.param_type === "normal"
-                                                && data.type !== "Copy"
-                                                && data.type !== "Paste"
-                                                && data.type !== "Cut") return true;
+                                            if (data.standard === "false"
+                                                && data.param_type === "normal") return true;
                                             else return false;
                                         }),
                                         { click: function (e, obj) { set_slot(obj); } }
