@@ -227,15 +227,23 @@ namespace WinEvents
         {
             bool retMouse = true;
             bool retKeyboard = true;
+            bool retRet = true;
             if (_hMouseHook != 0)
             {
                 retMouse = UnhookWindowsHookEx(_hMouseHook);
+                MouseHookProcedure = null;
                 _hMouseHook = 0;
             }
             if (_hKeyboardHook != 0)
             {
                 retKeyboard = UnhookWindowsHookEx(_hKeyboardHook);
+                KeyboardHookProcedure = null;
                 _hKeyboardHook = 0;
+            }
+            if (_hRetHook != 0) {
+                retRet = UnhookWindowsHookEx(_hRetHook);
+                RetHookProcedure = null;
+                _hRetHook = 0;
             }
             //If UnhookWindowsHookEx fails.
             if (!(retMouse && retKeyboard))
@@ -328,7 +336,7 @@ namespace WinEvents
                     else clickCount = 1;
 
                 if (button == MouseButtons.Left || button == MouseButtons.Right || button == MouseButtons.Middle) {
-
+                    
                     //Marshall the data from callback.
                     MouseHookStruct MyMouseHookStruct = (MouseHookStruct)Marshal.PtrToStructure(lParam, typeof(MouseHookStruct));
                     IntPtr hWnd = WindowFromPoint(new Point(MyMouseHookStruct.pt.x, MyMouseHookStruct.pt.y));

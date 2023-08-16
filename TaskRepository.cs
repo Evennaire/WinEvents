@@ -47,7 +47,7 @@ namespace WinEvents {
             init();
             if (File.Exists(_jsonFilePath)) {
                 string jsonContent = File.ReadAllText(_jsonFilePath);
-                return JsonConvert.DeserializeObject<List<TaskItem>>(jsonContent);
+                return JsonConvert.DeserializeObject<List<TaskItem>>(jsonContent).OrderBy(task => task.Name).ToList();
             }
             return new List<TaskItem>();
         }
