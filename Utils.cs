@@ -176,12 +176,16 @@ namespace WinEvents {
                             using (StreamReader reader = new StreamReader(responseStream)) {
                                 string errorJson = reader.ReadToEnd();
                                 Console.WriteLine(errorJson);
-                                JObject error = JObject.Parse(errorJson);
-                                if (error["error"]["code"].ToString() == "rate_limit_exceeded") {
-                                    Thread.Sleep(2000);
-                                    return call_gpt_4(prompt);
+                                try {
+                                    JObject error = JObject.Parse(errorJson);
+                                    if (error["error"]["code"].ToString() == "rate_limit_exceeded") {
+                                        Thread.Sleep(3000);
+                                        return call_gpt_4(prompt);
+                                    }
+                                } catch {
+                                    Console.Error.WriteLine("GPT结果解析错误");
                                 }
-                                
+
                                 return "";
                             }
                         }
@@ -227,7 +231,7 @@ namespace WinEvents {
                     { "model" , "gpt-4-0613"},
                     { "messages", messages },
                     { "temperature", 0.2 },
-                    { "max_tokens", 4096 },
+                    { "max_tokens", 2048 },
                     { "top_p", 0.1 },
                     { "frequency_penalty", 0},
                     { "presence_penalty", 0},
@@ -279,10 +283,14 @@ namespace WinEvents {
                                 string errorJson = reader.ReadToEnd();
                                 Console.WriteLine(errorJson);
                                 JObject error = JObject.Parse(errorJson);
-                                if (error["error"]["code"].ToString() == "rate_limit_exceeded")
-                                {
-                                    Thread.Sleep(2000);
-                                    return call_gpt_4(messages);
+                                try { 
+                                    if (error["error"]["code"].ToString() == "rate_limit_exceeded")
+                                    {
+                                        Thread.Sleep(3000);
+                                        return call_gpt_4(messages);
+                                    }
+                                } catch {
+                                    Console.Error.WriteLine("GPT结果解析错误");
                                 }
 
                                 return "";
