@@ -351,6 +351,8 @@ namespace WinEvents {
                         Console.WriteLine("安装钩子失败");
                     }
                 }));
+            } else if (cmd == "print") {
+                Console.WriteLine(res["data"]);
             }
         }
 

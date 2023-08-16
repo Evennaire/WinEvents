@@ -88,11 +88,11 @@ namespace WinEvents {
                 string standard = match.Groups[1].Value.ToLower();
                 if (standard == "standardized")
                 {
-                    data_arr[operationIndex]["standard"] = true;
+                    data_arr[operationIndex]["standard"] = "true";
                 }
                 else
                 {
-                    data_arr[operationIndex]["standard"] = false;
+                    data_arr[operationIndex]["standard"] = "false";
                 }
                 operationIndex++;
             }
