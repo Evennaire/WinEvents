@@ -173,7 +173,11 @@ namespace WinEvents {
                         }
                         Console.WriteLine(print_param);
                         */
-                        JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
+                        bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>().Contains("interval")))
+                                              .Any(dependency => dependency["inputs"] is JArray inputsArray &&
+                                                   inputsArray.Any(input => input.Value<int>() == op_index + 1));
+
+                        JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element);
                         
                         if (res == null) { // 执行失败
                             Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
@@ -207,7 +211,11 @@ namespace WinEvents {
                     }
                     Console.WriteLine(print_param);
                     */
-                    JObject res = RunSTAOperation(new_op, operations[op_index] as JObject);
+                    bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>().Contains("interval")))
+                                          .Any(dependency => dependency["inputs"] is JArray inputsArray &&
+                                               inputsArray.Any(input => input.Value<int>() == op_index + 1));
+
+                    JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element);
                     if (res == null) { // 执行失败
                         new_ops.Add(new_op);
                         Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
@@ -970,7 +978,7 @@ namespace WinEvents {
 
 
 
-        JObject RunSTAOperation(JObject new_op, JObject old_op) {
+        JObject RunSTAOperation(JObject new_op, JObject old_op, bool update_element) {
             //return true;
             // 创建一个TaskCompletionSource用于获取异步方法的结果
             var tcs = new TaskCompletionSource<JObject>();
@@ -978,7 +986,7 @@ namespace WinEvents {
             // 创建并配置一个新的STAThread
             Thread thread = new Thread(() =>
             {
-                run_operation(new_op, old_op).ContinueWith(t =>
+                run_operation(new_op, old_op, update_element).ContinueWith(t =>
                 {
                     if (t.IsFaulted) {
                         tcs.TrySetException(t.Exception);
@@ -1022,7 +1030,7 @@ namespace WinEvents {
         }
         */
         // 执行单个操作
-        public async Task<JObject> run_operation(JObject op, JObject old_op) {
+        public async Task<JObject> run_operation(JObject op, JObject old_op, bool update_element) {
             if (op == null) return null;
             string type = op.Value<string>("type");
             string src = op.Value<string>("src");
@@ -1131,7 +1139,7 @@ namespace WinEvents {
                     if (element_info_chrome_sent_back != null) {
                         if (((JArray)param["element"]).Count > 0) {
                             JObject new_element_chrome = UIExtractor.element_info_without_uitree(element_info_chrome_sent_back).json_object();
-
+                            
                             op["param"]["element"][0] = new_element_chrome;
                         }
                         // todo: select text
@@ -1164,25 +1172,25 @@ namespace WinEvents {
                                 old_element = old_param["element"].First() as JObject;
                             string process_name = top_window.Value<string>("process_name");
                             string current_text = param.Value<string>("text");
-                            succeeded = textInput(current_text, element, process_name, old_element);
+                            succeeded = textInput(current_text, element, process_name, old_element, update_element);
                         }
                         break;
                     case "Click":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
-                            succeeded = click(element);
+                            succeeded = click(element, update_element);
                         }
                         break;
                     case "DoubleClick":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
-                            succeeded = double_click(element);
+                            succeeded = double_click(element, update_element);
                         }
                         break;
                     case "WindowOpen":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
-                            succeeded = double_click(element);
+                            succeeded = double_click(element, update_element);
                         }
                         if (succeeded) window_opened = false; /// 如果windowopen成功则等待窗口打开
                         break;
@@ -1195,21 +1203,21 @@ namespace WinEvents {
                     case "RightClick":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
-                            succeeded = right_click(element);
+                            succeeded = right_click(element, update_element);
                         }
                         break;
                     case "MultiSelect":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 1) {
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
-                            succeeded = drag(element_from, element_to);
+                            succeeded = drag(element_from, element_to, update_element);
                         }
                         break;
                     case "Move":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 1) {
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
-                            succeeded = move(element_from, element_to);
+                            succeeded = move(element_from, element_to, update_element);
                         }
                         break;
                     case "Drag":
@@ -1217,7 +1225,7 @@ namespace WinEvents {
                             // 两个element
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
-                            succeeded = drag(element_from, element_to);
+                            succeeded = drag(element_from, element_to, update_element);
                         } else if (param.ContainsKey("element") && ((JArray)param["element"]).Count == 1) {
                             // 一个element
                             if (param.ContainsKey("from_x") && param.ContainsKey("from_y") 
@@ -1229,7 +1237,7 @@ namespace WinEvents {
                             } else {
                                 // 退化为点击
                                 JObject element = param["element"].First() as JObject;
-                                succeeded = click(element);
+                                succeeded = click(element, update_element);
                             }
                             
                         }
@@ -1248,7 +1256,7 @@ namespace WinEvents {
                     case "SelectText":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
-                            succeeded = select_text(element);
+                            succeeded = select_text(element, update_element);
                         }
                         break;
                     default:
@@ -1321,7 +1329,7 @@ namespace WinEvents {
         }
 
         
-        public object find_element(JObject element_obj) {
+        public object find_element(JObject element_obj, bool update_element) {
             if (element_obj == null) return null;
             object element = null;
             string src = element_obj.Value<string>("src");
@@ -1347,11 +1355,44 @@ namespace WinEvents {
 
             }
 
-            // todo: 更新element信息
+            
             if (element == null) {
                 Console.WriteLine("element not found: " + element_obj.ToString(formatting: Formatting.None));
-            } else {
-                element_obj["text"] = UIController.getText(element);
+            } else if (update_element) {
+                // todo: 更新element信息
+                JObject element_raw = new JObject();
+                bool success = false;
+                if (element is IUIAutomationElement) {
+                    success = UIController.getElementInfo(element as IUIAutomationElement, element_raw);
+                } else if (element is IUIAutomationTextRange) {
+                    success =  UIController.getTextRangeInfo(element as IUIAutomationTextRange, element_raw);
+                }
+
+                if (success) {
+                    // 更新全部element信息
+                    JObject ui_raw = null;
+                    List<JObject> ui_list = new List<JObject>();
+                    var element_arr = UIController.cache_uitree();
+                    UIController.record_uitree_run(element_arr, ui_list);
+                    if (ui_list.Count > 0) {
+                        ui_raw = ui_list[0]["uitree"] as JObject;
+                    }
+                    ElementTree element_tree = UIExtractor.ui2tree(ui_raw, UIController.get_process(), text_only: false);
+                    JObject element_full = UIExtractor.element_info(element_raw, element_tree);
+
+                    foreach (var property in element_obj.Properties()) {
+                        var matchingProperty = element_full.Property(property.Name);
+                        if (matchingProperty != null) {
+                            property.Value = matchingProperty.Value;
+                        }
+                    }
+
+
+                } else {
+                    // 获取element信息失败，只更新text
+                    element_obj["text"] = UIController.getText(element);
+                }
+
             }
             return element;
 
@@ -1359,12 +1400,12 @@ namespace WinEvents {
 
 
         // click
-        public bool click(JObject element) {
+        public bool click(JObject element, bool update_element) {
             //Console.WriteLine("click" + element);
             if (element == null) return false;
             bool succeeded = false;
 
-            object target = find_element(element);
+            object target = find_element(element, update_element);
             if (target != null) {
                 if (target is IUIAutomationElement) {
                     do_click((IUIAutomationElement)target);
@@ -1440,11 +1481,11 @@ namespace WinEvents {
 
 
         // right click
-        public bool right_click(JObject element) {
+        public bool right_click(JObject element, bool update_element) {
             if (element == null) return false;
             bool succeeded = false;
 
-            object target = find_element(element);
+            object target = find_element(element, update_element);
             if (target != null) {
                 if (target is IUIAutomationElement) {
                     do_rightclick((IUIAutomationElement)target);
@@ -1496,11 +1537,11 @@ namespace WinEvents {
 
 
         // double click
-        public bool double_click(JObject element) {
+        public bool double_click(JObject element, bool update_element) {
             if (element == null) return false;
             bool succeeded = false;
 
-            object target = find_element(element);
+            object target = find_element(element, update_element);
             if (target != null) {
                 if (target is IUIAutomationElement) {
                     do_double_click((IUIAutomationElement)target);
@@ -1577,12 +1618,12 @@ namespace WinEvents {
         }
 
 
-        public bool drag(JObject from_element, JObject to_element) {
+        public bool drag(JObject from_element, JObject to_element, bool update_element) {
             if (from_element == null || to_element == null) return false;
             bool succeeded = false;
 
-            object from_target = find_element(from_element);
-            object to_target = find_element(to_element);
+            object from_target = find_element(from_element, update_element);
+            object to_target = find_element(to_element, update_element);
             if (from_target != null && to_target != null) {
                 if (from_target is IUIAutomationElement && to_target is IUIAutomationElement) {
                     do_drag(from_target as IUIAutomationElement, to_target as IUIAutomationElement);
@@ -1632,12 +1673,12 @@ namespace WinEvents {
             return true;
         }
 
-        public bool move(JObject from_element, JObject to_element) {
+        public bool move(JObject from_element, JObject to_element, bool update_element) {
             if (from_element == null || to_element == null) return false;
             bool succeeded = false;
 
-            object from_target = find_element(from_element);
-            object to_target = find_element(to_element);
+            object from_target = find_element(from_element, update_element);
+            object to_target = find_element(to_element, update_element);
             if (from_target != null && to_target != null) {
                 if (from_target is IUIAutomationElement && to_target is IUIAutomationElement) {
                     do_move(from_target as IUIAutomationElement, to_target as IUIAutomationElement);
@@ -1702,14 +1743,14 @@ namespace WinEvents {
             return false;
         }
 
-        public bool textInput(string current_text, JObject element, string process_name, JObject old_element) {
+        public bool textInput(string current_text, JObject element, string process_name, JObject old_element, bool update_element) {
             //if (element == null) return false;
             if (current_text == null) return false;
             if (current_text == "") return true;
 
             bool succeeded = false;
 
-            object target = find_element(element);
+            object target = find_element(element, update_element);
 
             string old_text = "";
             if (old_element != null && old_element.ContainsKey("text")) {
@@ -1764,13 +1805,13 @@ namespace WinEvents {
                     Console.WriteLine("找到文本相同的TextRange，【且原文本不为空】，替换文本");
                     IUIAutomationTextRange range = (IUIAutomationTextRange)target;
                     do_click(range);
-                    Thread.Sleep(500);
+                    Thread.Sleep(300);
                     Console.WriteLine(range.GetText(-1).Trim('\r'));
                     if (range.GetText(-1).Trim('\r') != "") {
                         range.Select();
                         Thread.Sleep(100);
                         SendKeys.SendWait("{BACKSPACE}");
-                        Thread.Sleep(500);
+                        Thread.Sleep(300);
                     }
                     do_textinput_as_paste(current_text);
 
@@ -1826,10 +1867,10 @@ namespace WinEvents {
                         if (invokePattern != null) {
                             var invokepattern = (IUIAutomationInvokePattern)invokePattern;
                             invokepattern.Invoke();
-                            Thread.Sleep(500);
+                            Thread.Sleep(300);
                         } else {
                             do_click(element);
-                            Thread.Sleep(500);
+                            Thread.Sleep(300);
                         }
 
                         Array bbox = textpattern.DocumentRange.GetBoundingRectangles();
@@ -1843,14 +1884,14 @@ namespace WinEvents {
                             do_triple_click(element);
                         }
 
-                        Thread.Sleep(500);
+                        Thread.Sleep(300);
                     } else {
                         //x.SetFocus();
                         do_click(element);
                         textpattern.DocumentRange.Select();
                     }
                     SendKeys.SendWait("{BACKSPACE}");
-                    Thread.Sleep(1000);
+                    Thread.Sleep(500);
                 }
 
                 do_textinput_as_paste(text);
@@ -1885,11 +1926,11 @@ namespace WinEvents {
             }
         }
 
-        public bool select_text(JObject element) {
+        public bool select_text(JObject element, bool update_element) {
             if (element == null) return false;
             bool succeeded = false;
 
-            object target = find_element(element);
+            object target = find_element(element, update_element);
             if (target != null) {
                 if (target is IUIAutomationTextRange) {
                     ((IUIAutomationTextRange)target).Select();
@@ -1971,11 +2012,11 @@ namespace WinEvents {
 
 
         // todo: middle click
-        public bool middle_click(JObject element, int delta) {
+        public bool middle_click(JObject element, int delta, bool update_element) {
             if (element == null) return false;
             bool succeeded = false;
 
-            object target = find_element(element);
+            object target = find_element(element, update_element);
             if (target != null) {
                 if (target is IUIAutomationElement) {
                     do_middle_click((IUIAutomationElement)target, delta);
