@@ -167,7 +167,7 @@
                 });
 
                 if (set_iter_key != null) {
-                    // 修改节点的param_type：把所有循环节点取消循环，且对仅有出边没有入边的节点设置为slot
+                    // 修改节点的param_type：把所有循环节点取消循环，且对仅有出边没有入边（不包括same window）的节点设置为slot
                     myDiagram.nodes.each(function (node) {
                         if (node.data.param_type && node.data.param_type === "iter") {
                             node.data.param_type = "normal";
@@ -175,12 +175,12 @@
 
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
-                            return edge.category === "Dependency";
+                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                         });
 
                         var inEdges = node.findLinksInto();
                         var hasDependencyInEdge = inEdges.any(function (edge) {
-                            return edge.category === "Dependency";
+                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                         });
 
                         if (node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
@@ -226,18 +226,18 @@
                 });
 
                 if (set_iter_key != null && set_iter_key === "") {
-                    // 修改节点的param_type：对仅有出边没有入边的可迭代点设置为迭代点
+                    // 修改节点的param_type：对仅有出边没有入边（不包括same window）的可迭代点设置为迭代点
                     var has_iter = false;
                     myDiagram.nodes.each(function (node) {
 
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
-                            return edge.category === "Dependency";
+                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                         });
 
                         var inEdges = node.findLinksInto();
                         var hasDependencyInEdge = inEdges.any(function (edge) {
-                            return edge.category === "Dependency";
+                            return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                         });
 
                         if (node.data.iterable === "true" && node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) {
@@ -297,8 +297,6 @@
         }
 
 
-
-
         function initDiagram(nodes, links) {
             // 节点
 
@@ -309,37 +307,158 @@
 
                     { fromSpot: go.Spot.AllSides, toSpot: go.Spot.AllSides },  // 允许从所有方向连接
 
-                    $(go.Shape, "Rectangle",
+                    $(go.Panel, "Position",
                         {
-                            width: 100, height: 50,
-                            portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
-                            // allow all kinds of links from and to this port
-                            fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
-                            toLinkable: true, toLinkableSelfNode: false, toLinkableDuplicates: true
+                            // 设置面板的位置在节点的上方中心
+                            //alignment: go.Spot.TopCenter,
+                            // 通过设置y属性来调整文本框与节点之间的垂直偏移
+                            // 负值表示向上偏移，正值表示向下偏移
+                            //alignmentFocus: new go.Spot(0, 0, 0, 0)
+                            //background: "gray",
+                            alignment: go.Spot.Center
                         },
 
-                        new go.Binding("fill", "param_type", function (type) {
-                            if (type === "slot") {
-                                return "lightgreen";
-                            } else if (type === "iter") {
-                                return "#f0b6b7ff";
-                            } else if (type === "normal") {
-                                return "lightblue";
-                            }
-                        }),
-                    ),
-                    $(go.Panel, "Vertical",  // Position the text blocks vertically
-                        { margin: 8, alignment: go.Spot.Center },
-                        $(go.TextBlock,
-                            { font: "bold 12px sans-serif" },
-                            new go.Binding("text", "key")
-                        ),
-                        $(go.TextBlock,
-                            { font: "bold 12px sans-serif" },
-                            new go.Binding("text", "type")
-                        ),
-                    ),
+                        $(go.Shape, "Rectangle",
+                            {
+                                width: 100, height: 50,
+                                portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
+                                // allow all kinds of links from and to this port
+                                fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
+                                toLinkable: true, toLinkableSelfNode: false, toLinkableDuplicates: true
+                            },
 
+                            new go.Binding("fill", "param_type", function (type) {
+                                if (type === "slot") {
+                                    return "lightgreen";
+                                } else if (type === "iter") {
+                                    return "#f0b6b7ff";
+                                } else if (type === "normal") {
+                                    return "lightblue";
+                                }
+                            }),
+                        ),
+
+                        $(go.Panel, "Vertical",  // Position the text blocks vertically
+                            { margin: 8, alignment: go.Spot.Center },
+                            $(go.TextBlock,
+                                { font: "bold 12px sans-serif" },
+                                new go.Binding("text", "key")
+                            ),
+                            $(go.TextBlock,
+                                { font: "bold 12px sans-serif" },
+                                new go.Binding("text", "type")
+                            ),
+                        ),
+
+
+                        // slot-text文本框
+                        $(go.Panel, "Position",  // Position the text blocks vertically
+                            {
+                                position: new go.Point(-1, -40),
+                                width: 103,  // 文本框的宽度
+                                height: 40,
+                            },
+
+
+                            $(go.Shape, "Rectangle",
+                                {
+                                    width: 100,  // 文本框的宽度
+                                    height: 30,
+                                    fill: "lightyellow",  // Set the fill color to match the background color of the TextBlock
+                                    strokeWidth: 3, // Adjust the strokeWidth for the desired border thickness
+                                    stroke: "black" // Set the stroke color for the border
+                                },
+                                new go.Binding("visible", "", function (data) {
+                                    if (data.param_type === "slot" && data.type === "TextInput") {
+                                        return true;
+                                    } else {
+                                        return false;
+                                    }
+                                }),
+
+                            ),
+
+                            $(go.Panel, "Vertical",  // Position the text blocks vertically
+                                { alignment: go.Spot.Center },
+                                $(go.TextBlock,
+                                    {
+                                        //position: new go.Point(0, -50),
+                                        verticalAlignment: go.Spot.Center,
+                                        alignment: go.Spot.Center,
+                                        margin: new go.Margin(8, 0, 0, 0),
+                                        editable: true,  // 设置文本框为可编辑状态
+                                        isMultiline: false,  // 单行文本框
+                                        width: 100,  // 文本框的宽度
+                                        //height: 30,
+                                        textAlign: "center",  // 居中对齐
+                                        font: "16px sans-serif",  // 文本框字体样式
+                                        //text: "ceshi:sfklafjdklsajfklsdjfkldfj",
+                                        wrap: go.TextBlock.None,
+                                    },
+                                    new go.Binding("text", "slot_text").makeTwoWay(),
+                                    new go.Binding("visible", "", function (data) {
+                                        if (data.param_type === "slot" && data.type === "TextInput") {
+                                            return true;
+                                        } else {
+                                            return false;
+                                        }
+                                    }),
+                                ),
+                            ),
+                        ),
+
+
+                        // slot-element按钮
+                        $(go.Panel, "Position",  // Position the text blocks vertically
+                            {
+                                position: new go.Point(0, -40),
+                                width: 103,  // 文本框的宽度
+                                height: 40,
+                            },
+                            /*
+                            $(go.Adornment, "Auto", // Add an Adornment to hold the tooltip
+                                $(go.ToolTip,  // Create a ToolTip
+                                    {
+                                        "text": "Tooltip text here",  // Add your tooltip text here
+                                    }
+                                ),
+                            ),
+                            */
+
+
+                            $("Button",
+                                {
+                                    width: 100,
+                                    height: 30,
+                                    click: function (e, port) {
+                                        var node = port.part;
+                                        var res = { "cmd": "SelectElement", "node_key": node.key };
+                                        CefSharp.PostMessage(JSON.stringify(res));
+                                    }
+                                },
+
+                                $(go.Shape, "Rectangle",
+                                    {
+                                        width: 100,
+                                        height: 30,
+                                        fill: "lightyellow",
+                                        strokeWidth: 3,
+                                        stroke: "black"
+                                    },
+                                ),
+                                new go.Binding("visible", "", function (data) {
+                                    if (data.param_type === "slot" && data.type !== "TextInput") {
+                                        return true;
+                                    } else {
+                                        return false;
+                                    }
+                                }),
+
+                            ),
+
+                        ),
+
+                    ),
 
 
 
@@ -728,10 +847,14 @@
 
                     },
                     new go.Binding("curviness", "type", function (type) {
-                        if (type === "Text") {
-                            return 60;
-                        } else if (type === "Element" || type === "Structure") {
-                            return -60;
+                        const min = 50;
+                        const max = 200;
+                        const randomInt = Math.floor(Math.random() * (max - min + 1)) + min;
+
+                        if (type === "Text" || type === "Element") {
+                            return randomInt;
+                        } else if (type === "Structure") {
+                            return -randomInt;
                         } else {
                             return 60;
                         }
@@ -749,7 +872,7 @@
                             } else if (type === "Element") {
                                 return "green";
                             } else {
-                                return "black";
+                                return "gray";
                             }
                         }),
                     ),
@@ -761,7 +884,7 @@
                             } else if (type === "Element") {
                                 return "green";
                             } else {
-                                return "black";
+                                return "gray";
                             }
                         }),
                         new go.Binding("fill", "type", function (type) {
@@ -770,7 +893,7 @@
                             } else if (type === "Element") {
                                 return "green";
                             } else {
-                                return "black";
+                                return "gray";
                             }
                         }),
                     ),
@@ -890,6 +1013,7 @@
                 link.category = "Dependency";
                 link.data.info = "Edit this Dependency";
                 link.data.class = "relate";
+                link.data.task_type = document.querySelector('input[name="option"]:checked').value;
                 if (toNode.data.type === "TextInput") {
                     link.data.type = "Text";
                 } else {
@@ -1061,6 +1185,13 @@
 
             myDiagram.updateAllTargetBindings();
 
+        }
+
+        // 选择参数回传
+        function select_element(selected_elements, top_window, node_key) {
+            var nodeData = myDiagram.model.findNodeDataForKey(node_key);
+            nodeData.slot_element = selected_elements;
+            nodeData.slot_top_window = top_window;
         }
 
     </script>
