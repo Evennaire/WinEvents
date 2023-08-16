@@ -227,6 +227,7 @@ namespace WinEvents {
             if (btnInstallHook.Enabled == true) {
                 bool r = hook.Start();
                 if (r) {
+                    Console.WriteLine("Start recording!");
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     Utils.extension.start_chrome();
@@ -284,6 +285,7 @@ namespace WinEvents {
         public void btnUnInstall_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
+                Console.WriteLine("Stop recording!");
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
                 Utils.extension.stop_chrome();
