@@ -297,50 +297,56 @@ namespace WinEvents {
             return text;
         }
 
-        /*
-        public static string getPath(AutomationElement element) {
-            string path = "ERROR!";
-            try {
-                var window = GetParentWindow(element);
-                TreeWalker walker = TreeWalker.ControlViewWalker;
-                AutomationElement elementParent = walker.GetParent(element);
-                //桌面文件
-                if (elementParent != null && (elementParent.Current.Name == "桌面" || elementParent.Current.Name == "Desktop" || elementParent.Current.Name == "desktop")) {
-                    return "Desktop";
-                }
-                if (window == null || window.Current.ClassName != "CabinetWClass") {
-                    return null;
-                }
-                //文件夹中的文件
-                var listItem = TreeWalker.ControlViewWalker.GetParent(element);
-                if (listItem == null) { return path; }
-                string name = listItem.Current.Name;
-
-                var condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar);
-                var progressBar = window.FindFirst(TreeScope.Descendants, condition);
-                if (progressBar != null) {
-                    condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Pane);
-                    var pane = progressBar.FindFirst(TreeScope.Children, condition);
-                    if (pane != null) {
-                        condition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ToolBar);
-                        var toolBar = pane.FindFirst(TreeScope.Children, condition);
-                        if (toolBar != null) {
-                            path = toolBar.Current.Name;
-                            path = path.Split(new char[] { ' ' })[1];
-                            if (listItem != null) {
-                                path = path + "\\" + listItem.Current.Name;
-                            }
-                            Console.WriteLine(path);
-                        }
-                    }
-                }
-                return path;
-            } catch {
-                return path;
+        public static bool getElementInfo(IUIAutomationElement element, JObject element_obj) {
+            if (element == null) {
+                return false;
             }
+
+            element_obj.RemoveAll();
+            element_obj.Add("text", getText(element));
+            element_obj.Add("autoids", getAutoIds(element));
+
+            return true;
         }
 
-        */
+        public static bool getTextRangeInfo(IUIAutomationTextRange text_range, JObject element_obj) {
+            if (text_range == null) {
+                return false;
+            }
+
+            IUIAutomationElement element_enclosure = text_range.GetEnclosingElement();
+            string enclosing_autoid = null;
+            try {
+                enclosing_autoid = element_enclosure.CurrentAutomationId;
+            } catch { }
+
+            if (enclosing_autoid != null && enclosing_autoid == "Body") {
+                try {
+
+                    var textPattern = element_enclosure.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
+                    if (textPattern != null) {
+                        IUIAutomationTextPattern textpattern = (IUIAutomationTextPattern)textPattern;
+                        IUIAutomationTextRangeArray range_arr = textpattern.GetVisibleRanges();
+                        for (int i = 0; i < range_arr.Length; i++) {
+                            IUIAutomationTextRange range_i = range_arr.GetElement(i);
+                            if (text_range == range_i) {
+                                JObject range_obj = new JObject();
+                                dump_textrange_info(range_i, ref range_obj, i);
+                                element_obj["text"] = range_obj["text"];
+                                element_obj["autoids"] = getAutoIds(element_enclosure);
+                                ((JArray)element_obj["autoids"]).AddFirst(range_obj);
+                                return true;
+                            }
+                            
+                        }
+
+                    }
+                } catch {  }
+                
+            }
+
+            return false;
+        }
 
         public static JArray getAutoIds(IUIAutomationElement element) {
             //TryGetCurrentProperty; while? if-break
@@ -460,25 +466,13 @@ namespace WinEvents {
                 element = walker.GetParentElement(element);
             }
 
-
-            
-
-            element_obj.RemoveAll();
-            element_obj.Add("text", getText(element));
-            string path = null;//getPath(element);
-            if (path != null) element_obj.Add("path", path);
-            else element_obj.Add("path", "");
-            //element_obj.Add("type", getType(element));
-            element_obj.Add("autoids", getAutoIds(element));
-
-
-
+            getElementInfo(element, element_obj);
 
             // 针对word特殊处理：获取点击了哪一段textRange，对每一段textrange进行排查
             if (element_obj["autoids"].Count() > 0
                 && element_obj["autoids"][0]["autoid"].ToString() == "Body"
                 && element_obj["autoids"][0]["control_type"].ToString() == "Edit") {
-                
+
                 var textPattern = element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
                 if (textPattern != null) {
                     IUIAutomationTextPattern textpattern = (IUIAutomationTextPattern)textPattern;
@@ -489,7 +483,7 @@ namespace WinEvents {
                     p.x = (int)point.X;
                     p.y = (int)point.Y;
 
-                        
+
                     IUIAutomationTextRange range = textpattern.RangeFromPoint(p);
                     if (range != null) {
                         JObject range_obj = new JObject();
@@ -499,18 +493,18 @@ namespace WinEvents {
                         p.y = (int)range_obj["top"];
 
                     }
-                    
+
                     IUIAutomationTextRangeArray array = textpattern.GetVisibleRanges();
                     for (int i = 0; i < array.Length; i++) {
                         IUIAutomationTextRange range_i = array.GetElement(i);
-                        
+
                         JObject range_obj = new JObject();
                         dump_textrange_info(range_i, ref range_obj, i);
                         //Console.WriteLine("comparing " + p.y + " to " + range_obj);
-                        if (p.y+1 >= (int)range_obj["top"]
-                            && p.y-1 <= (int)range_obj["bottom"]
-                            && p.x+1 >= (int)range_obj["left"]
-                            && p.x-1 <= (int)range_obj["right"]) {
+                        if (p.y + 1 >= (int)range_obj["top"]
+                            && p.y - 1 <= (int)range_obj["bottom"]
+                            && p.x + 1 >= (int)range_obj["left"]
+                            && p.x - 1 <= (int)range_obj["right"]) {
                             //highlight(range_obj);
                             // 当前range作为element
                             element_obj["text"] = range_obj["text"];
@@ -520,15 +514,10 @@ namespace WinEvents {
                         }
                     }
 
-                       
-
-
 
                 }
 
             }
-
-
 
 
             if (element_obj["autoids"].Count() > 0 && (element_obj["autoids"][0]["autoid"].ToString() == "ThreadWaitDialogWindow" ||
@@ -551,31 +540,9 @@ namespace WinEvents {
             return element;
         }
 
-        public static bool getElementInfo(IUIAutomationElement element, JObject element_obj) {
-            if (element == null) {
-                return false;
-            }
-
-            while (check_empty(element)) {
-                IUIAutomationTreeWalker walker = cui.ControlViewWalker;
-                element = walker.GetParentElement(element);
-            }
-
-            element_obj.RemoveAll();
-            element_obj.Add("text", getText(element));
-
-            string path = null;//getPath(element);
-            if (path != null) element_obj.Add("path", path);
-            else element_obj.Add("path", "");
-
-            element_obj.Add("autoids", getAutoIds(element));
-
-            return true;
-        }
 
         public static IUIAutomationElement getFocusedElementInfo(JObject element_obj, bool thread = false) {
-            Stopwatch alltime = new Stopwatch();
-            alltime.Start();
+            Utils.stopwatch.Restart();
 
             IUIAutomationElement element = getFocusedElement();
             if (element == null) {
@@ -588,18 +555,17 @@ namespace WinEvents {
             }
 
 
-            alltime.Stop();
-            TimeSpan tt = alltime.Elapsed;
+            Utils.stopwatch.Stop();
+            TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
             Console.WriteLine("get focused element split run time: " + at.ToString());
-            alltime.Restart();
+            Utils.stopwatch.Restart();
             //highlight(element);
-            element_obj.Add("text", getText(element));
-            //element_obj.Add("path", getPath(element));
-            //element_obj.Add("type", getType(element));
-            element_obj.Add("autoids", getAutoIds(element));
 
-            
+            getElementInfo(element, element_obj);
+
+
+
             if (element_obj["autoids"].Count() > 0) {
                 bool is_edit = false;
                 int document_depth = -1;
@@ -666,8 +632,8 @@ namespace WinEvents {
 
                     }
 
-                    // 针对PPT特殊处理
-                } 
+                    
+                } // 针对PPT特殊处理
                 else if (get_process() == "POWERPNT"
                          && element_obj["autoids"][0]["control_type"].ToString() == "Custom"
                          && element_obj["autoids"].Count() > 1
@@ -701,8 +667,8 @@ namespace WinEvents {
             }
 
 
-            alltime.Stop();
-            tt = alltime.Elapsed;
+            Utils.stopwatch.Stop();
+            tt = Utils.stopwatch.Elapsed;
             at = tt.TotalMilliseconds;
             Console.WriteLine("get focused element total run time: " + at.ToString());
 
