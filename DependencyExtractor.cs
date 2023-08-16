@@ -40,12 +40,21 @@ namespace WinEvents {
             string res2 = "";
 
             // prompt1组装和预处理
-            string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.txt");
-            if (Utils.do_prompt_reflection) //如果打开反思开关，就用进化性的prompt
-                promptFilePath1 = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
-            string prompt1 = File.ReadAllText(promptFilePath1);
-            prompt1 += $"\n\nInput:\n{indexed_inputs}\nOutput:\n";
-            Console.WriteLine(prompt1);
+            //新的prompt1
+            string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.json");
+            JArray prompt_messages = (JArray)Utils.read_json(promptFilePath1);
+            JObject input_obj = new JObject();
+            input_obj.Add("role", "user");
+            input_obj.Add("content", indexed_inputs);
+            prompt_messages.Add(input_obj);
+            // todo 如果打开反思开关，就用进化性的prompt
+            if (Utils.do_prompt_reflection)
+            {  
+                /*promptFilePath1 = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
+                string prompt1 = File.ReadAllText(promptFilePath1);
+                prompt1 += $"\n\nInput:\n{indexed_inputs}\nOutput:\n";
+                Console.WriteLine(prompt1);*/
+            }
 
             // prompt2组装和预处理
             string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
@@ -56,7 +65,7 @@ namespace WinEvents {
 
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
-                res = Utils.GPT.call_gpt_4(prompt1);
+                res = Utils.GPT.call_gpt_4(prompt_messages);
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
                 Trace.WriteLine("#### save gpt result!");

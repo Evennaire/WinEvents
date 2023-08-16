@@ -189,6 +189,109 @@ namespace WinEvents {
                 }
             }
 
+            public static string call_gpt_4(JArray messages)
+            {
+                //统计messages的字符
+                string total_str = "";
+                foreach (JObject message in messages){
+                    if (message["content"] != null){
+                        string content = message["content"].ToString();
+                        total_str += content;
+                    }
+                    else{
+                        Console.Error.WriteLine("error: call_gpt_4时消息格式不正确, message=" + message);
+                        return "";
+                    }
+                }
+                //判断是否超过token长度限制
+                int token_num = get_token_num(total_str);
+                Console.WriteLine("token num: " + token_num);
+                if (token_num > token_limit_4)
+                {
+                    Console.Error.WriteLine("callGPT错误：token长度超过限制");
+                    return "";
+                }
+                if (!call_gpt) return "";
+
+                var endpoint = "https://api.openai.com/v1/chat/completions";
+
+                //构造request
+                var request = (HttpWebRequest)WebRequest.Create(endpoint);
+                request.Method = "POST";
+                request.Headers["Authorization"] = "Bearer " + apiKey;
+                request.ContentType = "application/json";
+                request.Timeout = 10 * 60 * 1000; // 设置超时时间，单位为毫秒 10分钟
+
+
+                JObject request_obj = new JObject() {
+                    { "model" , "gpt-4-0613"},
+                    { "messages", messages },
+                    { "temperature", 0.2 },
+                    { "max_tokens", 4096 },
+                    { "top_p", 0.1 },
+                    { "frequency_penalty", 0},
+                    { "presence_penalty", 0},
+                };
+
+                //Console.WriteLine(request_obj);
+
+                string requestBody = request_obj.ToString();
+
+                Console.WriteLine("Request to GPT: " + requestBody);
+
+                byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
+                request.ContentLength = byteArray.Length;
+
+                using (Stream dataStream = request.GetRequestStream())
+                {
+                    dataStream.Write(byteArray, 0, byteArray.Length);
+                }
+
+                try
+                {
+                    using (WebResponse response = request.GetResponse())
+                    {
+                        using (Stream responseStream = response.GetResponseStream())
+                        {
+                            using (StreamReader reader = new StreamReader(responseStream))
+                            {
+                                string responseJson = reader.ReadToEnd();
+                                Console.WriteLine("Response from GPT: " + responseJson);
+                                JObject res = JObject.Parse(responseJson);
+                                return res["choices"][0]["message"]["content"].ToString();
+                            }
+                        }
+                    }
+                }
+                catch (WebException ex)
+                {
+                    if (ex.Response == null)
+                    {
+                        Console.WriteLine(ex);
+                        return "";
+                    }
+                    using (WebResponse response = ex.Response)
+                    {
+                        using (Stream responseStream = response.GetResponseStream())
+                        {
+                            using (StreamReader reader = new StreamReader(responseStream))
+                            {
+                                string errorJson = reader.ReadToEnd();
+                                Console.WriteLine(errorJson);
+                                JObject error = JObject.Parse(errorJson);
+                                if (error["error"]["code"].ToString() == "rate_limit_exceeded")
+                                {
+                                    Thread.Sleep(2000);
+                                    return call_gpt_4(messages);
+                                }
+
+                                return "";
+                            }
+                        }
+                    }
+                }
+            }
+
             public static string call_gpt_35(string prompt) {
                 Console.WriteLine("token num: " + get_token_num(prompt));
                 if (!call_gpt) return "";
