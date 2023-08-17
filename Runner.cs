@@ -799,12 +799,12 @@ namespace WinEvents {
                         //prompt_element_infer = JsonConvert.SerializeObject(prompt_element_infer);
                         //Console.WriteLine(prompt_element_infer);
                         if (Utils.call_gpt == false) {
-                            Utils.GPT.call_gpt_4(prompt_element_infer);
+                            Utils.GPT.call_gpt_4(prompt_element_infer, 256);
                             new_op["param"] = output_op["param"];
                             return new_op;
                         }
                         Thread.Sleep(1000);
-                        string res = Utils.GPT.call_gpt_4(prompt_element_infer);
+                        string res = Utils.GPT.call_gpt_4(prompt_element_infer, 256);
                         Console.WriteLine(res);
 
 
