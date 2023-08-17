@@ -282,7 +282,10 @@ namespace WinEvents {
                         // 显示悬浮窗体
                         floatingForm.Show();
                         */
-                        Cursor = Cursors.Cross;
+
+                        IntPtr customCursor = LoadCursorFromFile(Path.Combine(Utils.res_dir, "selectcursor.cur"));
+                        SetSystemCursor(customCursor, 32512);
+                        SetSystemCursor(Cursors.Arrow.Handle, 32512);
 
                         if (Utils.extension != null) {
                             Utils.selecting = true;
@@ -292,8 +295,10 @@ namespace WinEvents {
 
                         await Utils.semaphore.WaitAsync();
                         // 用户在Form6选择确认或取消后关闭hook
-                        Cursor = Cursors.Default;
                         select_hook.Stop();
+
+                        SystemParametersInfo(SPI.SPI_SETCURSORS, 0, IntPtr.Zero, SPIF.None);
+                        DestroyCursor(customCursor);
                         if (Utils.extension != null) {
                             Utils.selecting = false;
                             Utils.extension.stop_chrome();
@@ -873,5 +878,29 @@ namespace WinEvents {
 
 
         }
+
+
+
+        // ======== dll ========
+
+        [DllImport("user32.dll")]
+        static extern IntPtr LoadCursorFromFile(string lpFileName);
+        [DllImport("user32.dll")]
+        static extern bool SetSystemCursor(IntPtr hcur, uint id);
+        [DllImport("user32.dll")]
+        static extern IntPtr LoadCursor(IntPtr hInstance, int lpCursorName);
+        [DllImport("user32.dll")]
+        public static extern bool DestroyCursor(IntPtr hCursor);
+        public enum SPI : uint {
+            SPI_SETCURSORS = 0x0057,
+        }
+        [Flags]
+        public enum SPIF {
+            None = 0x00,
+        }
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool SystemParametersInfo(SPI uiAction, uint uiParam, IntPtr pvParam, SPIF fWinIni);
+
     }
 }
