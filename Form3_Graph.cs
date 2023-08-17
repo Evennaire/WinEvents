@@ -283,6 +283,10 @@ namespace WinEvents {
                         floatingForm.Show();
                         */
 
+                        IntPtr customCursor = LoadCursorFromFile(Path.Combine(Utils.res_dir, "selectcursor.cur"));
+                        SetSystemCursor(customCursor, 32512);
+                        SetSystemCursor(Cursors.Arrow.Handle, 32512);
+
                         if (Utils.extension != null) {
                             Utils.selecting = true;
                             Utils.extension.start_chrome();
@@ -292,6 +296,9 @@ namespace WinEvents {
                         await Utils.semaphore.WaitAsync();
                         // 用户在Form6选择确认或取消后关闭hook
                         select_hook.Stop();
+
+                        SystemParametersInfo(SPI.SPI_SETCURSORS, 0, IntPtr.Zero, SPIF.None);
+                        DestroyCursor(customCursor);
                         if (Utils.extension != null) {
                             Utils.selecting = false;
                             Utils.extension.stop_chrome();
@@ -340,6 +347,8 @@ namespace WinEvents {
 
                         } else {
                             Console.WriteLine("cancel element selection");
+                            string script = $"cancel_select({node_key});";
+                            chromiumWebBrowser1.ExecuteScriptAsync(script);
                         }
 
                         this.TopMost = true;
@@ -351,6 +360,8 @@ namespace WinEvents {
                         Console.WriteLine("安装钩子失败");
                     }
                 }));
+            } else if (cmd == "StopSelect") {
+                Utils.semaphore.Release();
             } else if (cmd == "print") {
                 Console.WriteLine(res["data"]);
             }
@@ -786,7 +797,8 @@ namespace WinEvents {
                     { "window", op_window },
                     { "slot_text", slot_text },
                     { "slot_element", slot_elements },
-                    { "slot_top_window", slot_top_window }
+                    { "slot_top_window", slot_top_window },
+                    { "selecting_status", "点击选择参数" },
                 };
                 nodes.Add(node);
 
@@ -866,5 +878,29 @@ namespace WinEvents {
 
 
         }
+
+
+
+        // ======== dll ========
+
+        [DllImport("user32.dll")]
+        static extern IntPtr LoadCursorFromFile(string lpFileName);
+        [DllImport("user32.dll")]
+        static extern bool SetSystemCursor(IntPtr hcur, uint id);
+        [DllImport("user32.dll")]
+        static extern IntPtr LoadCursor(IntPtr hInstance, int lpCursorName);
+        [DllImport("user32.dll")]
+        public static extern bool DestroyCursor(IntPtr hCursor);
+        public enum SPI : uint {
+            SPI_SETCURSORS = 0x0057,
+        }
+        [Flags]
+        public enum SPIF {
+            None = 0x00,
+        }
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool SystemParametersInfo(SPI uiAction, uint uiParam, IntPtr pvParam, SPIF fWinIni);
+
     }
 }

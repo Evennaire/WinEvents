@@ -1280,6 +1280,8 @@ namespace WinEvents {
             JObject vertical = null;
             int horizontal_selected_cnt = 0;
             int vertical_selected_cnt = 0;
+            int horizontal_successive_cnt = 0;
+            int vertical_successive_cnt = 0;
 
             // 向上判断每一层祖先是否可迭代
             List<Dictionary<string, object>> check_res_list1 = check_list_or_table_node(element);
@@ -1322,6 +1324,7 @@ namespace WinEvents {
                             if (index_sibling <= index) {
                                 selected = "false";
                             } else {
+                                horizontal_successive_cnt += 1;
                                 // 默认选择text不为空的元素进行迭代
                                 if (sibling_node.text == "" && !(sibling_node.description.ContainsKey("column_header")
                                                                 && sibling_node.description.ContainsKey("other_properties"))) {
@@ -1372,6 +1375,7 @@ namespace WinEvents {
                             if (index_sibling <= index) {
                                 selected = "false";
                             } else {
+                                vertical_successive_cnt += 1;
                                 // 默认选择text不为空或description有的元素进行迭代
                                 if (sibling_node.text == "" && !(sibling_node.description.ContainsKey("column_header")
                                                                 && sibling_node.description.ContainsKey("other_properties"))) {
@@ -1408,6 +1412,12 @@ namespace WinEvents {
                 if (horizontal != null && vertical != null) break;
             }
 
+            if (horizontal_successive_cnt == 0) {
+                horizontal = null;
+            }
+            if (vertical_successive_cnt == 0) {
+                vertical = null;
+            }
 
             if (vertical != null) {
                 list.Add("vertical", vertical);

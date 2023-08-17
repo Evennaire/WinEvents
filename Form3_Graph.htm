@@ -450,8 +450,18 @@
                                     height: 30,
                                     click: function (e, port) {
                                         var node = port.part;
-                                        var res = { "cmd": "SelectElement", "node_key": node.key };
-                                        CefSharp.PostMessage(JSON.stringify(res));
+                                        if (node.data.selecting_status === "点击选择参数") {
+                                            var res = { "cmd": "SelectElement", "node_key": node.key };
+                                            CefSharp.PostMessage(JSON.stringify(res));
+                                            node.data.selecting_status = "正在选择...";
+                                            myDiagram.updateAllTargetBindings();
+                                        } else {
+                                            var res = { "cmd": "StopSelect" };
+                                            CefSharp.PostMessage(JSON.stringify(res));
+                                            node.data.selecting_status = "点击选择参数";
+                                            myDiagram.updateAllTargetBindings();
+                                        }
+                                        
                                     }
                                 },
 
@@ -463,6 +473,24 @@
                                         strokeWidth: 3,
                                         stroke: "black"
                                     },
+                                ),
+
+                                $(go.TextBlock,
+                                    {
+                                        //position: new go.Point(0, -50),
+                                        verticalAlignment: go.Spot.Center,
+                                        alignment: go.Spot.Center,
+                                        margin: new go.Margin(8, 0, 0, 0),
+                                        editable: true,  // 设置文本框为可编辑状态
+                                        isMultiline: false,  // 单行文本框
+                                        width: 100,  // 文本框的宽度
+                                        //height: 30,
+                                        textAlign: "center",  // 居中对齐
+                                        font: "16px sans-serif",  // 文本框字体样式
+                                        //text: "ceshi:sfklafjdklsajfklsdjfkldfj",
+                                        wrap: go.TextBlock.None,
+                                    },
+                                    new go.Binding("text", "selecting_status")
                                 ),
                                 new go.Binding("visible", "", function (data) {
                                     if (data.param_type === "slot" && data.type !== "TextInput") {
@@ -508,6 +536,16 @@
                                         $(go.TextBlock, "Text:  ", { font: "bold 10pt sans-serif" }),
                                         $(go.TextBlock, new go.Binding("text", "text"),
                                             { font: "10pt sans-serif", maxSize: new go.Size(500, NaN), wrap: go.TextBlock.WrapFit }
+                                        ),
+                                    ),
+                                    $(go.Panel, "Horizontal",
+                                        { alignment: go.Spot.Left, },
+                                        $(go.TextBlock,
+                                            new go.Binding("text", "slot_element", function (slot_element) {
+                                                if (slot_element === null) return "未选择Element参数，原参数：";
+                                                else return "已选择Element参数，新参数：";
+                                            }),
+                                            { font: "bold 10pt sans-serif" }
                                         ),
                                     ),
                                     /*
@@ -1207,6 +1245,14 @@
             var nodeData = myDiagram.model.findNodeDataForKey(node_key);
             nodeData.slot_element = selected_elements;
             nodeData.slot_top_window = top_window;
+            nodeData.selecting_status = "点击选择参数";
+            myDiagram.updateAllTargetBindings();
+        }
+        // 取消选择参数
+        function cancel_select(node_key) {
+            var nodeData = myDiagram.model.findNodeDataForKey(node_key);
+            nodeData.selecting_status = "点击选择参数";
+            myDiagram.updateAllTargetBindings();
         }
 
     </script>
