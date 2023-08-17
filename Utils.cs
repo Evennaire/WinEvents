@@ -111,7 +111,7 @@ namespace WinEvents {
                 return encoded.Count;
             }
 
-            public static string call_gpt_4(string prompt) {
+            public static string call_gpt_4(string prompt, int max_tokens=2048) {
                 int token_num = get_token_num(prompt);
                 Console.WriteLine("token num: " + token_num);
                 if (token_num > token_limit_4) {
@@ -136,7 +136,7 @@ namespace WinEvents {
                     { "model" , "gpt-4-0613"},
                     { "messages", new JArray() {messages } },
                     { "temperature", 1 },
-                    { "max_tokens", 2048 },
+                    { "max_tokens", max_tokens },
                     { "top_p", 0.7 },
                     { "frequency_penalty", 0},
                     { "presence_penalty", 0},
