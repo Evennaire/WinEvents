@@ -33,7 +33,7 @@ namespace WinEvents {
             
             // operation数据转化成plain text
             string indexed_inputs = IndexedInputs(data_arr);
-            //Console.WriteLine(indexed_inputs);
+            Console.WriteLine(indexed_inputs);
 
             // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
             string res = "";

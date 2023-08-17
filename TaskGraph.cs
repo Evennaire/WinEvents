@@ -153,7 +153,10 @@ namespace WinEvents {
                         }
                     }
                     */
-                    bool isSlot = op_data["standard"].ToString() == "false";
+                    bool isSlot = false;
+                    if (op_data.ContainsKey("standard")) {
+                        isSlot = op_data["standard"].ToString() == "false";
+                    }
                     // 排除所有dependency的output
                     foreach (var dependency in dependencies_normal) {
                         if (op_data["type"].ToString() == "TextInput") {

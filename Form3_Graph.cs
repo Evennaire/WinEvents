@@ -282,6 +282,7 @@ namespace WinEvents {
                         // 显示悬浮窗体
                         floatingForm.Show();
                         */
+                        Cursor = Cursors.Cross;
 
                         if (Utils.extension != null) {
                             Utils.selecting = true;
@@ -291,6 +292,7 @@ namespace WinEvents {
 
                         await Utils.semaphore.WaitAsync();
                         // 用户在Form6选择确认或取消后关闭hook
+                        Cursor = Cursors.Default;
                         select_hook.Stop();
                         if (Utils.extension != null) {
                             Utils.selecting = false;
@@ -340,6 +342,8 @@ namespace WinEvents {
 
                         } else {
                             Console.WriteLine("cancel element selection");
+                            string script = $"cancel_select({node_key});";
+                            chromiumWebBrowser1.ExecuteScriptAsync(script);
                         }
 
                         this.TopMost = true;
@@ -351,6 +355,8 @@ namespace WinEvents {
                         Console.WriteLine("安装钩子失败");
                     }
                 }));
+            } else if (cmd == "StopSelect") {
+                Utils.semaphore.Release();
             } else if (cmd == "print") {
                 Console.WriteLine(res["data"]);
             }
@@ -786,7 +792,8 @@ namespace WinEvents {
                     { "window", op_window },
                     { "slot_text", slot_text },
                     { "slot_element", slot_elements },
-                    { "slot_top_window", slot_top_window }
+                    { "slot_top_window", slot_top_window },
+                    { "selecting_status", "点击选择参数" },
                 };
                 nodes.Add(node);
 
