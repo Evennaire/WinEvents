@@ -327,14 +327,23 @@ chrome.tabs.onActivated.addListener(function(activeInfo) {
     
 });
 
+var resend_cnt = 0
 
 async function automate_callback(response) {// response: {cmd: "AutomateDone", data: {op:"click", success:true}, request: {}}
     automate_time_window = false
     console.log('来自content的回复：', response);
     // 如果网页刷新或新开了一个网页
-    if ( (response === undefined)) { // 其实返回值是undefined已经可以说明在automate的时候网页刷新了
+    if ((response === undefined)) { // 其实返回值是undefined已经可以说明在automate的时候网页刷新了
         console.log("网页已刷新，重发消息")
-
+        resend_cnt += 1
+        if (resend_cnt > 10) {
+            console.log("超过重发次数，停止")
+            var data = {op: "Fail", success: false, new_element: null, new_top_window: null}
+            var res = {cmd: "AutomateDone", data: data}
+            send(res)
+            return true
+        }
+        await wait(1000);
         // 等待网页加载完成
         while (readyState != 'complete') {
             await wait(500);
@@ -354,6 +363,14 @@ async function uitree_callback(response) {// response: {cmd: "AutomateDone", dat
     // 如果网页刷新或新开了一个网页
     if ( (response === undefined)) { // 其实返回值是undefined已经可以说明在automate的时候网页刷新了
         console.log("网页已刷新，重发消息")
+        resend_cnt += 1
+        if (resend_cnt > 10) {
+            console.log("超过重发次数，停止")
+            var data = {uitree: null, success: false}
+            var res = {cmd: "UITreeDone", data: data}
+            sendResponse(res)
+            return true
+        }
         await wait(1000);
         // 等待网页加载完成
         while (readyState != 'complete') {
@@ -444,6 +461,7 @@ async function receive(data, callback_send){
                 await wait(500);
             }
             console.log("send to content..")
+            resend_cnt = 0
             page_refresh_status = "none"
             automate_time_window = true
             automate_request = request
@@ -451,14 +469,16 @@ async function receive(data, callback_send){
 
         } else {
             if (request.op === "NewTab") {
-                chrome.tabs.create({url: "chrome://newtab"})
-
+                chrome.tabs.create({url: "https://baidu.com"})
+                await wait(200);
             } else if (request.op === "UpdateTab") {
-                chrome.tabs.update({url: request.param.url, highlighted: false})
+                chrome.tabs.update({url: request.param.url, highlighted: false},)
+                await wait(200);
             } else if (request.op === "CloseTab") {
                 chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {  
                     chrome.tabs.remove(tabs[0].id);   
-                }); 
+                });
+                await wait(200);
             } else {
 
             }
@@ -476,6 +496,7 @@ async function receive(data, callback_send){
             await wait(500);
         }
         console.log("send to content..")
+        resend_cnt = 0
         page_refresh_status = "none"
         automate_time_window = true
         automate_request = request

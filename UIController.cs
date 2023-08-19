@@ -123,7 +123,12 @@ namespace WinEvents {
 
                         Process p = Process.GetProcessById(top_window.CurrentProcessId);
                         process_name = p.ProcessName;
-                        title = p.MainWindowTitle;
+                        if (process_name == "explorer") {
+                            title = top_window.CurrentName;
+                        } else {
+                            title = p.MainWindowTitle;
+                        }
+                        
                         path = p.MainModule.FileName;
                     }
                 } catch {

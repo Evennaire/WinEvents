@@ -129,6 +129,7 @@ function record_action(e) {
   }
 
   var message = {cmd:"AddEvent", data:data}
+  console.log(message)
   
   try {
     chrome.runtime.sendMessage(
@@ -423,7 +424,7 @@ chrome.runtime.onMessage.addListener(
               element_info = get_element_info(element)
               element.value = String(request.param.text)
               element.dispatchEvent(new Event("input", {bubbles: true, cancelable: false, composed: true}))
-              
+              element.textContent = request.param.text
               success = true
               
             }
@@ -570,11 +571,19 @@ function findElement(element_info, callback) {
   console.log("find element: try find " + retryCount)
 
   if (element_info.id) {
+    console.log("try find by id")
     element = document.getElementById(element_info.id)
-  } else if (element_info.XPath) {
+  } 
+  if (element === null && element_info.XPath) {
+    console.log("try find by xpath" + element_info.XPath)
     element = document.evaluate(element_info.XPath,document).iterateNext()
-
-  } else if (element_info.href) {
+    if (element === null) {
+      console.log("by xpath failed")
+      console.log(document)
+    }
+  }
+  if (element === null && element_info.href) {
+    console.log("try find by href")
     var query = "a[href='"+ element_info.href + "']"
     var els = document.querySelectorAll(query);
     if (els.length > 0) element = els[0]
@@ -585,26 +594,32 @@ function findElement(element_info, callback) {
     const iframes = document.querySelectorAll('iframe');
 
     for (const iframe of iframes) {
+
+      try {
+        const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
+        if (element_info.id) {
+          const iframeElement = iframeDocument.getElementById(element_info.id);
+          if (iframeElement) {
+              element = iframeElement;
+              break;
+          }
+        } 
+        if (element === null && element_info.XPath) {
+          // iframe里xpath需要加上html前缀
+          const xpathResult = iframeDocument.evaluate("/html" + element_info.XPath, iframeDocument).iterateNext();
+          if (xpathResult) {
+              element = xpathResult;
+              break;
+          }
+        } 
+        if (element === null && element_info.href) {
+          var query = "a[href='"+ element_info.href + "']"
+          var els = iframeDocument.querySelectorAll(query);
+          if (els.length > 0) element = els[0]
+        }
+      } catch {}
       
-      const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
-      if (element_info.id) {
-        const iframeElement = iframeDocument.getElementById(element_info.id);
-        if (iframeElement) {
-            element = iframeElement;
-            break;
-        }
-      } else if (element_info.XPath) {
-        // iframe里xpath需要加上html前缀
-        const xpathResult = iframeDocument.evaluate("/html" + element_info.XPath, iframeDocument).iterateNext();
-        if (xpathResult) {
-            element = xpathResult;
-            break;
-        }
-      } else if (element_info.href) {
-        var query = "a[href='"+ element_info.href + "']"
-        var els = iframeDocument.querySelectorAll(query);
-        if (els.length > 0) element = els[0]
-      }
+      
       
       
     }
