@@ -1112,6 +1112,7 @@ namespace WinEvents {
             if (execute_script_thread != null) {
                 Utils.extension.stop_chrome();
                 Utils.automating = false;
+                Console.WriteLine("semaphore released from script abort");
                 Utils.semaphore.Release();
                 execute_script_thread.Abort();
                 execute_script_thread = null;
@@ -1125,6 +1126,7 @@ namespace WinEvents {
 
         /// 键盘控制自动执行流程（暂停，继续，跳过）
         private void Form1_KeyDown(object sender, KeyEventArgs e) {
+            //Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
             try {
                 bool contains = false;
                 foreach (string key in down_keys_script_control) {

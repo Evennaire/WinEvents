@@ -23,12 +23,14 @@ namespace WinEvents {
         private void button_ok_Click(object sender, EventArgs e) {
             result = "OK";
             this.Hide();
+            Console.WriteLine("semaphore released from form6 ok");
             Utils.semaphore.Release();
         }
 
         private void button_cancel_Click(object sender, EventArgs e) {
             result = "Cancel";
             this.Hide();
+            Console.WriteLine("semaphore released from form6 cancel");
             Utils.semaphore.Release();
         }
     }

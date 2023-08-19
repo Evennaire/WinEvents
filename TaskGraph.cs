@@ -96,6 +96,7 @@ namespace WinEvents {
             JArray operations = new JArray(data_arr);
             // 自动判断任务结构
             if (defined_task_type == "") {
+                bool hasIter = false;
                 for (int i = 0; i < operations.Count; i++) {
                     JObject op_data = operations[i] as JObject;
                     int index = i + 1;
@@ -154,14 +155,19 @@ namespace WinEvents {
                     }
                     */
                     bool isSlot = false;
+                    bool isIter = false;
                     if (op_data.ContainsKey("standard")) {
                         isSlot = op_data["standard"].ToString() == "false";
                     }
                     // 排除所有dependency的output
-                    foreach (var dependency in dependencies_normal) {
+                    JArray current_dependencies = dependencies_normal;
+                    if (hasIter) current_dependencies = dependencies_iterable;
+                    foreach (var dependency in current_dependencies) {
                         if (op_data["type"].ToString() == "TextInput") {
                             if (dependency["type"].ToString() == "Structure") {
                                 continue;
+                            } else {
+                                Console.WriteLine(dependency);
                             }
                         } else {
                             if (dependency["type"].ToString() == "Structure" &&
@@ -175,15 +181,14 @@ namespace WinEvents {
                             isSlot = false;
                         }
                     }
-                    
-                    bool isIter = false;
+
                     if (isSlot && isIterable) {
                         isIter = true;
+                        hasIter = true;
                     }
 
                     if (isIter) {
                         op_data["param_type"] = "iter";
-                        task_type = "iter";
                     } else if (isSlot) {
                         op_data["param_type"] = "slot";
                     } else {
@@ -191,6 +196,11 @@ namespace WinEvents {
                     }
 
                 }
+
+                if (hasIter) {
+                    task_type = "iter";
+                }
+
             } else {
                 // 手动调整任务结构
                 task_type = defined_task_type;

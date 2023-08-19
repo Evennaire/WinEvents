@@ -605,7 +605,7 @@ namespace WinEvents {
 
                         for (int iter = 1; iter <= iteration_number; iter++) {
                             if (iter < iteration_number) {
-                                string output_str = get_param_string_infer(iter_params_inferred[output][iter]);
+                                string output_str = get_param_string_infer(iter_params_inferred[output][iter], text_only: true);
                                 to_infer += $"x{iter}: {inputs_iters[iter]}\ny{iter}: {output_str}\n";
                             } else {
                                 to_infer += $"x{iter}: {inputs_iters[iter]}\ny{iter}: ";
@@ -753,7 +753,7 @@ namespace WinEvents {
                             }
 
                             Dictionary<string, List<string>> type_group = new Dictionary<string, List<string>>() {
-                                { "P", new List<string>() { "P", "DIV"} },
+                                { "P", new List<string>() { "P", "DIV", "BLOCKQUOTE"} },
                                 { "INPUT", new List<string>() { "INPUT", "TEXTAREA" } },
                                 { "TEXTAREA", new List<string>() { "INPUT", "TEXTAREA" } },
                             };
@@ -872,39 +872,42 @@ namespace WinEvents {
                         Console.WriteLine("Structure Dependency: same list " + output_ele_index + " " + direction + " " + interval + " as " + input_ele_index);
 
                         JObject old_element = input_op_new["param"]["element"][input_ele_index] as JObject;
-                        //Console.WriteLine(old_element);
+                        
+                        if (old_element["list"].HasValues && ((JObject)old_element["list"]).ContainsKey(direction)) {
+                            int old_index = int.Parse(old_element["list"][direction]["index"].ToString());
+                            JObject parent = old_element["list"][direction]["parent"] as JObject;
+                            JArray path = old_element["list"][direction]["path"] as JArray;
+                            int new_index = old_index + interval;
 
-                        int old_index = int.Parse(old_element["list"][direction]["index"].ToString());
-                        JObject parent = old_element["list"][direction]["parent"] as JObject;
-                        JArray path = old_element["list"][direction]["path"] as JArray;
-                        int new_index = old_index + interval;
+                            JObject new_element = new JObject(old_element);
+                            new_element["src"] = "list";
+                            new_element["list"]["direction"] = direction;
+                            new_element["list"][direction]["parent"] = new JObject(parent);
+                            new_element["list"][direction]["index"] = new_index;
+                            new_element["list"][direction]["path"] = new JArray(path);
 
-                        JObject new_element = new JObject(old_element);
-                        new_element["src"] = "list";
-                        new_element["list"]["direction"] = direction;
-                        new_element["list"][direction]["parent"] = new JObject(parent);
-                        new_element["list"][direction]["index"] = new_index;
-                        new_element["list"][direction]["path"] = new JArray(path);
-
-                        if (((JObject)new_op["param"]).ContainsKey("element") 
-                            && ((JArray)new_op["param"]["element"]).Count > 0) {
-                            // 已有element参数
-                            if (((JArray)new_op["param"]["element"]).Count > output_ele_index) {
-                                // 替换
-                                new_op["param"]["element"][output_ele_index] = new_element;
-                            } else {
-                                if (output_ele_index == 0) {
-                                    // 向前插入
-                                    ((JArray)new_op["param"]["element"]).Insert(0, new_element);
+                            if (((JObject)new_op["param"]).ContainsKey("element")
+                                && ((JArray)new_op["param"]["element"]).Count > 0) {
+                                // 已有element参数
+                                if (((JArray)new_op["param"]["element"]).Count > output_ele_index) {
+                                    // 替换
+                                    new_op["param"]["element"][output_ele_index] = new_element;
                                 } else {
-                                    // 添加
-                                    ((JArray)new_op["param"]["element"]).Add(new_element);
+                                    if (output_ele_index == 0) {
+                                        // 向前插入
+                                        ((JArray)new_op["param"]["element"]).Insert(0, new_element);
+                                    } else {
+                                        // 添加
+                                        ((JArray)new_op["param"]["element"]).Add(new_element);
+                                    }
                                 }
+                            } else {
+                                new_op["param"]["element"] = new JArray() { new_element };
                             }
                         } else {
-                            new_op["param"]["element"] = new JArray() { new_element };
+                            new_op["param"]["element"] = new JArray() { old_element };
                         }
-
+                        
                         //Console.WriteLine(new_op);
 
                     } else if (match_same.Success) {
@@ -1771,7 +1774,7 @@ namespace WinEvents {
                                 target = UIController.getFocusedElement();
                             } 
                             {
-;                                //点击单元格左上角，进入excel覆盖输入模式
+                                //点击单元格左上角，进入excel覆盖输入模式
                                 int dx = (int)(target as IUIAutomationElement).CurrentBoundingRectangle.right - 1;
                                 int dy = (int)(target as IUIAutomationElement).CurrentBoundingRectangle.bottom - 1;
                                 SetCursorPos(dx, dy);
@@ -1781,6 +1784,7 @@ namespace WinEvents {
                                 //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTDOWN, dx, dy, 0, 0);
                                 //mouse_event(MOUSEEVENTTF_ABSOLUTE | MOUSEEVENTTF_LEFTUP, dx, dy, 0, 0);
                                 SendKeys.SendWait(current_text);
+                                Thread.Sleep(100);
                             }
                             break;
                         case "explorer":
@@ -2164,8 +2168,10 @@ namespace WinEvents {
             };
             Utils.extension.send(send_op.ToString(formatting:Formatting.None));
 
+            Console.WriteLine("waiting");
             // 信号量阻塞
             await Utils.semaphore.WaitAsync();
+            Console.WriteLine("continue, todo_status = " + todo_status.ToString());
 
             if (todo_status == TODO_STATUS.SUCCESS) {
                 return true;

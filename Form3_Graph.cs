@@ -361,6 +361,7 @@ namespace WinEvents {
                     }
                 }));
             } else if (cmd == "StopSelect") {
+                Console.WriteLine("semaphore released from StopSelect");
                 Utils.semaphore.Release();
             } else if (cmd == "print") {
                 Console.WriteLine(res["data"]);
@@ -702,9 +703,13 @@ namespace WinEvents {
 
             JObject graph = Utils.read_json(graph_filename) as JObject;
 
+
             // 初始化原始节点
             string graph_type = graph["type"].ToString();
             JArray op_array = graph["operations"] as JArray;
+            string indexed_inputs = DependencyExtractor.IndexedInputs(op_array);
+            Console.WriteLine(indexed_inputs);
+            Console.WriteLine(graph_type);
 
             List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();
@@ -833,6 +838,12 @@ namespace WinEvents {
                     };
                     links.Add(link);
                 }
+                if (!is_iter) {
+                    if (type == "Text" || type == "Element") {
+                        string input = String.Join(", ", inputs);
+                        Console.WriteLine($"{output}={className}<{additional}>({input})");
+                    }
+                }
             }
 
             JArray dependency_array_iterable = graph["dependencies_iterable"] as JArray;
@@ -853,6 +864,12 @@ namespace WinEvents {
                         { "task_type", "iter" },
                     };
                     links.Add(link);
+                }
+                if (is_iter) {
+                    if (type == "Text" || type == "Element") {
+                        string input = String.Join(", ", inputs);
+                        Console.WriteLine($"{output}={className}<{additional}>({input})");
+                    }
                 }
             }
 

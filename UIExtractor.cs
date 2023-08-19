@@ -1052,7 +1052,6 @@ namespace WinEvents {
             int limit_window = 50;
             int delta = 0;
             int flag = -1;
-            int index = event_index;
             int max_index = ui_dict.Keys.Max();
             int min_index = ui_dict.Keys.Min();
             if (event_index + limit_window < max_index) max_index = event_index + limit_window;
@@ -1061,6 +1060,9 @@ namespace WinEvents {
             //特判event_index>max_index
             if (event_index > max_index)
                 event_index = max_index;
+            if (event_index < min_index)
+                event_index = min_index;
+            int index = event_index;
 
             //先双向交错找
             while (index >= min_index && index <= max_index) {
