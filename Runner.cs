@@ -132,7 +132,9 @@ namespace WinEvents {
         }
 
 
-        public async Task<JArray> run(string graph_filename) {
+        public async Task<string> run(string graph_filename) {
+            string ret_str = "已为您执行完毕！";
+            mainForm.update_app("正在准备执行...");
             JObject graph = Utils.read_json(graph_filename) as JObject;
             string task_type = graph.Value<string>("type");
             JArray operations = graph.Value<JArray>("operations");
@@ -149,7 +151,7 @@ namespace WinEvents {
 
                 // 先找出迭代点的参数列表
                 fill_iter_param_list(operations);
-
+                mainForm.update_app("开始执行！");
                 for (int i = 0; i < iter_time; i++) {
                     int iteration_number = i + 2; // 用户已做是第一遍，自动执行从第二遍开始
                     Console.WriteLine($"====== iter number: {iteration_number}");
@@ -183,6 +185,7 @@ namespace WinEvents {
                             Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                             new_ops.Add(new_op);
                             success = false;
+                            ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
                             break;
                         } else {
                             new_ops.Add(res);
@@ -219,6 +222,7 @@ namespace WinEvents {
                     if (res == null) { // 执行失败
                         new_ops.Add(new_op);
                         Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
+                        ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
                         break;
                     } else {
                         new_ops.Add(res);
@@ -230,10 +234,7 @@ namespace WinEvents {
 
 
 
-            JArray fail_list = new JArray();
-
-
-            return fail_list;
+            return ret_str;
         }
 
 

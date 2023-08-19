@@ -102,7 +102,7 @@ namespace WinEvents {
 
         public class GPT {
             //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 // PCG
-            public static string apiKey = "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";
+            public static string apiKey = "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";
             public static int token_limit_4 = 8192;
 
             public static int get_token_num(string prompt) {

@@ -134,6 +134,7 @@ namespace WinEvents {
                 label_process.Invoke(new Action<String>(update_app), app_name);  //不为同一线程，则使用委托执行该方法本身
             } else {
                 label_process.Text = app_name;
+                Update();
             }
             
         }
@@ -868,12 +869,15 @@ namespace WinEvents {
             string data_filename = op_filename.Replace("_op.json", "_data.json");
             string graph_filename = op_filename.Replace("_op.json", "_graph.json");
             Console.WriteLine(op_filename);
+            
+            update_app("正在分析任务...");
 
             // 从event文件生成op文件
             OperationList op = new OperationList(event_filename, op_filename); 
             // 调用UI模块挖掘单个operation语义信息，生成data文件
             UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename);
 
+            update_app("耐心等待GPT结果...");
 
             // 调用gpt发现依赖关系，生成graph文件
             Utils.stopwatch.Restart();
@@ -883,6 +887,8 @@ namespace WinEvents {
             TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalSeconds;
             Console.WriteLine("Dependency Extractor time (s): " + at.ToString());
+
+            update_app("GPT调用成功！");
 
             show_task_graph(data_filename, graph_filename);
         }
@@ -1065,13 +1071,14 @@ namespace WinEvents {
             Utils.extension.start_chrome();
             Utils.automating = true;
             Thread.Sleep(100);
-            await script.run((string)graph_filename);
-            MessageBox.Show("已为您执行完毕！", "Loop Helper");
+            string res = await script.run((string)graph_filename);
+            MessageBox.Show(res, "Loop Helper");
             script = null;
             script_pause = true;
             hook_auto_control.Stop();
             Utils.extension.stop_chrome();
             Utils.automating = false;
+            update_app("执行完毕");
         }
 
 
@@ -1120,6 +1127,7 @@ namespace WinEvents {
                 script = null;
                 script_pause = true;
                 hook_auto_control.Stop();
+                update_app("执行中止");
             }
         }
 
