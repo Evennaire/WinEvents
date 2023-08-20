@@ -42,19 +42,15 @@ namespace WinEvents {
             // prompt1组装和预处理
             //新的prompt1
             string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.json");
+            // todo 如果打开反思开关，就用进化性的prompt
+            if (Utils.do_prompt_reflection){
+                promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1_evolved.json");
+            }
             JArray prompt_messages = (JArray)Utils.read_json(promptFilePath1);
             JObject input_obj = new JObject();
             input_obj.Add("role", "user");
             input_obj.Add("content", indexed_inputs);
-            prompt_messages.Add(input_obj);
-            // todo 如果打开反思开关，就用进化性的prompt
-            if (Utils.do_prompt_reflection)
-            {  
-                /*promptFilePath1 = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
-                string prompt1 = File.ReadAllText(promptFilePath1);
-                prompt1 += $"\n\nInput:\n{indexed_inputs}\nOutput:\n";
-                Console.WriteLine(prompt1);*/
-            }
+            prompt_messages.Add(input_obj);      
 
             // prompt2组装和预处理
             string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");

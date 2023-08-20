@@ -552,6 +552,22 @@ namespace WinEvents {
             string reflectPromptFilePath = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
             string reflect_prompt = File.ReadAllText(reflectPromptFilePath);
             reflect_prompt = reflect_prompt.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+            //加入进化最新版的prompt
+            String promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1_evolved.json");
+            JArray prompt_messages = (JArray)Utils.read_json(promptFilePath1);
+            if(prompt_messages != null && prompt_messages[0] != null && prompt_messages[0]["content"] != null)
+            {
+                String task_instruction = prompt_messages[0]["content"].ToString();
+                task_instruction = task_instruction.Replace("\n", "\\n");
+                reflect_prompt += "\\n";
+                reflect_prompt += task_instruction;
+            }
+            else
+            {
+                Trace.WriteLine("error:读取prompt1_evolved.json失败，没有找到 prompt_messages[0][\"content\"]！");
+                return;
+            }
+            //加入特定任务的input
             reflect_prompt += "\\nInput:\\n";
             JArray data_arr = (JArray)Utils.read_json(_data_filename);
             string indexed_inputs = DependencyExtractor.IndexedInputs(data_arr);
@@ -578,13 +594,14 @@ namespace WinEvents {
             reflect_prompt += "\\nUser's Correction:\\n";
             reflect_prompt += user_feedback;
             reflect_prompt += "\\nYour Reflection:\\n1.why my previous answer was incorrect:\\n";
+
             // prompt调用
             Task task = Task.Factory.StartNew(() => {
                 string gpt_response = Utils.GPT.call_gpt_4(reflect_prompt);
                 // 处理gpt反思结果
                 Trace.WriteLine("【gpt_response】" + gpt_response);
                 //用于测试 start
-                //gpt_response = "4.suggestion(only output the choosen suggestion):\\nC.SUBCATEGORY.modify(3.1.text_creation.compose_text).name(3.1.text_creation.compose_and_send_email).example1(y = 3.1.text_creation.compose_and_send_email < write and send an email based on the subject > (x)).example2(y = 3.1.text_creation.compose_and_send_email < write and send an application for the post> (x)).[endC]\\nB.RULE - DATABASE.add(If the user is performing an action that involves sending or submitting information(like an email), it is likely related to a previous action where the user created or composed that information).[endB]";
+                //gpt_response = "4.suggestion(only output the choosen suggestion):\\nA.RULE-DATABASE.modify(5,If user clicks on the blank area of the interface or on elements that appear in various windows, it is usually a standard action. If it's a standardized action, it has no relation with the previous actions.).content(testtesttestAAAAA).[endA]B.RULE-DATABASE.add(testtestBBBBB).[endB]";
                 //用于测试 end
                 string gpt_suggestion = "";
                 string pattern_suggestion = @"4\.suggestion(\(only output the choosen suggestion\))?[：:](.*)";
