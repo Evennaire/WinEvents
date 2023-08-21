@@ -61,7 +61,7 @@ namespace WinEvents {
 
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
-                res = Utils.GPT.call_gpt_4(prompt_messages);
+                res = Utils.GPT.call_gpt_4(prompt_messages, 0.2, 0.1);
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
                 Trace.WriteLine("#### save gpt result!");

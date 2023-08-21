@@ -549,9 +549,9 @@ namespace WinEvents {
             if(added_dependencies == null && modified_dependencies == null)
                 return;
             // 反思prompt的组装和预处理
-            string reflectPromptFilePath = Path.Combine(Utils.res_dir, "prompt_reflection.txt");
-            string reflect_prompt = File.ReadAllText(reflectPromptFilePath);
-            reflect_prompt = reflect_prompt.Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
+            string reflectPromptFilePath = Path.Combine(Utils.res_dir, "prompt_reflection.json");
+            JArray reflectPromptMessages = (JArray)Utils.read_json(reflectPromptFilePath);
+            string user_message = "The Analysis Task:";
             //加入进化最新版的prompt
             String promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1_evolved.json");
             JArray prompt_messages = (JArray)Utils.read_json(promptFilePath1);
@@ -559,8 +559,8 @@ namespace WinEvents {
             {
                 String task_instruction = prompt_messages[0]["content"].ToString();
                 task_instruction = task_instruction.Replace("\n", "\\n");
-                reflect_prompt += "\\n";
-                reflect_prompt += task_instruction;
+                user_message += "\\n";
+                user_message += task_instruction;
             }
             else
             {
@@ -568,20 +568,20 @@ namespace WinEvents {
                 return;
             }
             //加入特定任务的input
-            reflect_prompt += "\\nInput:\\n";
+            user_message += "\\nInput:\\n";
             JArray data_arr = (JArray)Utils.read_json(_data_filename);
             string indexed_inputs = DependencyExtractor.IndexedInputs(data_arr);
             indexed_inputs = indexed_inputs.Replace("\n", "\\n");
-            reflect_prompt += indexed_inputs.Replace("\"", "\\\"");
-            reflect_prompt += "\\nOutput:\\n\\n";
-            reflect_prompt += "The Error in Your Response:\\n";
+            user_message += indexed_inputs.Replace("\"", "\\\"");
+            user_message += "\\nOutput:\\n\\n";
+            user_message += "The Error in Your Response:\\n";
             foreach (JObject dependency in added_dependencies){
                 int output_index = (int)dependency["output"];
                 string analyse = Form1_Main.actionInfoCollection.GetActionContent(output_index-1); //注意dependency["output"]从1开始
                 if (analyse != null)
                     analyse = analyse.Replace("\n", "\\n");
                 else analyse = "";
-                reflect_prompt += analyse + "\\n";
+                user_message += analyse + "\\n";
             }
             foreach (JObject dependency in modified_dependencies){
                 int output_index = (int)dependency["output"];
@@ -589,19 +589,23 @@ namespace WinEvents {
                 if (analyse != null)
                     analyse = analyse.Replace("\n", "\\n");
                 else analyse = "";
-                reflect_prompt += analyse + "\\n";
+                user_message += analyse + "\\n";
             }
-            reflect_prompt += "\\nUser's Correction:\\n";
-            reflect_prompt += user_feedback;
-            reflect_prompt += "\\nYour Reflection:\\n1.why my previous answer was incorrect:\\n";
+            user_message += "\\nUser's Correction:\\n";
+            user_message += user_feedback;
+            user_message += "\\nYour Reflection:\\n1.why my previous answer was incorrect:\\n";
 
+            JObject user_prompt_message = new JObject();
+            user_prompt_message.Add("role", "user");
+            user_prompt_message.Add("content", user_message);
+            reflectPromptMessages.Add(user_prompt_message);
             // prompt调用
             Task task = Task.Factory.StartNew(() => {
-                string gpt_response = Utils.GPT.call_gpt_4(reflect_prompt);
+                string gpt_response = Utils.GPT.call_gpt_4(reflectPromptMessages, 0.5, 0.5);
                 // 处理gpt反思结果
                 Trace.WriteLine("【gpt_response】" + gpt_response);
                 //用于测试 start
-                //gpt_response = "4.suggestion(only output the choosen suggestion):\\nA.RULE-DATABASE.modify(5,If user clicks on the blank area of the interface or on elements that appear in various windows, it is usually a standard action. If it's a standardized action, it has no relation with the previous actions.).content(testtesttestAAAAA).[endA]B.RULE-DATABASE.add(testtestBBBBB).[endB]";
+                //gpt_response = "4.suggestion(only output the choosen suggestion): \\nA.RULE-DATABASE.modify(4, If it's a select element action, you should only look for the relation between current Element's features with previous action's Text/ Element).content(If it's a select element action, you should always look for the relation between current Element's features with previous action's Text/ Element, even if it's the first time this type of action has occurred).[endA]";
                 //用于测试 end
                 string gpt_suggestion = "";
                 string pattern_suggestion = @"4\.suggestion(\(only output the choosen suggestion\))?[：:](.*)";
@@ -622,34 +626,34 @@ namespace WinEvents {
                 // 对prompt进行修改
                 MatchCollection matches_modify_rule = Regex.Matches(gpt_suggestion, pattern_modify_rule);
                 if (matches_modify_rule.Count > 0){
-                    int rule_index = int.Parse(matches_modify_rule[0].Groups[1].Value);
-                    string rule_content_old = matches_modify_rule[0].Groups[2].Value;
-                    string rule_content_new = matches_modify_rule[0].Groups[3].Value;
+                    int rule_index = int.Parse(matches_modify_rule[0].Groups[1].Value.Trim());
+                    string rule_content_old = matches_modify_rule[0].Groups[2].Value.Trim();
+                    string rule_content_new = matches_modify_rule[0].Groups[3].Value.Trim();
                     pattern_success &= PromptEvolvement.modify_rule(rule_index, rule_content_old, rule_content_new);
                 }
                 MatchCollection matches_add_rule = Regex.Matches(gpt_suggestion, pattern_add_rule);
                 if (matches_add_rule.Count > 0)
                 {
-                    string new_rule = matches_add_rule[0].Groups[1].Value;
+                    string new_rule = matches_add_rule[0].Groups[1].Value.Trim();
                     pattern_success &= PromptEvolvement.add_rule(new_rule);
                 }
                 MatchCollection matches_modify_category = Regex.Matches(gpt_suggestion, pattern_modify_category);
                 if (matches_modify_category.Count > 0){
-                    string main_category_old = matches_modify_category[0].Groups[1].Value;
-                    string sub_category_old = matches_modify_category[0].Groups[2].Value;
-                    string main_category_new = matches_modify_category[0].Groups[3].Value;
-                    string sub_category_new = matches_modify_category[0].Groups[4].Value;
-                    string example1 = matches_modify_category[0].Groups[5].Value;
-                    string example2 = matches_modify_category[0].Groups[6].Value;
+                    string main_category_old = matches_modify_category[0].Groups[1].Value.Trim();
+                    string sub_category_old = matches_modify_category[0].Groups[2].Value.Trim();
+                    string main_category_new = matches_modify_category[0].Groups[3].Value.Trim();
+                    string sub_category_new = matches_modify_category[0].Groups[4].Value.Trim();
+                    string example1 = matches_modify_category[0].Groups[5].Value.Trim();
+                    string example2 = matches_modify_category[0].Groups[6].Value.Trim();
                     pattern_success &= PromptEvolvement.modify_category(main_category_old, sub_category_old, main_category_new, sub_category_new, example1, example2);
                 }
                 MatchCollection matches_add_category = Regex.Matches(gpt_suggestion, pattern_add_category);
                 if (matches_add_category.Count > 0)
                 {
-                    string main_category = matches_add_category[0].Groups[1].Value;
-                    string sub_category = matches_add_category[0].Groups[2].Value;
-                    string example1 = matches_add_category[0].Groups[3].Value;
-                    string example2 = matches_add_category[0].Groups[4].Value;
+                    string main_category = matches_add_category[0].Groups[1].Value.Trim();
+                    string sub_category = matches_add_category[0].Groups[2].Value.Trim();
+                    string example1 = matches_add_category[0].Groups[3].Value.Trim();
+                    string example2 = matches_add_category[0].Groups[4].Value.Trim();
                     pattern_success &= PromptEvolvement.add_category(main_category, sub_category, example1, example2);
                 }
                 MatchCollection matches_none = Regex.Matches(gpt_suggestion, pattern_none);

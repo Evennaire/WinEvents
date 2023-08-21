@@ -102,7 +102,7 @@ namespace WinEvents {
 
         public class GPT {
             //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 // PCG
-            public static string apiKey = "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";
+            public static string apiKey = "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";
             public static int token_limit_4 = 8192;
 
             public static int get_token_num(string prompt) {
@@ -193,7 +193,7 @@ namespace WinEvents {
                 }
             }
 
-            public static string call_gpt_4(JArray messages)
+            public static string call_gpt_4(JArray messages, double temperature, double top_p)
             {
                 //统计messages的字符
                 string total_str = "";
@@ -230,9 +230,9 @@ namespace WinEvents {
                 JObject request_obj = new JObject() {
                     { "model" , "gpt-4-0613"},
                     { "messages", messages },
-                    { "temperature", 0.2 },
+                    { "temperature", temperature }, //0.2
                     { "max_tokens", 2048 },
-                    { "top_p", 0.1 },
+                    { "top_p", top_p }, //0.1
                     { "frequency_penalty", 0},
                     { "presence_penalty", 0},
                 };
@@ -287,7 +287,7 @@ namespace WinEvents {
                                     if (error["error"]["code"].ToString() == "rate_limit_exceeded")
                                     {
                                         Thread.Sleep(3000);
-                                        return call_gpt_4(messages);
+                                        return call_gpt_4(messages, temperature, top_p);
                                     }
                                 } catch {
                                     Console.Error.WriteLine("GPT结果解析错误");
