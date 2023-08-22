@@ -191,7 +191,7 @@ namespace WinEvents {
 
                 string requestBody = request_obj.ToString();
 
-                Console.WriteLine("Request to GPT: " + requestBody);
+                Console.WriteLine($"Request to GPT {api_idx}: {apiKey[api_idx]} " + requestBody);
 
                 byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
                 request.ContentLength = byteArray.Length;
@@ -205,7 +205,7 @@ namespace WinEvents {
                         using (Stream responseStream = response.GetResponseStream()) {
                             using (StreamReader reader = new StreamReader(responseStream)) {
                                 string responseJson = reader.ReadToEnd();
-                                Console.WriteLine("Response from GPT: " + responseJson);
+                                Console.WriteLine($"Response from GPT {api_idx}: {apiKey[api_idx]} " + responseJson);
                                 JObject res = JObject.Parse(responseJson);
                                 return res["choices"][0]["message"]["content"].ToString();
                             }
@@ -286,7 +286,7 @@ namespace WinEvents {
 
                 string requestBody = request_obj.ToString();
 
-                Console.WriteLine("Request to GPT: " + requestBody);
+                Console.WriteLine($"Request to GPT {api_idx}: {apiKey[api_idx]} " + requestBody);
 
                 byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
                 request.ContentLength = byteArray.Length;
@@ -305,7 +305,7 @@ namespace WinEvents {
                             using (StreamReader reader = new StreamReader(responseStream))
                             {
                                 string responseJson = reader.ReadToEnd();
-                                Console.WriteLine("Response from GPT: " + responseJson);
+                                Console.WriteLine($"Response from GPT {api_idx}: {apiKey[api_idx]} " + responseJson);
                                 JObject res = JObject.Parse(responseJson);
                                 return res["choices"][0]["message"]["content"].ToString();
                             }
@@ -370,10 +370,9 @@ namespace WinEvents {
                     { "presence_penalty", 0},
                 };
 
-                Console.WriteLine(request_obj);
-
                 string requestBody = request_obj.ToString();
 
+                Console.WriteLine($"Request to GPT {api_idx}: {apiKey[api_idx]} " + requestBody);
 
                 byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
                 request.ContentLength = byteArray.Length;
