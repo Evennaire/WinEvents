@@ -172,7 +172,7 @@ namespace WinEvents {
                             ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]} 无法确定参数";
                             break;
                         }
-                        /*
+                        
                         JObject print_param = new JObject(new_op["param"] as JObject);
                         if (print_param.ContainsKey("element")) {
                             foreach (JObject element in print_param["element"] as JArray) {
@@ -180,7 +180,7 @@ namespace WinEvents {
                             }
                         }
                         Console.WriteLine(print_param);
-                        */
+                        
                         bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>().Contains("interval")))
                                               .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                    inputsArray.Any(input => input.Value<int>() == op_index + 1));
@@ -216,7 +216,7 @@ namespace WinEvents {
                     }
                     Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
                     JObject new_op = await get_param(operations, op_index, dependencies);
-                    /*
+                    
                     JObject print_param = new JObject(new_op["param"] as JObject);
                     if (print_param.ContainsKey("element")) {
                         foreach (JObject element in print_param["element"] as JArray) {
@@ -224,7 +224,7 @@ namespace WinEvents {
                         }
                     }
                     Console.WriteLine(print_param);
-                    */
+                    
                     bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>().Contains("interval")))
                                           .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                inputsArray.Any(input => input.Value<int>() == op_index + 1));

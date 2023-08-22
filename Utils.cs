@@ -34,7 +34,7 @@ namespace WinEvents {
         static public bool automating = false;
         static public bool getting_uitree = false;
 
-        static public bool print_to_log_file = true;
+        static public bool print_to_log_file = false;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
 
@@ -124,22 +124,30 @@ namespace WinEvents {
 
         public class GPT {
             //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 // PCG
-            public static string apiKey = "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";
+            public static List<string> apiKey = new List<string> {
+                "", // 自己的
+                "", // taobao
+            };
             public static int token_limit_4 = 8192;
 
             public static void load_apikey() {
-                string apikey_file = Path.Combine(res_dir, "apikey.txt");
-
-                string apikey_in_file = null;
+                string apikey_file_0 = Path.Combine(res_dir, "apikey0.txt");
                 try {
-                    apikey_in_file = File.ReadAllText(apikey_file).Trim();
-                    Console.WriteLine("Loaded API Key: " + apikey_in_file);
+                    apiKey[0] = File.ReadAllText(apikey_file_0).Trim();
+                    Console.WriteLine("Loaded API Key 0: " + apiKey[0]);
                 } catch (Exception e) {
-                    Console.WriteLine("Error loading API Key: " + e.Message);
+                    Console.WriteLine("Error loading API Key 0: " + e.Message);
                     return;
                 }
 
-                apiKey = apikey_in_file;
+                string apikey_file_1 = Path.Combine(res_dir, "apikey1.txt");
+                try {
+                    apiKey[1] = File.ReadAllText(apikey_file_1).Trim();
+                    Console.WriteLine("Loaded API Key 1: " + apiKey[1]);
+                } catch (Exception e) {
+                    Console.WriteLine("Error loading API Key 1: " + e.Message);
+                    return;
+                }
             }
 
             public static int get_token_num(string prompt) {
@@ -148,7 +156,7 @@ namespace WinEvents {
                 return encoded.Count;
             }
 
-            public static string call_gpt_4(string prompt, int max_tokens=2048) {
+            public static string call_gpt_4(string prompt, int max_tokens=2048, int api_idx=0) {
                 int token_num = get_token_num(prompt);
                 Console.WriteLine("token num: " + token_num);
                 if (token_num > token_limit_4) {
@@ -160,7 +168,7 @@ namespace WinEvents {
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
                 request.Method = "POST";
-                request.Headers["Authorization"] = "Bearer " + apiKey;
+                request.Headers["Authorization"] = "Bearer " + apiKey[api_idx];
                 request.ContentType = "application/json";
                 request.Timeout = 10 * 60 * 1000; // 设置超时时间，单位为毫秒 10分钟
 
@@ -230,7 +238,7 @@ namespace WinEvents {
                 }
             }
 
-            public static string call_gpt_4(JArray messages, double temperature, double top_p)
+            public static string call_gpt_4(JArray messages, double temperature, double top_p, int api_idx = 0)
             {
                 //统计messages的字符
                 string total_str = "";
@@ -259,7 +267,7 @@ namespace WinEvents {
                 //构造request
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
                 request.Method = "POST";
-                request.Headers["Authorization"] = "Bearer " + apiKey;
+                request.Headers["Authorization"] = "Bearer " + apiKey[api_idx];
                 request.ContentType = "application/json";
                 request.Timeout = 10 * 60 * 1000; // 设置超时时间，单位为毫秒 10分钟
 
@@ -337,14 +345,14 @@ namespace WinEvents {
                 }
             }
 
-            public static string call_gpt_35(string prompt, int max_tokens=2048) {
+            public static string call_gpt_35(string prompt, int max_tokens=2048, int api_idx = 0) {
                 Console.WriteLine("token num: " + get_token_num(prompt));
                 if (!call_gpt) return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
                 request.Method = "POST";
-                request.Headers["Authorization"] = "Bearer " + apiKey;
+                request.Headers["Authorization"] = "Bearer " + apiKey[api_idx];
                 request.ContentType = "application/json";
 
                 JObject message = new JObject() {

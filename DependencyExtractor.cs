@@ -61,7 +61,7 @@ namespace WinEvents {
 
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
-                res = Utils.GPT.call_gpt_4(prompt_messages, 0.2, 0.1);
+                res = Utils.GPT.call_gpt_4(prompt_messages, 0.2, 0.1, api_idx: 0);
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
                 Console.WriteLine("#### save gpt result!");
@@ -70,7 +70,7 @@ namespace WinEvents {
 
             // prompt2调用
             Task task2 = Task.Factory.StartNew(() => {
-                res2 = Utils.GPT.call_gpt_4(prompt2);
+                res2 = Utils.GPT.call_gpt_4(prompt2, api_idx: 1);
             });
 
             Task.WaitAll(task, task2);
