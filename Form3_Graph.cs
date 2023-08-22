@@ -182,11 +182,15 @@ namespace WinEvents {
                 string task_type = res["task_type"].ToString();
                 string graph = res["graph"].ToString();
                 JObject gojsModel = JObject.Parse(graph);
-
+                if (res.ContainsKey("feedback")) {
+                    string feedback = res["feedback"].ToString();
+                    Utils.append_file(_log_file, $"graph generated: {feedback}");
+                }
+                
                 // 从用户反馈后的model里更新依赖关系和其它信息
                 if (update_task(gojsModel, task_type)) {
                     // 保存到数据库，只保存log的目录路径
-                    Console.WriteLine(_data_filename);
+                    //Console.WriteLine(_data_filename);
                     char[] separators = { '\\', '/' };
                     string[] paths = _data_filename.Split(separators);
                     string task_path = paths[paths.Length - 2];
@@ -206,6 +210,10 @@ namespace WinEvents {
                 string task_type = res["task_type"].ToString();
                 string graph = res["graph"].ToString();
                 JObject gojsModel = JObject.Parse(graph);
+                if (res.ContainsKey("feedback")) {
+                    string feedback = res["feedback"].ToString();
+                    Utils.append_file(_log_file, $"graph generated: {feedback}");
+                }
 
                 if (update_task(gojsModel, task_type)) {
                     // 循环任务直接运行
@@ -296,7 +304,7 @@ namespace WinEvents {
                         Utils.waiting_cnt += 1;
                         await Utils.semaphore.WaitAsync();
                         // 用户在Form6选择确认或取消后关闭hook
-                        select_hook.Stop("select done");
+                        select_hook.Stop();
 
                         SystemParametersInfo(SPI.SPI_SETCURSORS, 0, IntPtr.Zero, SPIF.None);
                         DestroyCursor(customCursor);
@@ -537,9 +545,9 @@ namespace WinEvents {
                     Trace.WriteLine("用户没有修改，不用进行反思");
                 else
                     ExecuteReflection(added_dependencies, modified_dependencies, user_feedback);
-            }else
-                Trace.WriteLine("未开启反思开关");
-            //
+            } else {
+                Console.WriteLine("updating task 未开启反思开关");
+            }
             if (TaskGraph.check_task(operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
                 Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
                 return true;
@@ -738,6 +746,7 @@ namespace WinEvents {
             string indexed_inputs = DependencyExtractor.IndexedInputs(op_array);
             Console.WriteLine(indexed_inputs);
             Console.WriteLine(graph_type);
+            Console.WriteLine("");
 
             List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();

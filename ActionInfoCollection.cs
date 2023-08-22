@@ -82,7 +82,7 @@ namespace WinEvents
         {
             foreach(ActionInfo action in actions)
             {
-                Trace.WriteLine("name="+action.ActionName+"\ncontent="+action.Content+ "\nIsStandardized="+ action.IsStandardized.ToString()+"\n");
+                Console.WriteLine("name="+action.ActionName+"\ncontent="+action.Content+ "\nIsStandardized="+ action.IsStandardized.ToString()+"\n");
             }
         }
     }

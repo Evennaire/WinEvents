@@ -34,7 +34,7 @@ namespace WinEvents {
         static public bool automating = false;
         static public bool getting_uitree = false;
 
-        static public bool print_to_log_file = false;
+        static public bool print_to_log_file = true;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
 
@@ -75,7 +75,7 @@ namespace WinEvents {
             try {
                 if (!File.Exists(file_path)) {
                     using (FileStream fs = File.Create(file_path)) { }
-                    Console.WriteLine("File created.");
+                    //Console.WriteLine("File created.");
                 }
                 using (StreamWriter writer = File.AppendText(file_path)) {
                     writer.WriteLine("=============================================");
@@ -464,14 +464,14 @@ namespace WinEvents {
                         Console.WriteLine("Open!");
                         allSockets.Add(socket);
                         status_info = "新client已连接";
-                        Trace.WriteLine("新client已连接");
+                        Console.WriteLine("新client已连接");
                         refresh_ui();
                     };
                     socket.OnClose = () => {
                         Console.WriteLine("Close!");
                         allSockets.Remove(socket);
                         status_info = "对方连接已断开";
-                        Trace.WriteLine("对方连接已断开");
+                        Console.WriteLine("对方连接已断开");
                         refresh_ui();
                     };
                     socket.OnMessage = async message => {
@@ -480,7 +480,7 @@ namespace WinEvents {
                         } else {
                             receive(message);
                             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
-                            Trace.WriteLine("send", message);
+                            Console.WriteLine("send", message);
                         }
                     };
 
@@ -493,7 +493,7 @@ namespace WinEvents {
                         } else {
                             receive(message);
                             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
-                            Trace.WriteLine("send", message);
+                            Console.WriteLine("send", message);
                         }
                     };
                     socket.OnError = error => {
@@ -512,7 +512,13 @@ namespace WinEvents {
                 allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
             }
             public void send(string message) {
-                Console.WriteLine("sending to " + allSockets.Count + " clients");
+                string msg_print = "";
+                if (message.Length > 200) {
+                    msg_print = message.Substring(0, 200);
+                } else {
+                    msg_print = message;
+                }
+                Console.WriteLine("sending to " + allSockets.Count + " clients " + msg_print); ;
                 allSockets.ToList().ForEach(s => {
                     s.Send(message);
                 });

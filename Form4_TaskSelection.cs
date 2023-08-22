@@ -31,7 +31,7 @@ namespace WinEvents {
             // Set the selected task index and close the form
             if (listBoxTasks.SelectedItem != null) {
                 SelectedTaskName = listBoxTasks.SelectedItem.ToString();
-                Console.WriteLine(SelectedTaskName);
+                Console.WriteLine("edit " + SelectedTaskName);
                 DialogResult = DialogResult.No;
                 Close();
             }
@@ -40,6 +40,7 @@ namespace WinEvents {
 
         private void btnDelete_Click(object sender, EventArgs e) {
             SelectedTaskName = listBoxTasks.SelectedItem.ToString();
+            Console.WriteLine("delete " + SelectedTaskName);
             TaskRepository.DeleteTask(SelectedTaskName);
             refresh();
         }

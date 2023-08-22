@@ -563,7 +563,7 @@ namespace WinEvents {
             Utils.stopwatch.Stop();
             TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
-            Console.WriteLine("get focused element split run time: " + at.ToString());
+            //Console.WriteLine("get focused element split run time: " + at.ToString());
             Utils.stopwatch.Restart();
             //highlight(element);
 
@@ -675,7 +675,7 @@ namespace WinEvents {
             Utils.stopwatch.Stop();
             tt = Utils.stopwatch.Elapsed;
             at = tt.TotalMilliseconds;
-            Console.WriteLine("get focused element total run time: " + at.ToString());
+            //Console.WriteLine("get focused element total run time: " + at.ToString());
 
             return element;
         }
@@ -766,15 +766,15 @@ namespace WinEvents {
                     alltime.Stop();
                     TimeSpan tt = alltime.Elapsed;
                     double at = tt.TotalMilliseconds;
-                    Console.WriteLine("RECORD total run time: " + at.ToString());
+                    //Console.WriteLine("RECORD total run time: " + at.ToString());
                 } catch (AccessViolationException) {
-                    Console.WriteLine("RECORD canceled");
+                    //Console.WriteLine("RECORD canceled");
                 }
                 
 
             });
             if (!task.Wait(TimeSpan.FromMilliseconds(500))) {
-                Console.WriteLine("RECORD thread timeout");
+                //Console.WriteLine("RECORD thread timeout");
                 //if (t != null) {
                     //t.Abort();
                     //Console.WriteLine("RECORD aborted");

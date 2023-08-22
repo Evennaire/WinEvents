@@ -2191,12 +2191,11 @@ namespace WinEvents {
             if (Utils.automating) {
                 Utils.extension.send(send_op.ToString(formatting: Formatting.None));
 
-                Console.WriteLine("waiting");
+                Console.WriteLine("waiting for chrome automation");
                 Utils.waiting_cnt += 1;
                 // 信号量阻塞
                 await Utils.semaphore.WaitAsync();
                 Console.WriteLine("continue, todo_status = " + todo_status.ToString());
-                Console.WriteLine(this.ToString());
 
                 if (todo_status == TODO_STATUS.SUCCESS) {
                     return true;

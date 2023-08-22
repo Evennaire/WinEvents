@@ -8,6 +8,9 @@ bin/Debug/DawnCache/
 bin/Debug/GPUCache/
 bin/Debug/locales/
 bin/Debug/debug.log
-loop/*.json
-loop/tempCodeRunnerFile.py
-loop/*.xlsx
+bin/Release/log/*
+bin/Release/log/*
+bin/Release/DawnCache/
+bin/Release/GPUCache/
+bin/Release/locales/
+bin/Release/debug.log

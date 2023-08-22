@@ -172,10 +172,10 @@ namespace WinEvents {
 
         public void stop_all() {
             if (btnUnInstall.Enabled == true && hook != null) {
-                hook.Stop("stop all record hook");
+                hook.Stop();
             }
             if (hook_auto_control != null) {
-                hook_auto_control.Stop("stop all hook_auto_control");
+                hook_auto_control.Stop();
             }
             if (op_list != null) {
                 op_list.thread.Abort();
@@ -232,7 +232,7 @@ namespace WinEvents {
             if (btnInstallHook.Enabled == true) {
                 bool r = hook.Start();
                 if (r) {
-                    Console.WriteLine("Start recording!");
+                    Console.WriteLine("\n\n\n\n====================== Start recording! ======================");
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     Utils.extension.start_chrome();
@@ -290,8 +290,8 @@ namespace WinEvents {
         /// <param name="e"></param>
         public void btnUnInstall_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
-                hook.Stop("uninstall record hook");
-                Console.WriteLine("Stop recording!");
+                hook.Stop();
+                Console.WriteLine("====================== Stop recording! ======================");
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
                 Utils.extension.stop_chrome();
@@ -874,6 +874,7 @@ namespace WinEvents {
             string data_filename = event_filename.Replace("_event.json", "_data.json");
             string graph_filename = event_filename.Replace("_event.json", "_graph.json");
             log_filepath = event_filename.Replace("_event.json", "_log.txt");
+            Console.WriteLine("====================== Start UIExtractor ======================");
             Console.WriteLine(event_filename);
             
             update_app("正在分析任务...");
@@ -884,7 +885,7 @@ namespace WinEvents {
             UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename);
 
             update_app("耐心等待GPT结果...");
-
+            Console.WriteLine("====================== Start DependencyExtractor ======================");
             // 调用gpt发现依赖关系，生成graph文件
             Utils.stopwatch.Restart();
             DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename, log_filepath);
@@ -995,6 +996,7 @@ namespace WinEvents {
         }
 
         private void show_task_selection() {
+            Console.WriteLine("====================== show task repo ======================");
             if (taskSelectionForm == null) {
                 taskSelectionForm = new Form4_TaskSelection();
             } else {
@@ -1033,6 +1035,7 @@ namespace WinEvents {
 
 
         private void show_task_graph(string data_filename, string graph_filename, string task_name = "") {
+            Console.WriteLine("====================== Show graph ======================");
             if (task_graph == null) {
                 task_graph = new Form3_Graph();
                 var settings = new CefSettings();
@@ -1048,6 +1051,9 @@ namespace WinEvents {
             if (task_graph.DialogResult == DialogResult.OK) { // 执行
                 this.ActiveControl = null;
                 execute_script(graph_filename);
+                Console.WriteLine("Task Run!");
+            } else {
+                Console.WriteLine("Task Saved!");
             }
 
             /*
@@ -1065,11 +1071,11 @@ namespace WinEvents {
         /// 执行脚本
         Thread execute_script_thread = null;
         public void execute_script(string graph_filename) {
-            Console.WriteLine("Form1 execute script");
+            Console.WriteLine("====================== Start running script! ======================");
             script_pause = false;
             //button_auto_pause.Enabled = true;
             bool r = hook_auto_control.Start();
-            if (!r) Console.WriteLine("!!!!!!!!!!!hook_auto_control start failed!!!!!!!!!!");
+            if (!r) Console.Error.WriteLine("!!!!!!!!!!!hook_auto_control start failed!!!!!!!!!!");
             execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run));
             execute_script_thread.SetApartmentState(ApartmentState.STA);
             execute_script_thread.Start((object)graph_filename);
@@ -1089,7 +1095,8 @@ namespace WinEvents {
             if (Utils.automating) {
                 Utils.automating = false;
                 update_app("执行完毕");
-                hook_auto_control.Stop("run done");
+                hook_auto_control.Stop();
+                Console.WriteLine("====================== Stopping running script! ======================");
 
                 Form7_FeedBack fb = new Form7_FeedBack(res);
                 fb.ShowDialog();
@@ -1152,11 +1159,12 @@ namespace WinEvents {
                 script_pause = true;
                 this.Invoke((MethodInvoker)(() =>
                 {
-                    hook_auto_control.Stop("script abort");
+                    hook_auto_control.Stop();
 
                 }));
                 
                 update_app("执行中止");
+                Console.WriteLine("====================== Stopping running script from script abort! ======================");
                 Console.WriteLine("waiting semaphore: " + Utils.waiting_cnt);
                 for (int i= 0; i < Utils.waiting_cnt; i ++) {
                     Utils.semaphore.Release();
@@ -1182,7 +1190,7 @@ namespace WinEvents {
 
         /// 键盘控制自动执行流程（暂停，继续，跳过）
         private void Form1_KeyDown(object sender, KeyEventArgs e) {
-            Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
+            //Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
             try {
                 bool contains = false;
                 foreach (string key in down_keys_script_control) {
@@ -1216,7 +1224,7 @@ namespace WinEvents {
                     }
                 } else if (e.KeyCode == Keys.Escape) {
                     if (down_keys_script_control.Contains("RShiftKey") || down_keys_script_control.Contains("LShiftKey")) {
-                        Console.WriteLine("abort script from key shortcut");
+                        Console.WriteLine("!!! abort script from key shortcut");
                         script_abort();
                     }
                 }
@@ -1225,7 +1233,7 @@ namespace WinEvents {
 
         }
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
-            Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
+            //Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
             try {
                 foreach (string key in down_keys_script_control) {
                     if (key == e.KeyData.ToString()) {

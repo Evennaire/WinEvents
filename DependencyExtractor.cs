@@ -64,7 +64,7 @@ namespace WinEvents {
                 res = Utils.GPT.call_gpt_4(prompt_messages, 0.2, 0.1);
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
-                Trace.WriteLine("#### save gpt result!");
+                Console.WriteLine("#### save gpt result!");
                 Form1_Main.actionInfoCollection.printAll();
             });
 
@@ -99,22 +99,20 @@ namespace WinEvents {
             //Console.WriteLine($"【这是组装后的】: {data_arr}");
 
             JArray dependencies = res2dependencies(res);
-            Trace.WriteLine(dependencies, "【gpt result1】");
+            Console.WriteLine($"【gpt result1】:{dependencies}");
             Utils.append_file(_log_file_path, "【gpt result1】"+dependencies);
             dependencies = dependencies_filter(dependencies, data_arr);
             JArray dependencies_structure = extract_structure_dependencies(data_arr);
-            Trace.WriteLine(dependencies_structure, "【结构依赖】");
+            Console.WriteLine($"【结构依赖】:{dependencies_structure}");
             Utils.append_file(_log_file_path, "【结构依赖】" + dependencies_structure);
             dependencies = merge_structure_dependencies(dependencies, dependencies_structure);
-            Trace.WriteLine(dependencies, "【普通依赖关系结果】");
+            //Trace.WriteLine(dependencies, "【普通依赖关系结果】");
 
             JArray dependencies_normal = dependencies.DeepClone() as JArray;
             
             JArray dependencies2 = res2dependencies(res2);
-            if (dependencies2 != null) {
-                Trace.WriteLine(dependencies2, "gpt result2【迭代关系结果】");
-                Utils.append_file(_log_file_path, "【gpt result2】" + dependencies2);
-            }
+            Console.WriteLine($"【gpt result2】:{dependencies2}");
+            Utils.append_file(_log_file_path, "【gpt result2】" + dependencies2);
             //将prompt2结果merge进prompt1结果
             foreach (JObject iter_dependency in dependencies2) {
                 string iter_output = iter_dependency["output"].ToString();
@@ -131,8 +129,7 @@ namespace WinEvents {
                 ((JArray)iter_dependency["inputs"]).Add(0);
                 dependencies.Add(iter_dependency);
             }
-            Trace.WriteLine("gpt result merge结果:");
-            Trace.WriteLine(dependencies);
+            Console.WriteLine($"【gpt result merge结果】:{dependencies}");
             Utils.append_file(_log_file_path, "【gpt result merge结果】" + dependencies);
 
             JArray dependencies_iterable = new JArray(dependencies);

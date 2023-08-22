@@ -46,7 +46,13 @@ namespace WinEvents {
 
         public void receive(string message) {
             //Console.WriteLine("received: " + message);
-            Trace.WriteLine("received by extension : " + message.Length);
+            string msg_print = "";
+            if (message.Length > 200) {
+                msg_print = message.Substring(0, 200);
+            } else {
+                msg_print = message;
+            }
+            Console.WriteLine("received by extension : " + message.Length + " " + msg_print);
             try {
 
                 JObject received = (JObject)JsonConvert.DeserializeObject<JObject>(message, settings).ToObject(typeof(object), _jsonSerializer);//JObject.Parse(message);
@@ -139,7 +145,6 @@ namespace WinEvents {
                             Thread.Sleep(100);
                             if (mainForm!= null && mainForm.script != null) {
                                 Console.WriteLine(mainForm.script.todo_status.ToString());
-                                Console.WriteLine(mainForm.script.ToString());
                             }
                             //
                             Console.WriteLine("semaphore released from AutomateDone");
@@ -185,7 +190,7 @@ namespace WinEvents {
 
         public void send(string message) {
             ws.send(message);
-            Console.WriteLine("sent: " + message);
+            //Console.WriteLine("sent: " + message);
         }
 
         public void get_element_from_cursor(int x, int y, int top_x, int top_y) {

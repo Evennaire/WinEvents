@@ -79,6 +79,11 @@
                 margin-bottom: 2px; /* 设置按钮之间的间距 */
             }
 
+        .evaluation_form {
+            float:left;
+            display:flex;
+        }
+
         .input-button-container {
             float: right;
             display: flex;
@@ -108,6 +113,15 @@
 
     <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 400px; overflow-x: auto;"></div>
     <div style="">
+        <div id="evaluation_form" class="evaluation_form">
+            <label class="input-field">生成的任务流程图是否符合您的任务需求？</label>
+            <select id="evaluationSelect" class="evaluation-select">
+                <option value="fit">符合/仅需少许改动</option>
+                <option value="need_many_modifications">需要修改很多</option>
+                <option value="not_fit">完全不符合/看不懂</option>
+            </select>
+        </div>
+
         <div id="task_config" class="input-button-container">
             <label class="input-field">任务名：</label>
             <input id="taskName" type="text" class="taskname-input">
@@ -1147,7 +1161,8 @@
                 var json = myDiagram.model.toJson();
                 var task_name = document.getElementById('taskName').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json };
+                var feedback = document.getElementById("evaluationSelect").value;
+                var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
                 } else {
@@ -1161,7 +1176,8 @@
                 var json = myDiagram.model.toJson();
                 var task_name = document.getElementById('taskName').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json };
+                var feedback = document.getElementById("evaluationSelect").value;
+                var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
                 CefSharp.PostMessage(JSON.stringify(res));
             }
 

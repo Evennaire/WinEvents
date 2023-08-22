@@ -272,7 +272,7 @@ namespace WinEvents {
             while (tail < op_list.Count) {
                 JObject op = op_list[tail];
                 JObject data = new JObject();
-                Console.WriteLine("================== " + (tail + 1).ToString() + "/" + op_list.Count + " " + op["type"].ToString());
+                Console.WriteLine("-------- " + (tail + 1).ToString() + "/" + op_list.Count + " " + op["type"].ToString());
 
 
                 JObject param = (JObject)op["param"];

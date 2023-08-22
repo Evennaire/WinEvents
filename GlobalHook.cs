@@ -156,7 +156,6 @@ namespace WinEvents
 
         public bool Start()
         {
-            Console.WriteLine("hook start!!!!!!!!!!!!!");
             // install Mouse hook
             if (_hMouseHook == 0)
             {
@@ -175,7 +174,7 @@ namespace WinEvents
                 //如果安装鼠标钩子失败
                 if (_hMouseHook == 0)
                 {
-                    Stop("start fail");
+                    Stop();
                     return false;
                     //throw new Exception("SetWindowsHookEx failed.");
                 }
@@ -197,7 +196,7 @@ namespace WinEvents
                 //如果安装键盘钩子失败
                 if (_hKeyboardHook == 0)
                 {
-                    Stop("start fail");
+                    Stop();
                     return false;
                     //throw new Exception("SetWindowsHookEx ist failed.");
                 }
@@ -216,7 +215,7 @@ namespace WinEvents
                 }
                 //如果安装事件后钩子失败
                 if (_hRetHook == 0) {
-                    Stop("start fail");
+                    Stop();
                     return false;
                     //throw new Exception("SetWindowsHookEx ist failed.");
                 }
@@ -224,9 +223,8 @@ namespace WinEvents
             return true;
         }
 
-        public void Stop(string reason="undefined")
+        public void Stop()
         {
-            Console.WriteLine("hook stop!!!!!!!!!!!!! from" + reason);
             bool retMouse = true;
             bool retKeyboard = true;
             bool retRet = true;
