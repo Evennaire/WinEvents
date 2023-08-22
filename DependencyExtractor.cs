@@ -27,7 +27,7 @@ namespace WinEvents {
         // }
 
         JArray data_arr = null;
-        public DependencyExtractor(string _data_file_path, string _gragh_file_path) {
+        public DependencyExtractor(string _data_file_path, string _gragh_file_path, string _log_file_path) {
             // 加载operations
             data_arr = (JArray)Utils.read_json(_data_file_path);
             
@@ -78,6 +78,10 @@ namespace WinEvents {
             });
 
             Task.WaitAll(task, task2);
+            Utils.append_file(_log_file_path, $"prompt1: {prompt_messages}");
+            Utils.append_file(_log_file_path, $"prompt1 res: {res}");
+            Utils.append_file(_log_file_path, $"prompt2: {prompt2}");
+            Utils.append_file(_log_file_path, $"prompt2 res: {res2}");
 
             // 为 data_arr 添加 standard
             List<int> resultTypes = new List<int>();
@@ -86,7 +90,7 @@ namespace WinEvents {
             {
 
                 string standard = match.Groups[1].Value.ToLower();
-                if (standard == "standardized")
+                if (standard == "standardized" || Utils.operation_no_param.Contains(data_arr[operationIndex]["type"].ToString()))
                 {
                     data_arr[operationIndex]["standard"] = "true";
                 }
@@ -100,17 +104,21 @@ namespace WinEvents {
 
             JArray dependencies = res2dependencies(res);
             Trace.WriteLine(dependencies, "【gpt result1】");
+            Utils.append_file(_log_file_path, "【gpt result1】"+dependencies);
             dependencies = dependencies_filter(dependencies, data_arr);
             JArray dependencies_structure = extract_structure_dependencies(data_arr);
             Trace.WriteLine(dependencies_structure, "【结构依赖】");
+            Utils.append_file(_log_file_path, "【结构依赖】" + dependencies_structure);
             dependencies = merge_structure_dependencies(dependencies, dependencies_structure);
             Trace.WriteLine(dependencies, "【普通依赖关系结果】");
 
             JArray dependencies_normal = dependencies.DeepClone() as JArray;
             
             JArray dependencies2 = res2dependencies(res2);
-            if (dependencies2 != null)
+            if (dependencies2 != null) {
                 Trace.WriteLine(dependencies2, "gpt result2【迭代关系结果】");
+                Utils.append_file(_log_file_path, "【gpt result2】" + dependencies2);
+            }
             //将prompt2结果merge进prompt1结果
             foreach (JObject iter_dependency in dependencies2) {
                 string iter_output = iter_dependency["output"].ToString();
@@ -129,11 +137,13 @@ namespace WinEvents {
             }
             Trace.WriteLine("gpt result merge结果:");
             Trace.WriteLine(dependencies);
+            Utils.append_file(_log_file_path, "【gpt result merge结果】" + dependencies);
 
             JArray dependencies_iterable = new JArray(dependencies);
 
             // 处理成graph json并保存
             JObject task_graph = TaskGraph.build_graph(data_arr, dependencies_normal, dependencies_iterable);
+            Utils.append_file(_log_file_path, $"推断出的task_type: {task_graph["type"]}");
             Utils.write_json(_gragh_file_path, task_graph);
 
         }

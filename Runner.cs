@@ -151,7 +151,7 @@ namespace WinEvents {
 
                 // 先找出迭代点的参数列表
                 fill_iter_param_list(operations);
-                mainForm.update_app("开始执行！");
+                mainForm.update_app("正在执行...");
                 for (int i = 0; i < iter_time; i++) {
                     int iteration_number = i + 2; // 用户已做是第一遍，自动执行从第二遍开始
                     Console.WriteLine($"====== iter number: {iteration_number}");
@@ -159,11 +159,17 @@ namespace WinEvents {
                     new_ops.Clear();
                     not_chrome_yet = true;
                     for (var op_index = 0; op_index < operations.Count; op_index++) {
+                        if (Utils.automating == false) {
+                            Utils.logWriter.Flush();
+                            Thread.Sleep(1000);
+                            return "自动执行已终止";
+                        }
                         Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
                         JObject new_op = await get_param(operations, op_index, dependencies, iteration_number);
-                        if (new_op == null) {
+                        if (new_op == null || Utils.automating == false) {
                             //Console.WriteLine($"!!!!!--- get param failed");
                             success = false;
+                            ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]} 无法确定参数";
                             break;
                         }
                         /*
@@ -181,7 +187,7 @@ namespace WinEvents {
 
                         JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element);
                         
-                        if (res == null) { // 执行失败
+                        if (res == null || Utils.automating == false) { // 执行失败
                             Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                             new_ops.Add(new_op);
                             success = false;
@@ -203,6 +209,11 @@ namespace WinEvents {
                 new_ops.Clear();
                 not_chrome_yet = true;
                 for (var op_index = 0; op_index < operations.Count; op_index++) {
+                    if (Utils.automating == false) {
+                        Utils.logWriter.Flush();
+                        Thread.Sleep(1000);
+                        return "自动执行已终止";
+                    }
                     Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
                     JObject new_op = await get_param(operations, op_index, dependencies);
                     /*
@@ -219,7 +230,7 @@ namespace WinEvents {
                                                inputsArray.Any(input => input.Value<int>() == op_index + 1));
 
                     JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element);
-                    if (res == null) { // 执行失败
+                    if (res == null || Utils.automating == false) { // 执行失败
                         new_ops.Add(new_op);
                         Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                         ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
@@ -232,8 +243,8 @@ namespace WinEvents {
                 Console.WriteLine("runner done");
             }
 
-
-
+            Utils.logWriter.Flush();
+            Thread.Sleep(1000);
             return ret_str;
         }
 
@@ -704,10 +715,15 @@ namespace WinEvents {
                             { "op", type },
                             { "param", "" }
                         };
-                        Utils.extension.send(send_op.ToString(formatting: Formatting.None));
+                        this.uitree = null;
+                        if (Utils.automating) {
+                            Utils.getting_uitree = true;
+                            Utils.extension.send(send_op.ToString(formatting: Formatting.None));
 
-                        // 信号量阻塞
-                        await Utils.semaphore.WaitAsync();
+                            // 信号量阻塞
+                            Utils.waiting_cnt += 1;
+                            await Utils.semaphore.WaitAsync();
+                        }
 
                         if (this.uitree != null) {
                             ui_list.Add(new JObject() { { "uitree", this.uitree } });
@@ -800,12 +816,12 @@ namespace WinEvents {
                         //prompt_element_infer = JsonConvert.SerializeObject(prompt_element_infer);
                         //Console.WriteLine(prompt_element_infer);
                         if (Utils.call_gpt == false) {
-                            Utils.GPT.call_gpt_4(prompt_element_infer, 256);
+                            Utils.GPT.call_gpt_4(prompt_element_infer, max_tokens: 256);
                             new_op["param"] = output_op["param"];
                             return new_op;
                         }
                         Thread.Sleep(1000);
-                        string res = Utils.GPT.call_gpt_4(prompt_element_infer, 256);
+                        string res = Utils.GPT.call_gpt_4(prompt_element_infer, max_tokens: 256);
                         Console.WriteLine(res);
 
 
@@ -1010,7 +1026,12 @@ namespace WinEvents {
             // 等待异步方法完成并获取结果
             try {
                 JObject result = tcs.Task.Result;
-                return result;
+                if (Utils.automating) {
+                    return result;
+                } else {
+                    return null;
+                }
+                
             } catch {
                 return null;
             }
@@ -2167,18 +2188,24 @@ namespace WinEvents {
                 { "param", param },
                 { "top_window", top_window }
             };
-            Utils.extension.send(send_op.ToString(formatting:Formatting.None));
+            if (Utils.automating) {
+                Utils.extension.send(send_op.ToString(formatting: Formatting.None));
 
-            Console.WriteLine("waiting");
-            // 信号量阻塞
-            await Utils.semaphore.WaitAsync();
-            Console.WriteLine("continue, todo_status = " + todo_status.ToString());
+                Console.WriteLine("waiting");
+                Utils.waiting_cnt += 1;
+                // 信号量阻塞
+                await Utils.semaphore.WaitAsync();
+                Console.WriteLine("continue, todo_status = " + todo_status.ToString());
+                Console.WriteLine(this.ToString());
 
-            if (todo_status == TODO_STATUS.SUCCESS) {
-                return true;
-            } else if (todo_status == TODO_STATUS.FAIL) {
-                return false;
+                if (todo_status == TODO_STATUS.SUCCESS) {
+                    return true;
+                } else if (todo_status == TODO_STATUS.FAIL) {
+                    return false;
+                }
             }
+            
+            
 
             return false;
         }

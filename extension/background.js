@@ -506,7 +506,7 @@ async function receive(data, callback_send){
         enabled = true;
     } else if (request.type === 'stop') {
         enabled = false;
-    } 
+    }
     
 }
 

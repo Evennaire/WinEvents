@@ -1,0 +1,15 @@
+This is a choice of the last round as an example:
+relation: /*RELATION*/
+/*INPUTS*/
+/*OUTPUT*/
+
+Now You need to choose new element y based on the relation and input x only from the elements nodes listed below on the new page. Even if there are no suitable options, you must find the most fitting one and provide the choice. Please print the element id only in the format id="<the chosen id>".
+
+relation: /*RELATION*/
+/*NEW_INPUTS*/
+
+Element nodes that you can choose:
+/*ELEMENTS*/
+
+So the answer is:
+new y: 

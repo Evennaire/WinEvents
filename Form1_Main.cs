@@ -58,6 +58,7 @@ namespace WinEvents {
         public string load_file_path = "undefined";
         public string load_file_name = "undefined";
         public string uitree_path = "undefined";
+        public string log_filepath = "undefined";
 
         public string task_token = "undefined";
 
@@ -171,7 +172,10 @@ namespace WinEvents {
 
         public void stop_all() {
             if (btnUnInstall.Enabled == true && hook != null) {
-                hook.Stop();
+                hook.Stop("stop all record hook");
+            }
+            if (hook_auto_control != null) {
+                hook_auto_control.Stop("stop all hook_auto_control");
             }
             if (op_list != null) {
                 op_list.thread.Abort();
@@ -244,9 +248,10 @@ namespace WinEvents {
                     }
 
                     string event_file = Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_event.json");
-                    string op_file = Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_op.json");
+                    //string op_file = Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_op.json");
                     string uitree_file = Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_uitree.json");
-                    load_file_path = op_file;
+                    log_filepath = Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_log.txt");
+                    load_file_path = event_file;
                     uitree_path = uitree_file;
                     load_file_name = load_file_path.Split('\\').Last();
 
@@ -285,7 +290,7 @@ namespace WinEvents {
         /// <param name="e"></param>
         public void btnUnInstall_Click(object sender, EventArgs e) {
             if (btnUnInstall.Enabled == true) {
-                hook.Stop();
+                hook.Stop("uninstall record hook");
                 Console.WriteLine("Stop recording!");
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
@@ -858,17 +863,18 @@ namespace WinEvents {
         public void button_loop_Click(object sender, EventArgs e) {
 
             if (load_file_path == "undefined") {
-                //load_file_path = "./log/test/log_1687251578863_op.json";
+                //load_file_path = "./log/test/log_1687251578863_event.json";
                 MessageBox.Show("未选择文件", "提示");
                 return;
             }
 
-            string op_filename = load_file_path;
-            string event_filename = op_filename.Replace("_op.json", "_event.json");
-            string ui_filename = op_filename.Replace("_op.json", "_uitree.json");
-            string data_filename = op_filename.Replace("_op.json", "_data.json");
-            string graph_filename = op_filename.Replace("_op.json", "_graph.json");
-            Console.WriteLine(op_filename);
+            string event_filename = load_file_path;
+            string op_filename = event_filename.Replace("_event.json", "_op.json");
+            string ui_filename = event_filename.Replace("_event.json", "_uitree.json");
+            string data_filename = event_filename.Replace("_event.json", "_data.json");
+            string graph_filename = event_filename.Replace("_event.json", "_graph.json");
+            log_filepath = event_filename.Replace("_event.json", "_log.txt");
+            Console.WriteLine(event_filename);
             
             update_app("正在分析任务...");
 
@@ -881,7 +887,7 @@ namespace WinEvents {
 
             // 调用gpt发现依赖关系，生成graph文件
             Utils.stopwatch.Restart();
-            DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename);
+            DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename, log_filepath);
             //return;
             Utils.stopwatch.Stop();
             TimeSpan tt = Utils.stopwatch.Elapsed;
@@ -904,7 +910,7 @@ namespace WinEvents {
             if (dialog.ShowDialog() == DialogResult.OK) {
                 load_file_path = dialog.FileName;
                 load_file_name = load_file_path.Split('\\').Last();
-                uitree_path = load_file_path.Replace("_op", "_uitree");
+                uitree_path = load_file_path.Replace("_event", "_uitree");
                 Console.WriteLine("Load " + load_file_path);
             }
         }
@@ -1009,6 +1015,8 @@ namespace WinEvents {
                     string graph_filename = "";
                     if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
 
+                    log_filepath = data_filename.Replace("_data.json", "_log.txt");
+
                     show_task_graph(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
                 } else {
                     MessageBox.Show("任务源文件已移除！", "提示");
@@ -1034,7 +1042,7 @@ namespace WinEvents {
                 task_graph.Dispose();
                 task_graph = new Form3_Graph();
             }
-            task_graph.init(data_filename, graph_filename, task_name);
+            task_graph.init(data_filename, graph_filename, task_name:task_name, log_file:log_filepath);
             task_graph.ShowDialog();
 
             if (task_graph.DialogResult == DialogResult.OK) { // 执行
@@ -1060,25 +1068,43 @@ namespace WinEvents {
             Console.WriteLine("Form1 execute script");
             script_pause = false;
             //button_auto_pause.Enabled = true;
-            hook_auto_control.Start();
+            bool r = hook_auto_control.Start();
+            if (!r) Console.WriteLine("!!!!!!!!!!!hook_auto_control start failed!!!!!!!!!!");
             execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run));
             execute_script_thread.SetApartmentState(ApartmentState.STA);
             execute_script_thread.Start((object)graph_filename);
         }
 
         private async void execute_script_run(object graph_filename) {
+            Utils.semaphore = new SemaphoreSlim(0);
             script = new Runner(this);
             Utils.extension.start_chrome();
             Utils.automating = true;
             Thread.Sleep(100);
             string res = await script.run((string)graph_filename);
-            MessageBox.Show(res, "Loop Helper");
             script = null;
             script_pause = true;
-            hook_auto_control.Stop();
             Utils.extension.stop_chrome();
-            Utils.automating = false;
-            update_app("执行完毕");
+
+            if (Utils.automating) {
+                Utils.automating = false;
+                update_app("执行完毕");
+                hook_auto_control.Stop("run done");
+
+                Form7_FeedBack fb = new Form7_FeedBack(res);
+                fb.ShowDialog();
+                if (fb.DialogResult == DialogResult.OK) {
+                    Console.WriteLine(fb.res);
+                    Console.WriteLine(fb.success);
+                    Console.WriteLine(fb.feedback);
+                    if (log_filepath != "undefined") {
+                        Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
+                    }
+                }
+                fb.Dispose();
+                //MessageBox.Show(res, "Loop Helper");
+            }
+            
         }
 
 
@@ -1120,21 +1146,43 @@ namespace WinEvents {
                 Utils.extension.stop_chrome();
                 Utils.automating = false;
                 Console.WriteLine("semaphore released from script abort");
-                Utils.semaphore.Release();
-                execute_script_thread.Abort();
+                //execute_script_thread.Abort();
                 execute_script_thread = null;
-                MessageBox.Show("自动执行已中止", "Loop Helper");
                 script = null;
                 script_pause = true;
-                hook_auto_control.Stop();
+                this.Invoke((MethodInvoker)(() =>
+                {
+                    hook_auto_control.Stop("script abort");
+
+                }));
+                
                 update_app("执行中止");
+                Console.WriteLine("waiting semaphore: " + Utils.waiting_cnt);
+                for (int i= 0; i < Utils.waiting_cnt; i ++) {
+                    Utils.semaphore.Release();
+                }
+                Utils.waiting_cnt = 0;
+
+
+                Form7_FeedBack fb = new Form7_FeedBack("自动执行已中止");
+                fb.ShowDialog();
+                if (fb.DialogResult == DialogResult.OK) {
+                    Console.WriteLine(fb.res);
+                    Console.WriteLine(fb.success);
+                    Console.WriteLine(fb.feedback);
+                    if (log_filepath != "undefined") {
+                        Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
+                    }
+                }
+                fb.Dispose();
+                //MessageBox.Show("自动执行已中止", "Loop Helper");
             }
         }
 
 
         /// 键盘控制自动执行流程（暂停，继续，跳过）
         private void Form1_KeyDown(object sender, KeyEventArgs e) {
-            //Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
+            Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
             try {
                 bool contains = false;
                 foreach (string key in down_keys_script_control) {
@@ -1177,6 +1225,7 @@ namespace WinEvents {
 
         }
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
+            Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
             try {
                 foreach (string key in down_keys_script_control) {
                     if (key == e.KeyData.ToString()) {

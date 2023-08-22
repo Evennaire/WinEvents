@@ -16,13 +16,36 @@ namespace WinEvents
         static void Main()
         {
             //test_op();test_data();return;
+            Utils.GPT.load_apikey();
+
+            if (!Directory.Exists(Utils.log_dir)) {
+                Directory.CreateDirectory(Utils.log_dir);
+            }
+
+            if (!File.Exists(Utils.global_log_path)) {
+                using (FileStream fs = File.Create(Utils.global_log_path)) { }
+            }
+
+            Utils.logWriter = new StreamWriter(Utils.global_log_path, true);
+
+            if (Utils.print_to_log_file) {
+                Console.SetOut(Utils.logWriter);
+                Console.SetError(Utils.logWriter);
+            }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            //try {
+            try {
                 Application.Run(new MyApplicationContext());
-            //} catch (Exception ex) {
-                //MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
-            //}
+
+                Utils.logWriter.Flush();
+                Utils.logWriter.Close();
+            } catch (Exception ex) {
+                Console.Error.WriteLine("程序异常退出，错误信息：\n" + ex.Message, "提示");
+                Utils.logWriter.Flush();
+                Utils.logWriter.Close();
+                MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
+                
+            }
             
             
         }
