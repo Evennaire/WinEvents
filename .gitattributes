@@ -2,3 +2,4 @@
 /bin/Debug/libcef.dll filter=lfs diff=lfs merge=lfs -text
 /bin/Release/x64/libcef.dll filter=lfs diff=lfs merge=lfs -text
 /bin/Release/x86/libcef.dll filter=lfs diff=lfs merge=lfs -text
+/bin/Release/libcef.dll filter=lfs diff=lfs merge=lfs -text

@@ -25,6 +25,7 @@ namespace WinEvents {
             this.Hide();
             Console.WriteLine("semaphore released from form6 ok");
             Utils.semaphore.Release();
+            Utils.waiting_cnt -= 1;
         }
 
         private void button_cancel_Click(object sender, EventArgs e) {
@@ -32,6 +33,7 @@ namespace WinEvents {
             this.Hide();
             Console.WriteLine("semaphore released from form6 cancel");
             Utils.semaphore.Release();
+            Utils.waiting_cnt -= 1;
         }
     }
 }

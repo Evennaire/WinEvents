@@ -71,7 +71,7 @@ namespace WinEvents
         }
         ~GlobalHook()
         {
-            Stop();
+            //Stop("~Global Hook");
         }
         public event MyMouseEventHandler OnMouseActivity;
         public event KeyEventHandler KeyDown;
@@ -156,6 +156,7 @@ namespace WinEvents
 
         public bool Start()
         {
+            Console.WriteLine("hook start!!!!!!!!!!!!!");
             // install Mouse hook
             if (_hMouseHook == 0)
             {
@@ -174,7 +175,7 @@ namespace WinEvents
                 //如果安装鼠标钩子失败
                 if (_hMouseHook == 0)
                 {
-                    Stop();
+                    Stop("start fail");
                     return false;
                     //throw new Exception("SetWindowsHookEx failed.");
                 }
@@ -196,7 +197,7 @@ namespace WinEvents
                 //如果安装键盘钩子失败
                 if (_hKeyboardHook == 0)
                 {
-                    Stop();
+                    Stop("start fail");
                     return false;
                     //throw new Exception("SetWindowsHookEx ist failed.");
                 }
@@ -215,7 +216,7 @@ namespace WinEvents
                 }
                 //如果安装事件后钩子失败
                 if (_hRetHook == 0) {
-                    Stop();
+                    Stop("start fail");
                     return false;
                     //throw new Exception("SetWindowsHookEx ist failed.");
                 }
@@ -223,8 +224,9 @@ namespace WinEvents
             return true;
         }
 
-        public void Stop()
+        public void Stop(string reason="undefined")
         {
+            Console.WriteLine("hook stop!!!!!!!!!!!!! from" + reason);
             bool retMouse = true;
             bool retKeyboard = true;
             bool retRet = true;

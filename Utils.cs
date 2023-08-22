@@ -17,13 +17,14 @@ using SharpToken;
 namespace WinEvents {
     static class Utils {
         static public string process_name = "WinEvents";
-        static public string window_name = "PCHelper";
+        static public string window_name = "TaskMind";
         static public string root_dir = Application.StartupPath;
         static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
         static public string res_dir = Path.Combine(Application.StartupPath, ".\\resource\\");
         static public string screenshot_prefix = "log_";
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
+        static public string global_log_path = Path.Combine(Application.StartupPath, ".\\log\\", "log.txt");
 
         static public ChromeExtension extension = null;
         static public WordExtension word_extension = null;
@@ -31,7 +32,9 @@ namespace WinEvents {
         static public bool recording = false;
         static public bool selecting = false;
         static public bool automating = false;
+        static public bool getting_uitree = false;
 
+        static public bool print_to_log_file = false;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
 
@@ -42,10 +45,13 @@ namespace WinEvents {
 
         static public ManualResetEvent manualResetEvent = new ManualResetEvent(false);
         static public SemaphoreSlim semaphore = new SemaphoreSlim(0);
+        static public int waiting_cnt = 0;
 
         static public Stopwatch stopwatch = new Stopwatch();
+        static public StreamWriter logWriter = null;
+        
 
-        // 规定没有参数的操作
+        // 规定没有参数的操作，不可能为standard
         static public List<string> operation_no_param = new List<string> {
             Operation.Copy.ToString(),
             Operation.Paste.ToString(),
@@ -64,6 +70,22 @@ namespace WinEvents {
             }
         }
 
+        static public void append_file(string file_path, string new_line) {
+            
+            try {
+                if (!File.Exists(file_path)) {
+                    using (FileStream fs = File.Create(file_path)) { }
+                    Console.WriteLine("File created.");
+                }
+                using (StreamWriter writer = File.AppendText(file_path)) {
+                    writer.WriteLine("=============================================");
+                    writer.WriteLine(new_line);
+                }
+
+            } catch (Exception ex) {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
 
         static public void write_json(string file_path, JToken json) {
             StreamWriter streamWriter = File.CreateText(file_path);
@@ -104,6 +126,21 @@ namespace WinEvents {
             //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 // PCG
             public static string apiKey = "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";
             public static int token_limit_4 = 8192;
+
+            public static void load_apikey() {
+                string apikey_file = Path.Combine(res_dir, "apikey.txt");
+
+                string apikey_in_file = null;
+                try {
+                    apikey_in_file = File.ReadAllText(apikey_file).Trim();
+                    Console.WriteLine("Loaded API Key: " + apikey_in_file);
+                } catch (Exception e) {
+                    Console.WriteLine("Error loading API Key: " + e.Message);
+                    return;
+                }
+
+                apiKey = apikey_in_file;
+            }
 
             public static int get_token_num(string prompt) {
                 var encoding = GptEncoding.GetEncodingForModel("gpt-4");
@@ -300,7 +337,7 @@ namespace WinEvents {
                 }
             }
 
-            public static string call_gpt_35(string prompt) {
+            public static string call_gpt_35(string prompt, int max_tokens=2048) {
                 Console.WriteLine("token num: " + get_token_num(prompt));
                 if (!call_gpt) return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
@@ -319,7 +356,7 @@ namespace WinEvents {
                     { "model" , "gpt-3.5-turbo-16k-0613"},
                     { "messages", new JArray() { message } },
                     { "temperature", 0.2 },
-                    { "max_tokens", 2048 },
+                    { "max_tokens", max_tokens },
                     { "top_p", 0.1 },
                     { "frequency_penalty", 0},
                     { "presence_penalty", 0},

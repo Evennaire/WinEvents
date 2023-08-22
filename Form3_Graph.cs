@@ -35,6 +35,7 @@ namespace WinEvents {
 
         public string _data_filename = "";
         public string _graph_filename = "";
+        public string _log_file = "";
 
         private Form6_SelectElement select_element_form;
         GlobalHook select_hook = null;
@@ -292,10 +293,10 @@ namespace WinEvents {
                             Utils.extension.start_chrome();
                             
                         }
-
+                        Utils.waiting_cnt += 1;
                         await Utils.semaphore.WaitAsync();
                         // 用户在Form6选择确认或取消后关闭hook
-                        select_hook.Stop();
+                        select_hook.Stop("select done");
 
                         SystemParametersInfo(SPI.SPI_SETCURSORS, 0, IntPtr.Zero, SPIF.None);
                         DestroyCursor(customCursor);
@@ -363,6 +364,7 @@ namespace WinEvents {
             } else if (cmd == "StopSelect") {
                 Console.WriteLine("semaphore released from StopSelect");
                 Utils.semaphore.Release();
+                Utils.waiting_cnt -= 1;
             } else if (cmd == "print") {
                 Console.WriteLine(res["data"]);
             }
@@ -431,7 +433,7 @@ namespace WinEvents {
                         }
                     }
 
-                    
+
                 }
             }
 
@@ -447,7 +449,7 @@ namespace WinEvents {
                 dependency["inputs"] = new JArray(links_same_output.Select(link_same_output => link_same_output.Value<int>("from")));
 
                 restoredDependencies.Add(dependency);
-                
+
             }
 
             foreach (var kvp in outputLinks_iterable) {
@@ -468,7 +470,7 @@ namespace WinEvents {
 
             // from nodes to operations
             JArray operations = (Utils.read_json(_graph_filename) as JObject)["operations"] as JArray;
-            
+
             foreach (JObject node in nodes) {
                 int index = node.Value<int>("key");
                 if (index > 0) {
@@ -513,6 +515,10 @@ namespace WinEvents {
 
                 }
 
+            }
+
+            if (_log_file != "") {
+                Utils.append_file(_log_file, $"用户修改后的：\ntask_type:{task_type}\nrestoredDependencies:{restoredDependencies}\nrestoredDependencies_iterable:{restoredDependencies_iterable}");
             }
 
             // 用户反馈
@@ -718,9 +724,10 @@ namespace WinEvents {
             return new JArray(result);
         }
 
-        public void init(string data_filename, string graph_filename, string task_name="") {
+        public void init(string data_filename, string graph_filename, string task_name="", string log_file="") {
             _data_filename = data_filename;
             _graph_filename = graph_filename;
+            _log_file = log_file;
 
             JObject graph = Utils.read_json(graph_filename) as JObject;
 

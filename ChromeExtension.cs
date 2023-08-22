@@ -125,8 +125,8 @@ namespace WinEvents {
                     JObject new_element = jsonObject["new_element"] as JObject;
                     JObject new_top_window = jsonObject["new_top_window"] as JObject;
                     if (mainForm.script != null) {
-                        //Console.WriteLine(mainForm.script.todo_type + " " + op);
-                        if (mainForm.script.todo_status == Runner.TODO_STATUS.TODO && (mainForm.script.todo_type == op || op == "Fail")) {
+                        Console.WriteLine(mainForm.script.todo_type + " ==? " + op);
+                        if (Utils.automating && mainForm.script.todo_status == Runner.TODO_STATUS.TODO && (mainForm.script.todo_type == op || op == "Fail")) {
                             if (success) {
                                 mainForm.script.todo_status = Runner.TODO_STATUS.SUCCESS;
                             } else {
@@ -135,22 +135,32 @@ namespace WinEvents {
 
                             mainForm.script.element_info_chrome_sent_back = new_element;
                             mainForm.script.new_top_window_chrome_sent_back = new_top_window;
+
+                            Thread.Sleep(100);
+                            if (mainForm!= null && mainForm.script != null) {
+                                Console.WriteLine(mainForm.script.todo_status.ToString());
+                                Console.WriteLine(mainForm.script.ToString());
+                            }
+                            //
+                            Console.WriteLine("semaphore released from AutomateDone");
+                            Utils.semaphore.Release();
+                            Utils.waiting_cnt -= 1;
                         }
                     }
-                    Thread.Sleep(100);
-                    //Console.WriteLine(mainForm.script.todo_status.ToString());
-                    Console.WriteLine("semaphore released from AutomateDone");
-                    Utils.semaphore.Release();
                 } else if (received["cmd"].ToString() == "UITreeDone") {
                     JObject jsonObject = (JObject)received["data"];// data: {op, success}
                     JObject uitree = jsonObject["uitree"] as JObject;
                     bool success = (bool)jsonObject["success"];
-                    if (mainForm.script != null) {
+                    if (mainForm.script != null && Utils.getting_uitree) {
                         //Console.WriteLine(mainForm.script.todo_type + " " + op);
                         mainForm.script.uitree = uitree;
+                        Utils.getting_uitree = false;
+
+                        Console.WriteLine("semaphore released from UITreeDone");
+                        Utils.semaphore.Release();
+                        Utils.waiting_cnt -= 1;
                     }
-                    Console.WriteLine("semaphore released from UITreeDone");
-                    Utils.semaphore.Release();
+                    
                 }
 
 
@@ -163,6 +173,7 @@ namespace WinEvents {
                     }
                     Console.WriteLine("semaphore released from chrome extension excpetion");
                     Utils.semaphore.Release();
+                    Utils.waiting_cnt -= 1;
                 }
             }
 

@@ -103,7 +103,7 @@ namespace WinEvents {
             // MiddleClickMenuItem
             this.MiddleClickMenuItem.Name = "MiddleClickMenuItem";
             this.MiddleClickMenuItem.Size = new Size(152, 22);
-            this.MiddleClickMenuItem.Text = "记录鼠标中键";
+            this.MiddleClickMenuItem.Text = "重新加载API Key";
             this.MiddleClickMenuItem.Click += new EventHandler(this.MiddleClickMenuItem_Click);
             this.MiddleClickMenuItem.Checked = false;
 
@@ -154,8 +154,9 @@ namespace WinEvents {
         }
 
         private void MiddleClickMenuItem_Click(object sender, EventArgs e) {
-            this.MiddleClickMenuItem.Checked = !this.MiddleClickMenuItem.Checked;
-            mainForm.record_middle = !mainForm.record_middle;
+            //this.MiddleClickMenuItem.Checked = !this.MiddleClickMenuItem.Checked;
+            //mainForm.record_middle = !mainForm.record_middle;
+            Utils.GPT.load_apikey();
         }
 
         private void CloseMenuItem_Click(object sender, EventArgs e) {
