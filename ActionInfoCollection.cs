@@ -77,6 +77,10 @@ namespace WinEvents
             return null;
         }
 
+        public int GetActionCount() {
+            return actions.Count;
+        }
+
         //输出所有信息，用于debug
         public void printAll()
         {

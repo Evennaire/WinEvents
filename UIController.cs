@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using CefSharp.Structs;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Sunny.UI.Win32;
 using System;
@@ -334,7 +335,7 @@ namespace WinEvents {
                         IUIAutomationTextRangeArray range_arr = textpattern.GetVisibleRanges();
                         for (int i = 0; i < range_arr.Length; i++) {
                             IUIAutomationTextRange range_i = range_arr.GetElement(i);
-                            if (text_range == range_i) {
+                            if (range_i.GetText(-1).Trim() == text_range.GetText(-1).Trim()) {//text_range.Equals(range_i)
                                 JObject range_obj = new JObject();
                                 dump_textrange_info(range_i, ref range_obj, i);
                                 element_obj["text"] = range_obj["text"];
@@ -1164,7 +1165,13 @@ namespace WinEvents {
                 IUIAutomationTextPattern textpattern = (IUIAutomationTextPattern)textPattern;
                 IUIAutomationTextRangeArray array = textpattern.GetVisibleRanges();
 
-                IUIAutomationTextRange range = array.GetElement(index);
+                IUIAutomationTextRange range = null;
+                if (index < array.Length) {
+                    range = array.GetElement(index);
+                } else {
+                    range = array.GetElement(array.Length - 1);
+                }
+                
 
                 return range;
 
@@ -1186,21 +1193,26 @@ namespace WinEvents {
                         IUIAutomationTextPattern textpattern = (IUIAutomationTextPattern)textPattern;
                         IUIAutomationTextRangeArray array = textpattern.GetVisibleRanges();
 
-                        for (int i = 0; i < array.Length; i++) {
-                            IUIAutomationTextRange range = array.GetElement(i);
-                            string text = range.GetText(-1).TrimEnd('\r');
-                            //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
-                            if (textrange_autoid.ContainsKey("text") && text == textrange_autoid["text"].ToString()) {
-                                return range;
-                            }
-                        }
-                        
                         if (textrange_autoid["text"].ToString() == "") {
+                            
                             for (int i = 0; i < array.Length; i++) {
                                 IUIAutomationTextRange range = array.GetElement(i);
                                 string text = range.GetText(-1).TrimEnd('\r');
                                 //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
                                 if (i == int.Parse(textrange_autoid["autoid"].ToString())) {
+                                    return range;
+                                }
+                            }
+
+                            return array.GetElement(array.Length - 1);
+
+                        } else {
+                            for (int i = 0; i < array.Length; i++) {
+                                IUIAutomationTextRange range = array.GetElement(i);
+                                string text = range.GetText(-1).TrimEnd('\r');
+                                //Console.WriteLine($" compare text range {i} with text {text} with {int.Parse(textrange_autoid["autoid"].ToString())}");
+                                if (textrange_autoid.ContainsKey("text") && text == textrange_autoid["text"].ToString()) {
+                                    //Console.WriteLine("yes");
                                     return range;
                                 }
                             }
@@ -1234,6 +1246,11 @@ namespace WinEvents {
         public static IUIAutomationElement tryFindElementByAutoIds(JArray autoids) {
             //Console.WriteLine("   ~~ try find element by autoids ");
             if (autoids.Count() == 0) return null;
+
+            if (autoids[0]["classname"].ToString() == "MSTaskListWClass") {
+                return null;
+            }
+
 
             List<IUIAutomationElement> xs = new List<IUIAutomationElement>();
 
@@ -1295,7 +1312,26 @@ namespace WinEvents {
                 if (xs.Count > 1) {
                     Console.WriteLine("found multiple");
                 }
-                return xs.First();
+                
+                IUIAutomationElement target_x = xs.First();
+                
+                // 比较parent的name
+                if (autoids.Count > 1 ) {
+                    string parent_name = autoids[1]["name"].ToString();
+                    IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+                    foreach (IUIAutomationElement x in xs) {
+                        try {
+                            IUIAutomationElement parent = walker.GetParentElement(x);
+                            if (parent != null && parent.CurrentName == parent_name) {
+                                target_x = x;
+                                break;
+                            }
+                        } catch { }
+                    }
+                }
+
+
+                return target_x;
             }
             return null;
 

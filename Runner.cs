@@ -159,6 +159,7 @@ namespace WinEvents {
                     new_ops.Clear();
                     not_chrome_yet = true;
                     for (var op_index = 0; op_index < operations.Count; op_index++) {
+                        mainForm.down_keys_script_control.Clear();
                         if (Utils.automating == false) {
                             Utils.logWriter.Flush();
                             Thread.Sleep(1000);
@@ -181,7 +182,7 @@ namespace WinEvents {
                         }
                         Console.WriteLine(print_param);
                         
-                        bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>().Contains("interval")))
+                        bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>() != "same window"))
                                               .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                    inputsArray.Any(input => input.Value<int>() == op_index + 1));
 
@@ -191,14 +192,14 @@ namespace WinEvents {
                             Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
                             new_ops.Add(new_op);
                             success = false;
-                            ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
-                            break;
+                            //ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
+                            //break;
                         } else {
                             new_ops.Add(res);
                             Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} done");
                         }
                     }
-                    if (!success) break;
+                    //if (!success) break;
                 }
 
                 Console.WriteLine("runner done");
@@ -209,6 +210,7 @@ namespace WinEvents {
                 new_ops.Clear();
                 not_chrome_yet = true;
                 for (var op_index = 0; op_index < operations.Count; op_index++) {
+                    mainForm.down_keys_script_control.Clear();
                     if (Utils.automating == false) {
                         Utils.logWriter.Flush();
                         Thread.Sleep(1000);
@@ -217,15 +219,17 @@ namespace WinEvents {
                     Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
                     JObject new_op = await get_param(operations, op_index, dependencies);
                     
-                    JObject print_param = new JObject(new_op["param"] as JObject);
-                    if (print_param.ContainsKey("element")) {
-                        foreach (JObject element in print_param["element"] as JArray) {
-                            element.Remove("list");
+                    if (new_op != null) {
+                        JObject print_param = new JObject(new_op["param"] as JObject);
+                        if (print_param.ContainsKey("element")) {
+                            foreach (JObject element in print_param["element"] as JArray) {
+                                element.Remove("list");
+                            }
                         }
+                        Console.WriteLine(print_param);
                     }
-                    Console.WriteLine(print_param);
                     
-                    bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>().Contains("interval")))
+                    bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>() != "same window"))
                                           .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                inputsArray.Any(input => input.Value<int>() == op_index + 1));
 
@@ -233,8 +237,8 @@ namespace WinEvents {
                     if (res == null || Utils.automating == false) { // 执行失败
                         new_ops.Add(new_op);
                         Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
-                        ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
-                        break;
+                        //ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
+                        //break;
                     } else {
                         new_ops.Add(res);
                         Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} done");
@@ -646,7 +650,10 @@ namespace WinEvents {
 
                         } else {
                             Console.Error.WriteLine("Text依赖推断格式错误");
-                            return null;
+                            // return null;
+                            // 失败则返回原参数
+                            new_op["param"] = output_op["param"];
+                            return new_op;
                         }
 
                         // 匹配y{iteration_number+1}, y{iteration_number+2}, ...
@@ -771,6 +778,8 @@ namespace WinEvents {
 
                             Dictionary<string, List<string>> type_group = new Dictionary<string, List<string>>() {
                                 { "P", new List<string>() { "P", "DIV", "BLOCKQUOTE"} },
+                                { "DIV", new List<string>() { "P", "DIV", "BLOCKQUOTE"} },
+                                { "BLOCKQUOTE", new List<string>() { "P", "DIV", "BLOCKQUOTE"} },
                                 { "INPUT", new List<string>() { "INPUT", "TEXTAREA" } },
                                 { "TEXTAREA", new List<string>() { "INPUT", "TEXTAREA" } },
                             };
@@ -841,20 +850,29 @@ namespace WinEvents {
 
                         } else {
                             Console.Error.WriteLine("Element依赖推断：格式错误");
-                            return null;
+                            // return null;
+                            // 失败则返回原参数
+                            new_op["param"] = output_op["param"];
+                            return new_op;
                         }
 
 
                     } else {
                         Console.Error.WriteLine("Element依赖推断错误：当前UI Tree记录失败");
-                        return null;
+                        // return null;
+                        // 失败则返回原参数
+                        new_op["param"] = output_op["param"];
+                        return new_op;
                     }
 
                     
                     
                 } else {
                     Console.Error.WriteLine("Element依赖推断错误: top_window缺失");
-                    return null;
+                    // return null;
+                    // 失败则返回原参数
+                    new_op["param"] = output_op["param"];
+                    return new_op;
                 }
                 
 
@@ -1102,6 +1120,15 @@ namespace WinEvents {
             //Console.WriteLine("continue " + op["type"]);
             //Thread.Sleep(10);
 
+            if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
+                JObject element = param["element"].First() as JObject;
+                if (element["name"].ToString() == "运行中的应用程序" ||
+                    element["id"].ToString().Contains("MSTaskListWClass")) {
+                    return op;
+                }
+            }
+
+
             // 切换窗口，先判断是否为桌面
             bool is_desktop = false;
             if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
@@ -1253,22 +1280,28 @@ namespace WinEvents {
                             succeeded = drag(element_from, element_to, update_element);
                         } else if (param.ContainsKey("element") && ((JArray)param["element"]).Count == 1) {
                             // 一个element
-                            if (param.ContainsKey("from_x") && param.ContainsKey("from_y") 
+                            JObject element = param["element"].First() as JObject;
+                            string classname = "";
+                            if (element.ContainsKey("origin_info")
+                                && ((JObject)element["origin_info"]).ContainsKey("autoids")
+                                && ((JArray)element["origin_info"]["autoids"]).Count > 0) {
+                                classname = element["origin_info"]["autoids"][0]["classname"].ToString();
+                            }
+                            if (classname != "EXCEL6"
+                                && param.ContainsKey("from_x") && param.ContainsKey("from_y") 
                                 && param.ContainsKey("to_x") && param.ContainsKey("to_y")) {
                                 // 根据坐标拖拽
-                                JObject element = param["element"].First() as JObject;
                                 succeeded = do_drag((int)param["from_x"], (int)param["from_y"],
                                                  (int)param["to_x"], (int)param["to_y"]);
                             } else {
                                 // 退化为点击
-                                JObject element = param["element"].First() as JObject;
                                 succeeded = click(element, update_element);
                             }
                             
                         }
                         break;
                     case "Enter":
-                        succeeded = enter();
+                        succeeded = enter(top_window.Value<string>("process_name"));
                         break;
                     case "FunctionKey":
                         if (param.ContainsKey("keydata")) {
@@ -1461,6 +1494,14 @@ namespace WinEvents {
 
         public void do_click(IUIAutomationElement element) {
 
+            if (element.CurrentClassName == "EXCEL6") {
+                //do_double_click(target as IUIAutomationElement);
+                SendKeys.SendWait("^s");
+                //Thread.Sleep(100);
+                //do_textinput(target as IUIAutomationElement, current_text, "EXCEL");
+                return;
+            }
+
             bool setfocus = false;
             //try {
             //    element.SetFocus();
@@ -1516,6 +1557,7 @@ namespace WinEvents {
                     do_rightclick((IUIAutomationElement)target);
                     succeeded = true;
                 } else if (target is IUIAutomationTextRange) {
+                    (target as IUIAutomationTextRange).Select();
                     do_rightclick((IUIAutomationTextRange)target);
                     succeeded = true;
                 } else {
@@ -1569,7 +1611,11 @@ namespace WinEvents {
             object target = find_element(element, update_element);
             if (target != null) {
                 if (target is IUIAutomationElement) {
-                    do_double_click((IUIAutomationElement)target);
+                    //if (element["type"].ToString() == "DataItem") {
+                    //    do_click((IUIAutomationElement)target);
+                    //} else {
+                        do_double_click((IUIAutomationElement)target);
+                    //}
                     succeeded = true;
                 } else if (target is IUIAutomationTextRange) {
                     do_double_click((IUIAutomationTextRange)target);
@@ -1654,7 +1700,9 @@ namespace WinEvents {
                     do_drag(from_target as IUIAutomationElement, to_target as IUIAutomationElement);
                     succeeded = true;
                 } else if (from_target is IUIAutomationTextRange && to_target is IUIAutomationTextRange) {
-                    do_drag(from_target as IUIAutomationTextRange, to_target as IUIAutomationTextRange);
+                    ((IUIAutomationTextRange)from_target).Select();
+                    Thread.Sleep(50);
+                    //do_drag(from_target as IUIAutomationTextRange, to_target as IUIAutomationTextRange);
                     succeeded = true;
                 } else {
 
@@ -1666,6 +1714,14 @@ namespace WinEvents {
         }
 
         public void do_drag(IUIAutomationElement from_element, IUIAutomationElement to_element) {
+            if (from_element.CurrentClassName == "EXCEL6" || to_element.CurrentClassName == "EXCEL6") {
+                //do_double_click(target as IUIAutomationElement);
+                SendKeys.SendWait("^s");
+                //Thread.Sleep(100);
+                //do_textinput(target as IUIAutomationElement, current_text, "EXCEL");
+                return;
+            }
+
             int from_x = (int)(from_element.CurrentBoundingRectangle.left + from_element.CurrentBoundingRectangle.right) / 2;
             int from_y = (int)(from_element.CurrentBoundingRectangle.top + from_element.CurrentBoundingRectangle.bottom) / 2;
             int to_x = (int)(to_element.CurrentBoundingRectangle.left + to_element.CurrentBoundingRectangle.right) / 2;
@@ -1782,7 +1838,7 @@ namespace WinEvents {
                 old_text = old_element["text"].ToString();
             }
 
-            if (target != null 
+            if (target != null
                 && (element.Value<string>("type") != "TextRange" || old_text != "")) {
                 if (target is IUIAutomationElement) {
 
@@ -1794,8 +1850,7 @@ namespace WinEvents {
                                 //Thread.Sleep(100);
                                 //do_textinput(target as IUIAutomationElement, current_text, "EXCEL");
                                 target = UIController.getFocusedElement();
-                            } 
-                            {
+                            } {
                                 //点击单元格左上角，进入excel覆盖输入模式
                                 int dx = (int)(target as IUIAutomationElement).CurrentBoundingRectangle.right - 1;
                                 int dy = (int)(target as IUIAutomationElement).CurrentBoundingRectangle.bottom - 1;
@@ -1847,8 +1902,9 @@ namespace WinEvents {
                 } else {
 
                 }
-
+                element["text"] = UIController.getText(target);
             } else {
+                object new_element = null;
                 // 未找到元素
                 if (element.Value<string>("type") == "TextRange") {
                     // 未找到文本相同的TextRange，追加文本
@@ -1859,17 +1915,65 @@ namespace WinEvents {
                         var textpattern = (IUIAutomationTextPattern)textPattern;
                         textpattern.DocumentRange.Select();
                         SendKeys.SendWait("{RIGHT}");
+                        enter(process_name);
                         do_textinput_as_paste(current_text);
+
+                        var ranges = textpattern.GetVisibleRanges();
+                        new_element = ranges.GetElement(ranges.Length - 1);
+
                     } else {
                         do_click(current_element);
                         do_textinput_as_paste(current_text);
+                        new_element = current_element;
                     }
+                    // 新的element更新为最下方的textrange
+                    
+
                     succeeded = true;
                 } else {
                     IUIAutomationElement current_element = UIController.getFocusedElement();
                     succeeded = do_textinput(current_element, current_text, process_name);
+                    new_element = current_element;
                 }
-                
+
+                if (update_element && new_element != null) {
+                    // todo: 更新element信息
+                    Console.WriteLine("更新element信息");
+                    JObject element_raw = new JObject();
+                    bool success = false;
+                    if (new_element is IUIAutomationElement) {
+                        success = UIController.getElementInfo(new_element as IUIAutomationElement, element_raw);
+                    } else if (new_element is IUIAutomationTextRange) {
+                        success = UIController.getTextRangeInfo(new_element as IUIAutomationTextRange, element_raw);
+                    }
+
+                    if (success) {
+                        // 更新全部element信息
+                        JObject ui_raw = null;
+                        List<JObject> ui_list = new List<JObject>();
+                        var element_arr = UIController.cache_uitree();
+                        UIController.record_uitree_run(element_arr, ui_list);
+                        if (ui_list.Count > 0) {
+                            ui_raw = ui_list[0]["uitree"] as JObject;
+                        }
+                        ElementTree element_tree = UIExtractor.ui2tree(ui_raw, UIController.get_process(), text_only: false);
+                        JObject element_full = UIExtractor.element_info(element_raw, element_tree);
+
+
+                        foreach (var property in element.Properties()) {
+                            var matchingProperty = element_full.Property(property.Name);
+                            if (matchingProperty != null) {
+                                property.Value = matchingProperty.Value;
+                            }
+                        }
+
+
+                    } else {
+                        // 获取element信息失败，只更新text
+                        element["text"] = UIController.getText(new_element);
+                    }
+
+                }
             }
 
 
@@ -1970,8 +2074,13 @@ namespace WinEvents {
         }
 
 
-        public bool enter() {
+        public bool enter(string process_name) {
+            if (process_name == "WINWORD") {
+                SendKeys.SendWait("{RIGHT}");
+            }
+            Thread.Sleep(100);
             SendKeys.SendWait("{ENTER}");
+            Thread.Sleep(100);
             return true;
         }
 

@@ -30,7 +30,7 @@ namespace WinEvents {
         static public WordExtension word_extension = null;
         // status trigger
         static public bool recording = false;
-        static public bool selecting = false;
+        static public bool selecting = false; 
         static public bool automating = false;
         static public bool getting_uitree = false;
 

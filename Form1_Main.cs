@@ -44,7 +44,7 @@ namespace WinEvents {
 
 
         JArray down_keys = new JArray();
-        List<string> down_keys_script_control = new List<string>();
+        public List<string> down_keys_script_control = new List<string>();
 
         //判断左键
         double mouseVerticalPosition;
@@ -532,7 +532,7 @@ namespace WinEvents {
         /// LeftClick事件处理
         /// </summary>
         private void left_click(JObject event_object, MouseEventArgs e, long timestamp, bool is_up) {
-
+            
             Utils.stopwatch.Restart();
 
 

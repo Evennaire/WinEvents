@@ -98,7 +98,7 @@ namespace WinEvents {
             }
             //Console.WriteLine($"【这是组装后的】: {data_arr}");
 
-            JArray dependencies = res2dependencies(res);
+            JArray dependencies = res2dependencies(res, Form1_Main.actionInfoCollection);
             Console.WriteLine($"【gpt result1】:{dependencies}");
             Utils.append_file(_log_file_path, "【gpt result1】"+dependencies);
             dependencies = dependencies_filter(dependencies, data_arr);
@@ -248,39 +248,72 @@ namespace WinEvents {
 
         // 处理GPT结果得到依赖关系，用Jarray表示
 
-        public JArray res2dependencies(string gptResponse) {
+        public JArray res2dependencies(string gptResponse, ActionInfoCollection infoCollection=null) {
             JArray results = new JArray();
-            if (gptResponse == "") return results;
+            if (infoCollection == null) {
+                if (gptResponse == "") return results;
 
-            if (gptResponse.Contains("results are:") || gptResponse.Contains("result is:")) {
-                string[] resultsSections = gptResponse.Split(new string[] { "results are", "result is" }, StringSplitOptions.None);
-                string resultsSection = resultsSections[resultsSections.Length - 1];
-                foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\d+)*(,iteration number)*)\)")) {
-                    int output = int.Parse(match.Groups[1].Value);
-                    string className = match.Groups[2].Value;
-                    string additional = match.Groups[3].Value;
-                    string[] inputs_str = match.Groups[5].Value.Split(',');
-                    List<int> inputs = new List<int>();
-                    foreach (string input in inputs_str) {
-                        if (input == "iteration number") {
-                            inputs.Add(0);
-                        } else {
-                            inputs.Add(int.Parse(input));
+                if (gptResponse.Contains("results are:") || gptResponse.Contains("result is:")) {
+                    string[] resultsSections = gptResponse.Split(new string[] { "results are", "result is" }, StringSplitOptions.None);
+                    string resultsSection = resultsSections[resultsSections.Length - 1];
+                    foreach (Match match in Regex.Matches(resultsSection, @"(\d+)=([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\d+)*(,iteration number)*)\)")) {
+                        int output = int.Parse(match.Groups[1].Value);
+                        string className = match.Groups[2].Value;
+                        string additional = match.Groups[3].Value;
+                        string[] inputs_str = match.Groups[5].Value.Split(',');
+                        List<int> inputs = new List<int>();
+                        foreach (string input in inputs_str) {
+                            if (input == "iteration number") {
+                                inputs.Add(0);
+                            } else {
+                                inputs.Add(int.Parse(input));
+                            }
                         }
-                    }
 
-                    JObject function = new JObject();
-                    function["output"] = output;
-                    if (data_arr[output - 1]["type"].ToString() == "TextInput") {
-                        function["type"] = "Text";
-                    } else {
-                        function["type"] = "Element";
-                    }
-                    function["class"] = className;
-                    function["additional"] = additional;
-                    function["inputs"] = new JArray(inputs);
+                        JObject function = new JObject();
+                        function["output"] = output;
+                        if (data_arr[output - 1]["type"].ToString() == "TextInput") {
+                            function["type"] = "Text";
+                        } else {
+                            function["type"] = "Element";
+                        }
+                        function["class"] = className;
+                        function["additional"] = additional;
+                        function["inputs"] = new JArray(inputs);
 
-                    results.Add(function);
+                        results.Add(function);
+                    }
+                }
+            } else {
+                for (int i = 0; i < infoCollection.GetActionCount(); i++) {
+                    string content = infoCollection.GetActionContent(i);
+                    foreach (Match match in Regex.Matches(content, @"(\d+)=([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\d+)*(,iteration number)*)\)")) {
+                        int output = int.Parse(match.Groups[1].Value);
+                        string className = match.Groups[2].Value;
+                        string additional = match.Groups[3].Value;
+                        string[] inputs_str = match.Groups[5].Value.Split(',');
+                        List<int> inputs = new List<int>();
+                        foreach (string input in inputs_str) {
+                            if (input == "iteration number") {
+                                inputs.Add(0);
+                            } else {
+                                inputs.Add(int.Parse(input));
+                            }
+                        }
+
+                        JObject function = new JObject();
+                        function["output"] = output;
+                        if (data_arr[output - 1]["type"].ToString() == "TextInput") {
+                            function["type"] = "Text";
+                        } else {
+                            function["type"] = "Element";
+                        }
+                        function["class"] = className;
+                        function["additional"] = additional;
+                        function["inputs"] = new JArray(inputs);
+
+                        results.Add(function);
+                    }
                 }
             }
 

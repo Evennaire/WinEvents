@@ -17,7 +17,35 @@ namespace WinEvents {
                     return false;
                 }
             }
-            
+
+            // 2. 检查是否有未设置的slot参数
+            foreach (JObject op in operations) {
+                if (op["param_type"].ToString() == "slot") {
+                    // 选择参数
+                    JObject param = op["param"] as JObject;
+                    if (!op.ContainsKey("slot_value")) {
+                        return false;
+                    }
+                    JObject slot_value = op["slot_value"] as JObject;
+
+                    if (param.ContainsKey("text")) {// 参数是Text
+                        if (slot_value.ContainsKey("text") && slot_value["text"].ToString() != "") {
+
+                        } else {
+                            return false;
+                        }
+                    } else { // 参数是Element
+                        if (slot_value.ContainsKey("element") 
+                            && slot_value["element"] is JArray
+                            && (slot_value["element"] as JArray).Count > 0) {
+
+                        } else {
+                            return false;
+                        }
+                    }
+                }
+            }
+
             return true;
         }
 
