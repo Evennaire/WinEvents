@@ -620,8 +620,8 @@ namespace WinEvents {
             user_prompt_message.Add("content", user_message);
             reflectPromptMessages.Add(user_prompt_message);
             // prompt调用
-            Task task = Task.Factory.StartNew(() => {
-                string gpt_response = Utils.GPT.call_gpt_4(reflectPromptMessages, 0.5, 0.5);
+            Task task = Task.Run(async () => {
+                string gpt_response = await Utils.GPT.call_gpt_4(reflectPromptMessages, 0.5, 0.5);
                 // 处理gpt反思结果
                 Trace.WriteLine("【gpt_response】" + gpt_response);
                 //用于测试 start

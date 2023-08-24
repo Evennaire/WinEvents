@@ -13,6 +13,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using SharpToken;
+using System.Net.Http;
 
 namespace WinEvents {
     static class Utils {
@@ -29,7 +30,7 @@ namespace WinEvents {
         static public ChromeExtension extension = null;
         static public WordExtension word_extension = null;
 
-        static public bool print_to_log_file = false;
+        static public bool print_to_log_file = true;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
 
@@ -253,7 +254,7 @@ namespace WinEvents {
                 }
             }
 
-            public static string call_gpt_4(JArray messages, double temperature, double top_p, int api_idx = 0)
+            public static async Task<string> call_gpt_4(JArray messages, double temperature, double top_p, int api_idx = 0)
             {
                 //统计messages的字符
                 string total_str = "";
@@ -315,23 +316,19 @@ namespace WinEvents {
                     dataStream.Write(byteArray, 0, byteArray.Length);
                 }
 
+                string responseJson = "";
                 try
                 {
-                    using (WebResponse response = request.GetResponse())
-                    {
-                        using (Stream responseStream = response.GetResponseStream())
-                        {
-                            using (StreamReader reader = new StreamReader(responseStream))
-                            {
-                                string responseJson = reader.ReadToEnd();
-                                Console.WriteLine($"Response from GPT {api_idx}: {apiKey[api_idx]} " + responseJson);
-                                Console.Out.Flush();
-                                JObject res = JObject.Parse(responseJson);
-                                return res["choices"][0]["message"]["content"].ToString();
-                            }
-                        }
-                    }
+                    responseJson = await call_server(requestBody);
+                    Console.WriteLine($"Response from GPT {api_idx}: {apiKey[api_idx]} " + responseJson);
+                    Console.Out.Flush();
+                    JObject res = JObject.Parse(responseJson);
+                    return res["choices"][0]["message"]["content"].ToString();
+                } catch (Exception ex) {
+                    Console.WriteLine(responseJson);
+                    return "";
                 }
+                /*
                 catch (WebException ex)
                 {
                     if (ex.Response == null)
@@ -366,6 +363,7 @@ namespace WinEvents {
                         }
                     }
                 }
+                */
             }
 
             public static string call_gpt_35(string prompt, int max_tokens=2048, int api_idx = 0) {
@@ -431,6 +429,28 @@ namespace WinEvents {
                     }
                 }
             }
+
+
+            public static async Task<string> call_server(string requestBody) {
+                string apiUrl = "http://175.27.154.12:5005/gpt4"; // 请根据实际情况修改端口和主机
+
+                using (HttpClient client = new HttpClient()) {
+                    var formData = new MultipartFormDataContent();
+                    formData.Add(new StringContent(requestBody), "prompt"); // 用你的提示文本替换 "your_prompt_here"
+
+                    HttpResponseMessage response = await client.PostAsync(apiUrl, formData);
+
+                    if (response.IsSuccessStatusCode) {
+                        string responseContent = await response.Content.ReadAsStringAsync();
+                        Console.WriteLine(responseContent);
+                        return responseContent;
+                    } else {
+                        Console.WriteLine($"Error: {response.StatusCode} - {response.ReasonPhrase}");
+                        return $"Error: {response.StatusCode} - {response.ReasonPhrase}";
+                    }
+                }
+            }
+
         }
 
 
