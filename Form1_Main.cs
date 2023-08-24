@@ -233,6 +233,7 @@ namespace WinEvents {
                 bool r = hook.Start();
                 if (r) {
                     Console.WriteLine("\n\n\n\n====================== Start recording! ======================");
+                    Console.Out.Flush();
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     Utils.extension.start_chrome();
@@ -292,6 +293,7 @@ namespace WinEvents {
             if (btnUnInstall.Enabled == true) {
                 hook.Stop();
                 Console.WriteLine("====================== Stop recording! ======================");
+                Console.Out.Flush();
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
                 Utils.extension.stop_chrome();
@@ -600,6 +602,7 @@ namespace WinEvents {
             TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
             Console.WriteLine("left click total run time: " + at.ToString());
+            Console.Out.Flush();
         }
 
         /// <summary>
@@ -660,6 +663,7 @@ namespace WinEvents {
             TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
             Console.WriteLine("right click total run time: " + at.ToString());
+            Console.Out.Flush();
         }
 
         /// <summary>
@@ -832,6 +836,7 @@ namespace WinEvents {
             TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
             Console.WriteLine("key input total run time: " + at.ToString());
+            Console.Out.Flush();
         }
 
         public static long get_timestamp_ms() {
@@ -876,7 +881,8 @@ namespace WinEvents {
             log_filepath = event_filename.Replace("_event.json", "_log.txt");
             Console.WriteLine("====================== Start UIExtractor ======================");
             Console.WriteLine(event_filename);
-            
+            Console.Out.Flush();
+
             update_app("正在分析任务...");
 
             // 从event文件生成op文件
@@ -886,6 +892,7 @@ namespace WinEvents {
 
             update_app("耐心等待GPT结果...");
             Console.WriteLine("====================== Start DependencyExtractor ======================");
+            Console.Out.Flush();
             // 调用gpt发现依赖关系，生成graph文件
             Utils.stopwatch.Restart();
             DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename, log_filepath);
@@ -894,6 +901,7 @@ namespace WinEvents {
             TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalSeconds;
             Console.WriteLine("Dependency Extractor time (s): " + at.ToString());
+            Console.Out.Flush();
 
             update_app("GPT调用成功！");
 
@@ -913,6 +921,7 @@ namespace WinEvents {
                 load_file_name = load_file_path.Split('\\').Last();
                 uitree_path = load_file_path.Replace("_event", "_uitree");
                 Console.WriteLine("Load " + load_file_path);
+                Console.Out.Flush();
             }
         }
 
@@ -997,6 +1006,7 @@ namespace WinEvents {
 
         private void show_task_selection() {
             Console.WriteLine("====================== show task repo ======================");
+            Console.Out.Flush();
             if (taskSelectionForm == null) {
                 taskSelectionForm = new Form4_TaskSelection();
             } else {
@@ -1036,6 +1046,7 @@ namespace WinEvents {
 
         private void show_task_graph(string data_filename, string graph_filename, string task_name = "") {
             Console.WriteLine("====================== Show graph ======================");
+            Console.Out.Flush();
             if (task_graph == null) {
                 task_graph = new Form3_Graph();
                 var settings = new CefSettings();
@@ -1052,8 +1063,10 @@ namespace WinEvents {
                 this.ActiveControl = null;
                 execute_script(graph_filename);
                 Console.WriteLine("Task Run!");
+                Console.Out.Flush();
             } else {
                 Console.WriteLine("Task Saved!");
+                Console.Out.Flush();
             }
 
             /*
@@ -1072,10 +1085,12 @@ namespace WinEvents {
         Thread execute_script_thread = null;
         public void execute_script(string graph_filename) {
             Console.WriteLine("====================== Start running script! ======================");
+            Console.Out.Flush();
             script_pause = false;
             //button_auto_pause.Enabled = true;
             bool r = hook_auto_control.Start();
             if (!r) Console.Error.WriteLine("!!!!!!!!!!!hook_auto_control start failed!!!!!!!!!!");
+            Console.Out.Flush();
             execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run));
             execute_script_thread.SetApartmentState(ApartmentState.STA);
             execute_script_thread.Start((object)graph_filename);
@@ -1097,6 +1112,7 @@ namespace WinEvents {
                 update_app("执行完毕");
                 hook_auto_control.Stop();
                 Console.WriteLine("====================== Stopping running script! ======================");
+                Console.Out.Flush();
 
                 Form7_FeedBack fb = new Form7_FeedBack(res);
                 fb.ShowDialog();
@@ -1104,6 +1120,7 @@ namespace WinEvents {
                     Console.WriteLine(fb.res);
                     Console.WriteLine(fb.success);
                     Console.WriteLine(fb.feedback);
+                    Console.Out.Flush();
                     if (log_filepath != "undefined") {
                         Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
                     }
@@ -1153,6 +1170,7 @@ namespace WinEvents {
                 Utils.extension.stop_chrome();
                 Utils.automating = false;
                 Console.WriteLine("semaphore released from script abort");
+                Console.Out.Flush();
                 //execute_script_thread.Abort();
                 execute_script_thread = null;
                 script = null;
@@ -1166,6 +1184,7 @@ namespace WinEvents {
                 update_app("执行中止");
                 Console.WriteLine("====================== Stopping running script from script abort! ======================");
                 Console.WriteLine("waiting semaphore: " + Utils.waiting_cnt);
+                Console.Out.Flush();
                 for (int i= 0; i < Utils.waiting_cnt; i ++) {
                     Utils.semaphore.Release();
                 }
@@ -1178,6 +1197,7 @@ namespace WinEvents {
                     Console.WriteLine(fb.res);
                     Console.WriteLine(fb.success);
                     Console.WriteLine(fb.feedback);
+                    Console.Out.Flush();
                     if (log_filepath != "undefined") {
                         Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
                     }
@@ -1225,6 +1245,7 @@ namespace WinEvents {
                 } else if (e.KeyCode == Keys.Escape) {
                     if (down_keys_script_control.Contains("RShiftKey") || down_keys_script_control.Contains("LShiftKey")) {
                         Console.WriteLine("!!! abort script from key shortcut");
+                        Console.Out.Flush();
                         script_abort();
                     }
                 }

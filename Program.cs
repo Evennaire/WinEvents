@@ -41,6 +41,7 @@ namespace WinEvents
                 Utils.logWriter.Close();
             } catch (Exception ex) {
                 Console.Error.WriteLine("程序异常退出，错误信息：\n" + ex.Message, "提示");
+                Console.Out.Flush();
                 Utils.logWriter.Flush();
                 Utils.logWriter.Close();
                 MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");

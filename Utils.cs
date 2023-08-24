@@ -28,11 +28,6 @@ namespace WinEvents {
 
         static public ChromeExtension extension = null;
         static public WordExtension word_extension = null;
-        // status trigger
-        static public bool recording = false;
-        static public bool selecting = false; 
-        static public bool automating = false;
-        static public bool getting_uitree = false;
 
         static public bool print_to_log_file = false;
         static public bool call_gpt = true;
@@ -49,7 +44,14 @@ namespace WinEvents {
 
         static public Stopwatch stopwatch = new Stopwatch();
         static public StreamWriter logWriter = null;
-        
+
+
+        // status trigger
+        static public bool recording = false;
+        static public bool selecting = false;
+        static public bool automating = false;
+        static public bool getting_uitree = false;
+
 
         // 规定没有参数的操作，不可能为standard
         static public List<string> operation_no_param = new List<string> {
@@ -80,10 +82,12 @@ namespace WinEvents {
                 using (StreamWriter writer = File.AppendText(file_path)) {
                     writer.WriteLine("=============================================");
                     writer.WriteLine(new_line);
+                    writer.Flush();
                 }
 
             } catch (Exception ex) {
                 Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Out.Flush();
             }
         }
 
@@ -135,8 +139,10 @@ namespace WinEvents {
                 try {
                     apiKey[0] = File.ReadAllText(apikey_file_0).Trim();
                     Console.WriteLine("Loaded API Key 0: " + apiKey[0]);
+                    Console.Out.Flush();
                 } catch (Exception e) {
                     Console.WriteLine("Error loading API Key 0: " + e.Message);
+                    Console.Out.Flush();
                     return;
                 }
 
@@ -144,8 +150,10 @@ namespace WinEvents {
                 try {
                     apiKey[1] = File.ReadAllText(apikey_file_1).Trim();
                     Console.WriteLine("Loaded API Key 1: " + apiKey[1]);
+                    Console.Out.Flush();
                 } catch (Exception e) {
                     Console.WriteLine("Error loading API Key 1: " + e.Message);
+                    Console.Out.Flush();
                     return;
                 }
             }
@@ -159,8 +167,10 @@ namespace WinEvents {
             public static string call_gpt_4(string prompt, int max_tokens=2048, int api_idx=0) {
                 int token_num = get_token_num(prompt);
                 Console.WriteLine("token num: " + token_num);
+                Console.Out.Flush();
                 if (token_num > token_limit_4) {
                     Console.Error.WriteLine("callGPT错误：token长度超过限制");
+                    Console.Out.Flush();
                     return "";
                 }
                 if (!call_gpt) return "";
@@ -192,6 +202,7 @@ namespace WinEvents {
                 string requestBody = request_obj.ToString();
 
                 Console.WriteLine($"Request to GPT {api_idx}: {apiKey[api_idx]} " + requestBody);
+                Console.Out.Flush();
 
                 byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
                 request.ContentLength = byteArray.Length;
@@ -206,6 +217,7 @@ namespace WinEvents {
                             using (StreamReader reader = new StreamReader(responseStream)) {
                                 string responseJson = reader.ReadToEnd();
                                 Console.WriteLine($"Response from GPT {api_idx}: {apiKey[api_idx]} " + responseJson);
+                                Console.Out.Flush();
                                 JObject res = JObject.Parse(responseJson);
                                 return res["choices"][0]["message"]["content"].ToString();
                             }
@@ -214,6 +226,7 @@ namespace WinEvents {
                 } catch (WebException ex) {
                     if (ex.Response == null) {
                         Console.WriteLine(ex);
+                        Console.Out.Flush();
                         return "";
                     }
                     using (WebResponse response = ex.Response) {
@@ -221,6 +234,7 @@ namespace WinEvents {
                             using (StreamReader reader = new StreamReader(responseStream)) {
                                 string errorJson = reader.ReadToEnd();
                                 Console.WriteLine(errorJson);
+                                Console.Out.Flush();
                                 try {
                                     JObject error = JObject.Parse(errorJson);
                                     if (error["error"]["code"].ToString() == "rate_limit_exceeded") {
@@ -229,6 +243,7 @@ namespace WinEvents {
                                     }
                                 } catch {
                                     Console.Error.WriteLine("GPT结果解析错误");
+                                    Console.Out.Flush();
                                 }
 
                                 return "";
@@ -249,15 +264,18 @@ namespace WinEvents {
                     }
                     else{
                         Console.Error.WriteLine("error: call_gpt_4时消息格式不正确, message=" + message);
+                        Console.Out.Flush();
                         return "";
                     }
                 }
                 //判断是否超过token长度限制
                 int token_num = get_token_num(total_str);
                 Console.WriteLine("token num: " + token_num);
+                Console.Out.Flush();
                 if (token_num > token_limit_4)
                 {
                     Console.Error.WriteLine("callGPT错误：token长度超过限制");
+                    Console.Out.Flush();
                     return "";
                 }
                 if (!call_gpt) return "";
@@ -287,6 +305,7 @@ namespace WinEvents {
                 string requestBody = request_obj.ToString();
 
                 Console.WriteLine($"Request to GPT {api_idx}: {apiKey[api_idx]} " + requestBody);
+                Console.Out.Flush();
 
                 byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
                 request.ContentLength = byteArray.Length;
@@ -306,6 +325,7 @@ namespace WinEvents {
                             {
                                 string responseJson = reader.ReadToEnd();
                                 Console.WriteLine($"Response from GPT {api_idx}: {apiKey[api_idx]} " + responseJson);
+                                Console.Out.Flush();
                                 JObject res = JObject.Parse(responseJson);
                                 return res["choices"][0]["message"]["content"].ToString();
                             }
@@ -317,6 +337,7 @@ namespace WinEvents {
                     if (ex.Response == null)
                     {
                         Console.WriteLine(ex);
+                        Console.Out.Flush();
                         return "";
                     }
                     using (WebResponse response = ex.Response)
@@ -327,6 +348,7 @@ namespace WinEvents {
                             {
                                 string errorJson = reader.ReadToEnd();
                                 Console.WriteLine(errorJson);
+                                Console.Out.Flush();
                                 JObject error = JObject.Parse(errorJson);
                                 try { 
                                     if (error["error"]["code"].ToString() == "rate_limit_exceeded")
@@ -336,6 +358,7 @@ namespace WinEvents {
                                     }
                                 } catch {
                                     Console.Error.WriteLine("GPT结果解析错误");
+                                    Console.Out.Flush();
                                 }
 
                                 return "";
@@ -347,6 +370,7 @@ namespace WinEvents {
 
             public static string call_gpt_35(string prompt, int max_tokens=2048, int api_idx = 0) {
                 Console.WriteLine("token num: " + get_token_num(prompt));
+                Console.Out.Flush();
                 if (!call_gpt) return "";
                 var endpoint = "https://api.openai.com/v1/chat/completions";
 
@@ -373,6 +397,7 @@ namespace WinEvents {
                 string requestBody = request_obj.ToString();
 
                 Console.WriteLine($"Request to GPT {api_idx}: {apiKey[api_idx]} " + requestBody);
+                Console.Out.Flush();
 
                 byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
                 request.ContentLength = byteArray.Length;
@@ -387,6 +412,7 @@ namespace WinEvents {
                             using (StreamReader reader = new StreamReader(responseStream)) {
                                 string responseJson = reader.ReadToEnd();
                                 Console.WriteLine(responseJson);
+                                Console.Out.Flush();
                                 JObject res = JObject.Parse(responseJson);
                                 return res["choices"][0]["message"]["content"].ToString();
                             }
@@ -398,6 +424,7 @@ namespace WinEvents {
                             using (StreamReader reader = new StreamReader(responseStream)) {
                                 string errorJson = reader.ReadToEnd();
                                 Console.WriteLine(errorJson);
+                                Console.Out.Flush();
                                 return "";
                             }
                         }
@@ -469,16 +496,20 @@ namespace WinEvents {
                 server.Start(socket => {
                     socket.OnOpen = () => {
                         Console.WriteLine("Open!");
+                        Console.Out.Flush();
                         allSockets.Add(socket);
                         status_info = "新client已连接";
                         Console.WriteLine("新client已连接");
+                        Console.Out.Flush();
                         refresh_ui();
                     };
                     socket.OnClose = () => {
                         Console.WriteLine("Close!");
+                        Console.Out.Flush();
                         allSockets.Remove(socket);
                         status_info = "对方连接已断开";
                         Console.WriteLine("对方连接已断开");
+                        Console.Out.Flush();
                         refresh_ui();
                     };
                     socket.OnMessage = async message => {
@@ -488,6 +519,7 @@ namespace WinEvents {
                             receive(message);
                             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
                             Console.WriteLine("send", message);
+                            Console.Out.Flush();
                         }
                     };
 
@@ -501,10 +533,12 @@ namespace WinEvents {
                             receive(message);
                             allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
                             Console.WriteLine("send", message);
+                            Console.Out.Flush();
                         }
                     };
                     socket.OnError = error => {
                         Console.WriteLine("Error!");
+                        Console.Out.Flush();
                         allSockets.Remove(socket);
                         status_info = "连接出错";
                         refresh_ui();
@@ -515,6 +549,7 @@ namespace WinEvents {
 
             public void receive(string message) {
                 Console.WriteLine(message);
+                Console.Out.Flush();
                 Trace.WriteLine("receive:" + message);
                 allSockets.ToList().ForEach(s => s.Send("Echo: " + message));
             }
@@ -525,7 +560,8 @@ namespace WinEvents {
                 } else {
                     msg_print = message;
                 }
-                Console.WriteLine("sending to " + allSockets.Count + " clients " + msg_print); ;
+                Console.WriteLine("sending to " + allSockets.Count + " clients " + msg_print);
+                Console.Out.Flush();
                 allSockets.ToList().ForEach(s => {
                     s.Send(message);
                 });

@@ -53,6 +53,7 @@ namespace WinEvents {
                 msg_print = message;
             }
             Console.WriteLine("received by extension : " + message.Length + " " + msg_print);
+            Console.Out.Flush();
             try {
 
                 JObject received = (JObject)JsonConvert.DeserializeObject<JObject>(message, settings).ToObject(typeof(object), _jsonSerializer);//JObject.Parse(message);
@@ -132,6 +133,7 @@ namespace WinEvents {
                     JObject new_top_window = jsonObject["new_top_window"] as JObject;
                     if (mainForm.script != null) {
                         Console.WriteLine(mainForm.script.todo_type + " ==? " + op);
+                        Console.Out.Flush();
                         if (Utils.automating && mainForm.script.todo_status == Runner.TODO_STATUS.TODO && (mainForm.script.todo_type == op || op == "Fail")) {
                             if (success) {
                                 mainForm.script.todo_status = Runner.TODO_STATUS.SUCCESS;
@@ -145,9 +147,11 @@ namespace WinEvents {
                             Thread.Sleep(100);
                             if (mainForm!= null && mainForm.script != null) {
                                 Console.WriteLine(mainForm.script.todo_status.ToString());
+                                Console.Out.Flush();
                             }
                             //
                             Console.WriteLine("semaphore released from AutomateDone");
+                            Console.Out.Flush();
                             Utils.semaphore.Release();
                             Utils.waiting_cnt -= 1;
                         }
@@ -162,6 +166,7 @@ namespace WinEvents {
                         Utils.getting_uitree = false;
 
                         Console.WriteLine("semaphore released from UITreeDone");
+                        Console.Out.Flush();
                         Utils.semaphore.Release();
                         Utils.waiting_cnt -= 1;
                     }
@@ -172,11 +177,13 @@ namespace WinEvents {
 
             } catch (Exception e) {
                 Console.WriteLine("exception: " + e.ToString());
+                Console.Out.Flush();
                 if (message == "undefined" && mainForm.script != null) {
                     if (mainForm.script.todo_status == Runner.TODO_STATUS.TODO) {
                         mainForm.script.todo_status = Runner.TODO_STATUS.FAIL;
                     }
                     Console.WriteLine("semaphore released from chrome extension excpetion");
+                    Console.Out.Flush();
                     Utils.semaphore.Release();
                     Utils.waiting_cnt -= 1;
                 }

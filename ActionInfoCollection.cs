@@ -87,6 +87,7 @@ namespace WinEvents
             foreach(ActionInfo action in actions)
             {
                 Console.WriteLine("name="+action.ActionName+"\ncontent="+action.Content+ "\nIsStandardized="+ action.IsStandardized.ToString()+"\n");
+                Console.Out.Flush();
             }
         }
     }

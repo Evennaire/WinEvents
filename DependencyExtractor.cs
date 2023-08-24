@@ -34,6 +34,7 @@ namespace WinEvents {
             // operation数据转化成plain text
             string indexed_inputs = IndexedInputs(data_arr);
             Console.WriteLine(indexed_inputs);
+            Console.Out.Flush();
 
             // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
             string res = "";
@@ -65,6 +66,7 @@ namespace WinEvents {
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
                 Console.WriteLine("#### save gpt result!");
+                Console.Out.Flush();
                 Form1_Main.actionInfoCollection.printAll();
             });
 
@@ -100,10 +102,12 @@ namespace WinEvents {
 
             JArray dependencies = res2dependencies(res, Form1_Main.actionInfoCollection);
             Console.WriteLine($"【gpt result1】:{dependencies}");
+            Console.Out.Flush();
             Utils.append_file(_log_file_path, "【gpt result1】"+dependencies);
             dependencies = dependencies_filter(dependencies, data_arr);
             JArray dependencies_structure = extract_structure_dependencies(data_arr);
             Console.WriteLine($"【结构依赖】:{dependencies_structure}");
+            Console.Out.Flush();
             Utils.append_file(_log_file_path, "【结构依赖】" + dependencies_structure);
             dependencies = merge_structure_dependencies(dependencies, dependencies_structure);
             //Trace.WriteLine(dependencies, "【普通依赖关系结果】");
@@ -112,6 +116,7 @@ namespace WinEvents {
             
             JArray dependencies2 = res2dependencies(res2);
             Console.WriteLine($"【gpt result2】:{dependencies2}");
+            Console.Out.Flush();
             Utils.append_file(_log_file_path, "【gpt result2】" + dependencies2);
             //将prompt2结果merge进prompt1结果
             foreach (JObject iter_dependency in dependencies2) {
@@ -130,6 +135,7 @@ namespace WinEvents {
                 dependencies.Add(iter_dependency);
             }
             Console.WriteLine($"【gpt result merge结果】:{dependencies}");
+            Console.Out.Flush();
             Utils.append_file(_log_file_path, "【gpt result merge结果】" + dependencies);
 
             JArray dependencies_iterable = new JArray(dependencies);

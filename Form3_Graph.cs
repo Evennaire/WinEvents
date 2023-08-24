@@ -316,6 +316,7 @@ namespace WinEvents {
 
                         if (select_element_form.result == "OK") {
                             Console.WriteLine("ok element get");
+                            Console.Out.Flush();
 
                             JObject event_obj = select_element_form.event_object;
 
@@ -356,6 +357,7 @@ namespace WinEvents {
 
                         } else {
                             Console.WriteLine("cancel element selection");
+                            Console.Out.Flush();
                             string script = $"cancel_select({node_key});";
                             chromiumWebBrowser1.ExecuteScriptAsync(script);
                         }
@@ -367,14 +369,17 @@ namespace WinEvents {
 
                     } else {
                         Console.WriteLine("安装钩子失败");
+                        Console.Out.Flush();
                     }
                 }));
             } else if (cmd == "StopSelect") {
                 Console.WriteLine("semaphore released from StopSelect");
+                Console.Out.Flush();
                 Utils.semaphore.Release();
                 Utils.waiting_cnt -= 1;
             } else if (cmd == "print") {
                 Console.WriteLine(res["data"]);
+                Console.Out.Flush();
             }
         }
 
@@ -547,6 +552,7 @@ namespace WinEvents {
                     ExecuteReflection(added_dependencies, modified_dependencies, user_feedback);
             } else {
                 Console.WriteLine("updating task 未开启反思开关");
+                Console.Out.Flush();
             }
             if (TaskGraph.check_task(operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
                 Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
@@ -747,6 +753,7 @@ namespace WinEvents {
             Console.WriteLine(indexed_inputs);
             Console.WriteLine(graph_type);
             Console.WriteLine("");
+            Console.Out.Flush();
 
             List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();
@@ -880,6 +887,7 @@ namespace WinEvents {
                         string input = String.Join(", ", inputs);
                         Console.WriteLine($"{output}={className}<{additional}>({input})");
                     }
+                    Console.Out.Flush();
                 }
             }
 
@@ -907,6 +915,7 @@ namespace WinEvents {
                         string input = String.Join(", ", inputs);
                         Console.WriteLine($"{output}={className}<{additional}>({input})");
                     }
+                    Console.Out.Flush();
                 }
             }
 
