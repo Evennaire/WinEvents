@@ -30,7 +30,7 @@ namespace WinEvents {
         static public ChromeExtension extension = null;
         static public WordExtension word_extension = null;
 
-        static public bool print_to_log_file = true;
+        static public bool print_to_log_file = false;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
 
@@ -325,7 +325,12 @@ namespace WinEvents {
                     JObject res = JObject.Parse(responseJson);
                     return res["choices"][0]["message"]["content"].ToString();
                 } catch (Exception ex) {
-                    Console.WriteLine(responseJson);
+                    if (responseJson.Contains("rate_limit_exceeded")) {
+                        Thread.Sleep(3000);
+                        return await call_gpt_4(messages, temperature, top_p);
+                    } else {
+                        Console.WriteLine("服务器返回值异常：" + responseJson);
+                    }
                     return "";
                 }
                 /*
@@ -432,11 +437,11 @@ namespace WinEvents {
 
 
             public static async Task<string> call_server(string requestBody) {
-                string apiUrl = "http://175.27.154.12:5005/gpt4"; // 请根据实际情况修改端口和主机
+                string apiUrl = "http://175.27.154.12:5005/gpt4";
 
                 using (HttpClient client = new HttpClient()) {
                     var formData = new MultipartFormDataContent();
-                    formData.Add(new StringContent(requestBody), "prompt"); // 用你的提示文本替换 "your_prompt_here"
+                    formData.Add(new StringContent(requestBody), "prompt");
 
                     HttpResponseMessage response = await client.PostAsync(apiUrl, formData);
 
