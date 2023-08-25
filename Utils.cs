@@ -440,6 +440,7 @@ namespace WinEvents {
                 string apiUrl = "http://175.27.154.12:5005/gpt4";
 
                 using (HttpClient client = new HttpClient()) {
+                    client.Timeout = TimeSpan.FromSeconds(600);
                     var formData = new MultipartFormDataContent();
                     formData.Add(new StringContent(requestBody), "prompt");
 
