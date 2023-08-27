@@ -562,78 +562,6 @@
                                             { font: "bold 10pt sans-serif" }
                                         ),
                                     ),
-                                    /*
-                                    // Here we should match all elements in the list...
-                                    $(go.Panel, "Auto",
-                                        new go.Binding("visible", "", function (data) {
-                                            if (data.element.length == 0) return false;
-                                            else if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") return false;
-                                            else return true;
-                                        }),
-                                        new go.Binding("itemArray", "element").makeTwoWay(),
-                                        new go.Binding("itemArray", "element", function(data) {
-                                            return data ? data.map(function(element, index) {
-                                                return { index: index, data: element };
-                                            }) : [];
-                                        }),
-                                        {
-                                            itemTemplate:
-                                                $(go.Panel, "Vertical",
-                                                    $(go.TextBlock, "Element:",
-                                                        { alignment: go.Spot.Left, },
-                                                        { font: "bold 10pt sans-serif" },
-                                                    ),
-                                                    $(go.Panel, "Table",
-                                                        {
-                                                            defaultAlignment: go.Spot.Left,
-                                                            defaultRowSeparatorStroke: "black",
-                                                            defaultColumnSeparatorStroke: "black"
-                                                        },
-                                                        $(go.TextBlock, "ElementName",
-                                                            { row: 0, column: 0, font: "bold 10pt sans-serif", margin: 2 }),
-                                                        $(go.TextBlock, "Type",
-                                                            { row: 0, column: 1, font: "bold 10pt sans-serif", margin: 2 }),
-                                                        $(go.TextBlock, "Name",
-                                                            { row: 0, column: 2, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "Text",
-                                                            { row: 0, column: 3, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "Description",
-                                                            { row: 0, column: 4, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "Picture",
-                                                            { row: 0, column: 5, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "ElementContent",
-                                                            { row: 1, column: 0, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock,
-                                                            { row: 1, column: 1, margin: 2, font: "10pt sans-serif" },
-                                                            new go.Binding("text", "datas.type")),
-                                                        $(go.TextBlock,
-                                                            { row: 1, column: 2, margin: 2, font: "10pt sans-serif" },
-                                                            new go.Binding("text", "datas.name")),
-                                                        $(go.TextBlock,
-                                                            { row: 1, column: 3, margin: 2, font: "10pt sans-serif" },
-                                                            new go.Binding("text", "datas.text")),
-                                                        $(go.TextBlock, "Showed below",
-                                                            { row: 1, column: 4, margin: 2, font: "10pt sans-serif" }),
-                                                        $(go.Picture,
-                                                            { width: 100, height: 5, source: "", row: 1, column: 5 },  // Set initial source to an empty string
-                                                            new go.Binding("source", "datas.picture", function (base64) {
-                                                                // Convert base64 string to a data URL for the picture source
-                                                                return base64 ? "data:image/png;base64," + base64 : "";
-                                                            }).ofObject()
-                                                        )
-                                                    ),
-                                                    $(go.TextBlock, "Description",
-                                                        { alignment: go.Spot.Left, },
-                                                        { font: "bold 10pt sans-serif" },
-                                                    ),
-                                                    $(go.TextBlock,
-                                                        { font: "10pt sans-serif" },
-                                                        new go.Binding("text", "datas.description")
-                                                    )
-                                                )
-                                        }
-                                    ),*/
-
                                     $(go.Panel, "Horizontal",
                                         new go.Binding("visible", "", function (data) {
                                             if (data.element.length == 0) return false;
@@ -702,18 +630,51 @@
                                                 }
                                             ),
                                             $(go.Panel, "Vertical",
-                                                //
-                                                //    new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                                //    {
-                                                //       row: 1, column: 4, margin: 5,
-                                                //      itemTemplate:
-                                                //          $(go.Panel,
-                                                //              $(go.TextBlock, new go.Binding("text", "description"),
-                                                //                  { maxSize: new go.Size(500, NaN), wrap: go.TextBlock.WrapFit }
-                                                //              )  // Bind the description property of each item
-                                                //          )
-                                                //  }
+                                                
+                                                    new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                    {
+                                                       row: 1, column: 4, margin: 5,
+                                                      itemTemplate:
+                                                          $(go.Panel,
+                                                              $(go.TextBlock, new go.Binding("text", "description", function (description) {
+                                                                  try {
+                                                                      const json = JSON.parse(description);
+                                                                      if (typeof json === 'object' && json !== null) {
+                                                                          const lines = [];
+                                                                          for (const [key, value] of Object.entries(json)) {
+                                                                              if (Array.isArray(value)) {
+                                                                                  //method1, 搞了很多行，每一行都显示一个key
+                                                                                  //lines.push(...value.map(item => `${key}: ${item}`));
 
+                                                                                  //method2，一行显示
+                                                                                  let new_value = value.join(", ");
+                                                                                  lines.push(`${key}: ${new_value}`);
+
+                                                                                  //method3，加上序号显示（怎么空格没显示出来）
+                                                                                  /*
+                                                                                  lines.push(`${key}: `);
+                                                                                  for (let i = 0; i < value.length; i++) {
+                                                                                      let cur = `${i + 1}. "${value[i]}"`;
+                                                                                      let new_value = "    " + cur;
+                                                                                      lines.push(new_value);
+                                                                                  }*/
+
+                                                                              } else {
+                                                                                  lines.push(`${key}: ${value}`);
+                                                                              }
+                                                                          }
+                                                                          return lines.join('\n');
+                                                                      }
+                                                                  } catch (error) {
+                                                                      console.error('Error parsing JSON:', error);
+                                                                  }
+                                                                  return description;
+                                                              }),
+                                                                  { maxSize: new go.Size(500, 400), wrap: go.TextBlock.WrapFit }
+                                                              )  // Bind the description property of each item
+                                                          )
+                                                  }
+                                                  /*
                                                 new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
                                                 {
                                                     row: 1, column: 4, margin: 5,
@@ -721,7 +682,7 @@
                                                         $(go.Panel,
                                                             $(go.TextBlock, "Showed below")
                                                         )
-                                                }
+                                                }*/
                                             ),
                                             $(go.Panel, "Vertical",
                                                 new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
@@ -741,6 +702,7 @@
                                             ),
                                         ),
                                     ),
+                                    /*
                                     $(go.Panel, "Horizontal",
                                         new go.Binding("visible", "", function (data) {
                                             if (data.element.length == 0) return false;
@@ -750,6 +712,7 @@
                                         { alignment: go.Spot.Left, },
                                         $(go.TextBlock, "Description:", { font: "bold 10pt sans-serif" }),
                                     ),
+                                    
                                     $(go.Panel, "Horizontal",
                                         new go.Binding("visible", "", function (data) {
                                             if (data.element.length == 0) return false;
@@ -766,7 +729,7 @@
                                                     )  // Bind the description property of each item
                                                 )
                                         }
-                                    ),
+                                    ),*/
                                 )
                             )
                     },
