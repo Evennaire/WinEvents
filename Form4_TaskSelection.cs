@@ -44,5 +44,14 @@ namespace WinEvents {
             TaskRepository.DeleteTask(SelectedTaskName);
             refresh();
         }
+
+        private void btnRun_Click(object sender, EventArgs e) {
+            if (listBoxTasks.SelectedItem != null) {
+                SelectedTaskName = listBoxTasks.SelectedItem.ToString();
+                Console.WriteLine("run " + SelectedTaskName);
+                DialogResult = DialogResult.Yes;
+                Close();
+            }
+        }
     }
 }

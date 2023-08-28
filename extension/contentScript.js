@@ -102,7 +102,7 @@ function record_action(e) {
     data["relative_y"] = e.y
 
     var text = document.getSelection()
-    if (text != "") { // 改成选择事件
+    if (text != "" && e.target.contains(text.anchorNode)) { // 改成选择事件
       data["text"] = text.toString()
       data["type_from_chrome"] = "selectText"
     }
@@ -162,7 +162,9 @@ function get_element_info(element){
 	//text = element.firstChild.nodeValue.trim() //element.textContent || element.innerText
   text = ""
   for (var i = 0; i < element.childNodes.length; ++i)
-    if (element.childNodes[i].nodeType === Node.TEXT_NODE)
+    if (element.childNodes[i].nodeType === Node.TEXT_NODE 
+        || element.childNodes[i].nodeName.toLowerCase() === "em" 
+        || element.childNodes[i].nodeName.toLowerCase() === "font")
       text += element.childNodes[i].textContent;
 
   /// 过滤冗余text

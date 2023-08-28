@@ -146,6 +146,7 @@
                 for (var i = 0; i < n; i++) {
                     var column = document.createElement("div");
                     column.className = "column";
+                    column.id = `column${i}`;
                     column.innerHTML = `
                         <div class="element_index_label">元素${i+1}</div>
                         <div class="task-container">
@@ -173,7 +174,7 @@
                                     <th>Text</th>
                                     <th>Description</th>
                                     <th>Picture</th>
-                                    <th>Select</th>
+                                    <th>Select<input type="checkbox" id="select_checkbox_${i}"></th>
                                 </tr>
                             </thead>
                             <tbody id="table_body_${i}">
@@ -187,6 +188,7 @@
                     document.getElementById('horizontal_'+i).addEventListener('change', update_data);
                     document.getElementById('vertical_' + i).addEventListener('change', update_data);
                     document.getElementById('none_' + i).addEventListener('change', update_data);
+                    document.getElementById(`select_checkbox_${i}`).addEventListener('change', update_select);
 
 
                     var direction = elements[i].list.direction;
@@ -199,6 +201,53 @@
                     }
                 }
 
+                update_data();
+                /*
+                console.log(elements);
+                // 全选
+                for (var i = 0; i < n; i++) {
+                    document.getElementById(`select_checkbox_${i}`).addEventListener('change', function (event) {
+                        
+                    });
+                }
+                 */
+
+            }
+
+            function update_select(event) {
+                var isChecked = event.target.checked;
+                var i = parseInt(event.target.id.split('_')[2]);
+                console.log(i);
+
+                var direction = elements[i].list.direction;
+                console.log(direction);
+
+                var column = document.getElementById(`column${i}`);
+
+
+                if (direction === "vertical") {
+                    elements[i].list.vertical.siblings.forEach(function (sibling) {
+                        sibling.selected = isChecked ? "true" : "false";
+                    });
+                    /*
+                    var selectElements = column.querySelectorAll('.select');
+                    selectElements.forEach(function (selectElement) {
+                        selectElement.checked = isChecked === "true";
+                    });
+                    */
+
+                } else if (direction === "horizontal") {
+                    elements[i].list.horizontal.siblings.forEach(function (sibling) {
+                        sibling.selected = isChecked ? "true" : "false";
+                    });
+                    /*
+                    var selectElements = column.querySelectorAll('.select');
+                    selectElements.forEach(function (selectElement) {
+                        selectElement.checked = isChecked === "true";
+                    });
+                    */
+
+                }
                 update_data();
 
             }

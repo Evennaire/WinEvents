@@ -186,12 +186,11 @@
                         if (node.data.param_type && node.data.param_type === "iter") {
                             node.data.param_type = "normal";
                         }
-                        /*
+                        
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
                             return edge.category === "Dependency" && !(edge.data.type === "Structure");
                         });
-                        */
                         // 判断是否有入边：普通操作，入边包括不是same window的所有依赖；TextInput操作：入边仅包括Semantic依赖
                         var inEdges = node.findLinksInto();
                         var hasDependencyInEdge;
@@ -204,7 +203,7 @@
                                 return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                             });
                         }
-                        if (node.data.param_type && node.data.standard === "false" && !hasDependencyInEdge) {
+                        if (node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) { //node.data.standard === "false"
                             node.data.param_type = "slot";
                         }
                     });
@@ -250,12 +249,12 @@
                     // 修改节点的param_type：对没有入边的可迭代点设置为迭代点
                     var has_iter = false;
                     myDiagram.nodes.each(function (node) {
-                        /*
+                        
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
                             return edge.category === "Dependency" && !(edge.data.type === "Structure");
                         });
-                        */
+                        
                         // 判断是否有入边：普通操作，入边包括不是same window的所有依赖；TextInput操作：入边仅包括Semantic依赖
                         var inEdges = node.findLinksInto();
                         var hasDependencyInEdge;
@@ -268,7 +267,7 @@
                                 return edge.category === "Dependency" && !(edge.data.type === "Structure" && edge.data.info === "same window");
                             });
                         }
-                        if (node.data.iterable === "true" && node.data.param_type && node.data.standard === "false" && !hasDependencyInEdge) {
+                        if (node.data.iterable === "true" && node.data.param_type && hasDependencyOutEdge && !hasDependencyInEdge) { // node.data.standard === "false"
                             node.data.param_type = "iter";
                             update_node_iter(node.data);
                             has_iter = true;
@@ -1178,7 +1177,11 @@
                 var task_type = document.querySelector('input[name="option"]:checked').value;
                 var feedback = document.getElementById("evaluationSelect").value;
                 var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
-                CefSharp.PostMessage(JSON.stringify(res));
+                if (task_name === "") {
+                    alert("未输入任务名！");
+                } else {
+                    CefSharp.PostMessage(JSON.stringify(res));
+                }
             }
 
 

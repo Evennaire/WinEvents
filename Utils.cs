@@ -45,7 +45,7 @@ namespace WinEvents {
         static public Stopwatch stopwatch = new Stopwatch();
         static public StreamWriter logWriter = null;
 
-
+        
         // status trigger
         static public bool recording = false;
         static public bool selecting = false;

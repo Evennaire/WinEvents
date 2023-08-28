@@ -230,10 +230,10 @@ namespace WinEvents {
                 string text = "<" + element["type"];
                 if (element.ContainsKey("text"))
                     text += " text=\"" + TextProcess(element["text"].ToString());
-                if (element.ContainsKey("name"))
+                if (element.ContainsKey("name") && element.ContainsKey("src") && element["src"].ToString() == "win")
                     text += "\" name=\"" + TextProcess(element["name"].ToString());
                 if (element.ContainsKey("description"))
-                    text += "\" desc=" + TextProcess(element["description"].ToString(Formatting.None));
+                    text += "\" info=" + TextProcess(element["description"].ToString(Formatting.None));
                 text += ">";
                 return text;
             } else {

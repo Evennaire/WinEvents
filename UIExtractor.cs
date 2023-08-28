@@ -113,12 +113,14 @@ namespace WinEvents {
                 string ret = "<" + this.type
                 + " id=\"" + this.id;
 
-                if (this.description.HasValues) {
-                    ret += "\" info=\"" + descrption;
-                }
                 if (this.text != "") {
                     ret += "\" text=\"" + this.text;
                 }
+
+                if (this.description.HasValues) {
+                    ret += "\" info=\"" + descrption;
+                }
+                
 
                 if (pos) {
                     ret += "\" left=\"" + this.left;
@@ -134,9 +136,9 @@ namespace WinEvents {
 
             return "<" + this.type
                 + " id=\"" + this.id
+                + "\" text=\"" + this.text
                 + "\" name=\"" + this.name
                 + "\" info=\"" + descrption
-                + "\" text=\"" + this.text
                 //+ "\" left=\"" + this.left
                 //+ "\" right=\"" + this.right
                 //+ "\" top=\"" + this.top
@@ -796,7 +798,11 @@ namespace WinEvents {
                             foreach (KeyValuePair<string, string> value in values) {
                                 if (headers.ContainsKey(value.Key)) {
                                     string key = headers[value.Key];
-                                    other_properties.Add(key, value.Value);
+                                    if (other_properties.ContainsKey(key)) {
+                                        other_properties[key] = value.Value;
+                                    } else {
+                                        other_properties.Add(key, value.Value);
+                                    }
                                 }
 
                             }

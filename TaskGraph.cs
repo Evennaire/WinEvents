@@ -28,7 +28,7 @@ namespace WinEvents {
                     }
                     JObject slot_value = op["slot_value"] as JObject;
 
-                    if (param.ContainsKey("text")) {// 参数是Text
+                    if (param.ContainsKey("text") && op["type"].ToString() != "SelectText") {// 参数是Text
                         if (slot_value.ContainsKey("text") && slot_value["text"].ToString() != "") {
 
                         } else {
@@ -145,6 +145,7 @@ namespace WinEvents {
                         Operation.TextInput.ToString(),
                     };
 
+                    // 不可循环的节点
                     if (non_iterable.Contains(op_data["type"].ToString())) {
                         isIterable = false;
                     }
@@ -158,10 +159,16 @@ namespace WinEvents {
 
 
 
+                    bool isSlot = false;
+                    bool isIter = false;
+                    /*
+                    if (op_data.ContainsKey("standard")) {
+                        isSlot = op_data["standard"].ToString() == "false";
+                    }
+                    */
+
                     // 如果该节点是任何Semantic dependencies的input且不为任何Semantic dependencies的output，则是slot
                     // 如果是slot且iterable，则为iterative
-                    /*
-                    bool isSlot = false;
                     foreach (var dependency in dependencies_normal) {
                         if (dependency["type"].ToString() == "Structure") {
                             continue;
@@ -181,12 +188,7 @@ namespace WinEvents {
                             break;
                         }
                     }
-                    */
-                    bool isSlot = false;
-                    bool isIter = false;
-                    if (op_data.ContainsKey("standard")) {
-                        isSlot = op_data["standard"].ToString() == "false";
-                    }
+                    
                     // 排除所有dependency的output
                     JArray current_dependencies = dependencies_normal;
                     if (hasIter) current_dependencies = dependencies_iterable;
@@ -227,6 +229,114 @@ namespace WinEvents {
 
                 if (hasIter) {
                     task_type = "iter";
+                }
+
+
+                // 对齐多个循环节点的循环个数
+                int max_iter_time = -1;
+                int min_iterable_time = int.MaxValue;
+
+                for (int i = 0; i < operations.Count; i++) {
+                    JObject op_data = operations[i] as JObject;
+                    if (op_data["iterable"].ToString() == "true") {
+                        bool has_iter_element = false;
+                        JArray elements = op_data["param"]["element"] as JArray;
+                        foreach (JObject element in elements) {
+                            JObject list = element["list"] as JObject;
+                            if (list.ContainsKey("direction") && list["direction"].ToString() != "none") {
+                                has_iter_element = true;
+                                string direction = list["direction"].ToString();
+                                if (list.ContainsKey(direction) && list[direction].HasValues) {
+                                    int element_index = int.Parse(list[direction]["index"].ToString());
+                                    JArray siblings = list[direction]["siblings"] as JArray;
+                                    int element_iter_time = 0;
+                                    int element_iterable_time = 0;
+                                    foreach (JObject sibling in siblings) {
+                                        if (sibling["selected"].ToString() == "true") {
+                                            element_iter_time += 1;
+                                        }
+
+                                        if (int.Parse(sibling["index"].ToString()) > element_index) {
+                                            element_iterable_time += 1;
+                                        }
+                                    }
+
+                                    if (element_iter_time > max_iter_time) {
+                                        max_iter_time = element_iter_time;
+                                    }
+                                    if (element_iterable_time < min_iterable_time) {
+                                        min_iterable_time = element_iterable_time;
+                                    }
+                                } else {
+                                    // Console.WriteLine("某个元素循环方向数据缺失");
+                                    list["direction"] = "none";
+                                }
+                            }
+                        }
+
+                        if (!has_iter_element) {
+                            op_data["param_type"] = "normal";
+                        }
+
+
+                    }
+                }
+
+                if (min_iterable_time < max_iter_time) {
+                    max_iter_time = min_iterable_time;
+                }
+
+                // 所有的调整成max_iter_time
+                for (int i = 0; i < operations.Count; i++) {
+                    JObject op_data = operations[i] as JObject;
+                    if (op_data["iterable"].ToString() == "true") {
+                        JArray elements = op_data["param"]["element"] as JArray;
+                        foreach (JObject element in elements) {
+                            JObject list = element["list"] as JObject;
+                            if (list.ContainsKey("direction") && list["direction"].ToString() != "none") {
+                                string direction = list["direction"].ToString();
+                                if (list.ContainsKey(direction) && list[direction].HasValues) {
+                                    int element_index = int.Parse(list[direction]["index"].ToString());
+                                    JArray siblings = list[direction]["siblings"] as JArray;
+
+
+                                    int element_iter_time = 0;
+                                    int element_iterable_time = 0;
+                                    // 去掉多余的
+                                    foreach (JObject sibling in siblings) {
+                                        if (sibling["selected"].ToString() == "true") {
+                                            element_iter_time += 1;
+                                            if (element_iter_time > max_iter_time) {
+                                                sibling["selected"] = false;
+                                                element_iter_time -= 1;
+                                            }
+                                        }
+                                    }
+
+                                    // 加上缺少的
+                                    foreach (JObject sibling in siblings) {
+                                        if (int.Parse(sibling["index"].ToString()) > element_index
+                                            && sibling["selected"].ToString() == "false"
+                                            && element_iter_time < max_iter_time) {
+                                            sibling["selected"] = "true";
+                                            element_iter_time += 1;
+                                            if (element_iter_time == max_iter_time) {
+                                                break;
+                                            }
+                                        }
+                                    }
+
+
+
+
+                                } else {
+                                    // Console.WriteLine("某个元素循环方向数据缺失");
+                                    list["direction"] = "none";
+                                }
+                            }
+                        }
+
+                    }
                 }
 
             } else {

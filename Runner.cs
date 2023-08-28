@@ -421,6 +421,7 @@ namespace WinEvents {
                         new_op["param"]["text"] = op["slot_value"]["text"];
                     }
                     if (slot_value.ContainsKey("element")) {
+                        Console.WriteLine("get slot element" + op["slot_value"]["element"]);
                         new_op["param"]["element"] = op["slot_value"]["element"];
                     }
                     if (slot_value.ContainsKey("top_window")) {
@@ -583,11 +584,12 @@ namespace WinEvents {
                         return new_op;
                     }
                     string res = Utils.GPT.call_gpt_35(prompt_text_infer);
+                    Console.WriteLine(res);
+                    Console.Out.Flush();
                     Match match = Regex.Match(res, @"Text: ""([\s\S]+)""");
 
                     if (match.Success) {
                         new_op["param"]["text"] = match.Groups[1].Value.Replace("\\\"", "\"");
-                        //Console.WriteLine(new_op);
                         return new_op;
 
                     } else {
@@ -725,6 +727,7 @@ namespace WinEvents {
 
                 string output_str = $"y: id=\"<the chosen id>\" {get_param_string_infer(output_op["param"] as JObject, element_only: true)}";
                 string old_y_type = output_op["param"]["element"][0]["type"].ToString();
+                string op_type = output_op["type"].ToString();
                 bool no_column_header = !((JObject)output_op["param"]["element"][0]["description"]).ContainsKey("column_header");
 
                 // new inputs
@@ -747,7 +750,7 @@ namespace WinEvents {
                         target_top_window = top_window;
 
                     if (process_name == "Chrome") {
-                        Thread.Sleep(1000);
+                        Thread.Sleep(2500);
                         JObject send_op = new JObject {
                             { "type", "uitree" },
                             { "op", type },
@@ -770,7 +773,7 @@ namespace WinEvents {
                         
                     } else {
                         // 获取element列表
-                        Thread.Sleep(500);
+                        Thread.Sleep(2500);
                         Stopwatch alltime = new Stopwatch();
                         alltime.Start();
 
@@ -808,17 +811,24 @@ namespace WinEvents {
                                 }
                             }
 
-                            Dictionary<string, List<string>> type_group = new Dictionary<string, List<string>>() {
-                                { "P", new List<string>() { "P", "DIV", "BLOCKQUOTE"} },
-                                { "DIV", new List<string>() { "P", "DIV", "BLOCKQUOTE"} },
-                                { "BLOCKQUOTE", new List<string>() { "P", "DIV", "BLOCKQUOTE"} },
-                                { "INPUT", new List<string>() { "INPUT", "TEXTAREA" } },
-                                { "TEXTAREA", new List<string>() { "INPUT", "TEXTAREA" } },
+                            List<List<string>> type_group = new List<List<string>>() {
+                                { new List<string>() { "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD" } },
+                                { new List<string>() { "INPUT", "TEXTAREA" } },
                             };
 
-                            // 试验：只选择和旧的y一样类型的element作为备选
-                            if ((!type_group.ContainsKey(old_y_type) && element_tree.elements_textonly[i].type != old_y_type)
-                                || (type_group.ContainsKey(old_y_type) && !type_group[old_y_type].Contains(element_tree.elements_textonly[i].type))) {
+                            List<string> this_type_group = null;
+                            if (!(op_type == "Click" && old_y_type == "A")) {
+                                foreach (List<string> tmp in type_group) {
+                                    if (tmp.Contains(old_y_type)) {
+                                        this_type_group = tmp;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            // 试验：只选择和旧的y一样类型/一组的element作为备选
+                            if ((this_type_group == null && element_tree.elements_textonly[i].type != old_y_type)
+                                || this_type_group != null && !this_type_group.Contains(element_tree.elements_textonly[i].type)) {
                                 continue;
                             }
 
@@ -1043,6 +1053,9 @@ namespace WinEvents {
                 if (ret != "") ret += " ";
                 if (elements.Count > 0) ret += "Element:";
                 foreach (JObject element in elements) {
+                    if (param.ContainsKey("text")) {
+                        element["text"] = param["text"];
+                    }
                     ret += $" {DependencyExtractor.Element2Text(element)}";
                 }
                 
@@ -1142,6 +1155,7 @@ namespace WinEvents {
             //Console.WriteLine(op);
             mainForm.set_replay_text("Auto: " + op["type"]);
             Thread.Sleep(300);
+            /*
             if (pause) {
                 while (!resume) {
                     Thread.Sleep(100);
@@ -1159,6 +1173,7 @@ namespace WinEvents {
                 resume = false;
                 pause = false;
             }
+            */
 
             //Console.WriteLine("continue " + op["type"]);
             //Thread.Sleep(10);
@@ -1171,35 +1186,38 @@ namespace WinEvents {
                 }
             }
 
-
-            // 切换窗口，先判断是否为桌面
-            bool is_desktop = false;
-            if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
-                JArray elements = param["element"] as JArray;
-                foreach (JObject element in elements) {
-                    if (element["src"].ToString() == "win" 
-                        && element.ContainsKey("origin_info")
-                        && ((JObject)element["origin_info"]).ContainsKey("autoids")
-                        && ((JArray)element["origin_info"]["autoids"]).Count > 1) {
-                        JArray autoids = element["origin_info"]["autoids"] as JArray;
-                        if (autoids[autoids.Count - 1]["classname"].ToString() == "#32769"
-                            && autoids[autoids.Count - 2]["classname"].ToString() == "SysListView32") {
-                            is_desktop = true;
-                            break;
+            // 切换窗口，但copy paste不用
+            if (!(src == "win" && (type == "Copy" || type == "Paste" || type == "Cut"))) {
+                // 切换窗口，先判断是否为桌面
+                bool is_desktop = false;
+                if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
+                    JArray elements = param["element"] as JArray;
+                    foreach (JObject element in elements) {
+                        if (element["src"].ToString() == "win"
+                            && element.ContainsKey("origin_info")
+                            && ((JObject)element["origin_info"]).ContainsKey("autoids")
+                            && ((JArray)element["origin_info"]["autoids"]).Count > 1) {
+                            JArray autoids = element["origin_info"]["autoids"] as JArray;
+                            if (autoids[autoids.Count - 1]["classname"].ToString() == "#32769"
+                                && autoids[autoids.Count - 2]["classname"].ToString() == "SysListView32") {
+                                is_desktop = true;
+                                break;
+                            }
                         }
                     }
                 }
-            }
-            if (is_desktop) {
-                UIController.windowFocusChange(true, null);
-            } else {
-                JObject new_top_window = UIController.windowFocusChange(false, top_window);
-                if (new_top_window != null) {
-                    // 更新top_window
-                    op["top_window"] = new_top_window;
+                if (is_desktop) {
+                    UIController.windowFocusChange(true, null);
+                } else {
+                    JObject new_top_window = UIController.windowFocusChange(false, top_window);
+                    if (new_top_window != null) {
+                        // 更新top_window
+                        op["top_window"] = new_top_window;
+                    }
                 }
+                Thread.Sleep(100);
             }
-            Thread.Sleep(100);
+            
 
             List<string> chrome_ops = new List<string>() {
                 Operation.Click.ToString(),
@@ -1232,12 +1250,18 @@ namespace WinEvents {
                     }
                 } else { // element和top_window信息回传
                     if (element_info_chrome_sent_back != null) {
+                        JObject new_element_chrome = UIExtractor.element_info_without_uitree(element_info_chrome_sent_back).json_object();
+
                         if (((JArray)param["element"]).Count > 0) {
-                            JObject new_element_chrome = UIExtractor.element_info_without_uitree(element_info_chrome_sent_back).json_object();
-                            
                             op["param"]["element"][0] = new_element_chrome;
+
                         }
                         // todo: select text
+                        if (type == Operation.SelectText.ToString()) {
+                            op["param"]["text"] = new_element_chrome["text"];
+                            selected_text_chrome = new_element_chrome["text"].ToString();
+                        }
+
                     }
                     if (new_top_window_chrome_sent_back != null) {
                         op["top_window"] = new_top_window_chrome_sent_back;
@@ -1629,6 +1653,9 @@ namespace WinEvents {
         public void do_rightclick(IUIAutomationElement element) {
             int dx = (int)(element.CurrentBoundingRectangle.left + element.CurrentBoundingRectangle.right) / 2;
             int dy = (int)(element.CurrentBoundingRectangle.top + element.CurrentBoundingRectangle.bottom) / 2;
+            if (UIController.getControlTypeStringbyId(element.CurrentControlType) == "Edit") { // 四分之一处
+                dx = (element.CurrentBoundingRectangle.left + dx) / 2;
+            }
             do_rightclick(dx, dy);
             return;
         }
@@ -2127,7 +2154,7 @@ namespace WinEvents {
 
         public bool enter(string process_name) {
             if (process_name == "WINWORD") {
-                SendKeys.SendWait("{RIGHT}");
+                //SendKeys.SendWait("{RIGHT}");
             }
             Thread.Sleep(100);
             SendKeys.SendWait("{ENTER}");
@@ -2339,6 +2366,10 @@ namespace WinEvents {
                 selected_text_chrome = param["text"].ToString();
             } else {
                 selected_text_chrome = "";
+            }
+
+            if (type == "CloseTab") {
+                return true;
             }
 
             Thread.Sleep(500);

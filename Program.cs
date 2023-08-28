@@ -7,14 +7,12 @@ using System.Windows.Forms;
 
 namespace WinEvents
 {
-    static class Program
-    {
+    static class Program {
         /// <summary>
         /// 应用程序的主入口点。
         /// </summary>
         [STAThread]
-        static void Main()
-        {
+        static void Main() {
             //test_op();test_data();return;
             Utils.GPT.load_apikey();
 
@@ -34,22 +32,23 @@ namespace WinEvents
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            try {
-                Application.Run(new MyApplicationContext());
+            //try {
+            Application.Run(new MyApplicationContext());
 
-                Utils.logWriter.Flush();
-                Utils.logWriter.Close();
-            } catch (Exception ex) {
+            Utils.logWriter.Flush();
+            Utils.logWriter.Close();
+            /*} catch (Exception ex) {
                 Console.Error.WriteLine("程序异常退出，错误信息：\n" + ex.Message, "提示");
                 Console.Out.Flush();
                 Utils.logWriter.Flush();
                 Utils.logWriter.Close();
                 MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
                 
-            }
+            */
             
             
         }
+
         static void test_op() {
             // 测试op.json的生成
             string log_dir = "./log";

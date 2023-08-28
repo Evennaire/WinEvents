@@ -1178,7 +1178,11 @@
                 var task_type = document.querySelector('input[name="option"]:checked').value;
                 var feedback = document.getElementById("evaluationSelect").value;
                 var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
-                CefSharp.PostMessage(JSON.stringify(res));
+                if (task_name === "") {
+                    alert("未输入任务名！");
+                } else {
+                    CefSharp.PostMessage(JSON.stringify(res));
+                }
             }
 
 

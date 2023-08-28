@@ -1012,9 +1012,9 @@ namespace WinEvents {
             } else {
                 taskSelectionForm.refresh();
             }
+            var res = taskSelectionForm.ShowDialog();
 
-
-            if (taskSelectionForm.ShowDialog() == DialogResult.No) { // Edit
+            if (res == DialogResult.No) { // Edit
                 string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
                 task_path = Path.Combine(Utils.log_dir, task_path);
                 // 获取task_path里的op文件
@@ -1038,6 +1038,23 @@ namespace WinEvents {
                 }
 
 
+            } else if (res == DialogResult.Yes) { // Run
+                Console.WriteLine("Task saved and run!");
+                string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
+                task_path = Path.Combine(Utils.log_dir, task_path);
+                string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
+                string graph_filename = "";
+                if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
+
+                if (graph_filename != "") {
+                    this.ActiveControl = null;
+                    execute_script(graph_filename);
+                    Console.WriteLine("Task Run!");
+                    Console.Out.Flush();
+
+                } else {
+                    MessageBox.Show("找不到任务图文件！");
+                }
             } else {
 
             }

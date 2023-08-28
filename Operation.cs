@@ -543,11 +543,15 @@ namespace WinEvents {
                 op_object.Add("param", param);
 
             } else if (current_event["type_from_chrome"].ToString() == "closeTab") {
+                // 暂不记录closeTab
+                /*
                 op_object.Add("type", Operation.CloseTab.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
                 op_object.Add("event_index", current_event["event_index"]);
                 JObject param = new JObject();
                 op_object.Add("param", param);
+                */
+                return;
             } else if (current_event["type_from_chrome"].ToString() == "switchTab") {
                 op_object.Add("type", Operation.SwitchTab.ToString());
                 op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
@@ -585,25 +589,13 @@ namespace WinEvents {
             if (index > 1) last_op_2 = op_list[index - 2];
 
 
-            /*
-            /// 插入WindowFocusChange（切换到Chrome）(to be deleted)
-            //JObject last_op = (JObject)inserted_op.Previous;
-            if ((last_op == null || last_op["src"].ToString() == "win")) {
-                JObject new_op = new JObject();
-                new_op.Add("src", "win");
-                new_op.Add("type", Operation.WindowFocusChange.ToString());
-                new_op.Add("timestamp_ms", (long)op_object["timestamp_ms"] - 1);
-                new_op.Add("event_index", op_object["event_index"]);
-
-                IUIAutomationElement top_window = null;
-                JObject top_window_info = UIController.get_top_window(ref top_window);
-                JObject param = new JObject();
-                param.Add("window", top_window_info);
-                new_op.Add("param", param);
-
-                this.insert(new_op);
+            // 合并SelectText
+            if (op_object["type"].ToString() == Operation.SelectText.ToString() &&
+                last_op != null &&
+                last_op["src"].ToString() == "chrome" &&
+                last_op["type"].ToString() == Operation.SelectText.ToString()) {
+                op_list.Remove(last_op);
             }
-            */
 
             /// 如果是doubleclick，去掉前一个click（click已经被merge了）
             if (op_object["type"].ToString() == Operation.DoubleClick.ToString() &&
