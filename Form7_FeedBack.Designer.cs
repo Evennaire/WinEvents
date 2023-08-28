@@ -68,7 +68,7 @@
             this.groupBox1.Size = new System.Drawing.Size(549, 65);
             this.groupBox1.TabIndex = 0;
             this.groupBox1.TabStop = false;
-            this.groupBox1.Text = "您对这次任务的评价";
+            this.groupBox1.Text = "您对这次任务的评价Comment for this task";
             // 
             // tableLayoutPanel2
             // 
@@ -97,7 +97,7 @@
             this.radioButton_success.Size = new System.Drawing.Size(154, 34);
             this.radioButton_success.TabIndex = 0;
             this.radioButton_success.TabStop = true;
-            this.radioButton_success.Text = "成功";
+            this.radioButton_success.Text = "成功Success";
             this.radioButton_success.UseVisualStyleBackColor = true;
             this.radioButton_success.CheckedChanged += new System.EventHandler(this.radioButton_success_CheckedChanged);
             // 
@@ -111,7 +111,7 @@
             this.radioButton_cancel.Size = new System.Drawing.Size(217, 34);
             this.radioButton_cancel.TabIndex = 2;
             this.radioButton_cancel.TabStop = true;
-            this.radioButton_cancel.Text = "这次不算";
+            this.radioButton_cancel.Text = "这次不算Not this time";
             this.radioButton_cancel.UseVisualStyleBackColor = true;
             this.radioButton_cancel.CheckedChanged += new System.EventHandler(this.radioButton_cancel_CheckedChanged);
             // 
@@ -125,7 +125,7 @@
             this.radioButton_fail.Size = new System.Drawing.Size(154, 34);
             this.radioButton_fail.TabIndex = 1;
             this.radioButton_fail.TabStop = true;
-            this.radioButton_fail.Text = "失败";
+            this.radioButton_fail.Text = "失败Fail";
             this.radioButton_fail.UseVisualStyleBackColor = true;
             this.radioButton_fail.CheckedChanged += new System.EventHandler(this.radioButton_fail_CheckedChanged);
             // 
@@ -151,7 +151,9 @@
             this.textBox_feedback.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.textBox_feedback.Size = new System.Drawing.Size(549, 274);
             this.textBox_feedback.TabIndex = 2;
-            this.textBox_feedback.Text = "如果执行失败，请描述当前情况和错误原因（如果知道的话）；请填写您的意见，如使用体验";
+            this.textBox_feedback.Text = "如果执行失败，请描述当前情况和错误原因（如果知道的话）；请填写您的意见，如使用体验If the execution fails, please describe " +
+    "the current situation and the reasons for the error (if known); provide your fee" +
+    "dback on the user experience.";
             this.textBox_feedback.TextChanged += new System.EventHandler(this.textBox_feedback_TextChanged);
             // 
             // tableLayoutPanel3

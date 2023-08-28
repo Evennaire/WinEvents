@@ -65,6 +65,7 @@ namespace WinEvents {
         Form2_Loop task_form = null;
         Form4_TaskSelection taskSelectionForm = null;
         public Form3_Graph task_graph = null;
+        Form8_GlobalSettings settings_form = null;
 
 
         // execute
@@ -1316,6 +1317,13 @@ namespace WinEvents {
             script = null;
             */
             Console.WriteLine("replay not implemented");
+        }
+
+        public void global_settings() {
+            if (settings_form == null) {
+                settings_form = new Form8_GlobalSettings();
+            }
+            settings_form.ShowDialog();
         }
 
 

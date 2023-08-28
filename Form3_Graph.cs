@@ -793,9 +793,9 @@ namespace WinEvents {
                 string iterable = op.Value<string>("iterable");
 
                 // top_window
-                string op_window = "";
-                if (op_type != Operation.WindowFocusChange.ToString()) {
-                    op_window = op["top_window"]["process_name"].ToString() + " " + op["top_window"]["title"].ToString();
+                Dictionary<string, object> top_window = null;
+                if (op.ContainsKey("top_window")) {
+                    top_window = (op["top_window"] as JObject).ToObject<Dictionary<string, object>>();
                 }
 
                 // param
@@ -840,8 +840,7 @@ namespace WinEvents {
                         slot_elements = elements.ToObject<List<Dictionary<string, object>>>();
                     }
                     if (slot_value.ContainsKey("top_window")) {
-                        JObject top_window = slot_value["top_window"] as JObject;
-                        slot_top_window = top_window.ToObject<Dictionary<string, object>>();
+                        slot_top_window = (slot_value["top_window"] as JObject).ToObject<Dictionary<string, object>>();
                     }
                 }
 
@@ -854,11 +853,11 @@ namespace WinEvents {
                     { "iterable", iterable },
                     { "element", op_elements },
                     { "text", op_text },
-                    { "window", op_window },
+                    { "top_window", top_window },
                     { "slot_text", slot_text },
                     { "slot_element", slot_elements },
                     { "slot_top_window", slot_top_window },
-                    { "selecting_status", "点击选择参数" },
+                    { "selecting_status", "选择参数Slot" },
                 };
                 nodes.Add(node);
 

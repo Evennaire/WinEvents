@@ -41,6 +41,12 @@
             background-color: #f0b6b7ff;
         }
 
+        .evaluation_form {
+            padding: 20px;
+            display: flex;
+            flex-direction: column; /* 设置单选按钮排列方向 */
+        }
+
         .rounded-button {
             border-radius: 10px;
             padding: 5px 10px; /* 设置按钮内边距 */
@@ -103,10 +109,10 @@
 <body>
     <div>
         <div class="task-container">
-            <div>任务类型：</div>
+            <div>任务类型Task Type：</div>
             <form>
-                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">普通</label></div>
-                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">循环</label></div>
+                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">普通Normal</label></div>
+                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">循环Iterative</label></div>
             </form>
         </div>
     </div>
@@ -115,19 +121,20 @@
     <div style="">
         <div id="evaluation_form" class="evaluation_form">
             <label class="input-field">生成的任务流程图是否符合您的任务需求？</label>
+            <label class="input-field">Does the task graph meet your need?</label>
             <select id="evaluationSelect" class="evaluation-select">
-                <option value="fit">符合/仅需少许改动</option>
-                <option value="need_many_modifications">需要修改很多</option>
-                <option value="not_fit">完全不符合/看不懂</option>
+                <option value="fit">符合/仅需少许改动Fit/Small changes</option>
+                <option value="need_many_modifications">需要修改很多Need to change a lot</option>
+                <option value="not_fit">完全不符合/看不懂Not fit/I cannot understand</option>
             </select>
         </div>
 
         <div id="task_config" class="input-button-container">
-            <label class="input-field">任务名：</label>
+            <label class="input-field">任务名Task Name：</label>
             <input id="taskName" type="text" class="taskname-input">
             <div id="buttons" class="button-container">
-                <button id="saveButton" class="rounded-button">保存到任务库</button>
-                <button id="runButton" class="rounded-button">运行！</button>
+                <button id="saveButton" class="rounded-button">保存Save</button>
+                <button id="runButton" class="rounded-button">运行Run!</button>
             </div>
         </div>
     </div>
@@ -351,7 +358,7 @@
 
                         $(go.Shape, "Rectangle",
                             {
-                                width: 100, height: 50,
+                                width: 100, height: 60,
                                 portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
                                 // allow all kinds of links from and to this port
                                 fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
@@ -370,14 +377,54 @@
                         ),
 
                         $(go.Panel, "Vertical",  // Position the text blocks vertically
-                            { margin: 8, alignment: go.Spot.Center },
+                            { margin: 8, alignment: go.Spot.Left },
+                            //$(go.TextBlock,
+                            //    { font: "bold 12px sans-serif", alignment: go.Spot.Left },
+                            //    new go.Binding("text", "key")
+                            //),
                             $(go.TextBlock,
-                                { font: "bold 12px sans-serif" },
-                                new go.Binding("text", "key")
+                                { font: "bold 14px sans-serif", alignment: go.Spot.Left },
+                                new go.Binding("text", "", function (data) {
+                                    return data.key + " " + data.type;
+                                })
                             ),
                             $(go.TextBlock,
-                                { font: "bold 12px sans-serif" },
-                                new go.Binding("text", "type")
+                                { font: "bold 5px sans-serif", text: " " },  // Add margin for spacing
+                            ),
+                            $(go.TextBlock,
+                                { font: "12px sans-serif", alignment: go.Spot.Left, width: 90, height: 12 },
+                                new go.Binding("text", "", function (data) {
+                                    if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") {
+                                        return "";
+                                    }
+                                    var ret = "";
+                                    if (data.text !== "") {
+                                        ret = data.text;
+                                    } else {
+                                        if (data.element.length > 0) {
+                                            if (data.element[0].text !== "") {
+                                                ret = data.element[0].text;
+                                            } else if (data.element[0].name !== "") {
+                                                ret = data.element[0].type + " " + data.element[0].name;
+                                            }
+                                        }
+                                    }
+                                    
+                                    if (ret.length > 15) {
+                                        ret = ret.substring(0, 15) + '...';
+                                    }
+                                    return ret;
+                                    //return data.top_window.process_name;
+                                })
+                            ),
+                            $(go.TextBlock,
+                                { font: "bold 5px sans-serif", text: " " },  // Add margin for spacing
+                            ),
+                            $(go.TextBlock,
+                                { font: "bold 12px sans-serif", alignment: go.Spot.Left },
+                                new go.Binding("text", "", function (data) {
+                                    return data.top_window.process_name;
+                                })
                             ),
                         ),
 
@@ -463,15 +510,15 @@
                                     height: 30,
                                     click: function (e, port) {
                                         var node = port.part;
-                                        if (node.data.selecting_status === "点击选择参数") {
+                                        if (node.data.selecting_status === "选择参数Slot") {
                                             var res = { "cmd": "SelectElement", "node_key": node.key };
                                             CefSharp.PostMessage(JSON.stringify(res));
-                                            node.data.selecting_status = "正在选择...";
+                                            node.data.selecting_status = "Selecting...";
                                             myDiagram.updateAllTargetBindings();
                                         } else {
                                             var res = { "cmd": "StopSelect" };
                                             CefSharp.PostMessage(JSON.stringify(res));
-                                            node.data.selecting_status = "点击选择参数";
+                                            node.data.selecting_status = "选择参数Slot";
                                             myDiagram.updateAllTargetBindings();
                                         }
                                         
@@ -537,7 +584,7 @@
                                         { alignment: go.Spot.Left, },
                                         { stroke: "black", font: "bold 10pt sans-serif" },
                                         new go.Binding("text", "", function (data) {
-                                            return data.type + " in " + data.window;
+                                            return data.type + " in " + data.top_window.process_name + " " + data.top_window.title;
                                         })
                                     ),
                                     $(go.Panel, "Horizontal",
@@ -552,94 +599,12 @@
                                         ),
                                     ),
                                     $(go.Panel, "Horizontal",
-                                        { alignment: go.Spot.Left, },
-                                        $(go.TextBlock,
-                                            new go.Binding("text", "slot_element", function (slot_element) {
-                                                if (slot_element === null) return "未选择Element参数，原参数：";
-                                                else return "已选择Element参数，新参数：";
-                                            }),
-                                            { font: "bold 10pt sans-serif" }
-                                        ),
-                                    ),
-                                    /*
-                                    // Here we should match all elements in the list...
-                                    $(go.Panel, "Auto",
                                         new go.Binding("visible", "", function (data) {
                                             if (data.element.length == 0) return false;
                                             else if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") return false;
                                             else return true;
                                         }),
-                                        new go.Binding("itemArray", "element").makeTwoWay(),
-                                        new go.Binding("itemArray", "element", function(data) {
-                                            return data ? data.map(function(element, index) {
-                                                return { index: index, data: element };
-                                            }) : [];
-                                        }),
-                                        {
-                                            itemTemplate:
-                                                $(go.Panel, "Vertical",
-                                                    $(go.TextBlock, "Element:",
-                                                        { alignment: go.Spot.Left, },
-                                                        { font: "bold 10pt sans-serif" },
-                                                    ),
-                                                    $(go.Panel, "Table",
-                                                        {
-                                                            defaultAlignment: go.Spot.Left,
-                                                            defaultRowSeparatorStroke: "black",
-                                                            defaultColumnSeparatorStroke: "black"
-                                                        },
-                                                        $(go.TextBlock, "ElementName",
-                                                            { row: 0, column: 0, font: "bold 10pt sans-serif", margin: 2 }),
-                                                        $(go.TextBlock, "Type",
-                                                            { row: 0, column: 1, font: "bold 10pt sans-serif", margin: 2 }),
-                                                        $(go.TextBlock, "Name",
-                                                            { row: 0, column: 2, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "Text",
-                                                            { row: 0, column: 3, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "Description",
-                                                            { row: 0, column: 4, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "Picture",
-                                                            { row: 0, column: 5, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock, "ElementContent",
-                                                            { row: 1, column: 0, margin: 2, font: "bold 10pt sans-serif" }),
-                                                        $(go.TextBlock,
-                                                            { row: 1, column: 1, margin: 2, font: "10pt sans-serif" },
-                                                            new go.Binding("text", "datas.type")),
-                                                        $(go.TextBlock,
-                                                            { row: 1, column: 2, margin: 2, font: "10pt sans-serif" },
-                                                            new go.Binding("text", "datas.name")),
-                                                        $(go.TextBlock,
-                                                            { row: 1, column: 3, margin: 2, font: "10pt sans-serif" },
-                                                            new go.Binding("text", "datas.text")),
-                                                        $(go.TextBlock, "Showed below",
-                                                            { row: 1, column: 4, margin: 2, font: "10pt sans-serif" }),
-                                                        $(go.Picture,
-                                                            { width: 100, height: 5, source: "", row: 1, column: 5 },  // Set initial source to an empty string
-                                                            new go.Binding("source", "datas.picture", function (base64) {
-                                                                // Convert base64 string to a data URL for the picture source
-                                                                return base64 ? "data:image/png;base64," + base64 : "";
-                                                            }).ofObject()
-                                                        )
-                                                    ),
-                                                    $(go.TextBlock, "Description",
-                                                        { alignment: go.Spot.Left, },
-                                                        { font: "bold 10pt sans-serif" },
-                                                    ),
-                                                    $(go.TextBlock,
-                                                        { font: "10pt sans-serif" },
-                                                        new go.Binding("text", "datas.description")
-                                                    )
-                                                )
-                                        }
-                                    ),*/
-
-                                    $(go.Panel, "Horizontal",
-                                        new go.Binding("visible", "", function (data) {
-                                            if (data.element.length == 0) return false;
-                                            else if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") return false;
-                                            else return true;
-                                        }),
-                                        { alignment: go.Spot.Left, },
+                                        { alignment: go.Spot.Left, margin: new go.Margin(10, 0, 5, 0), },
                                         $(go.TextBlock, "Element:", { font: "bold 10pt sans-serif" }),
                                     ),
                                     $(go.Panel, "Auto",
@@ -654,8 +619,6 @@
                                                 else if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") return false;
                                                 else return true;
                                             }),
-                                            $(go.TextBlock, "ElementName",
-                                                { row: 0, column: 0, font: "bold 10pt sans-serif", margin: 2 }),
                                             $(go.TextBlock, "Type",
                                                 { row: 0, column: 1, font: "bold 10pt sans-serif", margin: 2 }),
                                             $(go.TextBlock, "Name",
@@ -666,8 +629,6 @@
                                                 { row: 0, column: 4, margin: 2, font: "bold 10pt sans-serif" }),
                                             $(go.TextBlock, "Picture",
                                                 { row: 0, column: 5, margin: 2, font: "bold 10pt sans-serif" }),
-                                            $(go.TextBlock, "ElementContent",
-                                                { row: 1, column: 0, margin: 2, font: "bold 10pt sans-serif" }),
                                             $(go.Panel, "Vertical",
                                                 new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
                                                 {
@@ -701,26 +662,52 @@
                                                 }
                                             ),
                                             $(go.Panel, "Vertical",
-                                                //
-                                                //    new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                                //    {
-                                                //       row: 1, column: 4, margin: 5,
-                                                //      itemTemplate:
-                                                //          $(go.Panel,
-                                                //              $(go.TextBlock, new go.Binding("text", "description"),
-                                                //                  { maxSize: new go.Size(500, NaN), wrap: go.TextBlock.WrapFit }
-                                                //              )  // Bind the description property of each item
-                                                //          )
-                                                //  }
+                                                
+                                                    new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                    {
+                                                       row: 1, column: 4, margin: 5,
+                                                      itemTemplate:
+                                                          $(go.Panel,
+                                                              $(go.TextBlock, new go.Binding("text", "description", function (description) {
+                                                                  try {
+                                                                      const json = JSON.parse(description);
+                                                                      if (typeof json === 'object' && json !== null) {
+                                                                          const lines = [];
+                                                                          for (const [key, value] of Object.entries(json)) {
+                                                                              if (Array.isArray(value)) {
+                                                                                  //method1, 搞了很多行，每一行都显示一个key
+                                                                                  //lines.push(...value.map(item => `${key}: ${item}`));
 
-                                                new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                                {
-                                                    row: 1, column: 4, margin: 5,
-                                                    itemTemplate:
-                                                        $(go.Panel,
-                                                            $(go.TextBlock, "Showed below")
-                                                        )
-                                                }
+                                                                                  //method2，一行显示
+                                                                                  let new_value = value.join(", ");
+                                                                                  lines.push(`${key}: ${new_value}`);
+
+                                                                                  //method3，加上序号显示（怎么空格没显示出来）
+                                                                                  /*
+                                                                                  lines.push(`${key}: `);
+                                                                                  for (let i = 0; i < value.length; i++) {
+                                                                                      let cur = `${i + 1}. "${value[i]}"`;
+                                                                                      let new_value = "    " + cur;
+                                                                                      lines.push(new_value);
+                                                                                  }*/
+
+                                                                              } else if (typeof value === "object" && value !== null) {
+                                                                                  // 双层json不显示了
+                                                                              } else {
+                                                                                  lines.push(`${key}: ${value}`);
+                                                                              }
+                                                                          }
+                                                                          return lines.join('\n');
+                                                                      }
+                                                                  } catch (error) {
+                                                                      console.error('Error parsing JSON:', error);
+                                                                  }
+                                                                  return description;
+                                                              }),
+                                                                  { maxSize: new go.Size(500, 400), wrap: go.TextBlock.WrapFit }
+                                                              )  // Bind the description property of each item
+                                                          )
+                                                  }
                                             ),
                                             $(go.Panel, "Vertical",
                                                 new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
@@ -740,32 +727,145 @@
                                             ),
                                         ),
                                     ),
+
+
+
+
                                     $(go.Panel, "Horizontal",
+                                        { alignment: go.Spot.Left, margin: new go.Margin(10, 0, 5, 0), },
                                         new go.Binding("visible", "", function (data) {
-                                            if (data.element.length == 0) return false;
-                                            else if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") return false;
-                                            else return true;
+                                            if (data.param_type && data.param_type === "slot") return true;
+                                            else return false;
                                         }),
-                                        { alignment: go.Spot.Left, },
-                                        $(go.TextBlock, "Description:", { font: "bold 10pt sans-serif" }),
+                                        $(go.TextBlock,
+                                            new go.Binding("text", "slot_element", function (slot_element) {
+                                                if (slot_element === null) return "未选择Element参数(Element slot to be filled)";
+                                                else return "已选择Element参数(Element slot filled) New Element:";
+                                            }),
+                                            { font: "bold 10pt sans-serif" }
+                                        ),
                                     ),
-                                    $(go.Panel, "Horizontal",
-                                        new go.Binding("visible", "", function (data) {
-                                            if (data.element.length == 0) return false;
-                                            else if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") return false;
-                                            else return true;
-                                        }),
-                                        { alignment: go.Spot.Left, },
-                                        new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                        {
-                                            itemTemplate:
-                                                $(go.Panel,
-                                                    $(go.TextBlock, new go.Binding("text", "description"),
-                                                        { maxSize: new go.Size(500, NaN), wrap: go.TextBlock.WrapFit }
-                                                    )  // Bind the description property of each item
-                                                )
-                                        }
+
+                                    $(go.Panel, "Auto",
+                                        $(go.Shape, { fill: "white", stroke: "gray", strokeWidth: 3 }),
+                                        $(go.Panel, "Table",
+                                            {
+                                                defaultRowSeparatorStroke: "black",
+                                                defaultColumnSeparatorStroke: "black"
+                                            },
+                                            new go.Binding("visible", "", function (data) {
+                                                if (data.param_type && data.param_type === "slot" && data.slot_element !== null) return true;
+                                                else return false;
+                                            }),
+                                            $(go.TextBlock, "Type",
+                                                { row: 0, column: 1, font: "bold 10pt sans-serif", margin: 2 }),
+                                            $(go.TextBlock, "Name",
+                                                { row: 0, column: 2, margin: 2, font: "bold 10pt sans-serif" }),
+                                            $(go.TextBlock, "Text",
+                                                { row: 0, column: 3, margin: 2, font: "bold 10pt sans-serif" }),
+                                            $(go.TextBlock, "Description",
+                                                { row: 0, column: 4, margin: 2, font: "bold 10pt sans-serif" }),
+                                            $(go.TextBlock, "Picture",
+                                                { row: 0, column: 5, margin: 2, font: "bold 10pt sans-serif" }),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "slot_element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 1, column: 1, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "type"))  // Bind the type property of each item
+                                                        )
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "slot_element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 1, column: 2, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "name"))  // Bind the name property of each item
+                                                        )
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "slot_element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 1, column: 3, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "text"),
+                                                                { maxSize: new go.Size(500, 300), wrap: go.TextBlock.WrapFit }
+                                                            )  // Bind the text property of each item
+                                                        )
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+
+                                                new go.Binding("itemArray", "slot_element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 1, column: 4, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "description", function (description) {
+                                                                try {
+                                                                    const json = JSON.parse(description);
+                                                                    if (typeof json === 'object' && json !== null) {
+                                                                        const lines = [];
+                                                                        for (const [key, value] of Object.entries(json)) {
+                                                                            if (Array.isArray(value)) {
+                                                                                //method1, 搞了很多行，每一行都显示一个key
+                                                                                //lines.push(...value.map(item => `${key}: ${item}`));
+
+                                                                                //method2，一行显示
+                                                                                let new_value = value.join(", ");
+                                                                                lines.push(`${key}: ${new_value}`);
+
+                                                                                //method3，加上序号显示（怎么空格没显示出来）
+                                                                                /*
+                                                                                lines.push(`${key}: `);
+                                                                                for (let i = 0; i < value.length; i++) {
+                                                                                    let cur = `${i + 1}. "${value[i]}"`;
+                                                                                    let new_value = "    " + cur;
+                                                                                    lines.push(new_value);
+                                                                                }*/
+
+                                                                            } else if (typeof value === "object" && value !== null) {
+                                                                                // 双层json不显示了
+                                                                            } else {
+                                                                                lines.push(`${key}: ${value}`);
+                                                                            }
+                                                                        }
+                                                                        return lines.join('\n');
+                                                                    }
+                                                                } catch (error) {
+                                                                    console.error('Error parsing JSON:', error);
+                                                                }
+                                                                return description;
+                                                            }),
+                                                                { maxSize: new go.Size(500, 400), wrap: go.TextBlock.WrapFit }
+                                                            )  // Bind the description property of each item
+                                                        )
+                                                }
+                                            ),
+                                            $(go.Panel, "Vertical",
+                                                new go.Binding("itemArray", "slot_element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 1, column: 5, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.Picture,
+                                                                { width: 100, height: 5, source: "" },  // Set initial source to an empty string
+                                                                new go.Binding("source", "picture", function (base64) {
+                                                                    // Convert base64 string to a data URL for the picture source
+                                                                    return base64 ? "data:image/png;base64," + base64 : "";
+                                                                }).ofObject()
+                                                            )
+                                                        )
+                                                }
+                                            ),
+                                        ),
                                     ),
+                                    
                                 )
                             )
                     },
@@ -778,7 +878,7 @@
                                 $(go.Panel, "Vertical",
                                     { margin: 10 },
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '设置为参数入口', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: '设置为参数入口Set as Slot', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.standard === "false"
                                                 && data.param_type === "normal") return true;
@@ -787,7 +887,7 @@
                                         { click: function (e, obj) { set_slot(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '取消参数入口', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: '取消参数入口Cancel Slot', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.param_type === "slot") return true;
                                             else return false;
@@ -795,7 +895,7 @@
                                         { click: function (e, obj) { unset_slot(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '开启循环', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: '开启循环Set as Iterative', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.iterable === "true" && data.param_type !== "iter") return true;
                                             else return false;
@@ -803,7 +903,7 @@
                                         { click: function (e, obj) { set_iter(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '取消循环', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: '取消循环Cancel Iteration', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.param_type === "iter") return true;
                                             else return false;
@@ -811,7 +911,7 @@
                                         { click: function (e, obj) { unset_iter(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '查看/编辑循环列表', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: '查看/编辑循环列表Check Iterative List', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "iterable", function (s) {
                                             if (s === "true") return true;
                                             else return false;
@@ -819,7 +919,7 @@
                                         { click: function (e, obj) { edit_iter(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '删除', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: '删除Delete', alignment: go.Spot.Left, margin: 4, },),
                                         { click: function (e, obj) { deleteNode(obj); } }
                                     ),
                                 ),
@@ -999,7 +1099,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightblue' }
                             ),
-                            $(go.TextBlock, '普通',  // 文字
+                            $(go.TextBlock, '普通Normal',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1008,7 +1108,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightgreen' }
                             ),
-                            $(go.TextBlock, '参数入口',  // 文字
+                            $(go.TextBlock, '参数Slot',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1017,7 +1117,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: '#f0b6b7ff' }
                             ),
-                            $(go.TextBlock, '循环',  // 文字
+                            $(go.TextBlock, '循环Iteration',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1264,13 +1364,13 @@
             var nodeData = myDiagram.model.findNodeDataForKey(node_key);
             nodeData.slot_element = selected_elements;
             nodeData.slot_top_window = top_window;
-            nodeData.selecting_status = "点击选择参数";
+            nodeData.selecting_status = "选择参数Slot";
             myDiagram.updateAllTargetBindings();
         }
         // 取消选择参数
         function cancel_select(node_key) {
             var nodeData = myDiagram.model.findNodeDataForKey(node_key);
-            nodeData.selecting_status = "点击选择参数";
+            nodeData.selecting_status = "选择参数Slot";
             myDiagram.updateAllTargetBindings();
         }
 

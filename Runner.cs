@@ -208,6 +208,7 @@ namespace WinEvents {
                         }
                     }
                     //if (!success) break;
+                    Thread.Sleep(Utils.Config.wait_seconds_between_iter * 1000);
                 }
 
                 Console.WriteLine("runner done");

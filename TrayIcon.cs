@@ -16,6 +16,7 @@ namespace WinEvents {
         private ToolStripMenuItem OpenFileMenuItem;
         private ToolStripMenuItem ReplayMenuItem;
         private ToolStripMenuItem MiddleClickMenuItem;
+        private ToolStripMenuItem ConfigMenuItem;
         private Form1_Main mainForm;
 
         public MyApplicationContext() {
@@ -53,6 +54,7 @@ namespace WinEvents {
             OpenFileMenuItem = new ToolStripMenuItem();
             ReplayMenuItem = new ToolStripMenuItem();
             MiddleClickMenuItem = new ToolStripMenuItem();
+            ConfigMenuItem = new ToolStripMenuItem();
             TrayIconContextMenu.SuspendLayout();
 
             // 
@@ -65,7 +67,9 @@ namespace WinEvents {
                 OpenFileMenuItem,
                 ReplayMenuItem,
                 MiddleClickMenuItem,
-                CloseMenuItem});
+                ConfigMenuItem,
+                CloseMenuItem,
+            });
             this.TrayIconContextMenu.Name = "TrayIconContextMenu";
             this.TrayIconContextMenu.Size = new Size(153, 70);
             // CloseMenuItem
@@ -103,9 +107,15 @@ namespace WinEvents {
             // MiddleClickMenuItem
             this.MiddleClickMenuItem.Name = "MiddleClickMenuItem";
             this.MiddleClickMenuItem.Size = new Size(152, 22);
-            this.MiddleClickMenuItem.Text = "重新加载API Key";
+            this.MiddleClickMenuItem.Text = "重新加载Reload API Key";
             this.MiddleClickMenuItem.Click += new EventHandler(this.MiddleClickMenuItem_Click);
             this.MiddleClickMenuItem.Checked = false;
+            // ConfigMenuItem
+            this.ConfigMenuItem.Name = "ConfigMenuItem";
+            this.ConfigMenuItem.Size = new Size(152, 22);
+            this.ConfigMenuItem.Text = "全局设置Settings";
+            this.ConfigMenuItem.Click += new EventHandler(this.ConfigMenuItem_Click);
+            this.ConfigMenuItem.Checked = false;
 
             TrayIconContextMenu.ResumeLayout(false);
             TrayIcon.ContextMenuStrip = TrayIconContextMenu;
@@ -157,6 +167,10 @@ namespace WinEvents {
             //this.MiddleClickMenuItem.Checked = !this.MiddleClickMenuItem.Checked;
             //mainForm.record_middle = !mainForm.record_middle;
             Utils.GPT.load_apikey();
+        }
+
+        private void ConfigMenuItem_Click(object sender, EventArgs e) {
+            mainForm.global_settings();
         }
 
         private void CloseMenuItem_Click(object sender, EventArgs e) {

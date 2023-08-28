@@ -148,21 +148,21 @@
                     column.className = "column";
                     column.id = `column${i}`;
                     column.innerHTML = `
-                        <div class="element_index_label">元素${i+1}</div>
+                        <div class="element_index_label">元素Element${i+1}</div>
                         <div class="task-container">
-                            <div> 循环方向：</div>
+                            <div> 循环方向Iterative Direction：</div>
                             <form>
                                 <div id="container_horizontal_${i}">
                                     <input type="radio" id="horizontal_${i}" name="direction_${i}" value="horizontal">
-                                    <label for="horizontal_${i}">横向</label>
+                                    <label for="horizontal_${i}">横向Horizontal</label>
                                 </div>
                                 <div id="container_vertical_${i}">
                                     <input type="radio" id="vertical_${i}" name="direction_${i}" value="vertical">
-                                    <label for="vertical_${i}">纵向</label>
+                                    <label for="vertical_${i}">纵向Vertical</label>
                                 </div>
                                 <div id="container_none_${i}">
                                     <input type="radio" id="none_${i}" name="direction_${i}" value="none">
-                                    <label for="none_${i}">不循环</label>
+                                    <label for="none_${i}">不循环None</label>
                                 </div>
                             </form>
                         </div>
@@ -217,10 +217,8 @@
             function update_select(event) {
                 var isChecked = event.target.checked;
                 var i = parseInt(event.target.id.split('_')[2]);
-                console.log(i);
 
                 var direction = elements[i].list.direction;
-                console.log(direction);
 
                 var column = document.getElementById(`column${i}`);
 

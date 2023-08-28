@@ -74,6 +74,12 @@
     <Compile Include="Form7_FeedBack.Designer.cs">
       <DependentUpon>Form7_FeedBack.cs</DependentUpon>
     </Compile>
+    <Compile Include="Form8_GlobalSettings.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form8_GlobalSettings.Designer.cs">
+      <DependentUpon>Form8_GlobalSettings.cs</DependentUpon>
+    </Compile>
     <Compile Include="PromptEvolvement.cs" />
     <Compile Include="Form6_SelectElement.cs">
       <SubType>Form</SubType>
@@ -144,6 +150,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Form7_FeedBack.resx">
       <DependentUpon>Form7_FeedBack.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form8_GlobalSettings.resx">
+      <DependentUpon>Form8_GlobalSettings.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

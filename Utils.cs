@@ -62,6 +62,11 @@ namespace WinEvents {
         };
 
 
+        public static class Config {
+            public static int wait_seconds_between_iter = 0;
+        }
+
+
         // 方法：从嵌入的资源中读取内容
         public static string GetEmbeddedResource(string resourceName) {
             var assembly = Assembly.GetExecutingAssembly();
