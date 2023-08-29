@@ -170,7 +170,8 @@ namespace WinEvents {
                     // 如果该节点是任何Semantic dependencies的input且不为任何Semantic dependencies的output，则是slot
                     // 如果是slot且iterable，则为iterative
                     foreach (var dependency in dependencies_normal) {
-                        if (dependency["type"].ToString() == "Structure") {
+                        if (dependency["type"].ToString() == "Structure" &&
+                            dependency["additional"].ToString() == "same window") {
                             continue;
                         }
 

@@ -549,8 +549,17 @@ namespace WinEvents {
             if (Utils.do_prompt_reflection) {
                 string user_feedback = "";
                 //判断用户增加/修改了哪些依赖关系,并组装用户反馈(user_feedback)
-                JArray old_dependencies = (Utils.read_json(_graph_filename) as JObject)["dependencies"] as JArray;
-                JArray new_dependencies = restoredDependencies;
+                JArray old_dependencies = null;
+                JArray new_dependencies = null;
+
+                if (task_type == "normal") {
+                    old_dependencies = (Utils.read_json(_graph_filename) as JObject)["dependencies"] as JArray;
+                    new_dependencies = restoredDependencies;
+                } else {
+                    old_dependencies = (Utils.read_json(_graph_filename) as JObject)["dependencies_iterable"] as JArray;
+                    new_dependencies = restoredDependencies_iterable;
+                }
+
                 JArray added_dependencies = GetAddedDependency(old_dependencies, new_dependencies, ref user_feedback);
                 JArray modified_dependencies = GetModifiedDependency(old_dependencies, new_dependencies, ref user_feedback);
                 Trace.WriteLine("Add Dependency!" + added_dependencies.ToString());

@@ -29,9 +29,9 @@ namespace WinEvents {
         static public ChromeExtension extension = null;
         static public WordExtension word_extension = null;
 
-        static public bool print_to_log_file = false;
+        static public bool print_to_log_file = true;
         static public bool call_gpt = true;
-        static public bool do_prompt_reflection = false;
+        static public bool do_prompt_reflection = true;
 
         static public int max_iter_num = 100;
 

@@ -131,7 +131,10 @@ namespace WinEvents {
                     }
                 }
                 //增加prompt2的1条
-                ((JArray)iter_dependency["inputs"]).Add(0);
+                bool has_0 = iter_inputs.Any(item => item.Type == JTokenType.Integer && item.Value<int>() == 0);
+                if (!has_0) {
+                    ((JArray)iter_dependency["inputs"]).Add(0);
+                }
                 dependencies.Add(iter_dependency);
             }
             Console.WriteLine($"【gpt result merge结果】:{dependencies}");

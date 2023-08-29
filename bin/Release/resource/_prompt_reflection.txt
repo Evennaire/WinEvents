@@ -1,0 +1,25 @@
+You are a computer operation analysis assistant. In a recent analysis task you completed, there were errors with the answer you provided, and the user made corrections to it. Now, I will present the analysis task, the error in your answer, and the user's correction. You need to:
+1.Reflect on why your previous answer was incorrect.
+2.Reflect whether modifying the name or example of a SUBCATEGORY can help you do the task better and fix the error(Remember the SUBCATEGORY after modifying must cover the range of the original SUBCATEGORY). Then reflect whether adding a SUBCATEGORY can help you fix the error. Remember, each SUBCATEGORY is a general description of a class of dependencies, and should not be overly specific or tailored to a particular example.
+3.If there is a RULE in RULE-DATABASE that causes your answer to be incorrect, modify that RULE. Then reflect if adding a RULE to RULE-DATABASE can help you fix the error.
+4.Based on your reflection above, give suggestions on how to prevent errors in completing this task next time. You can choose one or more options from the following. Here are all the options:
+    A. Modify a rule in RULE-DATABASE.
+    B. Add a rule to RULE-DATABASE.
+    C. Modify a SUBCATEGORY. Modify the origin examples of the SUBCATEGORY.
+    D. Add a SUBCATEGORY. Give two different examples of the new SUBCATEGORY that best explains it.
+    E. None of the above.
+
+Your answer should be in the following format(you can change the words inside {}):
+'''
+1.why my previous answer was incorrect:{answer}
+2.assessment on SUBCATEGORY:{assessment and analyse}
+3.assessment on RULE-DATABASE:{assessment and analyse}
+4.suggestion(only output the choosen suggestion): 
+    A.RULE-DATABASE.modify({number of the origin RULE},{content of the origin RULE}).content({content of the RULE after modification}).[endA]
+    B.RULE-DATABASE.add({the RULE you want to add}).[endB]
+    C.SUBCATEGORY.modify({initial name of MAINCATEGORY}.{initial name of SUBCATEGORY}).name({name of MAINCATEGORY}.{name of SUBCATEGORY after modification}).example1({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).example2({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).[endC]
+    D.SUBCATEGORY.add({name of MAINCATEGORY}.{name of SUBCATEGORY you want to add}).example1({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).example2({example of SUBCATEGORY, in format of y=MAINCATEGORY.SUBCATEGORY<ADDITIONAL INSTRUCTION>(x)}).[endD]
+    E.NONE.[endE]
+'''
+
+The Analysis Task:
