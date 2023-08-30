@@ -14,3 +14,4 @@ bin/Release/DawnCache/
 bin/Release/GPUCache/
 bin/Release/locales/
 bin/Release/debug.log
+bin/Debug/resource/prompt1_evolved.json
