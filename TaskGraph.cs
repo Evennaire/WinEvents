@@ -122,12 +122,13 @@ namespace WinEvents {
             
             string task_type = "normal";
             JArray operations = new JArray(data_arr);
-            // 自动判断任务结构
+            // 刚生成的图，自动判断任务结构
             if (defined_task_type == "") {
                 bool hasIter = false;
                 for (int i = 0; i < operations.Count; i++) {
                     JObject op_data = operations[i] as JObject;
                     int index = i + 1;
+                    op_data["index"] = index;
 
                     // 判断iterable固有属性
                     bool isIterable = false;

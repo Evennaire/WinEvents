@@ -494,50 +494,63 @@ namespace WinEvents {
 
             // from nodes to operations
             JArray operations = (Utils.read_json(_graph_filename) as JObject)["operations"] as JArray;
+            JArray new_operations = new JArray();
 
             foreach (JObject node in nodes) {
                 int index = node.Value<int>("key");
-                if (index > 0) {
+                JObject new_operation = null;
+                foreach (JObject op in operations) {
+                    if (op.ContainsKey("index") && op["index"].ToString() == index.ToString()) {
+                        new_operation = op;
+                        break;
+                    }
+                }
+
+                if (new_operation == null && index > 0) new_operation = operations[index - 1] as JObject;
+
+                if (index > 0 && new_operation != null) {
                     // 更新standard_type
                     string standard_type = node.Value<string>("standard");
-                    operations[index - 1]["standard"] = standard_type;
+                    new_operation["standard"] = standard_type;
 
                     // 更新param_type
                     string param_type = node.Value<string>("param_type");
-                    operations[index - 1]["param_type"] = param_type;
+                    new_operation["param_type"] = param_type;
 
                     // 更新slot value
                     string slot_text = node.Value<string>("slot_text");
                     if (slot_text != "" && param_type == "slot") {
-                        if (!(operations[index - 1] as JObject).ContainsKey("slot_value")) {
-                            operations[index - 1]["slot_value"] = new JObject();
+                        if (!new_operation.ContainsKey("slot_value")) {
+                            new_operation["slot_value"] = new JObject();
                         }
-                        operations[index - 1]["slot_value"]["text"] = slot_text;
+                        new_operation["slot_value"]["text"] = slot_text;
                     }
                     // 更新slot elements
                     JArray slot_elements = node["slot_element"] as JArray;
                     if (slot_elements != null && param_type == "slot") {
-                        if (!(operations[index - 1] as JObject).ContainsKey("slot_value")) {
-                            operations[index - 1]["slot_value"] = new JObject();
+                        if (!new_operation.ContainsKey("slot_value")) {
+                            new_operation["slot_value"] = new JObject();
                         }
-                        operations[index - 1]["slot_value"]["element"] = slot_elements;
+                        new_operation["slot_value"]["element"] = slot_elements;
                     }
                     JObject slot_top_window = node["slot_top_window"] as JObject;
                     if (slot_top_window != null && param_type == "slot") {
-                        if (!(operations[index - 1] as JObject).ContainsKey("slot_value")) {
-                            operations[index - 1]["slot_value"] = new JObject();
+                        if (!new_operation.ContainsKey("slot_value")) {
+                            new_operation["slot_value"] = new JObject();
                         }
-                        operations[index - 1]["slot_value"]["top_window"] = slot_top_window;
+                        new_operation["slot_value"]["top_window"] = slot_top_window;
                     }
 
                     // 更新列表信息
                     JArray elements_modified = node.Value<JArray>("element");
                     for (int i = 0; i < elements_modified.Count; i++) {
                         JObject list_modified = elements_modified[i].Value<JObject>("list");
-                        operations[index - 1]["param"]["element"][i]["list"] = list_modified;
+                        new_operation["param"]["element"][i]["list"] = list_modified;
                     }
 
+                    new_operations.Add(new_operation);
                 }
+
 
             }
 
@@ -574,8 +587,8 @@ namespace WinEvents {
                 Console.WriteLine("updating task 未开启反思开关");
                 Console.Out.Flush();
             }
-            if (TaskGraph.check_task(operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
-                Utils.write_json(_graph_filename, TaskGraph.build_graph(operations, restoredDependencies, restoredDependencies_iterable, task_type));
+            if (TaskGraph.check_task(new_operations, restoredDependencies, restoredDependencies_iterable, task_type)) {
+                Utils.write_json(_graph_filename, TaskGraph.build_graph(new_operations, restoredDependencies, restoredDependencies_iterable, task_type));
                 return true;
             }else {
                 return false;
@@ -795,6 +808,10 @@ namespace WinEvents {
 
             for (int i = 0; i < op_array.Count; i++) {
                 JObject op = op_array[i] as JObject;
+                int index = i + 1;
+                if (op.ContainsKey("index")) {
+                    index = int.Parse(op["index"].ToString());
+                }
 
                 string op_type = op.Value<string>("type");
                 string standard_type = op.Value<string>("standard");
@@ -855,7 +872,7 @@ namespace WinEvents {
 
 
                 var node = new Dictionary<string, object>() {
-                    { "key", (i+1).ToString() },
+                    { "key", index.ToString() },
                     { "type", op_type },
                     { "standard", standard_type },
                     { "param_type", param_type },
@@ -954,10 +971,14 @@ namespace WinEvents {
             BrowserSettings settings = new BrowserSettings {
                 DefaultEncoding = "utf-8"
             };
-            chromiumWebBrowser1.BrowserSettings = settings;
-            chromiumWebBrowser1.LoadHtml(html, base64Encode: true);
-            //chromiumWebBrowser1.Load(htmlFileUrl);
+            if (html.Length >= 2097152) {
+                MessageBox.Show("任务数据过长!");
+            } else {
+                chromiumWebBrowser1.BrowserSettings = settings;
+                chromiumWebBrowser1.LoadHtml(html, base64Encode: true);
+                //chromiumWebBrowser1.Load(htmlFileUrl);
 
+            }
 
         }
 

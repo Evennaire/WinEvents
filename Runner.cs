@@ -50,7 +50,7 @@ namespace WinEvents {
 
 
         int iter_time = 0;
-        private List<JObject> new_ops = new List<JObject>();
+        private Dictionary<int, JObject> new_ops = new Dictionary<int, JObject>();
         // D1: 第几步; D2: 第几个iter
         // 从已有data迭代展开得到的迭代点参数列表,iter从1开始
         private Dictionary<int, Dictionary<int, JObject>> iter_param_list = new Dictionary<int, Dictionary<int, JObject>>();
@@ -139,6 +139,17 @@ namespace WinEvents {
             JObject graph = Utils.read_json(graph_filename) as JObject;
             string task_type = graph.Value<string>("type");
             JArray operations = graph.Value<JArray>("operations");
+            
+            // from operations to indexed operations
+            Dictionary<int, JObject> indexed_operations = new Dictionary<int, JObject>();
+            foreach (JObject operation in operations) {
+                if (operation.ContainsKey("index")) {
+                    indexed_operations.Add(int.Parse(operation["index"].ToString()), operation);
+                } else {
+                    indexed_operations.Add(operations.IndexOf(operation) + 1, operation);
+                }
+            }
+
             JArray dependencies = null;
 
             //check_slot(operations);
@@ -153,7 +164,7 @@ namespace WinEvents {
                 Console.Out.Flush();
 
                 // 先找出迭代点的参数列表
-                fill_iter_param_list(operations);
+                fill_iter_param_list(indexed_operations);
                 mainForm.update_app("正在执行...");
                 for (int i = 0; i < iter_time; i++) {
                     int iteration_number = i + 2; // 用户已做是第一遍，自动执行从第二遍开始
@@ -162,20 +173,20 @@ namespace WinEvents {
                     bool success = true;
                     new_ops.Clear();
                     not_chrome_yet = true;
-                    for (var op_index = 0; op_index < operations.Count; op_index++) {
+                    foreach (int op_index in indexed_operations.Keys) {
                         mainForm.down_keys_script_control.Clear();
                         if (Utils.automating == false) {
                             Utils.logWriter.Flush();
                             Thread.Sleep(1000);
                             return "自动执行已终止";
                         }
-                        Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
+                        Console.WriteLine($"--------- start relay op {op_index} {indexed_operations[op_index]["type"]}");
                         Console.Out.Flush();
-                        JObject new_op = await get_param(operations, op_index, dependencies, iteration_number);
+                        JObject new_op = await get_param(indexed_operations, op_index, dependencies, iteration_number);
                         if (new_op == null || Utils.automating == false) {
                             //Console.WriteLine($"!!!!!--- get param failed");
                             success = false;
-                            ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]} 无法确定参数";
+                            ret_str = $"执行中止，错误步骤：{op_index} {indexed_operations[op_index]["type"]} 无法确定参数";
                             break;
                         }
                         
@@ -190,20 +201,20 @@ namespace WinEvents {
 
                         bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>() != "same window"))
                                               .Any(dependency => dependency["inputs"] is JArray inputsArray &&
-                                                   inputsArray.Any(input => input.Value<int>() == op_index + 1));
+                                                   inputsArray.Any(input => input.Value<int>() == op_index));
 
-                        JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element, op_index);
+                        JObject res = RunSTAOperation(new_op, indexed_operations[op_index], update_element, op_index);
                         
                         if (res == null || Utils.automating == false) { // 执行失败
-                            Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
+                            Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} failed!!");
                             Console.Out.Flush();
-                            new_ops.Add(new_op);
+                            new_ops.Add(op_index, new_op);
                             success = false;
-                            //ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
+                            //ret_str = $"执行中止，错误步骤：{op_index} {indexed_operations[op_index]["type"]}";
                             //break;
                         } else {
-                            new_ops.Add(res);
-                            Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} done");
+                            new_ops.Add(op_index, res);
+                            Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} done");
                             Console.Out.Flush();
                         }
                     }
@@ -219,16 +230,16 @@ namespace WinEvents {
 
                 new_ops.Clear();
                 not_chrome_yet = true;
-                for (var op_index = 0; op_index < operations.Count; op_index++) {
+                foreach (int op_index in indexed_operations.Keys) {
                     mainForm.down_keys_script_control.Clear();
                     if (Utils.automating == false) {
                         Utils.logWriter.Flush();
                         Thread.Sleep(1000);
                         return "自动执行已终止";
                     }
-                    Console.WriteLine($"--------- start relay op {op_index + 1} {operations[op_index]["type"]}");
+                    Console.WriteLine($"--------- start relay op {op_index} {indexed_operations[op_index]["type"]}");
                     Console.Out.Flush();
-                    JObject new_op = await get_param(operations, op_index, dependencies);
+                    JObject new_op = await get_param(indexed_operations, op_index, dependencies);
                     
                     if (new_op != null) {
                         JObject print_param = new JObject(new_op["param"] as JObject);
@@ -243,18 +254,18 @@ namespace WinEvents {
                     
                     bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>() != "same window"))
                                           .Any(dependency => dependency["inputs"] is JArray inputsArray &&
-                                               inputsArray.Any(input => input.Value<int>() == op_index + 1));
+                                               inputsArray.Any(input => input.Value<int>() == op_index));
 
-                    JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element, op_index);
+                    JObject res = RunSTAOperation(new_op, indexed_operations[op_index], update_element, op_index);
                     if (res == null || Utils.automating == false) { // 执行失败
-                        new_ops.Add(new_op);
-                        Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
+                        new_ops.Add(op_index, new_op);
+                        Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} failed!!");
                         Console.Out.Flush();
-                        //ret_str = $"执行中止，错误步骤：{op_index + 1} {operations[op_index]["type"]}";
+                        //ret_str = $"执行中止，错误步骤：{op_index} {indexed_operations[op_index]["type"]}";
                         //break;
                     } else {
-                        new_ops.Add(res);
-                        Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} done");
+                        new_ops.Add(op_index, res);
+                        Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} done");
                         Console.Out.Flush();
                     }
                 }
@@ -271,17 +282,17 @@ namespace WinEvents {
         // 获取迭代点的参数列表iter_param_list
         // 目前只支持即时accessibility列表
 
-        public void fill_iter_param_list(JArray operations) {
-            for (int op_index = 0; op_index < operations.Count; op_index ++) {
+        public void fill_iter_param_list(Dictionary<int, JObject> indexed_operations) {
+            foreach (int op_index in indexed_operations.Keys) {
 
-                JObject op = operations[op_index] as JObject;
+                JObject op = indexed_operations[op_index] as JObject;
                 string param_type = op.Value<string>("param_type");
-                //Console.WriteLine($"fill iter param for op {op_index + 1}");
+                //Console.WriteLine($"fill iter param for op {op_index}");
                 if (param_type == "iter") {
                     // 对每个type为iter（即迭代点）的步骤
 
                     // 第一步原始数据
-                    set_2d_dict_value(iter_param_list, op_index + 1, 1, op["param"] as JObject);
+                    set_2d_dict_value(iter_param_list, op_index, 1, op["param"] as JObject);
 
                     List<List<JObject>> new_elements_list = new List<List<JObject>>();
 
@@ -336,7 +347,7 @@ namespace WinEvents {
                         }
 
                         if (new_element_all_iter.Count != iter_time) {
-                            Console.Error.WriteLine($"fill_iter_param_list: 执行错误：未找到足够的可循环元素 op {op_index + 1}");
+                            Console.Error.WriteLine($"fill_iter_param_list: 执行错误：未找到足够的可循环元素 op {op_index}");
                             Console.Out.Flush();
                             continue;
                         }
@@ -353,7 +364,7 @@ namespace WinEvents {
                         }
 
                         JObject new_param = new JObject() { { "element", new_elements } };
-                        set_2d_dict_value(iter_param_list, op_index + 1, iteration_number, new_param);
+                        set_2d_dict_value(iter_param_list, op_index, iteration_number, new_param);
                     }
 
 
@@ -366,10 +377,10 @@ namespace WinEvents {
 
         // op_index:从0开始计数
         // 随取随用
-        public async Task<JObject> get_param(JArray operations, int op_index, JArray dependencies, int iteration_number=0) {
+        public async Task<JObject> get_param(Dictionary<int, JObject> indexed_operations, int op_index, JArray dependencies, int iteration_number=0) {
             Console.WriteLine("start get param");
             Console.Out.Flush();
-            JObject op = operations[op_index] as JObject;
+            JObject op = indexed_operations[op_index] as JObject;
 
             JObject new_op = new JObject() {
                 { "src", op.Value<string>("src") },
@@ -381,10 +392,10 @@ namespace WinEvents {
 
             // 查找并完成窗口依赖
             IEnumerable<JObject> window_dependencies = dependencies.OfType<JObject>()
-                                          .Where(jobj => ((int)jobj["output"] == op_index + 1
+                                          .Where(jobj => ((int)jobj["output"] == op_index
                                                           && jobj["type"].ToString() == "Structure"
                                                           && jobj["additional"].ToString() == "same window"));
-            new_op = param_infer_from_dependency_structure(operations, window_dependencies, new_op);
+            new_op = param_infer_from_dependency_structure(indexed_operations, window_dependencies, new_op);
             if (window_dependencies.Count() > 0) {
                 same_window = true;
             } else {
@@ -399,7 +410,7 @@ namespace WinEvents {
 
                 // 查找Text/Element依赖关系，仅有一个
                 IEnumerable<JObject> result = dependencies.OfType<JObject>()
-                                              .Where(jobj => ((int)jobj["output"] == op_index + 1 
+                                              .Where(jobj => ((int)jobj["output"] == op_index 
                                                               && jobj["type"].ToString() != "Structure"));
                 JObject dependency = null;
                 if (result.Count() == 1) {
@@ -407,7 +418,7 @@ namespace WinEvents {
                 }
 
                 if (dependency != null) { // 有依赖关系，调用
-                    new_op = await param_infer_from_dependency(operations, dependency, new_op, iteration_number);
+                    new_op = await param_infer_from_dependency(indexed_operations, dependency, new_op, iteration_number);
                     if (new_op == null) return null;                
                 } else { // 固定
                     new_op["param"] = op["param"];
@@ -437,7 +448,7 @@ namespace WinEvents {
 
             } else if (param_type == "iter") {
                 // 3.元素迭代
-                new_op["param"] = iter_param_list[op_index+1][iteration_number];
+                new_op["param"] = iter_param_list[op_index][iteration_number];
 
             } else {
                 Console.WriteLine("执行错误：param_type不存在");
@@ -447,17 +458,17 @@ namespace WinEvents {
 
             // 查找并完成结构依赖，可能有多个
             IEnumerable<JObject> structure_dependencies = dependencies.OfType<JObject>()
-                                          .Where(jobj => ((int)jobj["output"] == op_index + 1
+                                          .Where(jobj => ((int)jobj["output"] == op_index
                                                           && jobj["type"].ToString() == "Structure"
                                                           && jobj["additional"].ToString() != "same window"));
-            new_op = param_infer_from_dependency_structure(operations, structure_dependencies, new_op);
+            new_op = param_infer_from_dependency_structure(indexed_operations, structure_dependencies, new_op);
 
 
             // 补丁：chrome paste操作补充参数为上一个click的元素
             if (op["src"].ToString() == "chrome" && op["type"].ToString() == Operation.Paste.ToString() 
                 && op_index > 0
-                && operations[op_index - 1]["src"].ToString() == "chrome"
-                && operations[op_index - 1]["type"].ToString() == Operation.Click.ToString()) {
+                && indexed_operations[op_index - 1]["src"].ToString() == "chrome"
+                && indexed_operations[op_index - 1]["type"].ToString() == Operation.Click.ToString()) {
                 JObject new_last_param = new_ops[op_index - 1]["param"] as JObject;
                 if (new_last_param.ContainsKey("element") && ((JArray)new_last_param["element"]).Count > 0) {
                     JObject new_element = new_last_param["element"][0] as JObject;
@@ -488,14 +499,14 @@ namespace WinEvents {
         //  "additional": <string>,
         //  "inputs": List<int> // 允许多个输入
         // }
-        public async Task<JObject> param_infer_from_dependency(JArray operations, JObject dependency, JObject new_op, int iteration_number=0) {
+        public async Task<JObject> param_infer_from_dependency(Dictionary<int, JObject> indexed_operations, JObject dependency, JObject new_op, int iteration_number=0) {
             List<int> inputs = ((JArray)dependency["inputs"]).Select(jv => (int)jv).ToList();
             int output = dependency.Value<int>("output");
             string type = dependency.Value<string>("type");
             string dep_class = dependency.Value<string>("class");
             string additional = dependency.Value<string>("additional");
 
-            JObject output_op = operations[output-1] as JObject;
+            JObject output_op = indexed_operations[output];
             JObject top_window = new_op["top_window"] as JObject;
 
             /*
@@ -520,7 +531,7 @@ namespace WinEvents {
 
             foreach (int input in inputs) {
                 if (input > 0) {
-                    JObject input_op = operations[input - 1] as JObject;
+                    JObject input_op = indexed_operations[input];
                     inputs_param.Add(input_op["param"] as JObject);
                 } else {
                     is_iter = true;
@@ -530,8 +541,8 @@ namespace WinEvents {
 
             List<JObject> new_inputs_param = new List<JObject>();
             foreach (int input in inputs) {
-                if (input > 0 && input <= new_ops.Count) {
-                    new_inputs_param.Add(new_ops[input - 1]["param"] as JObject);
+                if (input > 0 && new_ops.ContainsKey(input)) {
+                    new_inputs_param.Add(new_ops[input]["param"] as JObject);
                 } else if (input == 0) {
                     new_inputs_param.Add(new JObject() { { "iteration_number", iteration_number } });
                 }
@@ -934,7 +945,7 @@ namespace WinEvents {
             return new_op;
         }
 
-        JObject param_infer_from_dependency_structure(JArray operations, IEnumerable<JObject> structure_dependencies, JObject new_op) {
+        JObject param_infer_from_dependency_structure(Dictionary<int, JObject> indexed_operations, IEnumerable<JObject> structure_dependencies, JObject new_op) {
 
             foreach (JObject structure_dependency in structure_dependencies) {
                 List<int> inputs = ((JArray)structure_dependency["inputs"]).Select(jv => (int)jv).ToList();
@@ -943,8 +954,8 @@ namespace WinEvents {
                 string dep_class = structure_dependency.Value<string>("class");
                 string additional = structure_dependency.Value<string>("additional");
 
-                JObject output_op = operations[output - 1] as JObject;
-                JObject input_op_new = new_ops[inputs[0] - 1];
+                JObject output_op = indexed_operations[output] as JObject;
+                JObject input_op_new = new_ops[inputs[0]];
 
                 if (type == "Structure") {
                     Match match_same_list = Regex.Match(additional, @"(\d+): same (\w+) with interval (-?\d+) as (\d+)");
