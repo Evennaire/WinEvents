@@ -192,7 +192,7 @@ namespace WinEvents {
                                               .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                    inputsArray.Any(input => input.Value<int>() == op_index + 1));
 
-                        JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element);
+                        JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element, op_index);
                         
                         if (res == null || Utils.automating == false) { // 执行失败
                             Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
@@ -245,7 +245,7 @@ namespace WinEvents {
                                           .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                inputsArray.Any(input => input.Value<int>() == op_index + 1));
 
-                    JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element);
+                    JObject res = RunSTAOperation(new_op, operations[op_index] as JObject, update_element, op_index);
                     if (res == null || Utils.automating == false) { // 执行失败
                         new_ops.Add(new_op);
                         Console.WriteLine($"--------- replay op {op_index + 1} {operations[op_index]["type"]} failed!!");
@@ -530,9 +530,9 @@ namespace WinEvents {
 
             List<JObject> new_inputs_param = new List<JObject>();
             foreach (int input in inputs) {
-                if (input > 0) {
+                if (input > 0 && input <= new_ops.Count) {
                     new_inputs_param.Add(new_ops[input - 1]["param"] as JObject);
-                } else {
+                } else if (input == 0) {
                     new_inputs_param.Add(new JObject() { { "iteration_number", iteration_number } });
                 }
             }
@@ -732,11 +732,14 @@ namespace WinEvents {
                 bool no_column_header = !((JObject)output_op["param"]["element"][0]["description"]).ContainsKey("column_header");
 
                 // new inputs
-                string new_inputs = new_inputs_param.Count == 1 ? $"new x: {get_param_string_infer(new_inputs_param[0])}"
-                                                                : $"new x1: {get_param_string_infer(new_inputs_param[0])}";
-                for (int i = 1; i < new_inputs_param.Count; i++) {
-                    new_inputs += "\n";
-                    new_inputs += $"new x{i + 1}: {get_param_string_infer(new_inputs_param[i])}";
+                string new_inputs = "";
+                if (new_inputs_param.Count > 0) {
+                    new_inputs = new_inputs_param.Count == 1 ? $"new x: {get_param_string_infer(new_inputs_param[0])}"
+                                                                    : $"new x1: {get_param_string_infer(new_inputs_param[0])}";
+                    for (int i = 1; i < new_inputs_param.Count; i++) {
+                        new_inputs += "\n";
+                        new_inputs += $"new x{i + 1}: {get_param_string_infer(new_inputs_param[i])}";
+                    }
                 }
 
                 // elements on screen
@@ -813,7 +816,7 @@ namespace WinEvents {
                             }
 
                             List<List<string>> type_group = new List<List<string>>() {
-                                { new List<string>() { "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD" } },
+                                { new List<string>() { "MAIN", "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD" } },
                                 { new List<string>() { "INPUT", "TEXTAREA" } },
                             };
 
@@ -1071,7 +1074,7 @@ namespace WinEvents {
 
 
 
-        JObject RunSTAOperation(JObject new_op, JObject old_op, bool update_element) {
+        JObject RunSTAOperation(JObject new_op, JObject old_op, bool update_element, int op_index) {
             //return true;
             // 创建一个TaskCompletionSource用于获取异步方法的结果
             var tcs = new TaskCompletionSource<JObject>();
@@ -1079,7 +1082,7 @@ namespace WinEvents {
             // 创建并配置一个新的STAThread
             Thread thread = new Thread(() =>
             {
-                run_operation(new_op, old_op, update_element).ContinueWith(t =>
+                run_operation(new_op, old_op, update_element, op_index).ContinueWith(t =>
                 {
                     if (t.IsFaulted) {
                         tcs.TrySetException(t.Exception);
@@ -1128,7 +1131,7 @@ namespace WinEvents {
         }
         */
         // 执行单个操作
-        public async Task<JObject> run_operation(JObject op, JObject old_op, bool update_element) {
+        public async Task<JObject> run_operation(JObject op, JObject old_op, bool update_element, int op_index) {
             if (op == null) return null;
             string type = op.Value<string>("type");
             string src = op.Value<string>("src");
@@ -1210,11 +1213,13 @@ namespace WinEvents {
                 if (is_desktop) {
                     UIController.windowFocusChange(true, null);
                 } else {
-                    JObject new_top_window = UIController.windowFocusChange(false, top_window);
-                    if (new_top_window != null) {
-                        // 更新top_window
-                        op["top_window"] = new_top_window;
-                    }
+                    //if (op_index == 0) {
+                        JObject new_top_window = UIController.windowFocusChange(false, top_window);
+                        if (new_top_window != null) {
+                            // 更新top_window
+                            op["top_window"] = new_top_window;
+                        }
+                    //}
                 }
                 Thread.Sleep(100);
             }

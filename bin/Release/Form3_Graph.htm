@@ -362,7 +362,9 @@
                                 portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
                                 // allow all kinds of links from and to this port
                                 fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
-                                toLinkable: true, toLinkableSelfNode: false, toLinkableDuplicates: true
+                                toLinkable: true, toLinkableSelfNode: false, toLinkableDuplicates: true,
+                                fromLinkableSelfNode: true,
+                                toLinkableSelfNode: true
                             },
 
                             new go.Binding("fill", "param_type", function (type) {
@@ -566,7 +568,7 @@
 
                     ),
 
-
+                     
 
 
                     //{ // this tooltip Adornment is shared by all nodes

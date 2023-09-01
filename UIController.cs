@@ -1408,7 +1408,7 @@ namespace WinEvents {
                     }
                     /*
                     if(target_autoid != ""){
-                         if (target_autoid != elementNode.Current.AutomationId) {
+                         if (target_autoid != elementNode.CurrentAutomationId) {
                                flag = false;
                          }
                     }
