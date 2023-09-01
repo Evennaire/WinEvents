@@ -136,9 +136,24 @@ namespace WinEvents
             return false;
         }
 
+        public static string RemoveQuotes(string str)
+        {
+            if (str.StartsWith("\"") || str.StartsWith("\'"))
+                str = str.Substring(1);
+            if (str.EndsWith("\"") || str.EndsWith("\'"))
+                str = str.Substring(0, str.Length - 1);
+            return str;
+
+        }
 
         public static bool add_category(string main_category, string sub_category, string example1, string example2)
         {
+            //去掉开头结尾的引号（gpt有时格式不好）
+            main_category = RemoveQuotes(main_category);
+            sub_category = RemoveQuotes(sub_category);
+            example1 = RemoveQuotes(example1);
+            example2 = RemoveQuotes(example2);
+            //开始修改
             Trace.WriteLine("【修改D】add_category: main_category=" + main_category + ", sub_category=" + sub_category + ", example1=" + example1 + ", example2=" + example2);
             string prompt = read_prompt_file();
             string category_pattern = $@"(\d)\.(\d)\.\s*{main_category}\.(.*?)Example:(.*?)\n";

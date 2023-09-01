@@ -582,7 +582,7 @@ namespace WinEvents {
                 if ((added_dependencies == null || added_dependencies.Count == 0) && (modified_dependencies == null || modified_dependencies.Count == 0))
                     Trace.WriteLine("用户没有修改，不用进行反思");
                 else
-                    ExecuteReflection(added_dependencies, modified_dependencies, user_feedback);
+                    ExecuteReflection(added_dependencies, modified_dependencies, user_feedback, 1);
             } else {
                 Console.WriteLine("updating task 未开启反思开关");
                 Console.Out.Flush();
@@ -595,7 +595,7 @@ namespace WinEvents {
             }
         }
 
-        public void ExecuteReflection(JArray added_dependencies, JArray modified_dependencies, string user_feedback)
+        public void ExecuteReflection(JArray added_dependencies, JArray modified_dependencies, string user_feedback, int times_of_try)
         {
             Trace.WriteLine("【反思模块】");
             // 如果没有增加/修改，不进行反思
@@ -658,10 +658,10 @@ namespace WinEvents {
                 // 处理gpt反思结果
                 Trace.WriteLine("【gpt_response】" + gpt_response);
                 //用于测试 start
-                //gpt_response = "4.suggestion(only output the choosen suggestion): \\nA.RULE-DATABASE.modify(4, If it's a select element action, you should only look for the relation between current Element's features with previous action's Text/ Element).content(If it's a select element action, you should always look for the relation between current Element's features with previous action's Text/ Element, even if it's the first time this type of action has occurred).[endA]";
+                //gpt_response = "4.suggestion(only output the chosen suggestion): \\nA.RULE-DATABASE.modify(4, If it's a select element action, you should only look for the relation between current Element's features with previous action's Text/ Element).content(If it's a select element action, you should always look for the relation between current Element's features with previous action's Text/ Element, even if it's the first time this type of action has occurred).[endA]";
                 //用于测试 end
                 string gpt_suggestion = "";
-                string pattern_suggestion = @"4\.suggestion(\(only output the choosen suggestion\))?[：:](.*)";
+                string pattern_suggestion = @"6\.suggestion(\(only output the chosen suggestion\))?[：:](.*)";
                 MatchCollection matches = Regex.Matches(gpt_response, pattern_suggestion, RegexOptions.Singleline);
                 if (matches.Count > 0){
                     gpt_suggestion = matches[0].Groups[2].Value;
@@ -712,6 +712,9 @@ namespace WinEvents {
                 MatchCollection matches_none = Regex.Matches(gpt_suggestion, pattern_none);
                 if (matches_none.Count > 0){
                     Trace.WriteLine("【修改E】none");
+                    //如果反思出none，最多尝试3次
+                    if (times_of_try <= 2)
+                        ExecuteReflection(added_dependencies, modified_dependencies, user_feedback, times_of_try + 1);
                 }
             });
         }
