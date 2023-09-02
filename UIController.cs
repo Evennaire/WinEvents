@@ -560,6 +560,21 @@ namespace WinEvents {
 
             }
 
+            // win11 excel
+            if (element.CurrentClassName == "EXCEL6" 
+                && element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) == null
+                && element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) == null)
+            {
+                var walker = cui.ControlViewWalker;
+                var parent = walker.GetParentElement(element);
+                IUIAutomationCondition condition = cui.CreatePropertyCondition(UIA_PropertyIds.UIA_AutomationIdPropertyId, "CellEdit");
+                var celledit = parent.FindFirst(TreeScope.TreeScope_Descendants, condition);
+                if (celledit != null)
+                {
+                    element = celledit;
+                }
+            }
+
 
             Utils.stopwatch.Stop();
             TimeSpan tt = Utils.stopwatch.Elapsed;

@@ -50,7 +50,7 @@ namespace WinEvents {
         double mouseVerticalPosition;
         double mouseHorizontalPosition;
         DateTime clickedTime;
-        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 500);// 500ms=0.5s
+        TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 400);// 400ms=0.4s
 
         //是否记录鼠标中键
         public bool record_middle = false;
