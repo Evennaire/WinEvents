@@ -538,6 +538,7 @@ namespace WinEvents {
                 element.type = type;
                 element.text = text;
                 element.name = name;
+                if (type == "DataItem" && autoid != "") element.name = autoid; // 对另一个版本的excel的单元格标号
                 element.left = left;
                 element.right = right;
                 element.top = top;
@@ -876,6 +877,7 @@ namespace WinEvents {
                     element_treenode.type = type;
                     element_treenode.text = text;
                     element_treenode.name = name;
+                    if (type == "DataItem" && autoid != "") element_treenode.name = autoid; // 对另一个版本的excel的单元格标号
                     element_treenode.left = left;
                     element_treenode.right = right;
                     element_treenode.top = top;
