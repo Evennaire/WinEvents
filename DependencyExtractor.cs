@@ -296,7 +296,7 @@ namespace WinEvents {
             } else {
                 for (int i = 0; i < infoCollection.GetActionCount(); i++) {
                     string content = infoCollection.GetActionContent(i);
-                    foreach (Match match in Regex.Matches(content, @"(\d+)=([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\d+)*(,iteration number)*)\)")) {
+                    foreach (Match match in Regex.Matches(content, @"(\d+)\s?=\s?([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\s?\d+)*(,\s?iteration number)*)\)")) {
                         int output = int.Parse(match.Groups[1].Value);
                         string className = match.Groups[2].Value;
                         string additional = match.Groups[3].Value;
