@@ -269,14 +269,19 @@ namespace WinEvents {
                         int output = int.Parse(match.Groups[1].Value);
                         string className = match.Groups[2].Value;
                         string additional = match.Groups[3].Value;
-                        string[] inputs_str = match.Groups[5].Value.Split(',');
+                        //string[] inputs_str = match.Groups[4].Value.Split(',');
                         List<int> inputs = new List<int>();
-                        foreach (string input in inputs_str) {
-                            if (input == "iteration number") {
+                        for (int j = 5; j < match.Groups.Count; j++) {
+                            string input = match.Groups[j].Value;
+                            if (input.Contains("iteration number")) {
                                 inputs.Add(0);
                             } else {
-                                inputs.Add(int.Parse(input));
+                                Match match_int = Regex.Match(input, @"\d+");
+                                if (match_int.Success) {
+                                    inputs.Add(int.Parse(match_int.Value));
+                                }
                             }
+
                         }
 
                         JObject function = new JObject();
@@ -300,15 +305,23 @@ namespace WinEvents {
                         int output = int.Parse(match.Groups[1].Value);
                         string className = match.Groups[2].Value;
                         string additional = match.Groups[3].Value;
-                        string[] inputs_str = match.Groups[5].Value.Split(',');
+                        string[] inputs_str = match.Groups[4].Value.Split(',');
+
                         List<int> inputs = new List<int>();
-                        foreach (string input in inputs_str) {
-                            if (input == "iteration number") {
+                        for (int j = 5; j < match.Groups.Count; j++) {
+                            string input = match.Groups[j].Value;
+                            if (input.Contains("iteration number")) {
                                 inputs.Add(0);
                             } else {
-                                inputs.Add(int.Parse(input));
+                                Match match_int = Regex.Match(input, @"\d+");
+                                if (match_int.Success) {
+                                    inputs.Add(int.Parse(match_int.Value));
+                                }
                             }
+
                         }
+
+
 
                         JObject function = new JObject();
                         function["output"] = output;
