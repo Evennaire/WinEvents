@@ -76,9 +76,9 @@ namespace WinEvents {
             });
 
             Task.WaitAll(task, task2);
-            Utils.append_file(_log_file_path, $"prompt1: {prompt_messages}");
+            //Utils.append_file(_log_file_path, $"prompt1: {prompt_messages}");
             Utils.append_file(_log_file_path, $"prompt1 res: {res}");
-            Utils.append_file(_log_file_path, $"prompt2: {prompt2}");
+            //Utils.append_file(_log_file_path, $"prompt2: {prompt2}");
             Utils.append_file(_log_file_path, $"prompt2 res: {res2}");
 
             // 为 data_arr 添加 standard

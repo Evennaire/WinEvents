@@ -868,14 +868,56 @@ namespace WinEvents {
 
         public void button_loop_Click(object sender, EventArgs e) {
 
-            if (load_file_path == "undefined") {
-                //load_file_path = "./log/test/log_1687251578863_event.json";
-                MessageBox.Show("未选择文件", "提示");
-                return;
-            }
+            //if (load_file_path == "undefined") {
+            //load_file_path = "./log/test/log_1687251578863_event.json";
+            //MessageBox.Show("未选择文件", "提示");
+            //return;
+            //}
+            string error_log_path = Utils.log_dir + "/runlog/error_log.txt";
+            int total_task_count = 39; //39
+            //List<int> tasks = new List<int> {28};
+            for (int i = 1; i <= total_task_count; i++) {
+            //foreach(int i in tasks) {
+                string task_dir_prefix = i.ToString();
+                if (i < 10)
+                    task_dir_prefix = "0"+i.ToString();
+                Trace.WriteLine($"task_dir_prefix ={task_dir_prefix}");
+                string log_filepath = Utils.log_dir + "/runlog/"+task_dir_prefix;
+                var task_dir_find = Directory.GetDirectories(Utils.log_dir)
+                                     .FirstOrDefault(dir => Path.GetFileName(dir).StartsWith(task_dir_prefix));
 
-            string event_filename = load_file_path;
-            string op_filename = event_filename.Replace("_event.json", "_op.json");
+                if (task_dir_find != null){
+                    // 在该文件夹中查找第一个以 "_event.json" 结尾的文件
+                    var event_filename = Directory.GetFiles(task_dir_find)
+                                             .FirstOrDefault(file => file.EndsWith("_event.json"));
+
+                    if (event_filename != null){
+                        Utils.append_file(error_log_path, $"${task_dir_prefix}$ 找到event文件{event_filename} 开头的文件夹。");
+                        Trace.WriteLine($"找到event文件{ event_filename}开头的文件夹。");
+                        string op_filename = event_filename.Replace("_event.json", "_op.json");
+                        string ui_filename = event_filename.Replace("_event.json", "_uitree.json");
+                        string data_filename = event_filename.Replace("_event.json", "_data.json");
+                        string graph_filename = event_filename.Replace("_event.json", "_graph.json");
+                        // 从event文件生成op文件
+                        OperationList op = new OperationList(event_filename, op_filename);
+                        // 调用UI模块挖掘单个operation语义信息，生成data文件
+                        UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename);
+                        // 调用gpt发现依赖关系，生成graph文件
+                        DependencyExtractor gpt_res = new DependencyExtractor(data_filename, graph_filename, log_filepath);
+                    }
+                    else{
+                        Utils.append_file(error_log_path, $"${task_dir_prefix}$ 在指定的文件夹中没有找到以 '_event.json' 结尾的文件。");
+                        Trace.WriteLine($"${task_dir_prefix}$ 在指定的文件夹中没有找到以 '_event.json' 结尾的文件。");
+                    }
+                }
+                else{
+                    Utils.append_file(error_log_path, $"${task_dir_prefix}$ 没有找到以 {task_dir_prefix} 开头的文件夹。");
+                    Trace.WriteLine($"${task_dir_prefix}$ 没有找到以 {task_dir_prefix} 开头的文件夹。");
+                }
+
+            }
+            //string event_filename = load_file_path;
+/*string op_filename = event_filename.Replace("_event.json", "_op.json");
             string ui_filename = event_filename.Replace("_event.json", "_uitree.json");
             string data_filename = event_filename.Replace("_event.json", "_data.json");
             string graph_filename = event_filename.Replace("_event.json", "_graph.json");
@@ -906,7 +948,7 @@ namespace WinEvents {
 
             update_app("GPT调用成功！");
 
-            show_task_graph(data_filename, graph_filename);
+            show_task_graph(data_filename, graph_filename);*/
         }
 
         public void choose_file() {

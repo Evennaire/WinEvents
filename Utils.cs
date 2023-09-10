@@ -31,7 +31,7 @@ namespace WinEvents {
 
         static public bool print_to_log_file = false;
         static public bool call_gpt = true;
-        static public bool do_prompt_reflection = true;
+        static public bool do_prompt_reflection = false;
 
         static public int max_iter_num = 100;
 
