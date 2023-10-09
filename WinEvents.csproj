@@ -62,41 +62,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ActionInfoCollection.cs" />
-    <Compile Include="Form5_EditIter.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form5_EditIter.Designer.cs">
-      <DependentUpon>Form5_EditIter.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Form7_FeedBack.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form7_FeedBack.Designer.cs">
-      <DependentUpon>Form7_FeedBack.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Form8_GlobalSettings.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form8_GlobalSettings.Designer.cs">
-      <DependentUpon>Form8_GlobalSettings.cs</DependentUpon>
-    </Compile>
-    <Compile Include="PromptEvolvement.cs" />
-    <Compile Include="Form6_SelectElement.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form6_SelectElement.Designer.cs">
-      <DependentUpon>Form6_SelectElement.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Runner.cs" />
     <Compile Include="UIController.cs" />
     <Compile Include="ChromeExtension.cs" />
-    <Compile Include="Form2_Loop.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form2_Loop.Designer.cs">
-      <DependentUpon>Form2_Loop.cs</DependentUpon>
-    </Compile>
-    <Compile Include="TaskGraph.cs" />
     <Compile Include="Utils.cs" />
     <Compile Include="GlobalHook.cs" />
     <Compile Include="Form1_Main.cs">
@@ -105,54 +72,14 @@
     <Compile Include="Form1_Main.Designer.cs">
       <DependentUpon>Form1_Main.cs</DependentUpon>
     </Compile>
-    <Compile Include="DependencyExtractor.cs" />
-    <Compile Include="Form3_Graph.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form3_Graph.Designer.cs">
-      <DependentUpon>Form3_Graph.cs</DependentUpon>
-    </Compile>
-    <Compile Include="LoopTask.cs" />
-    <Compile Include="Operation.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ScreenRecorder.cs" />
-    <Compile Include="ShowEvent.cs" />
-    <Compile Include="TaskRepository.cs" />
-    <Compile Include="Form4_TaskSelection.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form4_TaskSelection.Designer.cs">
-      <DependentUpon>Form4_TaskSelection.cs</DependentUpon>
-    </Compile>
     <Compile Include="TrayIcon.cs" />
-    <Compile Include="Form2_Loop_Panel.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
     <Compile Include="UIExtractor.cs" />
     <Compile Include="UITree.cs" />
-    <Compile Include="ImageRecognition.cs" />
-    <Compile Include="WordExtension.cs" />
     <EmbeddedResource Include="Form1_Main.resx">
       <DependentUpon>Form1_Main.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Form2_Loop.resx">
-      <DependentUpon>Form2_Loop.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Form3_Graph.resx">
-      <DependentUpon>Form3_Graph.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Form5_EditIter.resx">
-      <DependentUpon>Form5_EditIter.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Form6_SelectElement.resx">
-      <DependentUpon>Form6_SelectElement.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Form7_FeedBack.resx">
-      <DependentUpon>Form7_FeedBack.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Form8_GlobalSettings.resx">
-      <DependentUpon>Form8_GlobalSettings.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
@@ -164,9 +91,6 @@
       <DependentUpon>Resources.resx</DependentUpon>
       <DesignTime>True</DesignTime>
     </Compile>
-    <EmbeddedResource Include="Form4_TaskSelection.resx">
-      <DependentUpon>Form4_TaskSelection.cs</DependentUpon>
-    </EmbeddedResource>
     <None Include="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
@@ -249,14 +173,6 @@
       <Isolated>False</Isolated>
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </COMReference>
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Form5_EditIter.htm">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Form3_Graph.htm">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
