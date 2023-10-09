@@ -267,7 +267,7 @@ namespace WinEvents {
 
             // from ui path to ui list
             JArray ui_arr = (JArray)Utils.read_json(_ui_file_path);
-            var ui_dict = LoopTask.build_uitree_dict(ui_arr);
+            var ui_dict = build_uitree_dict(ui_arr);
 
             // 遍历op
             int tail = 0;
@@ -451,6 +451,21 @@ namespace WinEvents {
 
 
 
+        public static Dictionary<int, JObject> build_uitree_dict(JArray uitree) {
+            var dic = new Dictionary<int, JObject>();
+            foreach (JToken item in uitree.Children()) {
+                JObject ui_item = item as JObject;
+                if (ui_item.ContainsKey("event_index")) {
+                    JObject uitree_item = ui_item.Value<JObject>("uitree");
+                    if (!uitree_item.ContainsKey("event_index")) {
+                        uitree_item.Add("event_index", ui_item.Value<int>("event_index"));
+                    }
+
+                    dic.Add(ui_item.Value<int>("event_index"), uitree_item);
+                }
+            }
+            return dic;
+        }
 
 
 

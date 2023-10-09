@@ -62,14 +62,9 @@ namespace WinEvents {
 
         public string task_token = "undefined";
 
-        Form2_Loop task_form = null;
-        Form4_TaskSelection taskSelectionForm = null;
-        public Form3_Graph task_graph = null;
-        Form8_GlobalSettings settings_form = null;
 
 
         // execute
-        public Runner script = null;
         bool script_pause = true;
         
         // record screen
@@ -184,9 +179,6 @@ namespace WinEvents {
             if (Utils.extension != null) {
                 Utils.extension.stop();
             }
-            if (Utils.word_extension != null) {
-                Utils.word_extension.stop();
-            }
         }
 
         private void initialize() {
@@ -209,8 +201,8 @@ namespace WinEvents {
             /// 初始化chrome插件
             Utils.extension = new ChromeExtension(this);
             Utils.extension.start(50000);
-            Utils.word_extension = new WordExtension();
-            Utils.word_extension.start(50001);
+            //Utils.word_extension = new WordExtension();
+            //Utils.word_extension.start(50001);
 
             /// 记录文件
             if (!Directory.Exists(Utils.log_dir)) {
@@ -589,16 +581,6 @@ namespace WinEvents {
                 record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
             }
 
-            //和word通讯
-            if (top_window_info != null && top_window_info["autoids"] != null && top_window_info["autoids"].ToString() != "[]"
-                && top_window_info["autoids"][0]["name"] != null && top_window_info["autoids"][0]["name"].ToString().Contains(".docx")) { //判断是word类型
-                Trace.WriteLine("detect click in word window");
-                JObject msg = new JObject();
-                msg.Add("from", "winevents");
-                msg.Add("request", "word_info");
-                Utils.word_extension.send(msg.ToString());
-            }
-
             Utils.stopwatch.Stop();
             TimeSpan tt = Utils.stopwatch.Elapsed;
             double at = tt.TotalMilliseconds;
@@ -903,32 +885,34 @@ namespace WinEvents {
         }
 
         private void button_loop_trigger_Click(object sender, EventArgs e) {
-            if (btnUnInstall.Enabled == true) {
-                if (op_list == null || op_list.extraction == null) return;
-                /// 重新读取一下uitree
-                op_list.extraction.reset_uitree_dict(Utils.List2JArray(ui_list));
-                btnUnInstall_Click(null, null);
-                //btnUnInstall.Enabled = false;
-                //btnInstallHook.Enabled = true;
-                Thread.Sleep(1000);
-                task_form = new Form2_Loop(this);
-                task_form.run_trigger(op_list.extraction);
+          
+        }
 
 
-                /*
-                btnInstallHook_Click(null, null);
-                btnUnInstall.Enabled = true;
-                btnInstallHook.Enabled = false;
-                */
+        public void button_loop_Click(object sender, EventArgs e) {
 
-            } else {
-                if (load_file_path == "undefined") {
-                    MessageBox.Show("未选择文件!", "错误");
-                    return;
-                }
-                task_form = new Form2_Loop(this);
-                task_form.run(load_file_path, uitree_path);
+            if (load_file_path == "undefined") {
+                //load_file_path = "./log/test/log_1687251578863_event.json";
+                MessageBox.Show("未选择文件", "提示");
+                return;
             }
+
+            string event_filename = load_file_path;
+            string op_filename = event_filename.Replace("_event.json", "_op.json");
+            string ui_filename = event_filename.Replace("_event.json", "_uitree.json");
+            string data_filename = event_filename.Replace("_event.json", "_data.json");
+            string graph_filename = event_filename.Replace("_event.json", "_graph.json");
+            log_filepath = event_filename.Replace("_event.json", "_log.txt");
+            Console.WriteLine("====================== Start UIExtractor ======================");
+            Console.WriteLine(event_filename);
+            Console.Out.Flush();
+
+            update_app("正在分析任务...");
+
+            // 从event文件生成op文件
+            OperationList op = new OperationList(event_filename, op_filename);
+            // 调用UI模块挖掘单个operation语义信息，生成data文件
+            UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename);
 
         }
 
@@ -957,91 +941,12 @@ namespace WinEvents {
         }
 
         private void show_task_selection() {
-            Console.WriteLine("====================== show task repo ======================");
-            Console.Out.Flush();
-            if (taskSelectionForm == null) {
-                taskSelectionForm = new Form4_TaskSelection();
-            } else {
-                taskSelectionForm.refresh();
-            }
-            var res = taskSelectionForm.ShowDialog();
-
-            if (res == DialogResult.No) { // Edit
-                string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
-                task_path = Path.Combine(Utils.log_dir, task_path);
-                // 获取task_path里的op文件
-                if (Directory.Exists(task_path)) {
-                    string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
-                    string data_filename = "";
-                    if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
-
-                    string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
-                    string graph_filename = "";
-                    if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
-
-                    log_filepath = data_filename.Replace("_data.json", "_log.txt");
-
-                    show_task_graph(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
-                } else {
-                    MessageBox.Show("任务源文件已移除！", "提示");
-                    TaskRepository.DeleteTask(taskSelectionForm.SelectedTaskName);
-                    show_task_selection();
-
-                }
-
-
-            } else if (res == DialogResult.Yes) { // Run
-                Console.WriteLine("Task saved and run!");
-                string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
-                task_path = Path.Combine(Utils.log_dir, task_path);
-                string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
-                string graph_filename = "";
-                if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
-
-                if (graph_filename != "") {
-                    this.ActiveControl = null;
-                    execute_script(graph_filename);
-                    Console.WriteLine("Task Run!");
-                    Console.Out.Flush();
-
-                } else {
-                    MessageBox.Show("找不到任务图文件！");
-                }
-            } else {
-
-            }
+            
         }
 
 
         private void show_task_graph(string data_filename, string graph_filename, string task_name = "") {
-            Console.WriteLine("====================== Show graph ======================");
-            Console.Out.Flush();
-            if (task_graph == null) {
-                task_graph = new Form3_Graph();
-                var settings = new CefSettings();
-                settings.CefCommandLineArgs.Add("disable-web-security", "1");
-                Cef.Initialize(settings);
-            } else {
-                task_graph.Dispose();
-                task_graph = new Form3_Graph();
-            }
-            task_graph.init(data_filename, graph_filename, task_name:task_name, log_file:log_filepath);
-            task_graph.ShowDialog();
-
-            if (task_graph.DialogResult == DialogResult.OK) { // 执行
-                this.ActiveControl = null;
-                execute_script(graph_filename);
-                Console.WriteLine("Task Run!");
-                Console.Out.Flush();
-            } else {
-                Console.WriteLine("Task Saved!");
-                Console.Out.Flush();
-            }
-
-            /*
-            task_form = new Form2(this);
-            task_form.run(load_file_path, uitree_path);
-            */
+            
         }
 
 
@@ -1066,37 +971,7 @@ namespace WinEvents {
         }
 
         private async void execute_script_run(object graph_filename) {
-            Utils.semaphore = new SemaphoreSlim(0);
-            script = new Runner(this);
-            Utils.extension.start_chrome();
-            Utils.automating = true;
-            Thread.Sleep(100);
-            string res = await script.run((string)graph_filename);
-            script = null;
-            script_pause = true;
-            Utils.extension.stop_chrome();
-
-            if (Utils.automating) {
-                Utils.automating = false;
-                update_app("执行完毕");
-                hook_auto_control.Stop();
-                Console.WriteLine("====================== Stopping running script! ======================");
-                Console.Out.Flush();
-
-                Form7_FeedBack fb = new Form7_FeedBack(res);
-                fb.ShowDialog();
-                if (fb.DialogResult == DialogResult.OK) {
-                    Console.WriteLine(fb.res);
-                    Console.WriteLine(fb.success);
-                    Console.WriteLine(fb.feedback);
-                    Console.Out.Flush();
-                    if (log_filepath != "undefined") {
-                        Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
-                    }
-                }
-                fb.Dispose();
-                //MessageBox.Show(res, "Loop Helper");
-            }
+            
             
         }
 
@@ -1107,26 +982,9 @@ namespace WinEvents {
         /// <param name="sender"></param>
         /// <param name="e"></param>
         private void button_auto_pause_Click(object sender, EventArgs e) {
-            if (script != null) {
-                if (!script_pause) {
-                    script.pause = true;
-                    script_pause = true;
-                    button_auto_pause.BackgroundImage = Properties.Resources.image_play;
-                } else {
-                    script.resume = true;
-                    script_pause = false;
-                    button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
-                }
-            }
         }
 
         private void button_auto_skip_Click(object sender, EventArgs e) {
-            if (script != null) {
-                if (script.pause) {
-                    script.next = true;
-                }
-            }
-            //extension.send_test();
         }
 
         // 停止
@@ -1135,105 +993,18 @@ namespace WinEvents {
         }
 
         private void script_abort() {
-            if (execute_script_thread != null) {
-                Utils.extension.stop_chrome();
-                Utils.automating = false;
-                Console.WriteLine("semaphore released from script abort");
-                Console.Out.Flush();
-                //execute_script_thread.Abort();
-                execute_script_thread = null;
-                script = null;
-                script_pause = true;
-                this.Invoke((MethodInvoker)(() =>
-                {
-                    hook_auto_control.Stop();
-
-                }));
-                
-                update_app("执行中止");
-                Console.WriteLine("====================== Stopping running script from script abort! ======================");
-                Console.WriteLine("waiting semaphore: " + Utils.waiting_cnt);
-                Console.Out.Flush();
-                for (int i= 0; i < Utils.waiting_cnt; i ++) {
-                    Utils.semaphore.Release();
-                }
-                Utils.waiting_cnt = 0;
-
-
-                Form7_FeedBack fb = new Form7_FeedBack("自动执行已中止");
-                fb.ShowDialog();
-                if (fb.DialogResult == DialogResult.OK) {
-                    Console.WriteLine(fb.res);
-                    Console.WriteLine(fb.success);
-                    Console.WriteLine(fb.feedback);
-                    Console.Out.Flush();
-                    if (log_filepath != "undefined") {
-                        Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
-                    }
-                }
-                fb.Dispose();
-                //MessageBox.Show("自动执行已中止", "Loop Helper");
-            }
+            
         }
 
 
         /// 键盘控制自动执行流程（暂停，继续，跳过）
         private void Form1_KeyDown(object sender, KeyEventArgs e) {
-            //Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
-            try {
-                bool contains = false;
-                foreach (string key in down_keys_script_control) {
-                    if (key == e.KeyData.ToString()) {
-                        contains = true;
-                        break;
-                    }
-                }
-                if (!contains) {
-                    down_keys_script_control.Add(e.KeyData.ToString());
-                }
-            } catch { }
-
-            if (script != null) {
-                if (e.KeyCode == Keys.Delete) {
-                    if (!script_pause) {
-                        script.pause = true;
-                        script_pause = true;
-                        button_auto_pause.BackgroundImage = Properties.Resources.image_play;
-                        //button_auto_pause.Enabled = false;
-                    } else {
-                        script.resume = true;
-                        script_pause = false;
-                        button_auto_pause.BackgroundImage = Properties.Resources.image_pause;
-                        //button_auto_pause.Enabled = true;
-                    }
-
-                } else if (e.KeyCode == Keys.Right) {
-                    if (script.pause) {
-                        script.next = true;
-                    }
-                } else if (e.KeyCode == Keys.Escape) {
-                    if (down_keys_script_control.Contains("RShiftKey") || down_keys_script_control.Contains("LShiftKey")) {
-                        Console.WriteLine("!!! abort script from key shortcut");
-                        Console.Out.Flush();
-                        script_abort();
-                    }
-                }
+            
                     
-            }
 
         }
         private void Form1_KeyUp(object sender, KeyEventArgs e) {
-            //Console.WriteLine("!!!!!!!!!! " + e.KeyCode + " " + down_keys_script_control);
-            try {
-                foreach (string key in down_keys_script_control) {
-                    if (key == e.KeyData.ToString()) {
-                        down_keys_script_control.Remove(key);
-                        break;
-                    }
-                }
-            } catch (Exception x) {
-                MessageBox.Show("key up error: " + x.Message);
-            }
+
         }
 
 
@@ -1271,10 +1042,6 @@ namespace WinEvents {
         }
 
         public void global_settings() {
-            if (settings_form == null) {
-                settings_form = new Form8_GlobalSettings();
-            }
-            settings_form.ShowDialog();
         }
 
 

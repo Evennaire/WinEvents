@@ -115,61 +115,13 @@ namespace WinEvents {
                         }
 
                         new_event.Add("uncomplete", 0);
-                    } else if (mainForm != null && mainForm.task_graph != null && Utils.selecting) {
-                        // 选择参数
-                        if (jsonObject["type_from_chrome"].ToString() == "click") {
-                            mainForm.task_graph.on_chrome_element_clicked(jsonObject);
-                        }
-                        
                     }
 
                     
 
                 } else if (received["cmd"].ToString() == "AutomateDone") { 
-                    JObject jsonObject = (JObject)received["data"];// data: {op, success, new_element, new_top_window}
-                    string op = jsonObject["op"].ToString();
-                    bool success = (bool)jsonObject["success"];
-                    JObject new_element = jsonObject["new_element"] as JObject;
-                    JObject new_top_window = jsonObject["new_top_window"] as JObject;
-                    if (mainForm.script != null) {
-                        Console.WriteLine(mainForm.script.todo_type + " ==? " + op);
-                        Console.Out.Flush();
-                        if (Utils.automating && mainForm.script.todo_status == Runner.TODO_STATUS.TODO && (mainForm.script.todo_type == op || op == "Fail")) {
-                            if (success) {
-                                mainForm.script.todo_status = Runner.TODO_STATUS.SUCCESS;
-                            } else {
-                                mainForm.script.todo_status = Runner.TODO_STATUS.FAIL;
-                            }
 
-                            mainForm.script.element_info_chrome_sent_back = new_element;
-                            mainForm.script.new_top_window_chrome_sent_back = new_top_window;
-
-                            Thread.Sleep(100);
-                            if (mainForm!= null && mainForm.script != null) {
-                                Console.WriteLine(mainForm.script.todo_status.ToString());
-                                Console.Out.Flush();
-                            }
-                            //
-                            Console.WriteLine("semaphore released from AutomateDone");
-                            Console.Out.Flush();
-                            Utils.semaphore.Release();
-                            Utils.waiting_cnt -= 1;
-                        }
-                    }
                 } else if (received["cmd"].ToString() == "UITreeDone") {
-                    JObject jsonObject = (JObject)received["data"];// data: {op, success}
-                    JObject uitree = jsonObject["uitree"] as JObject;
-                    bool success = (bool)jsonObject["success"];
-                    if (mainForm.script != null && Utils.getting_uitree) {
-                        //Console.WriteLine(mainForm.script.todo_type + " " + op);
-                        mainForm.script.uitree = uitree;
-                        Utils.getting_uitree = false;
-
-                        Console.WriteLine("semaphore released from UITreeDone");
-                        Console.Out.Flush();
-                        Utils.semaphore.Release();
-                        Utils.waiting_cnt -= 1;
-                    }
                     
                 }
 
@@ -178,15 +130,6 @@ namespace WinEvents {
             } catch (Exception e) {
                 Console.WriteLine("exception: " + e.ToString());
                 Console.Out.Flush();
-                if (message == "undefined" && mainForm.script != null) {
-                    if (mainForm.script.todo_status == Runner.TODO_STATUS.TODO) {
-                        mainForm.script.todo_status = Runner.TODO_STATUS.FAIL;
-                    }
-                    Console.WriteLine("semaphore released from chrome extension excpetion");
-                    Console.Out.Flush();
-                    Utils.semaphore.Release();
-                    Utils.waiting_cnt -= 1;
-                }
             }
 
 

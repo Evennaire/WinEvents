@@ -27,7 +27,6 @@ namespace WinEvents {
         static public string global_log_path = Path.Combine(Application.StartupPath, ".\\log\\", "log.txt");
 
         static public ChromeExtension extension = null;
-        static public WordExtension word_extension = null;
 
         static public bool print_to_log_file = false;
         static public bool call_gpt = true;

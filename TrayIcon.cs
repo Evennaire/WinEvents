@@ -142,7 +142,7 @@ namespace WinEvents {
             mainForm.btnUnInstall_Click(null, null);
             mainForm.Show();
             Thread.Sleep(1000);
-            mainForm.button_loop_Click(null, null);
+            //mainForm.button_loop_Click(null, null);
             StopRecordMenuItem.Enabled = false;
             StartRecordMenuItem.Enabled = true;
         }

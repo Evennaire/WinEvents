@@ -62,6 +62,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ActionInfoCollection.cs" />
+    <Compile Include="Operation.cs" />
     <Compile Include="UIController.cs" />
     <Compile Include="ChromeExtension.cs" />
     <Compile Include="Utils.cs" />
