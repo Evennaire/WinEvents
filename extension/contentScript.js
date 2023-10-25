@@ -103,6 +103,12 @@ function record_action(e) {
 
     var text = document.getSelection()
     if (text != "" && e.target.contains(text.anchorNode)) { // 改成选择事件
+
+      var anode = e.target.querySelector("a");
+      if (anode) {
+        data["element"] = get_element_info(anode);
+      }
+      
       data["text"] = text.toString()
       data["type_from_chrome"] = "selectText"
     }
@@ -164,7 +170,8 @@ function get_element_info(element){
   for (var i = 0; i < element.childNodes.length; ++i)
     if (element.childNodes[i].nodeType === Node.TEXT_NODE 
         || element.childNodes[i].nodeName.toLowerCase() === "em" 
-        || element.childNodes[i].nodeName.toLowerCase() === "font")
+        || element.childNodes[i].nodeName.toLowerCase() === "font"
+        || element.childNodes[i].nodeName.toLowerCase() === "span")
       text += element.childNodes[i].textContent;
 
   /// 过滤冗余text
@@ -299,6 +306,17 @@ function readXPath(element) {
 
 
 
+function wait(ms) {
+  return new Promise((resolve, reject) => {
+      setTimeout(() => 
+          {
+              console.log("waiting ..");
+              resolve(ms)
+          },
+          ms
+      )
+  })
+}  
 
 
 /// Replay ///
@@ -348,12 +366,15 @@ chrome.runtime.onMessage.addListener(
       if (request.op === "Click") {
         retryCount = 0;
         findElement(request.param.element[0].origin_info.root_info,
-          function(element) {
+          async function(element) {
 
             var success = false
             var element_info = null
             if (element != null) {
               element_info = get_element_info(element)
+              window.scrollTo({top: element.getBoundingClientRect().top - 100, behavior: 'smooth'});
+              //element.scrollIntoView({ behavior: 'smooth' });
+              await wait(1000);
               //var savedTabIndex = element.getAttribute('tabindex')
               element.setAttribute('tabindex', '1')
               element.focus()
@@ -475,7 +496,7 @@ chrome.runtime.onMessage.addListener(
       } else if (request.op === "SelectText") {
         retryCount = 0;
         findElement(request.param.element[0].origin_info.root_info,
-          function(element) {
+          async function(element) {
 
             var success = false
             var element_info = element_info
@@ -529,6 +550,9 @@ chrome.runtime.onMessage.addListener(
                   selection.addRange(range);
                 } else {
                   console.log("select all")
+                  window.scrollTo({top: element.getBoundingClientRect().top - 100, behavior: 'smooth'});
+                  //element.scrollIntoView({ behavior: 'smooth' });
+                  await wait(1000);
                   selection.selectAllChildren(element);
                   //element.focus()
                 }

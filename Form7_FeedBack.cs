@@ -19,6 +19,13 @@ namespace WinEvents {
             this.TopMost = true;
             this.label_res.Text = _res;
             res = _res;
+
+            int x = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Width - this.Width;
+            int y = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Height - this.Height;
+            Point p = new Point(x/2, y/2);
+            this.PointToScreen(p);
+            this.Location = p;
+
         }
 
         private void button_ok_Click(object sender, EventArgs e) {

@@ -134,8 +134,8 @@ namespace WinEvents {
 
 
         public async Task<string> run(string graph_filename) {
-            string ret_str = "已为您执行完毕！";
-            mainForm.update_app("正在准备执行...");
+            string ret_str = "Automation Done";
+            mainForm.update_app("Automating...");
             JObject graph = Utils.read_json(graph_filename) as JObject;
             string task_type = graph.Value<string>("type");
             JArray operations = graph.Value<JArray>("operations");
@@ -165,7 +165,7 @@ namespace WinEvents {
 
                 // 先找出迭代点的参数列表
                 fill_iter_param_list(indexed_operations);
-                mainForm.update_app("正在执行...");
+                mainForm.update_app("Automating...");
                 for (int i = 0; i < iter_time; i++) {
                     int iteration_number = i + 2; // 用户已做是第一遍，自动执行从第二遍开始
                     Console.WriteLine($"====== iter number: {iteration_number}");
@@ -595,7 +595,7 @@ namespace WinEvents {
                         new_op["param"] = output_op["param"];
                         return new_op;
                     }
-                    string res = Utils.GPT.call_gpt_35(prompt_text_infer);
+                    string res = Utils.GPT.call_gpt_4(prompt_text_infer);
                     Console.WriteLine(res);
                     Console.Out.Flush();
                     Match match = Regex.Match(res, @"Text: ""([\s\S]+)""");
@@ -2380,6 +2380,7 @@ namespace WinEvents {
                 return true;
             }
             if (type == "SelectText") {
+                if (param.ContainsKey("text"))
                 selected_text_chrome = param["text"].ToString();
             } else {
                 selected_text_chrome = "";

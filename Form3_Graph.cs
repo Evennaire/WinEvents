@@ -41,7 +41,8 @@ namespace WinEvents {
         GlobalHook select_hook = null;
         public Form3_Graph() {
             InitializeComponent();
-            
+            this.Height = 840;
+            this.Width = 1500;
             chromiumWebBrowser1.Dock = DockStyle.Fill;
             chromiumWebBrowser1.JavascriptMessageReceived += OnBrowserJavascriptMessageReceived;
 
@@ -195,7 +196,9 @@ namespace WinEvents {
                     string[] paths = _data_filename.Split(separators);
                     string task_path = paths[paths.Length - 2];
                     if (TaskRepository.AddTask(task_name, task_path)) {
-                        MessageBox.Show("任务保存成功！", "提示");
+                        Form7_FeedBack fb = new Form7_FeedBack("Task Saved!");
+                        fb.ShowDialog();
+                        //MessageBox.Show("Task Saved!", "Info");
                         //Close_Form(DialogResult.No);
                     } else {
                         MessageBox.Show("任务保存失败，请检查任务是否重名", "提示");
@@ -661,7 +664,7 @@ namespace WinEvents {
                 //gpt_response = "4.suggestion(only output the chosen suggestion): \\nA.RULE-DATABASE.modify(4, If it's a select element action, you should only look for the relation between current Element's features with previous action's Text/ Element).content(If it's a select element action, you should always look for the relation between current Element's features with previous action's Text/ Element, even if it's the first time this type of action has occurred).[endA]";
                 //用于测试 end
                 string gpt_suggestion = "";
-                string pattern_suggestion = @"6\.suggestion(\(only output the chosen suggestion\))?[：:](.*)";
+                string pattern_suggestion = @"\.suggestion(\(only output the chosen suggestion\))?[：:](.*)";
                 MatchCollection matches = Regex.Matches(gpt_response, pattern_suggestion, RegexOptions.Singleline);
                 if (matches.Count > 0){
                     gpt_suggestion = matches[0].Groups[2].Value;
@@ -677,20 +680,20 @@ namespace WinEvents {
                 string pattern_none = @"E\.(NONE|none)\.?\s*?\[endE\]";
                 bool pattern_success = true;
                 // 对prompt进行修改
-                MatchCollection matches_modify_rule = Regex.Matches(gpt_suggestion, pattern_modify_rule);
+                MatchCollection matches_modify_rule = Regex.Matches(gpt_response, pattern_modify_rule);
                 if (matches_modify_rule.Count > 0){
                     int rule_index = int.Parse(matches_modify_rule[0].Groups[1].Value.Trim());
                     string rule_content_old = matches_modify_rule[0].Groups[2].Value.Trim();
                     string rule_content_new = matches_modify_rule[0].Groups[3].Value.Trim();
                     pattern_success &= PromptEvolvement.modify_rule(rule_index, rule_content_old, rule_content_new);
                 }
-                MatchCollection matches_add_rule = Regex.Matches(gpt_suggestion, pattern_add_rule);
+                MatchCollection matches_add_rule = Regex.Matches(gpt_response, pattern_add_rule);
                 if (matches_add_rule.Count > 0)
                 {
                     string new_rule = matches_add_rule[0].Groups[1].Value.Trim();
                     pattern_success &= PromptEvolvement.add_rule(new_rule);
                 }
-                MatchCollection matches_modify_category = Regex.Matches(gpt_suggestion, pattern_modify_category);
+                MatchCollection matches_modify_category = Regex.Matches(gpt_response, pattern_modify_category);
                 if (matches_modify_category.Count > 0){
                     string main_category_old = matches_modify_category[0].Groups[1].Value.Trim();
                     string sub_category_old = matches_modify_category[0].Groups[2].Value.Trim();
@@ -700,7 +703,7 @@ namespace WinEvents {
                     string example2 = matches_modify_category[0].Groups[6].Value.Trim();
                     pattern_success &= PromptEvolvement.modify_category(main_category_old, sub_category_old, main_category_new, sub_category_new, example1, example2);
                 }
-                MatchCollection matches_add_category = Regex.Matches(gpt_suggestion, pattern_add_category);
+                MatchCollection matches_add_category = Regex.Matches(gpt_response, pattern_add_category);
                 if (matches_add_category.Count > 0)
                 {
                     string main_category = matches_add_category[0].Groups[1].Value.Trim();
@@ -709,7 +712,7 @@ namespace WinEvents {
                     string example2 = matches_add_category[0].Groups[4].Value.Trim();
                     pattern_success &= PromptEvolvement.add_category(main_category, sub_category, example1, example2);
                 }
-                MatchCollection matches_none = Regex.Matches(gpt_suggestion, pattern_none);
+                MatchCollection matches_none = Regex.Matches(gpt_response, pattern_none);
                 if (matches_none.Count > 0){
                     Trace.WriteLine("【修改E】none");
                     //如果反思出none，最多尝试3次

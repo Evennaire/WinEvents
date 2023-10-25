@@ -1108,8 +1108,8 @@ namespace WinEvents {
                     } else if (((JObject)current_op["data"]["element"]).HasValues
                         && ((JObject)current_op["data"]["element"]).ContainsKey("autoids")
                         && ((JArray)current_op["data"]["element"]["autoids"]).Count > 1
-                        && current_op["data"]["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass"
-                        && current_op["data"]["element"]["autoids"][1]["control_type"].ToString() == "ToolBar") {
+                        && (current_op["data"]["element"]["autoids"][1]["classname"].ToString() == "MSTaskListWClass"
+                        || current_op["data"]["element"]["autoids"][0]["classname"].ToString() == "MSTaskListWClass")) {
                         /// 点击任务栏，原本是WindowFoChange，现在删除
                         op_list.Remove(current_op);
                         return true;

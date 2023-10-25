@@ -884,14 +884,14 @@ namespace WinEvents {
             Console.WriteLine(event_filename);
             Console.Out.Flush();
 
-            update_app("正在分析任务...");
+            update_app("Analyzing the task...");
 
             // 从event文件生成op文件
             OperationList op = new OperationList(event_filename, op_filename); 
             // 调用UI模块挖掘单个operation语义信息，生成data文件
             UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename);
 
-            update_app("耐心等待GPT结果...");
+            update_app("Wait for the result...");
             Console.WriteLine("====================== Start DependencyExtractor ======================");
             Console.Out.Flush();
             // 调用gpt发现依赖关系，生成graph文件
@@ -904,7 +904,7 @@ namespace WinEvents {
             Console.WriteLine("Dependency Extractor time (s): " + at.ToString());
             Console.Out.Flush();
 
-            update_app("GPT调用成功！");
+            update_app("Task graph generated!");
 
             show_task_graph(data_filename, graph_filename);
         }
@@ -1127,12 +1127,12 @@ namespace WinEvents {
 
             if (Utils.automating) {
                 Utils.automating = false;
-                update_app("执行完毕");
+                update_app("Automation Done");
                 hook_auto_control.Stop();
                 Console.WriteLine("====================== Stopping running script! ======================");
                 Console.Out.Flush();
-
-                Form7_FeedBack fb = new Form7_FeedBack(res);
+                
+                Form7_FeedBack fb = new Form7_FeedBack("Automation Done!");
                 fb.ShowDialog();
                 if (fb.DialogResult == DialogResult.OK) {
                     Console.WriteLine(fb.res);
@@ -1144,7 +1144,7 @@ namespace WinEvents {
                     }
                 }
                 fb.Dispose();
-                //MessageBox.Show(res, "Loop Helper");
+                //MessageBox.Show("Automation Done!", "TaskMind", MessageBoxButtons.OK);
             }
             
         }

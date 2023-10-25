@@ -17,7 +17,7 @@ namespace WinEvents {
                     return false;
                 }
             }
-
+            return true; // 需要检查slot参数则注释该行
             // 2. 检查是否有未设置的slot参数
             foreach (JObject op in operations) {
                 if (op["param_type"].ToString() == "slot") {
@@ -171,8 +171,9 @@ namespace WinEvents {
                     // 如果该节点是任何Semantic dependencies的input且不为任何Semantic dependencies的output，则是slot
                     // 如果是slot且iterable，则为iterative
                     foreach (var dependency in dependencies_normal) {
-                        if (dependency["type"].ToString() == "Structure" &&
-                            dependency["additional"].ToString() == "same window") {
+                        if (dependency["type"].ToString() == "Structure" 
+                            //&& dependency["additional"].ToString() == "same window"
+                            ) {
                             continue;
                         }
 

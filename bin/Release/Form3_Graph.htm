@@ -109,17 +109,17 @@
 <body>
     <div>
         <div class="task-container">
-            <div>任务类型Task Type：</div>
+            <div>Task Type：</div>
             <form>
-                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">普通Normal</label></div>
-                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">循环Iterative</label></div>
+                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">Normal</label></div>
+                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">Iterative</label></div>
             </form>
         </div>
     </div>
 
     <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 400px; overflow-x: auto;"></div>
     <div style="">
-        <div id="evaluation_form" class="evaluation_form">
+        <!--div id="evaluation_form" class="evaluation_form">
             <label class="input-field">生成的任务流程图是否符合您的任务需求？</label>
             <label class="input-field">Does the task graph meet your need?</label>
             <select id="evaluationSelect" class="evaluation-select">
@@ -127,14 +127,14 @@
                 <option value="need_many_modifications">需要修改很多Need to change a lot</option>
                 <option value="not_fit">完全不符合/看不懂Not fit/I cannot understand</option>
             </select>
-        </div>
+        </!--div-->
 
         <div id="task_config" class="input-button-container">
-            <label class="input-field">任务名Task Name：</label>
+            <label class="input-field">Task Name: </label>
             <input id="taskName" type="text" class="taskname-input">
             <div id="buttons" class="button-container">
-                <button id="saveButton" class="rounded-button">保存Save</button>
-                <button id="runButton" class="rounded-button">运行Run!</button>
+                <button id="saveButton" class="rounded-button">Save</button>
+                <button id="runButton" class="rounded-button">Run!</button>
             </div>
         </div>
     </div>
@@ -455,7 +455,7 @@
                                         return false;
                                     }
                                 }),
-
+                                
                             ),
 
                             $(go.Panel, "Vertical",  // Position the text blocks vertically
@@ -471,9 +471,10 @@
                                         width: 100,  // 文本框的宽度
                                         //height: 30,
                                         textAlign: "center",  // 居中对齐
-                                        font: "16px sans-serif",  // 文本框字体样式
+                                        font: "14px sans-serif",  // 文本框字体样式
                                         //text: "ceshi:sfklafjdklsajfklsdjfkldfj",
                                         wrap: go.TextBlock.None,
+                                        //layerName: "Foreground",
                                     },
                                     new go.Binding("text", "slot_text").makeTwoWay(),
                                     new go.Binding("visible", "", function (data) {
@@ -889,7 +890,7 @@
                                         { click: function (e, obj) { set_slot(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '取消参数入口Cancel Slot', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: 'Cancel Slot', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.param_type === "slot") return true;
                                             else return false;
@@ -897,7 +898,7 @@
                                         { click: function (e, obj) { unset_slot(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '开启循环Set as Iterative', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: 'Set as Iterative', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.iterable === "true" && data.param_type !== "iter") return true;
                                             else return false;
@@ -905,7 +906,7 @@
                                         { click: function (e, obj) { set_iter(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '取消循环Cancel Iteration', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: 'Cancel Iteration', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.param_type === "iter") return true;
                                             else return false;
@@ -913,7 +914,7 @@
                                         { click: function (e, obj) { unset_iter(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '查看/编辑循环列表Check Iterative List', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: 'Check Iterative List', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "iterable", function (s) {
                                             if (s === "true") return true;
                                             else return false;
@@ -921,7 +922,7 @@
                                         { click: function (e, obj) { edit_iter(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '删除Delete', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: 'Delete', alignment: go.Spot.Left, margin: 4, },),
                                         { click: function (e, obj) { deleteNode(obj); } }
                                     ),
                                 ),
@@ -1101,7 +1102,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightblue' }
                             ),
-                            $(go.TextBlock, '普通Normal',  // 文字
+                            $(go.TextBlock, 'Normal',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1110,7 +1111,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightgreen' }
                             ),
-                            $(go.TextBlock, '参数Slot',  // 文字
+                            $(go.TextBlock, 'Slot',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1119,7 +1120,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: '#f0b6b7ff' }
                             ),
-                            $(go.TextBlock, '循环Iteration',  // 文字
+                            $(go.TextBlock, 'Iterative',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1262,7 +1263,7 @@
                 var json = myDiagram.model.toJson();
                 var task_name = document.getElementById('taskName').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
+                var feedback = "fit";//document.getElementById("evaluationSelect").value;
                 var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
@@ -1277,7 +1278,7 @@
                 var json = myDiagram.model.toJson();
                 var task_name = document.getElementById('taskName').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
+                var feedback = "fit";//document.getElementById("evaluationSelect").value;
                 var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
