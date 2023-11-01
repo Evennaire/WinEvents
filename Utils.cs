@@ -34,6 +34,8 @@ namespace WinEvents {
 
         static public int max_iter_num = 100;
 
+        static public int record_delay_ms = 200;
+
         // dp for loop extraction online
         static public int WINDOW_SIZE = 50;
 

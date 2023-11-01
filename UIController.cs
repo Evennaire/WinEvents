@@ -766,7 +766,7 @@ namespace WinEvents {
 
 
         static public void thread_run(List<JObject> ui_list, int event_index, string task_token, Form1_Main form) {
-            Thread.Sleep(200);
+            Thread.Sleep(Utils.record_delay_ms);
 
             Thread t = null;
             Task task = Task.Run(() => {
@@ -782,7 +782,7 @@ namespace WinEvents {
                     alltime.Stop();
                     TimeSpan tt = alltime.Elapsed;
                     double at = tt.TotalMilliseconds;
-                    //Console.WriteLine("RECORD total run time: " + at.ToString());
+                    Console.WriteLine("RECORD total run time: " + at.ToString());
                 } catch (AccessViolationException) {
                     //Console.WriteLine("RECORD canceled");
                 }
@@ -804,12 +804,12 @@ namespace WinEvents {
             if (task_token != null) {
                 string this_frame = UITree.capture_screen(task_token, event_idx);
             }
-            List<string> disabled_process = new List<string> { 
-                "WeChat", 
-                "Notion", 
-                "Code",  
-                "Typora",
-                "MATLAB",
+            List<string> disabled_process = new List<string> {
+                //"WeChat", 
+                //"Notion", 
+                //"Code",  
+                //"Typora",
+                //"MATLAB",
             };
 
             // get top window
