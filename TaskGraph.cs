@@ -222,7 +222,7 @@ namespace WinEvents {
                     if (isIter) {
                         op_data["param_type"] = "iter";
                     } else if (isSlot) {
-                        op_data["param_type"] = "slot";
+                        op_data["param_type"] = "normal";
                     } else {
                         op_data["param_type"] = "normal";
                     }

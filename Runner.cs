@@ -202,9 +202,9 @@ namespace WinEvents {
                         bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>() != "same window"))
                                               .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                    inputsArray.Any(input => input.Value<int>() == op_index));
-
+                        Console.WriteLine("!!!Update element:" + update_element);
                         JObject res = RunSTAOperation(new_op, indexed_operations[op_index], update_element, op_index);
-                        
+                        Console.WriteLine("!!!Update element res:" + op_index + " " + res);
                         if (res == null || Utils.automating == false) { // 执行失败
                             Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} failed!!");
                             Console.Out.Flush();
@@ -547,7 +547,7 @@ namespace WinEvents {
                     new_inputs_param.Add(new JObject() { { "iteration_number", iteration_number } });
                 }
             }
-
+            
 
 
             if (type == "Text") {
@@ -809,7 +809,7 @@ namespace WinEvents {
 
                         ElementTree element_tree = UIExtractor.ui2tree(uitree, process_name);
                         List<TreeNode> elements_textonly = new List<TreeNode>();
-
+                        element_tree.print();
                         /// 过滤
                         for (int i = 0; i < element_tree.elements_textonly.Count; i++) {
                             // 对于excel，过滤掉text为空且（description没有column_header）的
@@ -827,7 +827,7 @@ namespace WinEvents {
                             }
 
                             List<List<string>> type_group = new List<List<string>>() {
-                                { new List<string>() { "MAIN", "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD" } },
+                                { new List<string>() { "MAIN", "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD", "SPAN" } },
                                 { new List<string>() { "INPUT", "TEXTAREA" } },
                             };
 
@@ -887,8 +887,8 @@ namespace WinEvents {
                             new_op["param"] = output_op["param"];
                             return new_op;
                         }
-                        Thread.Sleep(1000);
-                        string res = Utils.GPT.call_gpt_4(prompt_element_infer, max_tokens: 256);
+                        Thread.Sleep(500);
+                        string res = Utils.GPT.call_gpt_4(prompt_element_infer, model: "gpt-4-1106-preview");
                         Console.WriteLine(res);
                         Console.Out.Flush();
 
@@ -1399,6 +1399,7 @@ namespace WinEvents {
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
                             succeeded = select_text(element, update_element);
+                            param["text"] = element["text"];
                         }
                         break;
                     default:

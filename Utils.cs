@@ -31,7 +31,7 @@ namespace WinEvents {
 
         static public bool print_to_log_file = false;
         static public bool call_gpt = true;
-        static public bool do_prompt_reflection = true;
+        static public bool do_prompt_reflection = false;
 
         static public int max_iter_num = 100;
 
@@ -169,11 +169,11 @@ namespace WinEvents {
                 return encoded.Count;
             }
 
-            public static string call_gpt_4(string prompt, int max_tokens=2048, int api_idx=0) {
+            public static string call_gpt_4(string prompt, int max_tokens=2048, int api_idx=0, string model="gpt-4-0613") {
                 int token_num = get_token_num(prompt);
                 Console.WriteLine("token num: " + token_num);
                 Console.Out.Flush();
-                if (token_num > token_limit_4) {
+                if (model == "gpt-4-0613" && token_num > token_limit_4) {
                     Console.Error.WriteLine("callGPT错误：token长度超过限制");
                     Console.Out.Flush();
                     return "";
@@ -193,7 +193,7 @@ namespace WinEvents {
                 };
 
                 JObject request_obj = new JObject() {
-                    { "model" , "gpt-4-0613"},
+                    { "model" , model},
                     { "messages", new JArray() {messages } },
                     { "temperature", 1 },
                     { "max_tokens", max_tokens },
