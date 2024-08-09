@@ -94,7 +94,7 @@
             this.btnUnInstall.AutoEllipsis = true;
             this.btnUnInstall.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnUnInstall.BackgroundImage")));
             this.btnUnInstall.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.btnUnInstall.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.btnUnInstall.Font = new System.Drawing.Font("Microsoft YaHei", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
             this.btnUnInstall.Location = new System.Drawing.Point(85, 16);
             this.btnUnInstall.Name = "btnUnInstall";
             this.btnUnInstall.Size = new System.Drawing.Size(40, 40);
@@ -107,7 +107,7 @@
             this.btnInstallHook.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.btnInstallHook.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnInstallHook.BackgroundImage")));
             this.btnInstallHook.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.btnInstallHook.Font = new System.Drawing.Font("微软雅黑", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.btnInstallHook.Font = new System.Drawing.Font("Microsoft YaHei", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
             this.btnInstallHook.Location = new System.Drawing.Point(15, 16);
             this.btnInstallHook.Name = "btnInstallHook";
             this.btnInstallHook.Size = new System.Drawing.Size(40, 40);
@@ -119,7 +119,7 @@
             // 
             this.label_process.AutoSize = true;
             this.label_process.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label_process.Font = new System.Drawing.Font("微软雅黑", 10.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.label_process.Font = new System.Drawing.Font("Microsoft YaHei", 10.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.label_process.Location = new System.Drawing.Point(283, 0);
             this.label_process.Name = "label_process";
             this.label_process.Size = new System.Drawing.Size(105, 72);
@@ -133,7 +133,7 @@
             this.button_loop.AutoEllipsis = true;
             this.button_loop.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop.BackgroundImage")));
             this.button_loop.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_loop.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_loop.Font = new System.Drawing.Font("Microsoft YaHei", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
             this.button_loop.Location = new System.Drawing.Point(155, 16);
             this.button_loop.Name = "button_loop";
             this.button_loop.Size = new System.Drawing.Size(40, 40);
@@ -147,7 +147,7 @@
             this.button_repo.AutoEllipsis = true;
             this.button_repo.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_repo.BackgroundImage")));
             this.button_repo.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_repo.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_repo.Font = new System.Drawing.Font("Microsoft YaHei", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
             this.button_repo.Location = new System.Drawing.Point(225, 16);
             this.button_repo.Name = "button_repo";
             this.button_repo.Size = new System.Drawing.Size(40, 40);
@@ -179,11 +179,11 @@
             // 
             this.textBox_auto.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.textBox_auto.Cursor = System.Windows.Forms.Cursors.Arrow;
-            this.textBox_auto.Font = new System.Drawing.Font("微软雅黑 Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.textBox_auto.Font = new System.Drawing.Font("Microsoft YaHei Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBox_auto.Location = new System.Drawing.Point(3, 3);
             this.textBox_auto.Name = "textBox_auto";
             this.textBox_auto.ReadOnly = true;
-            this.textBox_auto.Size = new System.Drawing.Size(147, 39);
+            this.textBox_auto.Size = new System.Drawing.Size(147, 27);
             this.textBox_auto.TabIndex = 2;
             this.textBox_auto.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
@@ -245,7 +245,7 @@
             this.button_loop_trigger.AutoEllipsis = true;
             this.button_loop_trigger.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_loop_trigger.BackgroundImage")));
             this.button_loop_trigger.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_loop_trigger.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_loop_trigger.Font = new System.Drawing.Font("Microsoft YaHei", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
             this.button_loop_trigger.Location = new System.Drawing.Point(313, 3);
             this.button_loop_trigger.Name = "button_loop_trigger";
             this.button_loop_trigger.Size = new System.Drawing.Size(32, 1);
@@ -258,7 +258,7 @@
             this.label_loop_info.AutoSize = true;
             this.label_loop_info.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.label_loop_info.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label_loop_info.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.label_loop_info.Font = new System.Drawing.Font("Microsoft YaHei", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.label_loop_info.Location = new System.Drawing.Point(3, 0);
             this.label_loop_info.Name = "label_loop_info";
             this.label_loop_info.Size = new System.Drawing.Size(262, 1);
@@ -268,13 +268,13 @@
             // 
             // Form1_Main
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(24F, 50F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(15F, 31F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
             this.BackColor = System.Drawing.Color.MintCream;
             this.ClientSize = new System.Drawing.Size(397, 78);
             this.Controls.Add(this.tableLayoutPanel8);
-            this.Font = new System.Drawing.Font("微软雅黑", 13.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.Font = new System.Drawing.Font("Microsoft YaHei", 13.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.ForeColor = System.Drawing.SystemColors.ControlText;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(13);

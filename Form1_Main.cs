@@ -879,6 +879,7 @@ namespace WinEvents {
             string ui_filename = event_filename.Replace("_event.json", "_uitree.json");
             string data_filename = event_filename.Replace("_event.json", "_data.json");
             string graph_filename = event_filename.Replace("_event.json", "_graph.json");
+            string goal_filename = Path.Combine(Path.GetDirectoryName(event_filename), "log_goal.txt");
             log_filepath = event_filename.Replace("_event.json", "_log.txt");
             Console.WriteLine("====================== Start UIExtractor ======================");
             Console.WriteLine(event_filename);
@@ -906,7 +907,7 @@ namespace WinEvents {
 
             update_app("GPT调用成功！");
 
-            show_task_graph(data_filename, graph_filename);
+            show_task_graph(data_filename, graph_filename, goal_filename);
         }
 
         public void choose_file() {
@@ -1028,9 +1029,13 @@ namespace WinEvents {
                     string graph_filename = "";
                     if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
 
+                    string[] goalFiles = Directory.GetFiles(task_path, "*_goal.txt");
+                    string goal_filename = "";
+                    if (goalFiles.Length > 0) { goal_filename = goalFiles[0]; }
+
                     log_filepath = data_filename.Replace("_data.json", "_log.txt");
 
-                    show_task_graph(data_filename, graph_filename, taskSelectionForm.SelectedTaskName);
+                    show_task_graph(data_filename, graph_filename, goal_filename, taskSelectionForm.SelectedTaskName);
                 } else {
                     MessageBox.Show("任务源文件已移除！", "提示");
                     TaskRepository.DeleteTask(taskSelectionForm.SelectedTaskName);
@@ -1047,9 +1052,13 @@ namespace WinEvents {
                 string graph_filename = "";
                 if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
 
+                string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
+                string data_filename = "";
+                if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
+
                 if (graph_filename != "") {
                     this.ActiveControl = null;
-                    execute_script(graph_filename);
+                    execute_script(data_filename, graph_filename);
                     Console.WriteLine("Task Run!");
                     Console.Out.Flush();
 
@@ -1062,7 +1071,7 @@ namespace WinEvents {
         }
 
 
-        private void show_task_graph(string data_filename, string graph_filename, string task_name = "") {
+        private void show_task_graph(string data_filename, string graph_filename, string goal_filename, string task_name = "") {
             Console.WriteLine("====================== Show graph ======================");
             Console.Out.Flush();
             if (task_graph == null) {
@@ -1079,7 +1088,13 @@ namespace WinEvents {
 
             if (task_graph.DialogResult == DialogResult.OK) { // 执行
                 this.ActiveControl = null;
-                execute_script(graph_filename);
+                execute_script(data_filename, graph_filename);
+                Console.WriteLine("Task Run!");
+                Console.Out.Flush();
+            } else if (task_graph.DialogResult == DialogResult.Retry) { // GPT执行
+                Console.WriteLine("Task saved and run with off-the-shelf GPT!");
+                this.ActiveControl = null;
+                execute_script(data_filename, graph_filename, goal_filename, is_gpt: true);
                 Console.WriteLine("Task Run!");
                 Console.Out.Flush();
             } else {
@@ -1101,7 +1116,7 @@ namespace WinEvents {
 
         /// 执行脚本
         Thread execute_script_thread = null;
-        public void execute_script(string graph_filename) {
+        public void execute_script(string data_filename, string graph_filename, string goal_filename="", bool is_gpt = false) {
             Console.WriteLine("====================== Start running script! ======================");
             Console.Out.Flush();
             script_pause = false;
@@ -1109,11 +1124,19 @@ namespace WinEvents {
             bool r = hook_auto_control.Start();
             if (!r) Console.Error.WriteLine("!!!!!!!!!!!hook_auto_control start failed!!!!!!!!!!");
             Console.Out.Flush();
-            execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run));
-            execute_script_thread.SetApartmentState(ApartmentState.STA);
-            execute_script_thread.Start((object)graph_filename);
+            if (is_gpt) {
+                execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run_gpt));
+                execute_script_thread.SetApartmentState(ApartmentState.STA);
+                execute_script_thread.Start(new List<string> { data_filename, graph_filename, goal_filename });
+            } else {
+                execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run));
+                execute_script_thread.SetApartmentState(ApartmentState.STA);
+                execute_script_thread.Start(graph_filename);
+            }
+           
         }
 
+        // TaskMind方法执行
         private async void execute_script_run(object graph_filename) {
             Utils.semaphore = new SemaphoreSlim(0);
             script = new Runner(this);
@@ -1147,6 +1170,38 @@ namespace WinEvents {
                 //MessageBox.Show(res, "Loop Helper");
             }
             
+        }
+
+        // 用现成的GPT直接执行
+        private async void execute_script_run_gpt(object data) {
+            List<string> datalist = data as List<string>;
+            string data_filename = datalist[0];
+            string graph_filename = datalist[1];
+            string goal_filename = datalist[2];
+            string goal = "";
+            if (goal_filename != "" && File.Exists(goal_filename)) {
+                goal = File.ReadAllText(goal_filename);
+            } else {
+                Console.WriteLine("Goal file does not exist: " + goal_filename);
+            }
+
+            Utils.semaphore = new SemaphoreSlim(0);
+            script = new Runner(this);
+            Utils.extension.start_chrome();
+            Utils.automating = true;
+            Thread.Sleep(100);
+            string res = await script.run_gpt(data_filename, graph_filename, goal);
+            script = null;
+            script_pause = true;
+            Utils.extension.stop_chrome();
+
+            if (Utils.automating) {
+                Utils.automating = false;
+                update_app(res);
+                hook_auto_control.Stop();
+                Console.WriteLine("====================== Stopping running script! ======================");
+                Console.Out.Flush();
+            }
         }
 
 

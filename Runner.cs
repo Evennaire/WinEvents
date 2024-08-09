@@ -28,6 +28,7 @@ using System.Collections;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.TextBox;
 using Emgu.CV.Stitching;
 using SharpToken;
+using System.Xml.Linq;
 
 namespace WinEvents {
     public class Runner {
@@ -130,6 +131,416 @@ namespace WinEvents {
                 scope: TreeScope.TreeScope_Children,
                 cacheRequest: null,
                 handler: onWindowOpened);
+        }
+
+
+
+        public string get_windows(JArray windows) {
+            //{
+            //    "process_name": < string >,
+            //    "title" ?: < string >,
+            //    "top_tab" ?: { // proccess_name == "Chrome"时才有
+            //        "tab_id": < long >,
+            //        "tab_url": < string >,
+            //        "tab_title": < string >
+            //    }
+            //}
+            string ret = "";
+            int id = 0;
+            foreach (JToken token in windows) {
+                JObject window = token as JObject;
+                string title = "";
+                if (window.ContainsKey("title")) {
+                    title += window["title"].ToString();
+                } 
+                if (window.ContainsKey("top_tab")) {
+                    title += window["top_tab"]["tab_title"].ToString();
+                }
+                ret += $"[id={id}, {window["process_name"]}, {title}]\n";
+                id++;
+            }
+            return ret;
+        }
+
+        public async Task<Tuple<List<TreeNode>, string>> get_elements(JObject top_window) {
+
+            if (top_window != null && top_window.ContainsKey("process_name")) {
+                string process_name = top_window["process_name"].ToString();
+                // 切换
+                UIController.windowFocusChange(false, top_window);
+                List<JObject> ui_list = new List<JObject>();
+                JObject target_top_window = null;
+                if (top_window.ContainsKey("title"))
+                    target_top_window = top_window;
+
+                if (process_name == "Chrome") {
+                    Thread.Sleep(2500);
+                    JObject send_op = new JObject {
+                            { "type", "uitree" },
+                            { "op", "" },
+                            { "param", "" }
+                        };
+                    this.uitree = null;
+                    if (Utils.automating) {
+                        Utils.getting_uitree = true;
+                        Utils.extension.send(send_op.ToString(formatting: Formatting.None));
+
+                        // 信号量阻塞
+                        Utils.waiting_cnt += 1;
+                        await Utils.semaphore.WaitAsync();
+                    }
+
+                    if (this.uitree != null) {
+                        ui_list.Add(new JObject() { { "uitree", this.uitree } });
+                    }
+
+
+                } else {
+                    // 获取element列表
+                    Thread.Sleep(2500);
+                    Stopwatch alltime = new Stopwatch();
+                    alltime.Start();
+
+                    var element_arr = UIController.cache_uitree(target_top_window: target_top_window);
+                    UIController.record_uitree_run(element_arr, ui_list);
+
+                    alltime.Stop();
+                    TimeSpan tt = alltime.Elapsed;
+                    double at = tt.TotalMilliseconds;
+                    Console.WriteLine("RECORD total run time: " + at.ToString());
+                    Console.Out.Flush();
+                }
+
+
+
+                if (ui_list.Count > 0 && ui_list[0].ContainsKey("uitree")) {
+                    JObject uitree = ui_list[0]["uitree"] as JObject;
+
+                    ElementTree element_tree = UIExtractor.ui2tree(uitree, process_name);
+                    List<TreeNode> elements_textonly = new List<TreeNode>();
+                    //element_tree.print();
+                    /// 过滤
+                    for (int i = 0; i < element_tree.elements.Count; i++) {
+                        // 对于excel，过滤掉text为空且（description没有column_header）的
+                        if (process_name == "EXCEL") {
+                            if (element_tree.elements[i].text == "") {
+                                if (!(element_tree.elements[i].description.ContainsKey("column_header")
+                                     //&& elements_textonly[i].description.ContainsKey("other_properties")
+                                     ) && element_tree.elements[i].type == "DataItem") {
+                                    continue;
+                                }
+                            }
+                            //if (no_column_header && element_tree.elements_textonly[i].description.ContainsKey("column_header")) {
+                            //    continue;
+                            //}
+                        }
+
+                        //List<List<string>> type_group = new List<List<string>>() {
+                        //        { new List<string>() { "MAIN", "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD", "SPAN" } },
+                        //        { new List<string>() { "INPUT", "TEXTAREA" } },
+                        //    };
+
+                        //List<string> this_type_group = null;
+                        //if (!(op_type == "Click" && old_y_type == "A")) {
+                        //    foreach (List<string> tmp in type_group) {
+                        //        if (tmp.Contains(old_y_type)) {
+                        //            this_type_group = tmp;
+                        //            break;
+                        //        }
+                        //    }
+                        //}
+
+                        //// 试验：只选择和旧的y一样类型/一组的element作为备选
+                        //if ((this_type_group == null && element_tree.elements_textonly[i].type != old_y_type)
+                        //    || this_type_group != null && !this_type_group.Contains(element_tree.elements_textonly[i].type)) {
+                        //    continue;
+                        //}
+
+                        elements_textonly.Add(element_tree.elements[i]);
+                    }
+
+                    /// 根据text长度对元素进行排序，取前200个，但保持顺序不变
+                    /// （todo：可以改成别的规则或语义匹配度）
+                    var indexedElements = elements_textonly.Select((node, index) => new { node, index }).ToList();
+                    var top200ByLength = indexedElements
+                        .OrderByDescending(x => x.node.text.Length)
+                        .Take(300)
+                        .ToList();
+                    List<TreeNode> orderedTop200 = top200ByLength.OrderBy(x => x.index).Select(x => x.node).ToList();
+
+                    /// 打id标签
+                    string elements_str = "";
+                    int char_cnt = 0;
+                    for (int i = 0; i < orderedTop200.Count; i++) {
+                        orderedTop200[i].id = i.ToString();
+                        string element_str = $"{orderedTop200[i].get_string()}\n";
+                        elements_str += element_str;
+
+                        char_cnt += element_str.Length;// Utils.GPT.get_token_num(element_str);
+                        if (char_cnt > 200000) break;// 7000
+                    }
+
+                    return new Tuple<List<TreeNode>, string>(orderedTop200, elements_str);
+
+
+                } else {
+                    Console.Error.WriteLine("Element依赖推断错误：当前UI Tree记录失败");
+                    Console.Out.Flush();
+                     return null;
+                }
+
+            } else {
+                Console.Error.WriteLine("Element依赖推断错误: top_window缺失");
+                Console.Out.Flush();
+                return null;
+            }
+
+        }
+
+
+        public async Task<string> run_gpt(string data_file_path, string graph_filename, string task_goal) {
+            string ret_str = "已为您执行完毕！";
+            mainForm.update_app("正在准备执行(GPT)...");
+            Console.WriteLine($"Runner start, {data_file_path}");
+            Console.Out.Flush();
+
+            // 演示序列
+            JArray demonstrated_operations = Utils.read_json(data_file_path) as JArray;
+            string demonstrated_operations_str = DependencyExtractor.IndexedInputs(demonstrated_operations);
+            demonstrated_operations_str += $"{demonstrated_operations.Count + 1}. End.";
+
+            Console.WriteLine(demonstrated_operations_str);
+            Console.Out.Flush();
+
+            // 用演示序列中出现过的窗口作为可选窗口
+            JArray available_windows = new JArray();
+            foreach (JToken op in demonstrated_operations) {
+                if (available_windows.Count == 0) {
+                    available_windows.Add(op["top_window"]);
+                } else {
+                    bool has_window = false;
+                    foreach (JToken window in available_windows) {
+                        if (UIExtractor.compare_window(window as JObject, op["top_window"] as JObject)) {
+                            has_window = true;
+                            break;
+                        }
+                    }
+                    if (!has_window) {
+                        available_windows.Add(op["top_window"]);
+                    }
+                }
+            }
+
+            // 用演示序列的第一个窗口作为初始窗口
+            JObject top_window = demonstrated_operations[0]["top_window"] as JObject;
+
+            // 初始化当前序列
+            JArray completed_ops = new JArray();
+
+            // 补充循环任务信息
+            string goal = task_goal;
+            int iter_index = 0;
+            string iter_list_str = "";
+
+            JObject graph = Utils.read_json(graph_filename) as JObject;
+            string task_type = graph.Value<string>("type");
+            JArray operations = graph.Value<JArray>("operations");
+            Dictionary<int, JObject> indexed_operations = new Dictionary<int, JObject>();
+            foreach (JObject operation in operations) {
+                indexed_operations.Add(operations.IndexOf(operation) + 1, operation);
+            }
+            iter_time = TaskGraph.get_iter_time(operations);
+            fill_iter_param_list(indexed_operations);
+            for (int i = 0; i < indexed_operations.Count; i++) {
+                JObject operation = operations[i] as JObject;
+                if (operation["param_type"].ToString() == "iter") {
+                    iter_index = i + 1;
+                    Dictionary<int, JObject>  iter_list = iter_param_list[i+1];
+
+                    foreach (KeyValuePair<int, JObject> kvp in iter_list) {
+                        int key = kvp.Key;
+                        JObject obj = kvp.Value;
+
+                        if (key == 1) continue;
+                        iter_list_str += DependencyExtractor.Element2Text(obj["element"][0] as JObject) + "\n";
+                    }
+
+                    break;
+                }
+            }
+
+            if (task_type == "iter") {
+                goal += $"\nOperation {iter_index} is the operation where the parameters change in each iteration. The list of parameters that need to be iterated through continuely is as follows: \n{iter_list_str}";
+            }
+            
+
+            int op_index = 0;
+            while (true) {
+                // 接收停止信号
+                mainForm.down_keys_script_control.Clear();
+                if (Utils.automating == false) {
+                    Utils.logWriter.Flush();
+                    Thread.Sleep(1000);
+                    return "自动执行已终止";
+                }
+                Console.WriteLine($"--------- next action ----------");
+                Console.Out.Flush();
+
+                // 预测下一个op
+                string completed_ops_str = DependencyExtractor.IndexedInputs(completed_ops);
+                if (completed_ops.Count == 0) {
+                    completed_ops_str = "This is the beginning of the task. No completed operations yet.";
+                }
+
+                JObject new_op = await get_next_action(demonstrated_operations_str, completed_ops, completed_ops_str, top_window, available_windows, goal);
+
+                // op预处理
+                if (new_op == null) {
+                    break;
+                }
+
+                bool update_element = true;
+
+                // 运行
+                JObject old_op = demonstrated_operations[op_index % demonstrated_operations.Count] as JObject; // TODO: real?
+                JObject res = RunSTAOperation(new_op, old_op, update_element, op_index: 0);
+
+                // 运行结果处理
+                if (res == null) {
+                    Console.WriteLine("操作执行失败，退出");
+                    break;
+                }
+                //Console.WriteLine(res);
+                top_window = res["top_window"] as JObject;
+
+                completed_ops.Add(res);
+            }
+           
+
+            Utils.logWriter.Flush();
+            Thread.Sleep(1000);
+            return ret_str;
+        }
+
+        public async Task<JObject> get_next_action(string demonstrated_operations_str, JArray completed_ops, string completed_ops_str, JObject top_window, JArray available_windows, string task_goal) {
+            Console.WriteLine("start get next action");
+            Console.Out.Flush();
+
+            var elements_tuple = await get_elements(top_window);
+            List<TreeNode> candidate_elements = elements_tuple.Item1;
+            string elements_str = elements_tuple.Item2;
+
+            string windows_str = get_windows(available_windows);
+
+
+            JObject new_op = new JObject() {
+                { "src",  "" },
+                { "type", "" },
+                { "top_window", top_window }, // 默认延续上一个窗口
+                { "param", new JObject() },
+            };
+
+
+            // 查找并完成窗口依赖
+            // same_window???
+
+            string prompt = String.Format(Prompt.gpt_next_action, demonstrated_operations_str, completed_ops_str, elements_str, windows_str, task_goal);
+
+            Console.WriteLine("next action prompt: \n" + prompt);
+
+            JArray prompt_messages = new JArray {
+                new JObject {
+                    { "role", "user" },
+                    { "content", prompt }
+                }
+            };
+
+            string ret = Utils.GPT.call_gpt_azure(prompt_messages, temperature: 0.5, top_p: 0.5);
+            Console.WriteLine(ret);
+
+            var regex = new Regex(@"Type:\s*(?<Type>[^,]+)(?:,\s*(?:Element:\s*id\s*=\s*(?<ElementId>.+)|Window:\s*id\s*=\s*(?<WindowId>.+)|Url:\s*""(?<Url>.+)""|Key:\s*""(?<Key>.+)""|Text:\s*""(?<Text>.+)""))*");
+
+            var match = regex.Match(ret);
+
+            if (match.Success) {
+                string type = match.Groups["Type"].Value.Trim('.');
+                string elementIdStr = match.Groups["ElementId"].Success ? match.Groups["ElementId"].Value : null;
+                string text = match.Groups["Text"].Success ? match.Groups["Text"].Value : null;
+                string url = match.Groups["Url"].Success ? match.Groups["Url"].Value : null;
+                string key = match.Groups["Key"].Success ? match.Groups["Key"].Value : null;
+                int WindowId = match.Groups["WindowId"].Success ? int.Parse(match.Groups["WindowId"].Value) : -1;
+                
+
+
+                new_op["type"] = type;
+
+                if (type == "End") return null;
+                
+                if (text != null) {
+                    new_op["param"]["text"] = text;
+                }
+
+                if (url != null) {
+                    new_op["param"]["url"] = url;
+                }
+
+                if (key != null) {
+                    new_op["param"]["keydata"] = key;
+                }
+
+                if (elementIdStr != null) {
+                    string trimmedStr = elementIdStr.Trim('[', ']');
+                    int[] elementIds = trimmedStr
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray();
+
+                    JArray elements = new JArray();
+                    foreach (var elementId in elementIds) {
+                        elements.Add(candidate_elements[elementId].json_object_without_list());
+                    }
+                    new_op["param"]["element"] = elements;
+                }
+
+                if (WindowId != -1) {
+                    new_op["top_window"] = available_windows[WindowId];
+                    new_op["param"]["window"] = available_windows[WindowId];
+                }
+
+                if (new_op["top_window"]["process_name"].ToString() == "Chrome") {
+                    new_op["src"] = "chrome";
+                }
+
+
+
+
+                //// 补丁：chrome paste操作补充参数为上一个click的元素 ???
+
+                if (new_op["src"].ToString() == "chrome"
+                    && new_op["type"].ToString() == Operation.Paste.ToString()
+                    && completed_ops.Count > 0
+                    && completed_ops.Last()["src"].ToString() == "chrome"
+                    && completed_ops.Last()["type"].ToString() == Operation.Click.ToString()
+                    && ((JArray)completed_ops.Last()["param"]["element"]).Count > 0) {
+                    new_op["param"]["element"] = completed_ops.Last()["param"]["element"];
+                }
+
+
+
+
+                Console.WriteLine(new_op);
+
+
+
+
+
+
+                return new_op;
+
+            } else {
+                Console.WriteLine($"next action from gpt解析失败：{ret}");
+                return null;
+            }
         }
 
 
@@ -882,13 +1293,22 @@ namespace WinEvents {
                         //Console.WriteLine(prompt_element_infer.Replace("\\n", "\n"));
                         //prompt_element_infer = JsonConvert.SerializeObject(prompt_element_infer);
                         //Console.WriteLine(prompt_element_infer);
-                        if (Utils.call_gpt == false) {
-                            Utils.GPT.call_gpt_4(prompt_element_infer, max_tokens: 256);
-                            new_op["param"] = output_op["param"];
-                            return new_op;
-                        }
+                        //if (Utils.call_gpt == false) {
+                        //    Utils.GPT.call_gpt_4(prompt_element_infer, max_tokens: 256);
+                        //    new_op["param"] = output_op["param"];
+                        //    return new_op;
+                        //}
                         Thread.Sleep(500);
-                        string res = Utils.GPT.call_gpt_4(prompt_element_infer, model: "gpt-4-1106-preview");
+                        string res = Utils.GPT.call_gpt_azure(
+                            new JArray() {
+                                new JObject() {
+                                    {"role", "user" },
+                                    {"content",  prompt_element_infer }
+                                },
+                            }, 
+                            0.2,
+                            0.1
+                        );
                         Console.WriteLine(res);
                         Console.Out.Flush();
 
@@ -1392,7 +1812,7 @@ namespace WinEvents {
                             succeeded = functionKey(param["keydata"].ToString());
                         }
                         break;
-                    case "WindowFocusChange":
+                    case "WindowFocusChange": // 参数已经在top_window里了
                         succeeded = true;
                         break;
                     case "SelectText":

@@ -135,6 +135,7 @@
             <div id="buttons" class="button-container">
                 <button id="saveButton" class="rounded-button">保存Save</button>
                 <button id="runButton" class="rounded-button">运行Run!</button>
+                <button id="rungptButton" class="rounded-button">GPT运行</button>
             </div>
         </div>
     </div>
@@ -1279,6 +1280,21 @@
                 var task_type = document.querySelector('input[name="option"]:checked').value;
                 var feedback = document.getElementById("evaluationSelect").value;
                 var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
+                if (task_name === "") {
+                    alert("未输入任务名！");
+                } else {
+                    CefSharp.PostMessage(JSON.stringify(res));
+                }
+            }
+
+            // GPT运行
+            document.getElementById('rungptButton').addEventListener('click', rungpt);
+            function rungpt() {
+                var json = myDiagram.model.toJson();
+                var task_name = document.getElementById('taskName').value;
+                var task_type = document.querySelector('input[name="option"]:checked').value;
+                var feedback = document.getElementById("evaluationSelect").value;
+                var res = { "cmd": "RunGPT", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
                 } else {

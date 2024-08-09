@@ -216,7 +216,6 @@ namespace WinEvents {
                 }
 
                 if (update_task(gojsModel, task_type)) {
-                    // 循环任务直接运行
 
                     char[] separators = { '\\', '/' };
                     string[] paths = _data_filename.Split(separators);
@@ -233,6 +232,33 @@ namespace WinEvents {
                     MessageBox.Show("任务保存失败，请检查任务参数设置", "提示");
                 }
                 
+            } else if (cmd == "RunGPT") {
+                string task_name = res["task_name"].ToString();
+                string task_type = res["task_type"].ToString();
+                string graph = res["graph"].ToString();
+                JObject gojsModel = JObject.Parse(graph);
+                if (res.ContainsKey("feedback")) {
+                    string feedback = res["feedback"].ToString();
+                    Utils.append_file(_log_file, $"graph generated: {feedback}");
+                }
+
+                if (update_task(gojsModel, task_type)) {
+
+                    char[] separators = { '\\', '/' };
+                    string[] paths = _data_filename.Split(separators);
+                    string task_path = paths[paths.Length - 2];
+                    if (TaskRepository.AddTask(task_name, task_path)) {
+                        //MessageBox.Show("任务保存成功！", "提示");
+                        Close_Form(DialogResult.Retry);
+                    } else {
+                        MessageBox.Show("任务保存失败，请检查任务是否重名", "提示");
+                    }
+
+
+                } else {
+                    MessageBox.Show("任务保存失败，请检查任务参数设置", "提示");
+                }
+
             } else if (cmd == "EditIter") {
                 string data = res["data"].ToString();
                 string node_key = res["node_key"].ToString();

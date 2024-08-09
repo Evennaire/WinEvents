@@ -13,6 +13,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using SharpToken;
+using System.Net.Http;
 
 namespace WinEvents {
     static class Utils {
@@ -435,6 +436,91 @@ namespace WinEvents {
                         }
                     }
                 }
+            }
+
+
+
+            public static string call_gpt_azure(JArray messages, double temperature, double top_p, string model="gpt-4-1106-preview") {
+                string endpoint = "https://pcg-sweden-central.openai.azure.com/";
+                string apiKey = "ccc220011aa14b3691ae7969db27aef2";
+                string version = "2024-02-01";
+                
+
+                if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(apiKey)) {
+                    Console.WriteLine("请设置环境变量 AZURE_OPENAI_ENDPOINT 和 AZURE_OPENAI_KEY。");
+                    return "";
+                }
+
+                string url = $"{endpoint}/openai/deployments/{model}/chat/completions?api-version={version}";
+
+                //构造request
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.Headers["api-key"] = apiKey;
+                request.ContentType = "application/json";
+                request.Timeout = 10 * 60 * 1000; // 设置超时时间，单位为毫秒 10分钟
+
+
+                JObject request_obj = new JObject() {
+                    { "model" , model},
+                    { "messages", messages },
+                    { "temperature", temperature }, //0.2
+                    { "max_tokens", 2048 },
+                    { "top_p", top_p }, //0.1
+                    { "frequency_penalty", 0},
+                    { "presence_penalty", 0},
+                };
+
+                string requestBody = request_obj.ToString();
+
+                byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
+                request.ContentLength = byteArray.Length;
+
+                using (Stream dataStream = request.GetRequestStream()) {
+                    dataStream.Write(byteArray, 0, byteArray.Length);
+                }
+
+                try {
+                    using (WebResponse response = request.GetResponse()) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string responseJson = reader.ReadToEnd();
+                                Console.WriteLine($"Response from Azure: " + responseJson);
+                                Console.Out.Flush();
+                                JObject res = JObject.Parse(responseJson);
+                                return res["choices"][0]["message"]["content"].ToString();
+                            }
+                        }
+                    }
+                } catch (WebException ex) {
+                    if (ex.Response == null) {
+                        Console.WriteLine(ex);
+                        Console.Out.Flush();
+                        return "";
+                    }
+                    using (WebResponse response = ex.Response) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string errorJson = reader.ReadToEnd();
+                                Console.WriteLine(errorJson);
+                                Console.Out.Flush();
+                                JObject error = JObject.Parse(errorJson);
+                                try {
+                                    if (error["error"]["code"].ToString() == "rate_limit_exceeded") {
+                                        Thread.Sleep(3000);
+                                        return call_gpt_azure(messages, temperature, top_p);
+                                    }
+                                } catch {
+                                    Console.Error.WriteLine("GPT结果解析错误");
+                                    Console.Out.Flush();
+                                }
+
+                                return "";
+                            }
+                        }
+                    }
+                }
+
             }
         }
 

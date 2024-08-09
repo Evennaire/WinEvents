@@ -427,7 +427,16 @@ namespace WinEvents {
 
                 data.Add("param", param_new);
 
-
+                if (data_list.Count == 0 || !compare_window(data_list.Last()["top_window"] as JObject, data["top_window"] as JObject)) {
+                    data_list.Add(new JObject() {
+                        { "src", "" },
+                        { "type", Operation.WindowFocusChange.ToString() },
+                        { "top_window", data["top_window"] },
+                        { "param", new JObject() {
+                            { "window", data["top_window"] },
+                        } },
+                    });
+                }
 
 
                 data_list.Add(data);
@@ -441,7 +450,7 @@ namespace WinEvents {
             data_json = new JsonTextWriter(data_sw);
             data_json.Formatting = Formatting.Indented;
             data_json.WriteStartArray();
-            for (int i = 0; i < op_list.Count; i++) {
+            for (int i = 0; i < data_list.Count; i++) {
                 data_list[i].WriteTo(data_json);
                 data_json.Flush();
             }
@@ -1029,6 +1038,32 @@ namespace WinEvents {
                     return true;
                 }
             }
+            return false;
+        }
+
+        public static bool compare_window(JObject top_window1, JObject top_window2) {
+            //"top_window": {
+            //    "process_name": < string >,
+            //    "title" ?: < string >,
+            //    "top_tab" ?: { // proccess_name == "Chrome"时才有
+            //        "tab_id": < long >,
+            //        "tab_url": < string >,
+            //        "tab_title": < string >
+            //    }
+            //}
+            if (top_window1 == null || top_window2 == null) return false;
+            if (top_window1["process_name"].ToString() == top_window2["process_name"].ToString()) {
+                if (top_window1.ContainsKey("title") && top_window2.ContainsKey("title") &&
+                    top_window1["title"].ToString() == top_window2["title"].ToString()) {
+                    return true;
+                }
+                if (top_window1.ContainsKey("top_tab") && top_window2.ContainsKey("top_tab")) {
+                    if (top_window1["top_tab"]["tab_title"] == top_window2["top_tab"]["tab_title"]) {
+                        return true;
+                    }
+                }
+            }
+
             return false;
         }
 

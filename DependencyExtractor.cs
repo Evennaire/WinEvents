@@ -36,7 +36,6 @@ namespace WinEvents {
             Console.WriteLine(indexed_inputs);
             Console.Out.Flush();
 
-            // todo: 调用GPT，发现依赖关系，这里是一个GPT3.5示例
             string res = "";
             string res2 = "";
 
@@ -57,12 +56,18 @@ namespace WinEvents {
             string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
             string prompt2 = File.ReadAllText(promptFilePath2);
             prompt2 += $"\n\nInput:\n{indexed_inputs}\nOutput:\n";
+            JArray prompt_messages_2 = new JArray() {
+                new JObject() {
+                    { "role", "user" },
+                    { "content", prompt2 },
+                }
+            };
             //Console.WriteLine(prompt2);
 
 
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
-                res = Utils.GPT.call_gpt_4(prompt_messages, 0.2, 0.1, api_idx: 0);
+                res = Utils.GPT.call_gpt_azure(prompt_messages, 0.2, 0.1);
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
                 Console.WriteLine("#### save gpt result!");
@@ -72,13 +77,14 @@ namespace WinEvents {
 
             // prompt2调用
             Task task2 = Task.Factory.StartNew(() => {
-                res2 = Utils.GPT.call_gpt_4(prompt2, api_idx: 1);
+                //res2 = Utils.GPT.call_gpt_azure(prompt_messages_2, 0.2, 0.1);
+                res2 = "";
             });
 
             Task.WaitAll(task, task2);
             Utils.append_file(_log_file_path, $"prompt1: {prompt_messages}");
             Utils.append_file(_log_file_path, $"prompt1 res: {res}");
-            Utils.append_file(_log_file_path, $"prompt2: {prompt2}");
+            Utils.append_file(_log_file_path, $"prompt2: {prompt_messages_2}");
             Utils.append_file(_log_file_path, $"prompt2 res: {res2}");
 
             // 为 data_arr 添加 standard
@@ -191,11 +197,11 @@ namespace WinEvents {
             };
 
             if (typeMap.ContainsKey(type)) {
-                string ret = typeMap[type];
+                string ret = $"Type: {type}."; // typeMap[type];
 
-                if (top_window.ContainsKey("process_name")) {
-                    ret += $" App: {top_window["process_name"]}.";
-                }
+                //if (top_window.ContainsKey("process_name")) {
+                //    ret += $" Window: {top_window["process_name"]}.";
+                //}
 
                 if (Utils.operation_no_param.Contains(type)) {
                     return ret;
@@ -216,10 +222,13 @@ namespace WinEvents {
                 }
 
                 if (paramDict.ContainsKey("url"))
-                    ret += $" Url: {paramDict["url"]}.";
+                    ret += $" Url: \"{paramDict["url"]}\".";
 
                 if (paramDict.ContainsKey("keydata"))
-                    ret += $" Key: {paramDict["keydata"]}.";
+                    ret += $" Key: \"{paramDict["keydata"]}\".";
+
+                if (paramDict.ContainsKey("window"))
+                    ret += $" Window: {paramDict["window"]["process_name"]}.";
 
                 return ret;
             } else {

@@ -80,6 +80,7 @@
     <Compile Include="Form8_GlobalSettings.Designer.cs">
       <DependentUpon>Form8_GlobalSettings.cs</DependentUpon>
     </Compile>
+    <Compile Include="Prompt.cs" />
     <Compile Include="PromptEvolvement.cs" />
     <Compile Include="Form6_SelectElement.cs">
       <SubType>Form</SubType>
@@ -114,7 +115,7 @@
     </Compile>
     <Compile Include="LoopTask.cs" />
     <Compile Include="Operation.cs" />
-    <Compile Include="Program.cs" />
+    <Compile Include="Main_Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ScreenRecorder.cs" />
     <Compile Include="ShowEvent.cs" />
