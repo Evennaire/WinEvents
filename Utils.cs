@@ -60,6 +60,7 @@ namespace WinEvents {
             Operation.Paste.ToString(),
             Operation.Cut.ToString(),
             Operation.Enter.ToString(),
+            Operation.WindowFocusChange.ToString(),
         };
 
 

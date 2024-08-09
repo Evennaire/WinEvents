@@ -13,6 +13,7 @@ using System.Text.RegularExpressions;
 using Emgu.CV;
 using System.Diagnostics;
 using Emgu.CV.Face;
+using System.Drawing.Printing;
 
 namespace WinEvents {
     public class DependencyExtractor {
@@ -41,16 +42,19 @@ namespace WinEvents {
 
             // prompt1组装和预处理
             //新的prompt1
-            string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.json");
-            // todo 如果打开反思开关，就用进化性的prompt
-            if (Utils.do_prompt_reflection){
-                promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1_evolved.json");
-            }
-            JArray prompt_messages = (JArray)Utils.read_json(promptFilePath1);
-            JObject input_obj = new JObject();
-            input_obj.Add("role", "user");
-            input_obj.Add("content", indexed_inputs);
-            prompt_messages.Add(input_obj);      
+            //string promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1.json");
+            //// todo 如果打开反思开关，就用进化性的prompt
+            //if (Utils.do_prompt_reflection){
+            //    promptFilePath1 = Path.Combine(Utils.res_dir, "prompt1_evolved.json");
+            //}
+            //JArray prompt_messages = (JArray)Utils.read_json(promptFilePath1);
+            //JObject input_obj = new JObject();
+            //input_obj.Add("role", "user");
+            //input_obj.Add("content", indexed_inputs);
+            //prompt_messages.Add(input_obj);
+
+            JArray prompt_messages = Prompt.dependency_extractor_message;
+            prompt_messages[3]["content"] = indexed_inputs;
 
             // prompt2组装和预处理
             string promptFilePath2 = Path.Combine(Utils.res_dir, "prompt2.txt");
@@ -67,9 +71,10 @@ namespace WinEvents {
 
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
-                res = Utils.GPT.call_gpt_azure(prompt_messages, 0.2, 0.1);
+                res = Utils.GPT.call_gpt_azure(prompt_messages, 0, 0.1, model: "gpt-4");
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
+                Console.WriteLine(res);
                 Console.WriteLine("#### save gpt result!");
                 Console.Out.Flush();
                 Form1_Main.actionInfoCollection.printAll();
@@ -78,7 +83,6 @@ namespace WinEvents {
             // prompt2调用
             Task task2 = Task.Factory.StartNew(() => {
                 //res2 = Utils.GPT.call_gpt_azure(prompt_messages_2, 0.2, 0.1);
-                res2 = "";
             });
 
             Task.WaitAll(task, task2);
@@ -111,6 +115,7 @@ namespace WinEvents {
             Console.Out.Flush();
             Utils.append_file(_log_file_path, "【gpt result1】"+dependencies);
             dependencies = dependencies_filter(dependencies, data_arr);
+            Console.WriteLine($"【gpt result1 after filtering】:{dependencies}");
             JArray dependencies_structure = extract_structure_dependencies(data_arr);
             Console.WriteLine($"【结构依赖】:{dependencies_structure}");
             Console.Out.Flush();
@@ -310,6 +315,7 @@ namespace WinEvents {
             } else {
                 for (int i = 0; i < infoCollection.GetActionCount(); i++) {
                     string content = infoCollection.GetActionContent(i);
+                    Console.WriteLine(content);
                     foreach (Match match in Regex.Matches(content, @"(\d+)\s?=\s?([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\s?\d+)*(,\s?iteration number)*)\)")) {
                         int output = int.Parse(match.Groups[1].Value);
                         string className = match.Groups[2].Value;
@@ -359,14 +365,15 @@ namespace WinEvents {
 
             foreach (JObject dependency in dependencies) {
                 bool is_valid = true;
+                bool is_self = false;
 
                 int output = dependency.Value<int>("output");
                 List<int> inputs = ((JArray)dependency["inputs"]).Select(jv => (int)jv).ToList();
 
-                // 去掉自依赖
-                if (inputs.Contains(output)) {
-                    is_valid = false;
-                }
+                //// 去掉自依赖
+                //if (inputs.Contains(output)) {
+                //    is_valid = false;
+                //}
 
                 // 去掉Copy Paste等没有参数的操作
                 JObject output_op = data_arr[output - 1] as JObject;
@@ -376,7 +383,8 @@ namespace WinEvents {
                 foreach (int input in inputs) {
                     JObject input_op = data_arr[input - 1] as JObject;
                     if (Utils.operation_no_param.Contains(input_op["type"].ToString())) {
-                        is_valid = false;
+                        //is_valid = false;
+                        is_self = true;
                         break;
                     }
                 }
@@ -384,6 +392,13 @@ namespace WinEvents {
 
 
                 if (is_valid) {
+
+                    if (is_self) {
+                        dependency["inputs"] = new JArray() {
+                            dependency["output"]
+                        };
+                    }
+
                     results.Add(dependency);
                 }
 
@@ -425,7 +440,7 @@ namespace WinEvents {
                                     JObject element_output = ((JArray)param_output["element"])[output_ele_index] as JObject;
 
                                     // 1. 判断是否相同元素
-                                    if (UIExtractor.compare_element(element_input, element_output)) {
+                                    if (UIExtractor.compare_element(element_input, element_output) && element_output["src"].ToString() != "chrome") {
                                         is_same = true;
                                         input_ele_i = input_ele_index;
                                         break;

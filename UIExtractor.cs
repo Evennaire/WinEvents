@@ -444,6 +444,42 @@ namespace WinEvents {
             }
 
 
+            // 过滤unintentional operations
+            string ret = Utils.GPT.call_gpt_azure(new JArray() {
+                new JObject() {
+                    { "role", "system" },
+                    { "content", Prompt.filter_unintended },
+                },
+                new JObject() {
+                    { "role", "user" },
+                    { "content", DependencyExtractor.IndexedInputs(new JArray(data_list)) },
+                }
+            }, 0.2, 0.1, model: "gpt-4");
+
+            Console.WriteLine(ret);
+
+            string pattern = @"\[(.*?)\]";
+            var regex = new Regex(pattern);
+            var match = regex.Match(ret);
+            if (match.Success) {
+                string steps = match.Groups[1].Value;
+                var indices = new List<int>();
+                foreach (var step in steps.Split(',')) {
+                    if (int.TryParse(step.Trim(), out int index)) {
+                        indices.Add(index);
+                    }
+                }
+
+                var selectedData = new List<JObject>();
+                foreach (int index in indices) {
+                    if (index <= data_list.Count) {
+                        selectedData.Add(data_list[index - 1]);
+                    }
+                }
+                data_list = selectedData;
+            } else {
+                Console.WriteLine($"过滤unintended操作，解析失败：{ret}");
+            }
 
             // write
             data_sw = File.CreateText(_data_file_path);
