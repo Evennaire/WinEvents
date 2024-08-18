@@ -24,6 +24,9 @@ using static System.Net.Mime.MediaTypeNames;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.ListView;
 using Sunny.UI.Win32;
 using UIAutomationClient;
+using System.Drawing.Imaging;
+using Image = System.Drawing.Image;
+using Newtonsoft.Json;
 
 namespace WinEvents {
 
@@ -41,7 +44,9 @@ namespace WinEvents {
         GlobalHook select_hook = null;
         public Form3_Graph() {
             InitializeComponent();
-            
+
+            this.WindowState = FormWindowState.Maximized;
+
             chromiumWebBrowser1.Dock = DockStyle.Fill;
             chromiumWebBrowser1.JavascriptMessageReceived += OnBrowserJavascriptMessageReceived;
 
@@ -817,18 +822,18 @@ namespace WinEvents {
             Console.WriteLine("");
             Console.Out.Flush();
 
-            List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
+            JArray nodes = new JArray();
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();
 
 
             // 所有任务都加一个Counter
             bool is_iter = graph_type == "iter";
-            var node_counter = new Dictionary<string, object>() {
+            var node_counter = new JObject() {
                 { "key", "0" },
                 { "category", "Counter" },
                 { "type", "Counter" },
                 { "param_type", "" },
-                { "element", new List<Dictionary<string, object>>() },
+                { "element", new JArray() },
                 { "text", "" },
                 { "window", "" },
                 { "visible", is_iter }
@@ -848,14 +853,18 @@ namespace WinEvents {
                 string iterable = op.Value<string>("iterable");
 
                 // top_window
-                Dictionary<string, object> top_window = null;
+                JObject top_window = null;
                 if (op.ContainsKey("top_window")) {
-                    top_window = (op["top_window"] as JObject).ToObject<Dictionary<string, object>>();
+                    top_window = (op["top_window"] as JObject);
                 }
 
                 // param
                 string op_text = "";
-                List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
+                string op_window = "";
+                JArray op_elements = new JArray();
+                string op_img_base64 = "";
+                string op_url = "";
+                string op_key = "";
                 
                 JObject param = op["param"] as JObject;
                 if (param.ContainsKey("text")) {
@@ -866,9 +875,9 @@ namespace WinEvents {
 
 
                     foreach (JObject element in elements) {
-                        Dictionary<string, object> list = element["list"].ToObject<Dictionary<string, object>>();
+                        JObject list = element["list"] as JObject;
 
-                        Dictionary<string, object> element_dict = new Dictionary<string, object>() {
+                        JObject element_dict = new JObject() {
                             { "type",  element["type"].ToString() },
                             { "name", element["name"].ToString() },
                             { "text", element["text"].ToString() },
@@ -877,13 +886,48 @@ namespace WinEvents {
                         };
 
                         op_elements.Add(element_dict);
+
+                        if (element["img_path"].ToString() != "") {
+                            string filepath = element["img_path"].ToString();
+                            float left = element["left"].Value<float>();
+                            float top = element["top"].Value<float>();
+                            float right = element["right"].Value<float>();
+                            float bottom = element["bottom"].Value<float>();
+                            int left_margin = 50;
+                            int top_margin = 30;
+
+                            using (Image originalImage = Image.FromFile(filepath)) {
+                                int cutWidth = (int)(right - left) + 2 * left_margin;
+                                int cutHeight = (int)(bottom - top) + 2 * top_margin;
+                                Point pos = new Point((int)Math.Max(left - left_margin, 0), (int)Math.Max(top - top_margin, 0));
+
+                                // 裁剪图片
+                                Image croppedImage = ImageRecognition.cutImage(originalImage, pos, cutWidth, cutHeight);
+
+                                // 将裁剪后的图片转换为Base64
+                                using (MemoryStream ms = new MemoryStream()) {
+                                    croppedImage.Save(ms, ImageFormat.Jpeg);
+                                    op_img_base64 = Convert.ToBase64String(ms.ToArray());
+                                }
+                            }
+
+                        }
                     }
+                }
+                if (param.ContainsKey("window")) {
+                    op_window = param["window"]["process_name"].ToString();
+                }
+                if (param.ContainsKey("keydata")) {
+                    op_key = param["keydata"].ToString();
+                }
+                if (param.ContainsKey("url")) {
+                    op_url = param["url"].ToString();
                 }
 
                 // slot value
                 string slot_text = "";
-                List<Dictionary<string, object>> slot_elements = null;
-                Dictionary<string, object> slot_top_window = null;
+                JArray slot_elements = null;
+                JObject slot_top_window = null;
 
                 if (op.ContainsKey("slot_value")) {
                     JObject slot_value = op["slot_value"] as JObject;
@@ -892,15 +936,15 @@ namespace WinEvents {
                     }
                     if (slot_value.ContainsKey("element")) {
                         JArray elements = slot_value["element"] as JArray;
-                        slot_elements = elements.ToObject<List<Dictionary<string, object>>>();
+                        slot_elements = elements;
                     }
                     if (slot_value.ContainsKey("top_window")) {
-                        slot_top_window = (slot_value["top_window"] as JObject).ToObject<Dictionary<string, object>>();
+                        slot_top_window = (slot_value["top_window"] as JObject);
                     }
                 }
 
 
-                var node = new Dictionary<string, object>() {
+                var node = new JObject() {
                     { "key", index.ToString() },
                     { "type", op_type },
                     { "standard", standard_type },
@@ -908,11 +952,14 @@ namespace WinEvents {
                     { "iterable", iterable },
                     { "element", op_elements },
                     { "text", op_text },
+                    { "window", op_window },
+                    { "url", op_url },
+                    { "keydata", op_key },
                     { "top_window", top_window },
                     { "slot_text", slot_text },
                     { "slot_element", slot_elements },
                     { "slot_top_window", slot_top_window },
-                    { "selecting_status", "选择参数Slot" },
+                    { "img", $"data:image/jpeg;base64,{op_img_base64}" },
                 };
                 nodes.Add(node);
 
@@ -984,15 +1031,19 @@ namespace WinEvents {
                 }
             }
 
+            
+            string linksJson = JsonConvert.SerializeObject(links);
 
-            string nodesJson = Newtonsoft.Json.JsonConvert.SerializeObject(nodes);
-            string linksJson = Newtonsoft.Json.JsonConvert.SerializeObject(links);
+            string nodesJson = nodes.ToString();//JsonConvert.SerializeObject(nodes);
+            byte[] nodesJsonBytes = Encoding.UTF8.GetBytes(nodesJson);
+            string base64NodesJson = Convert.ToBase64String(nodesJsonBytes);
+
 
             string htmlFilePath = "WinEvents.Form3_Graph.htm";//Path.Combine(Utils.res_dir, "Form_Graph.htm");
             //string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
 
             string html = Utils.GetEmbeddedResource(htmlFilePath);//File.ReadAllText(htmlFilePath);
-            html = html.Replace("/*NODES*/", nodesJson);
+            html = html.Replace("/*NODES*/", base64NodesJson);
             html = html.Replace("/*LINKS*/", linksJson);
             html = html.Replace("/*TASKNAME*/", task_name);
             html = html.Replace("/*TASKTYPE*/", graph_type);

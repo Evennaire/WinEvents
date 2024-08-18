@@ -160,7 +160,7 @@ namespace WinEvents {
 
 
 
-                    bool isSlot = false;
+                    bool isSlot = op_data.ContainsKey("param_type") && op_data["param_type"].ToString() == "slot";
                     bool isIter = false;
                     /*
                     if (op_data.ContainsKey("standard")) {
@@ -168,51 +168,51 @@ namespace WinEvents {
                     }
                     */
 
-                    // 如果该节点是任何Semantic dependencies的input且不为任何Semantic dependencies的output，则是slot
-                    // 如果是slot且iterable，则为iterative
-                    foreach (var dependency in dependencies_normal) {
-                        if (dependency["type"].ToString() == "Structure" &&
-                            dependency["additional"].ToString() == "same window") {
-                            continue;
-                        }
+                    //// 如果该节点是任何Semantic dependencies的input且不为任何Semantic dependencies的output，则是slot
+                    //// 如果是slot且iterable，则为iterative
+                    //foreach (var dependency in dependencies_normal) {
+                    //    if (dependency["type"].ToString() == "Structure" &&
+                    //        dependency["additional"].ToString() == "same window") {
+                    //        continue;
+                    //    }
 
-                        JArray inputs = (JArray)dependency["inputs"];
+                    //    JArray inputs = (JArray)dependency["inputs"];
 
-                        bool isInput = false;
-                        foreach (var item in inputs) {
-                            if ((int)item == index) {
-                                isInput = true;
-                                break;
-                            }
-                        }
-                        if (isInput) {
-                            isSlot = true;
-                            break;
-                        }
-                    }
+                    //    bool isInput = false;
+                    //    foreach (var item in inputs) {
+                    //        if ((int)item == index) {
+                    //            isInput = true;
+                    //            break;
+                    //        }
+                    //    }
+                    //    if (isInput) {
+                    //        isSlot = true;
+                    //        break;
+                    //    }
+                    //}
                     
-                    // 排除所有dependency的output
-                    JArray current_dependencies = dependencies_normal;
-                    if (hasIter) current_dependencies = dependencies_iterable;
-                    foreach (var dependency in current_dependencies) {
-                        if (op_data["type"].ToString() == "TextInput") {
-                            if (dependency["type"].ToString() == "Structure") {
-                                continue;
-                            } else {
-                                Console.WriteLine(dependency);
-                            }
-                        } else {
-                            if (dependency["type"].ToString() == "Structure" &&
-                            dependency["additional"].ToString() == "same window") {
-                                continue;
-                            }
-                        }
+                    //// 排除所有dependency的output
+                    //JArray current_dependencies = dependencies_normal;
+                    //if (hasIter) current_dependencies = dependencies_iterable;
+                    //foreach (var dependency in current_dependencies) {
+                    //    if (op_data["type"].ToString() == "TextInput") {
+                    //        if (dependency["type"].ToString() == "Structure") {
+                    //            continue;
+                    //        } else {
+                    //            Console.WriteLine(dependency);
+                    //        }
+                    //    } else {
+                    //        if (dependency["type"].ToString() == "Structure" &&
+                    //        dependency["additional"].ToString() == "same window") {
+                    //            continue;
+                    //        }
+                    //    }
                         
-                        int outputIndex = (int)dependency["output"];
-                        if (outputIndex == index) {
-                            isSlot = false;
-                        }
-                    }
+                    //    int outputIndex = (int)dependency["output"];
+                    //    if (outputIndex == index) {
+                    //        isSlot = false;
+                    //    }
+                    //}
 
                     if (isSlot && isIterable) {
                         isIter = true;
@@ -240,7 +240,7 @@ namespace WinEvents {
 
                 for (int i = 0; i < operations.Count; i++) {
                     JObject op_data = operations[i] as JObject;
-                    if (op_data["iterable"].ToString() == "true") {
+                    if (op_data["param_type"].ToString() == "iter") {
                         bool has_iter_element = false;
                         JArray elements = op_data["param"]["element"] as JArray;
                         foreach (JObject element in elements) {

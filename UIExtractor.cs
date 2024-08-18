@@ -443,42 +443,45 @@ namespace WinEvents {
                 tail += 1;
             }
 
-
             // 过滤unintentional operations
-            string ret = Utils.GPT.call_gpt_azure(new JArray() {
-                new JObject() {
-                    { "role", "system" },
-                    { "content", Prompt.filter_unintended },
-                },
-                new JObject() {
-                    { "role", "user" },
-                    { "content", DependencyExtractor.IndexedInputs(new JArray(data_list)) },
-                }
-            }, 0.2, 0.1, model: "gpt-4");
+            if (Utils.filter_unintended) {
+                Console.WriteLine(DependencyExtractor.IndexedInputs(new JArray(data_list)));
 
-            Console.WriteLine(ret);
-
-            string pattern = @"\[(.*?)\]";
-            var regex = new Regex(pattern);
-            var match = regex.Match(ret);
-            if (match.Success) {
-                string steps = match.Groups[1].Value;
-                var indices = new List<int>();
-                foreach (var step in steps.Split(',')) {
-                    if (int.TryParse(step.Trim(), out int index)) {
-                        indices.Add(index);
+                string ret = Utils.GPT.call_gpt_azure(new JArray() {
+                    new JObject() {
+                        { "role", "system" },
+                        { "content", Prompt.filter_unintended },
+                    },
+                    new JObject() {
+                        { "role", "user" },
+                        { "content", DependencyExtractor.IndexedInputs(new JArray(data_list)) },
                     }
-                }
+                }, 0.2, 0.1, model: "gpt-4");
 
-                var selectedData = new List<JObject>();
-                foreach (int index in indices) {
-                    if (index <= data_list.Count) {
-                        selectedData.Add(data_list[index - 1]);
+                Console.WriteLine(ret);
+
+                string pattern = @"\[(.*?)\]";
+                var regex = new Regex(pattern);
+                var match = regex.Match(ret);
+                if (match.Success) {
+                    string steps = match.Groups[1].Value;
+                    var indices = new List<int>();
+                    foreach (var step in steps.Split(',')) {
+                        if (int.TryParse(step.Trim(), out int index)) {
+                            indices.Add(index);
+                        }
                     }
+
+                    var selectedData = new List<JObject>();
+                    foreach (int index in indices) {
+                        if (index <= data_list.Count) {
+                            selectedData.Add(data_list[index - 1]);
+                        }
+                    }
+                    data_list = selectedData;
+                } else {
+                    Console.WriteLine($"过滤unintended操作，解析失败：{ret}");
                 }
-                data_list = selectedData;
-            } else {
-                Console.WriteLine($"过滤unintended操作，解析失败：{ret}");
             }
 
             // write
@@ -626,11 +629,13 @@ namespace WinEvents {
                 if (((JObject)node["root_info"]).ContainsKey("href")) name = node["root_info"]["href"].ToString();
                 string text = "";
                 if (((JObject)node["root_info"]).ContainsKey("text")) text = node["root_info"]["text"].ToString();
+                if (text == "" && ((JObject)node["root_info"]).ContainsKey("value")) text = node["root_info"]["value"].ToString();
                 string xpath = node["root_info"]["XPath"].ToString();
 
                 class_ = Regex.Replace(class_, @"\s+", " ");
                 name = Regex.Replace(name, @"\s+", " ");
                 text = Regex.Replace(text, @"\s+", " ");
+                text = text.Trim();
 
                 string text_trim = text.Replace("\n", "");
                 text_trim = text_trim.Replace("\r", "");
@@ -650,7 +655,7 @@ namespace WinEvents {
                 float center_y = (top + bottom) / 2;
 
 
-                // 如果元素的type是input或textarea，但是位置为0，则找到它的父级元素（可以视情况多找几级）
+                // 如果元素的type是input或textarea，但是size为0，则找到它的父级元素（可以视情况多找几级）
                 // 如果父级元素不为0，则将父级元素的bb作为该元素的bb
                 // 如果父级元素都是0，则无视该元素，不加入候选集
                 // 由此可以得到所有的可视元素
@@ -834,7 +839,7 @@ namespace WinEvents {
 
                                 // 找同行元素和它们的表头
                                 match = Regex.Match(element_tmp.name, $@"([A-Za-z]+){row_index}$");
-                                if (match.Success && element_tmp.text != "") {
+                                if (match.Success) {
                                     string col = match.Groups[1].Value;
                                     values[col] = element_tmp.text;
                                 }
@@ -844,14 +849,27 @@ namespace WinEvents {
                             foreach (KeyValuePair<string, string> value in values) {
                                 if (headers.ContainsKey(value.Key)) {
                                     string key = headers[value.Key];
-                                    if (other_properties.ContainsKey(key)) {
-                                        other_properties[key] = value.Value;
-                                    } else {
-                                        other_properties.Add(key, value.Value);
+                                    if (key != "" || value.Value != "") {
+                                        if (other_properties.ContainsKey(key)) {
+                                            other_properties[key] = value.Value;
+                                        } else {
+                                            other_properties.Add(key, value.Value);
+                                        }
                                     }
                                 }
 
                             }
+
+                            // 如果value都是空的，那整个poperty就得是空的
+                            bool allEmpty = true;
+                            foreach (var prop in other_properties.Properties()) {
+                                if (!string.IsNullOrEmpty(prop.Value.ToString())) {
+                                    allEmpty = false;
+                                    break;
+                                }
+                            }
+                            if (allEmpty) other_properties.RemoveAll();
+
 
                             if (other_properties.HasValues) {
                                 description["other_properties"] = other_properties;
@@ -1407,8 +1425,9 @@ namespace WinEvents {
                             } else {
                                 horizontal_successive_cnt += 1;
                                 // 默认选择text不为空的元素进行迭代
-                                if (sibling_node.text == "" && !(sibling_node.description.ContainsKey("column_header")
-                                                                && sibling_node.description.ContainsKey("other_properties"))) {
+                                if (sibling_node.text == "" 
+                                    && !(sibling_node.description.ContainsKey("column_header")
+                                    && sibling_node.description.ContainsKey("other_properties"))) {
                                     stop_select = true;
                                     selected = "false";
                                 }

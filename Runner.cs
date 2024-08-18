@@ -52,6 +52,7 @@ namespace WinEvents {
 
         int iter_time = 0;
         private Dictionary<int, JObject> new_ops = new Dictionary<int, JObject>();
+        private JArray all_ops = new JArray();
         // D1: 第几步; D2: 第几个iter
         // 从已有data迭代展开得到的迭代点参数列表,iter从1开始
         private Dictionary<int, Dictionary<int, JObject>> iter_param_list = new Dictionary<int, Dictionary<int, JObject>>();
@@ -370,9 +371,9 @@ namespace WinEvents {
             }
 
             if (task_type == "iter") {
-                goal += $"\nOperation {iter_index} is the operation where the parameters change in each iteration. The list of parameters that need to be iterated through continuely is as follows: \n{iter_list_str}";
+                goal = String.Format(Prompt.iterative_goal, iter_index, iter_list_str);
             }
-            
+
 
             int op_index = 0;
             while (true) {
@@ -567,6 +568,7 @@ namespace WinEvents {
 
             Console.WriteLine($"Runner start, task type: {task_type}");
             Console.Out.Flush();
+            all_ops.Clear();
             if (task_type == "iter") { 
                 dependencies = graph.Value<JArray>("dependencies_iterable");
                 // 找出循环次数
@@ -601,33 +603,38 @@ namespace WinEvents {
                             break;
                         }
                         
-                        JObject print_param = new JObject(new_op["param"] as JObject);
-                        if (print_param.ContainsKey("element")) {
-                            foreach (JObject element in print_param["element"] as JArray) {
-                                element.Remove("list");
-                            }
-                        }
-                        Console.WriteLine(print_param);
-                        Console.Out.Flush();
+                        //JObject print_param = new JObject(new_op["param"] as JObject);
+                        //if (print_param.ContainsKey("element")) {
+                        //    foreach (JObject element in print_param["element"] as JArray) {
+                        //        element.Remove("list");
+                        //    }
+                        //}
+                        //Console.WriteLine(print_param);
+                        //Console.Out.Flush();
 
                         bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>() != "same window"))
                                               .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                    inputsArray.Any(input => input.Value<int>() == op_index));
-                        Console.WriteLine("!!!Update element:" + update_element);
+                        //Console.WriteLine("!!!Update element:" + update_element);
                         JObject res = RunSTAOperation(new_op, indexed_operations[op_index], update_element, op_index);
-                        Console.WriteLine("!!!Update element res:" + op_index + " " + res);
+                        //Console.WriteLine("!!!Update element res:" + op_index + " " + res);
                         if (res == null || Utils.automating == false) { // 执行失败
                             Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} failed!!");
                             Console.Out.Flush();
                             new_ops.Add(op_index, new_op);
+                            all_ops.Add(new_op);
                             success = false;
                             //ret_str = $"执行中止，错误步骤：{op_index} {indexed_operations[op_index]["type"]}";
                             //break;
                         } else {
                             new_ops.Add(op_index, res);
+                            all_ops.Add(res);
                             Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} done");
                             Console.Out.Flush();
                         }
+
+                        Console.WriteLine(DependencyExtractor.IndexedInputs(all_ops));
+                        Console.Out.Flush();
                     }
                     //if (!success) break;
                     Thread.Sleep(Utils.Config.wait_seconds_between_iter * 1000);
@@ -652,16 +659,16 @@ namespace WinEvents {
                     Console.Out.Flush();
                     JObject new_op = await get_param(indexed_operations, op_index, dependencies);
                     
-                    if (new_op != null) {
-                        JObject print_param = new JObject(new_op["param"] as JObject);
-                        if (print_param.ContainsKey("element")) {
-                            foreach (JObject element in print_param["element"] as JArray) {
-                                element.Remove("list");
-                            }
-                        }
-                        Console.WriteLine(print_param);
-                        Console.Out.Flush();
-                    }
+                    //if (new_op != null) {
+                    //    JObject print_param = new JObject(new_op["param"] as JObject);
+                    //    if (print_param.ContainsKey("element")) {
+                    //        foreach (JObject element in print_param["element"] as JArray) {
+                    //            element.Remove("list");
+                    //        }
+                    //    }
+                    //    Console.WriteLine(print_param);
+                    //    Console.Out.Flush();
+                    //}
                     
                     bool update_element = dependencies.Where(dependency => (dependency["type"].Value<string>() != "Structure" || dependency["additional"].Value<string>() != "same window"))
                                           .Any(dependency => dependency["inputs"] is JArray inputsArray &&
@@ -670,15 +677,20 @@ namespace WinEvents {
                     JObject res = RunSTAOperation(new_op, indexed_operations[op_index], update_element, op_index);
                     if (res == null || Utils.automating == false) { // 执行失败
                         new_ops.Add(op_index, new_op);
+                        all_ops.Add(new_op);
                         Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} failed!!");
                         Console.Out.Flush();
                         //ret_str = $"执行中止，错误步骤：{op_index} {indexed_operations[op_index]["type"]}";
                         //break;
                     } else {
                         new_ops.Add(op_index, res);
+                        all_ops.Add(res);
                         Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} done");
                         Console.Out.Flush();
                     }
+
+                    Console.WriteLine(DependencyExtractor.IndexedInputs(all_ops));
+                    Console.Out.Flush();
                 }
                 Console.WriteLine("runner done");
                 Console.Out.Flush();
@@ -986,8 +998,12 @@ namespace WinEvents {
                     string output_str = $"y: {get_param_string_infer(output_op["param"] as JObject, text_only: true)}";
 
                     // new inputs
-                    string new_inputs = new_inputs_param.Count == 1 ? $"new x: {get_param_string_infer(new_inputs_param[0])}"
-                                                                    : $"new x1: {get_param_string_infer(new_inputs_param[0])}";
+                    string new_inputs = "";
+                    if (new_inputs_param.Count > 0) {
+                        new_inputs = new_inputs_param.Count == 1 ? $"new x: {get_param_string_infer(new_inputs_param[0])}"
+                                                                        : $"new x1: {get_param_string_infer(new_inputs_param[0])}";
+                    }
+                    
                     for (int i = 1; i < new_inputs_param.Count; i++) {
                         new_inputs += "\n";
                         new_inputs += $"new x{i + 1}: {get_param_string_infer(new_inputs_param[i])}";
@@ -1006,10 +1022,10 @@ namespace WinEvents {
                         new_op["param"] = output_op["param"];
                         return new_op;
                     }
-                    string res = Utils.GPT.call_gpt_35(prompt_text_infer);
+                    string res = Utils.GPT.call_gpt_azure(Utils.GPT.construct_message("", prompt_text_infer), 0.5, 0.5, "gpt-4o");
                     Console.WriteLine(res);
                     Console.Out.Flush();
-                    Match match = Regex.Match(res, @"Text: ""([\s\S]+)""");
+                    Match match = Regex.Match(res, @"Text:\s*""([\s\S]+)""");
 
                     if (match.Success) {
                         new_op["param"]["text"] = match.Groups[1].Value.Replace("\\\"", "\"");
@@ -1089,7 +1105,7 @@ namespace WinEvents {
                         Console.WriteLine(prompt_text_infer);
                         Console.Out.Flush();
 
-                        string res = Utils.GPT.call_gpt_35(prompt_text_infer);
+                        string res = Utils.GPT.call_gpt_azure(Utils.GPT.construct_message("", prompt_text_infer), 0.5, 0.5, "gpt-4o");
                         Console.WriteLine(res);
                         Console.Out.Flush();
                         // 匹配y{iteration_number}
@@ -1220,7 +1236,7 @@ namespace WinEvents {
 
                         ElementTree element_tree = UIExtractor.ui2tree(uitree, process_name);
                         List<TreeNode> elements_textonly = new List<TreeNode>();
-                        element_tree.print();
+                        //element_tree.print();
                         /// 过滤
                         for (int i = 0; i < element_tree.elements_textonly.Count; i++) {
                             // 对于excel，过滤掉text为空且（description没有column_header）的
@@ -1266,7 +1282,7 @@ namespace WinEvents {
                         var indexedElements = elements_textonly.Select((node, index) => new { node, index }).ToList();
                         var top200ByLength = indexedElements
                             .OrderByDescending(x => x.node.text.Length)
-                            .Take(200)
+                            .Take(300)
                             .ToList();
                         var orderedTop200 = top200ByLength.OrderBy(x => x.index).Select(x => x.node).ToList();
 
@@ -1278,7 +1294,7 @@ namespace WinEvents {
                             elements_str += element_str;
 
                             char_cnt += element_str.Length;// Utils.GPT.get_token_num(element_str);
-                            if (char_cnt > 9000) break;// 7000
+                            if (char_cnt > 20000) break;// 7000
                         }
 
                         prompt_element_infer = prompt_element_infer.Replace("/*RELATION*/", relation);

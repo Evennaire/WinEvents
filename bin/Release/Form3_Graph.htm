@@ -186,6 +186,10 @@
                     } else if (taskType === "iter") {
                         link.visible = false;
                     }
+
+                    if (link.data.type === "Structure" && link.data.info === "same window") {
+                        link.visible = false;
+                    }
                 });
 
                 if (set_iter_key != null) {
@@ -194,7 +198,7 @@
                         if (node.data.param_type && node.data.param_type === "iter") {
                             node.data.param_type = "normal";
                         }
-                        
+
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
                             return edge.category === "Dependency" && !(edge.data.type === "Structure");
@@ -251,18 +255,21 @@
                     } else if (taskType === "iter") {
                         link.visible = true;
                     }
+                    if (link.data.type === "Structure" && link.data.info === "same window") {
+                        link.visible = false;
+                    }
                 });
 
                 if (set_iter_key != null && set_iter_key === "") {
                     // 修改节点的param_type：对没有入边的可迭代点设置为迭代点
                     var has_iter = false;
                     myDiagram.nodes.each(function (node) {
-                        
+
                         var outEdges = node.findLinksOutOf();
                         var hasDependencyOutEdge = outEdges.any(function (edge) {
                             return edge.category === "Dependency" && !(edge.data.type === "Structure");
                         });
-                        
+
                         // 判断是否有入边：普通操作，入边包括不是same window的所有依赖；TextInput操作：入边仅包括Semantic依赖
                         var inEdges = node.findLinksInto();
                         var hasDependencyInEdge;
@@ -337,6 +344,30 @@
 
 
         function initDiagram(nodes, links) {
+
+            var typeMap = {
+                "Click": "单击",
+                "WindowFocusChange": "切换窗口",
+                "TextInput": "输入文本",
+                "Copy": "复制",
+                "Paste": "粘贴",
+                "Save": "保存",
+                "WindowOpen": "打开窗口",
+                "WindowClose": "关闭窗口",
+                "MiddleClick": "滚动",
+                "DoubleClick": "双击",
+                "RightClick": "右键",
+                "Enter": "回车",
+                "FunctionKey": "功能键",
+                "MultiSelect": "多选",
+                "Drag": "拖动",
+                "Move": "移动",
+                "NewTab": "新标签页",
+                "UpdateTab": "跳转",
+                "CloseTab": "关闭标签页",
+                "SelectText": "选择文本",
+            };
+
             // 节点
 
             myDiagram.nodeTemplate =
@@ -359,7 +390,7 @@
 
                         $(go.Shape, "Rectangle",
                             {
-                                width: 100, height: 60,
+                                width: 100, height: 70,
                                 portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
                                 // allow all kinds of links from and to this port
                                 fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
@@ -388,14 +419,17 @@
                             $(go.TextBlock,
                                 { font: "bold 14px sans-serif", alignment: go.Spot.Left },
                                 new go.Binding("text", "", function (data) {
-                                    return data.key + " " + data.type;
+
+                                    var typeText = typeMap[data.type] || data.type;
+
+                                    return data.key + " " + typeText;
                                 })
                             ),
                             $(go.TextBlock,
                                 { font: "bold 5px sans-serif", text: " " },  // Add margin for spacing
                             ),
                             $(go.TextBlock,
-                                { font: "12px sans-serif", alignment: go.Spot.Left, width: 90, height: 12 },
+                                { font: "12px sans-serif", alignment: go.Spot.Left, width: 90, height: 36 },
                                 new go.Binding("text", "", function (data) {
                                     if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") {
                                         return "";
@@ -403,6 +437,8 @@
                                     var ret = "";
                                     if (data.text !== "") {
                                         ret = data.text;
+                                    } if (data.window != "") {
+                                        ret = data.window;
                                     } else {
                                         if (data.element.length > 0) {
                                             if (data.element[0].text !== "") {
@@ -412,23 +448,31 @@
                                             }
                                         }
                                     }
-                                    
-                                    if (ret.length > 15) {
-                                        ret = ret.substring(0, 15) + '...';
+
+                                    if (ret.length > 30) {
+                                        ret = ret.substring(0, 30) + '...';
                                     }
                                     return ret;
                                     //return data.top_window.process_name;
                                 })
                             ),
-                            $(go.TextBlock,
-                                { font: "bold 5px sans-serif", text: " " },  // Add margin for spacing
+                            $(go.Picture,  // 插入图片元素
+                                {
+                                    margin: new go.Margin(0, 0, 5, 0),  // 图片与其他元素的间距
+                                    width: 50, height: 50,  // 图片尺寸
+                                    //source: ""
+                                },
+                                new go.Binding("source", "img")  // 绑定图片路径
                             ),
-                            $(go.TextBlock,
-                                { font: "bold 12px sans-serif", alignment: go.Spot.Left },
-                                new go.Binding("text", "", function (data) {
-                                    return data.top_window.process_name;
-                                })
-                            ),
+                            //$(go.TextBlock,
+                            //    { font: "bold 5px sans-serif", text: " " },  // Add margin for spacing
+                            //),
+                            //$(go.TextBlock,
+                            //    { font: "bold 12px sans-serif", alignment: go.Spot.Left },
+                            //    new go.Binding("text", "", function (data) {
+                            //        return data.top_window.process_name;
+                            //    })
+                            //),
                         ),
 
 
@@ -524,7 +568,7 @@
                                             node.data.selecting_status = "选择参数Slot";
                                             myDiagram.updateAllTargetBindings();
                                         }
-                                        
+
                                     }
                                 },
 
@@ -569,7 +613,7 @@
 
                     ),
 
-                     
+
 
 
                     //{ // this tooltip Adornment is shared by all nodes
@@ -665,52 +709,52 @@
                                                 }
                                             ),
                                             $(go.Panel, "Vertical",
-                                                
-                                                    new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
-                                                    {
-                                                       row: 1, column: 4, margin: 5,
-                                                      itemTemplate:
-                                                          $(go.Panel,
-                                                              $(go.TextBlock, new go.Binding("text", "description", function (description) {
-                                                                  try {
-                                                                      const json = JSON.parse(description);
-                                                                      if (typeof json === 'object' && json !== null) {
-                                                                          const lines = [];
-                                                                          for (const [key, value] of Object.entries(json)) {
-                                                                              if (Array.isArray(value)) {
-                                                                                  //method1, 搞了很多行，每一行都显示一个key
-                                                                                  //lines.push(...value.map(item => `${key}: ${item}`));
 
-                                                                                  //method2，一行显示
-                                                                                  let new_value = value.join(", ");
-                                                                                  lines.push(`${key}: ${new_value}`);
+                                                new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
+                                                {
+                                                    row: 1, column: 4, margin: 5,
+                                                    itemTemplate:
+                                                        $(go.Panel,
+                                                            $(go.TextBlock, new go.Binding("text", "description", function (description) {
+                                                                try {
+                                                                    const json = JSON.parse(description);
+                                                                    if (typeof json === 'object' && json !== null) {
+                                                                        const lines = [];
+                                                                        for (const [key, value] of Object.entries(json)) {
+                                                                            if (Array.isArray(value)) {
+                                                                                //method1, 搞了很多行，每一行都显示一个key
+                                                                                //lines.push(...value.map(item => `${key}: ${item}`));
 
-                                                                                  //method3，加上序号显示（怎么空格没显示出来）
-                                                                                  /*
-                                                                                  lines.push(`${key}: `);
-                                                                                  for (let i = 0; i < value.length; i++) {
-                                                                                      let cur = `${i + 1}. "${value[i]}"`;
-                                                                                      let new_value = "    " + cur;
-                                                                                      lines.push(new_value);
-                                                                                  }*/
+                                                                                //method2，一行显示
+                                                                                let new_value = value.join(", ");
+                                                                                lines.push(`${key}: ${new_value}`);
 
-                                                                              } else if (typeof value === "object" && value !== null) {
-                                                                                  // 双层json不显示了
-                                                                              } else {
-                                                                                  lines.push(`${key}: ${value}`);
-                                                                              }
-                                                                          }
-                                                                          return lines.join('\n');
-                                                                      }
-                                                                  } catch (error) {
-                                                                      console.error('Error parsing JSON:', error);
-                                                                  }
-                                                                  return description;
-                                                              }),
-                                                                  { maxSize: new go.Size(500, 400), wrap: go.TextBlock.WrapFit }
-                                                              )  // Bind the description property of each item
-                                                          )
-                                                  }
+                                                                                //method3，加上序号显示（怎么空格没显示出来）
+                                                                                /*
+                                                                                lines.push(`${key}: `);
+                                                                                for (let i = 0; i < value.length; i++) {
+                                                                                    let cur = `${i + 1}. "${value[i]}"`;
+                                                                                    let new_value = "    " + cur;
+                                                                                    lines.push(new_value);
+                                                                                }*/
+
+                                                                            } else if (typeof value === "object" && value !== null) {
+                                                                                // 双层json不显示了
+                                                                            } else {
+                                                                                lines.push(`${key}: ${value}`);
+                                                                            }
+                                                                        }
+                                                                        return lines.join('\n');
+                                                                    }
+                                                                } catch (error) {
+                                                                    console.error('Error parsing JSON:', error);
+                                                                }
+                                                                return description;
+                                                            }),
+                                                                { maxSize: new go.Size(500, 400), wrap: go.TextBlock.WrapFit }
+                                                            )  // Bind the description property of each item
+                                                        )
+                                                }
                                             ),
                                             $(go.Panel, "Vertical",
                                                 new go.Binding("itemArray", "element"),  // Bind the data array to the itemArray property
@@ -868,7 +912,7 @@
                                             ),
                                         ),
                                     ),
-                                    
+
                                 )
                             )
                     },
@@ -1013,17 +1057,25 @@
                         adjusting: go.Link.Stretch,
                         reshapable: true, relinkableFrom: true, relinkableTo: true,
                         toShortLength: 3,
-
+                        //fromSpot: go.Spot.Top,
+                        //toSpot: go.Spot.LeftRightSides,
                     },
                     new go.Binding("curviness", "type", function (type) {
-                        const min = 50;
-                        const max = 200;
+                        const min = 150;
+                        const max = 400;
                         const randomInt = Math.floor(Math.random() * (max - min + 1)) + min;
 
+                        const _min = 60;
+                        const _max = 200;
+                        const _randomInt = Math.floor(Math.random() * (_max - _min + 1)) + _min;
+
+                        //if (data.from === data.to) {  // 检查是否是自连接
+                        //    return randomInt;  // 使用正数或负数，使其显示在节点的侧面或上方
+                        //} else
                         if (type === "Text" || type === "Element") {
                             return randomInt;
                         } else if (type === "Structure") {
-                            return -randomInt;
+                            return -_randomInt;
                         } else {
                             return 60;
                         }
@@ -1076,7 +1128,7 @@
                         $(go.TextBlock, new go.Binding("text", "info").makeTwoWay(),  // the label text
                             {
                                 textAlign: "center",
-                                font: "9pt helvetica, arial, sans-serif",
+                                font: "12pt helvetica, arial, sans-serif",
                                 margin: 4,
                                 editable: true  // enable in-place editing
                             },
@@ -1312,7 +1364,11 @@
             var container = document.getElementById("myDiagramDiv");
             container.style.minWidth = estimatedWidth + "px";
 
-
+            //myDiagram.layout = $(go.TreeLayout,
+            //{
+            //    angle: 90,  // 使树形布局从上到下（垂直排列）
+            //    layerSpacing: 50  // 层与层之间的间距
+            //});
 
             // 将模型应用到图表中
             myDiagram.model = model;

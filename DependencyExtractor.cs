@@ -14,6 +14,7 @@ using Emgu.CV;
 using System.Diagnostics;
 using Emgu.CV.Face;
 using System.Drawing.Printing;
+using System.ComponentModel;
 
 namespace WinEvents {
     public class DependencyExtractor {
@@ -31,7 +32,10 @@ namespace WinEvents {
         public DependencyExtractor(string _data_file_path, string _gragh_file_path, string _log_file_path) {
             // 加载operations
             data_arr = (JArray)Utils.read_json(_data_file_path);
-            
+
+
+            JArray dependencies_structure = extract_structure_dependencies(data_arr);
+
             // operation数据转化成plain text
             string indexed_inputs = IndexedInputs(data_arr);
             Console.WriteLine(indexed_inputs);
@@ -74,93 +78,162 @@ namespace WinEvents {
                 res = Utils.GPT.call_gpt_azure(prompt_messages, 0, 0.1, model: "gpt-4");
                 //保存prompt1分析结果
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
-                Console.WriteLine(res);
                 Console.WriteLine("#### save gpt result!");
                 Console.Out.Flush();
-                Form1_Main.actionInfoCollection.printAll();
+                //Form1_Main.actionInfoCollection.printAll();
             });
 
             // prompt2调用
+            //Task task2 = Task.Factory.StartNew(() => {
+            //    //res2 = Utils.GPT.call_gpt_azure(prompt_messages_2, 0.2, 0.1);
+            //});
+
             Task task2 = Task.Factory.StartNew(() => {
-                //res2 = Utils.GPT.call_gpt_azure(prompt_messages_2, 0.2, 0.1);
+                JArray prompt_messages_without_db = Prompt.dependency_extractor_message_without_db;
+                prompt_messages_without_db[3]["content"] = indexed_inputs;
+                string res_without_db = Utils.GPT.call_gpt_azure(prompt_messages_without_db, 0, 0.1, model: "gpt-4");
+                ActionInfoCollection collection_without_db = new ActionInfoCollection(res_without_db);
+
+                JArray dependencies_without_db = res2dependencies(res_without_db, collection_without_db);
+                dependencies_without_db = dependencies_filter(dependencies_without_db, data_arr);
+                dependencies_without_db = merge_structure_dependencies(dependencies_without_db, dependencies_structure);
+                Console.WriteLine("Semantic Dependency without DB:");
+                foreach (JToken dependency in dependencies_without_db) {
+                    if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
+                        Console.WriteLine(Dependency2str(dependency as JObject));
+                    }                
+                }
+                Console.WriteLine();
             });
 
-            Task.WaitAll(task, task2);
+            Task task3 = Task.Factory.StartNew(() => {
+                JArray prompt_messages_without_anything = Prompt.dependency_extractor_message_without_anything;
+                prompt_messages_without_anything[3]["content"] = indexed_inputs;
+                string res_without_anything = Utils.GPT.call_gpt_azure(prompt_messages_without_anything, 0, 0.1, model: "gpt-4");
+                ActionInfoCollection collection_without_anything = new ActionInfoCollection(res_without_anything);
+
+                JArray dependencies_without_anything = res2dependencies(res_without_anything, collection_without_anything);
+                dependencies_without_anything = dependencies_filter(dependencies_without_anything, data_arr);
+                dependencies_without_anything = merge_structure_dependencies(dependencies_without_anything, dependencies_structure);
+                Console.WriteLine("Semantic Dependency without Anything:");
+                foreach (JToken dependency in dependencies_without_anything) {
+                    if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
+                        Console.WriteLine(Dependency2str(dependency as JObject));
+                    }
+                }
+                Console.WriteLine();
+            });
+
+
+            Task.WaitAll(task, task2, task3);
             Utils.append_file(_log_file_path, $"prompt1: {prompt_messages}");
             Utils.append_file(_log_file_path, $"prompt1 res: {res}");
             Utils.append_file(_log_file_path, $"prompt2: {prompt_messages_2}");
             Utils.append_file(_log_file_path, $"prompt2 res: {res2}");
 
-            // 为 data_arr 添加 standard
-            List<int> resultTypes = new List<int>();
-            int operationIndex = 0;
-            foreach (Match match in Regex.Matches(res, @"Type:\s?(standardized|non-standardized)\.?"))
-            {
+            //// 为 data_arr 添加 standard
+            //List<int> resultTypes = new List<int>();
+            //int operationIndex = 0;
+            //foreach (Match _match in Regex.Matches(res, @"Type:\s?(standardized|non-standardized)\.?"))
+            //{
 
-                string standard = match.Groups[1].Value.ToLower();
-                if (standard == "standardized" || Utils.operation_no_param.Contains(data_arr[operationIndex]["type"].ToString()))
-                {
-                    data_arr[operationIndex]["standard"] = "true";
+            //    string standard = _match.Groups[1].Value.ToLower();
+            //    if (standard == "standardized" || Utils.operation_no_param.Contains(data_arr[operationIndex]["type"].ToString()))
+            //    {
+            //        data_arr[operationIndex]["standard"] = "true";
+            //    }
+            //    else
+            //    {
+            //        data_arr[operationIndex]["standard"] = "false";
+            //    }
+            //    operationIndex++;
+            //}
+
+            // 提取global parameter of task
+            Regex regex = new Regex(@"TASK_PARAM\s*=\s*\[(.*?)\]");
+            Match match = regex.Match(res);
+            List<int> taskParams = new List<int>();
+            if (match.Success) {
+                string numbers = match.Groups[1].Value;
+                foreach (var num in numbers.Split(',')) {
+                    try {
+                        taskParams.Add(int.Parse(num.Trim()));
+                    } catch (Exception e) {
+                        Console.WriteLine(e.Message + $" 提取global task param 解析错误：{num}");
+                    }
+                    
                 }
-                else
-                {
-                    data_arr[operationIndex]["standard"] = "false";
-                }
-                operationIndex++;
+            }
+            foreach (var param in taskParams) {
+                data_arr[param - 1]["param_type"] = "slot";
             }
             //Console.WriteLine($"【这是组装后的】: {data_arr}");
 
             JArray dependencies = res2dependencies(res, Form1_Main.actionInfoCollection);
-            Console.WriteLine($"【gpt result1】:{dependencies}");
-            Console.Out.Flush();
-            Utils.append_file(_log_file_path, "【gpt result1】"+dependencies);
             dependencies = dependencies_filter(dependencies, data_arr);
-            Console.WriteLine($"【gpt result1 after filtering】:{dependencies}");
-            JArray dependencies_structure = extract_structure_dependencies(data_arr);
-            Console.WriteLine($"【结构依赖】:{dependencies_structure}");
-            Console.Out.Flush();
-            Utils.append_file(_log_file_path, "【结构依赖】" + dependencies_structure);
             dependencies = merge_structure_dependencies(dependencies, dependencies_structure);
-            //Trace.WriteLine(dependencies, "【普通依赖关系结果】");
 
             JArray dependencies_normal = dependencies.DeepClone() as JArray;
-            
-            JArray dependencies2 = res2dependencies(res2);
-            Console.WriteLine($"【gpt result2】:{dependencies2}");
-            Console.Out.Flush();
-            Utils.append_file(_log_file_path, "【gpt result2】" + dependencies2);
-            //将prompt2结果merge进prompt1结果
-            foreach (JObject iter_dependency in dependencies2) {
-                string iter_output = iter_dependency["output"].ToString();
-                JArray iter_inputs = (JArray)iter_dependency["inputs"];
-                if (iter_inputs.Contains(iter_output)) continue;
-                foreach (JObject dependency in dependencies) {
-                    // 删除prompt1对应的那条（如果有output相同的）
-                    if (dependency["output"].ToString() == iter_output) {
-                        dependencies.Remove(dependency);
-                        break;
-                    }
-                }
-                //增加prompt2的1条
-                bool has_0 = iter_inputs.Any(item => item.Type == JTokenType.Integer && item.Value<int>() == 0);
-                if (!has_0) {
-                    ((JArray)iter_dependency["inputs"]).Add(0);
-                }
-                dependencies.Add(iter_dependency);
-            }
-            Console.WriteLine($"【gpt result merge结果】:{dependencies}");
-            Console.Out.Flush();
-            Utils.append_file(_log_file_path, "【gpt result merge结果】" + dependencies);
+
+            //JArray dependencies2 = res2dependencies(res2);
+            //Console.WriteLine($"【gpt result2】:{dependencies2}");
+            //Console.Out.Flush();
+            //Utils.append_file(_log_file_path, "【gpt result2】" + dependencies2);
+            ////将prompt2结果merge进prompt1结果
+            //foreach (JObject iter_dependency in dependencies2) {
+            //    string iter_output = iter_dependency["output"].ToString();
+            //    JArray iter_inputs = (JArray)iter_dependency["inputs"];
+            //    if (iter_inputs.Contains(iter_output)) continue;
+            //    foreach (JObject dependency in dependencies) {
+            //        // 删除prompt1对应的那条（如果有output相同的）
+            //        if (dependency["output"].ToString() == iter_output) {
+            //            dependencies.Remove(dependency);
+            //            break;
+            //        }
+            //    }
+            //    //增加prompt2的1条
+            //    bool has_0 = iter_inputs.Any(item => item.Type == JTokenType.Integer && item.Value<int>() == 0);
+            //    if (!has_0) {
+            //        ((JArray)iter_dependency["inputs"]).Add(0);
+            //    }
+            //    dependencies.Add(iter_dependency);
+            //}
 
             JArray dependencies_iterable = new JArray(dependencies);
 
             // 处理成graph json并保存
             JObject task_graph = TaskGraph.build_graph(data_arr, dependencies_normal, dependencies_iterable);
+
+
+            //Console.WriteLine($"【gpt result1】:{dependencies}");
+            //Console.Out.Flush();
+            Utils.append_file(_log_file_path, "【gpt result1】" + dependencies);
+            //Console.WriteLine($"【gpt result1 after filtering】:{dependencies}");
+
+            //Console.WriteLine($"【结构依赖】:{dependencies_structure}");
+            //Console.Out.Flush();
+            Utils.append_file(_log_file_path, "【结构依赖】" + dependencies_structure);
+
+            //Console.WriteLine($"【gpt result merge结果】:{dependencies}");
+            //Console.Out.Flush();
+            Utils.append_file(_log_file_path, "【gpt result merge结果】" + dependencies);
+
             Utils.append_file(_log_file_path, $"推断出的task_type: {task_graph["type"]}");
             Utils.write_json(_gragh_file_path, task_graph);
 
         }
 
+
+        public static string Dependency2str(JObject dependency) {
+            int output = dependency.Value<int>("output");
+            string className = dependency.Value<string>("class");
+            string additional = dependency.Value<string>("additional");
+            string type = dependency.Value<string>("type");
+            int[] inputs = dependency["inputs"].ToObject<int[]>();
+
+            string input = String.Join(", ", inputs);
+            return $"{output}={className}<{additional}>({input})";
+        }
 
 
         // 操作步骤处理成文本
@@ -208,7 +281,7 @@ namespace WinEvents {
                 //    ret += $" Window: {top_window["process_name"]}.";
                 //}
 
-                if (Utils.operation_no_param.Contains(type)) {
+                if (Utils.operation_no_param.Contains(type) && type != Operation.WindowFocusChange.ToString()) {
                     return ret;
                 }
 
@@ -315,7 +388,7 @@ namespace WinEvents {
             } else {
                 for (int i = 0; i < infoCollection.GetActionCount(); i++) {
                     string content = infoCollection.GetActionContent(i);
-                    Console.WriteLine(content);
+                    //Console.WriteLine(content);
                     foreach (Match match in Regex.Matches(content, @"(\d+)\s?=\s?([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\s?\d+)*(,\s?iteration number)*)\)")) {
                         int output = int.Parse(match.Groups[1].Value);
                         string className = match.Groups[2].Value;
@@ -380,7 +453,16 @@ namespace WinEvents {
                 if (Utils.operation_no_param.Contains(output_op["type"].ToString())) {
                     is_valid = false;
                 }
+
+                if (output_op.ContainsKey("param_type") && output_op["param_type"].ToString() == "slot") {
+                    is_valid = false;
+                }
+
                 foreach (int input in inputs) {
+                    if (input == 0) {
+                        is_valid = false;
+                        break;
+                    }
                     JObject input_op = data_arr[input - 1] as JObject;
                     if (Utils.operation_no_param.Contains(input_op["type"].ToString())) {
                         //is_valid = false;

@@ -33,6 +33,7 @@ namespace WinEvents {
         static public bool print_to_log_file = false;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
+        static public bool filter_unintended = false;
 
         static public int max_iter_num = 100;
 
@@ -169,6 +170,19 @@ namespace WinEvents {
                 var encoding = GptEncoding.GetEncodingForModel("gpt-4");
                 var encoded = encoding.Encode(prompt); // Output: [9906, 11, 1917, 0]
                 return encoded.Count;
+            }
+
+            public static JArray construct_message(string system, string user) {
+                return new JArray() {
+                    new JObject() {
+                        { "role", "system" },
+                        { "content", system },
+                    },
+                    new JObject() {
+                        { "role", "user" },
+                        { "content", user },
+                    },
+                };
             }
 
             public static string call_gpt_4(string prompt, int max_tokens=2048, int api_idx=0, string model="gpt-4-0613") {

@@ -183,11 +183,14 @@ function get_element_info(element){
   }
 	element_info["text"] = text
 
+  // 获取设备像素比
+var devicePixelRatio = window.devicePixelRatio
+
 	var bbox = element.getBoundingClientRect() // 相对于浏览器的位置
-	element_info["left"] = bbox.left
-	element_info["right"] = bbox.right
-	element_info["top"] = bbox.top
-	element_info["bottom"] = bbox.bottom
+	element_info["left"] = bbox.left * devicePixelRatio
+	element_info["right"] = bbox.right* devicePixelRatio
+	element_info["top"] = bbox.top* devicePixelRatio
+	element_info["bottom"] = bbox.bottom* devicePixelRatio
 
 	return element_info
 }
