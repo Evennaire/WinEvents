@@ -225,7 +225,7 @@ function get_element_focused() {
 /// 获取整个界面DOM树
 function get_dom() {
   t1 = new Date().getTime()
-  var root = document.documentElement
+  var root = document.body
   var dom_tree = {}
   get_dom_recursive(root, dom_tree)
 

@@ -14,7 +14,7 @@
                 color: #000; /* 设置文本颜色为 #aacddeff */
                 padding: 3px;
                 padding-right: 5px;
-                margin-right: 5px;
+                margin-right: 5px;卡套
                 border-radius: 5px;
             }
 
@@ -74,11 +74,20 @@
             border-radius: 10px;
             width: 200px;
         }
+        .taskgoal-input {
+            font-size: 14px;
+            margin: 2px;
+            background-color: #fff;
+            color: #000f;
+            padding: 5px 10px; /* 设置按钮内边距 */
+            border-radius: 10px;
+            width: 400px;
+        }
 
         .button-container {
             display: flex;
             flex-direction: column; /* 设置主轴方向为垂直方向 */
-            align-items: flex-start; /* 在交叉轴上居中对齐 */
+            align-items: flex-end; /* 在交叉轴上居中对齐 */
         }
 
             .button-container button {
@@ -109,17 +118,17 @@
 <body>
     <div>
         <div class="task-container">
-            <div>任务类型Task Type：</div>
+            <div>Task Type：</div>
             <form>
-                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">普通Normal</label></div>
-                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">循环Iterative</label></div>
+                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">Normal</label></div>
+                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">Iterative</label></div>
             </form>
         </div>
     </div>
 
     <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 400px; overflow-x: auto;"></div>
     <div style="">
-        <div id="evaluation_form" class="evaluation_form">
+        <!--<div id="evaluation_form" class="evaluation_form">
             <label class="input-field">生成的任务流程图是否符合您的任务需求？</label>
             <label class="input-field">Does the task graph meet your need?</label>
             <select id="evaluationSelect" class="evaluation-select">
@@ -127,15 +136,26 @@
                 <option value="need_many_modifications">需要修改很多Need to change a lot</option>
                 <option value="not_fit">完全不符合/看不懂Not fit/I cannot understand</option>
             </select>
+        </div>-->
+
+        <div id="instruction" class="input-button-container">
+            <label class="input-field">Task Name</label>
+            <input id="taskName2" type="text" class="taskname-input">
+
+            <label class="input-field">Automation Instruction</label>
+            <input id="taskGoal" type="text" class="taskgoal-input">
+
+            <div id="buttons" class="button-container">
+                <button id="rungptButton" class="rounded-button">RUN!</button>
+            </div>
         </div>
 
         <div id="task_config" class="input-button-container">
-            <label class="input-field">任务名Task Name：</label>
+            <label class="input-field">Task Name</label>
             <input id="taskName" type="text" class="taskname-input">
             <div id="buttons" class="button-container">
-                <button id="saveButton" class="rounded-button">保存Save</button>
-                <button id="runButton" class="rounded-button">运行Run!</button>
-                <button id="rungptButton" class="rounded-button">GPT运行</button>
+                <!--<button id="saveButton" class="rounded-button">保存Save</button>-->
+                <button id="runButton" class="rounded-button">RUN!</button>
             </div>
         </div>
     </div>
@@ -420,7 +440,8 @@
                                 { font: "bold 14px sans-serif", alignment: go.Spot.Left },
                                 new go.Binding("text", "", function (data) {
 
-                                    var typeText = typeMap[data.type] || data.type;
+                                    //var typeText = typeMap[data.type] || data.type;
+                                    var typeText = data.type;
 
                                     return data.key + " " + typeText;
                                 })
@@ -1162,7 +1183,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightblue' }
                             ),
-                            $(go.TextBlock, '普通Normal',  // 文字
+                            $(go.TextBlock, 'Fixed',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1171,7 +1192,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightgreen' }
                             ),
-                            $(go.TextBlock, '参数Slot',  // 文字
+                            $(go.TextBlock, 'Independent',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1180,7 +1201,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: '#f0b6b7ff' }
                             ),
-                            $(go.TextBlock, '循环Iteration',  // 文字
+                            $(go.TextBlock, 'Iterative',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1317,20 +1338,20 @@
             }
 
 
-            // 保存
-            document.getElementById('saveButton').addEventListener('click', exportDiagram);
-            function exportDiagram() {
-                var json = myDiagram.model.toJson();
-                var task_name = document.getElementById('taskName').value;
-                var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
-                var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
-                if (task_name === "") {
-                    alert("未输入任务名！");
-                } else {
-                    CefSharp.PostMessage(JSON.stringify(res));
-                }
-            }
+            //// 保存
+            //document.getElementById('saveButton').addEventListener('click', exportDiagram);
+            //function exportDiagram() {
+            //    var json = myDiagram.model.toJson();
+            //    var task_name = document.getElementById('taskName').value;
+            //    var task_type = document.querySelector('input[name="option"]:checked').value;
+            //    var feedback = document.getElementById("evaluationSelect").value;
+            //    var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
+            //    if (task_name === "") {
+            //        alert("未输入任务名！");
+            //    } else {
+            //        CefSharp.PostMessage(JSON.stringify(res));
+            //    }
+            //}
 
             // 运行
             document.getElementById('runButton').addEventListener('click', run);
@@ -1346,7 +1367,7 @@
                 //            .replace(/\\f/g, "\\\\f");
                 var task_name = document.getElementById('taskName').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
+                var feedback = "";// document.getElementById("evaluationSelect").value;
                 var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
@@ -1359,10 +1380,11 @@
             document.getElementById('rungptButton').addEventListener('click', rungpt);
             function rungpt() {
                 var json = myDiagram.model.toJson();
-                var task_name = document.getElementById('taskName').value;
+                var task_name = document.getElementById('taskName2').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
-                var res = { "cmd": "RunGPT", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
+                var task_goal = document.getElementById('taskGoal').value;
+                var feedback = "";//document.getElementById("evaluationSelect").value;
+                var res = { "cmd": "RunGPT", "task_name": task_name, "task_goal": task_goal, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
                 } else {
@@ -1392,6 +1414,10 @@
             document.getElementById('radio_/*TASKTYPE*/').checked = true;
             task_type_changed(null, null)
             document.getElementById('taskName').value = "/*TASKNAME*/";
+            document.getElementById('taskName2').value = "/*TASKNAME*/";
+            document.getElementById('taskGoal').value = "/*TASKGOAL*/";
+            document.getElementById('instruction').style.display = "/*ISLLM*/" === "True" ? "block" : "none";
+            document.getElementById('task_config').style.display = "/*ISLLM*/" === "False"? "block" : "none";
         }
 
 

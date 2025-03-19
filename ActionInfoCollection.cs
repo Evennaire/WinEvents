@@ -30,7 +30,7 @@ namespace WinEvents
             actions = new List<ActionInfo>();
 
             // 使用正则表达式提取信息
-            string pattern = @"(\d+)\.\s?(.+?)\.?\s+Operation\s?\d+:(.+?)\s+Type:\s?(fixed|unfixed)\.?";
+            string pattern = @"(\d+)\.\s?(.+?)\.?\s+Operation\s?\d+:(.+?)\s+Conclusion:\s?(fixed|unfixed)\.?";
             MatchCollection matches = Regex.Matches(origin_response, pattern);
 
             foreach (Match match in matches)

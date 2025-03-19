@@ -937,6 +937,75 @@ namespace WinEvents {
 
         }
 
+
+        public static List<JObject> get_contextmenu_elements() {
+            IUIAutomationElement desktop = getRootElement();
+            IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+            IUIAutomationElement child = walker.GetFirstChildElement(desktop);
+
+
+            IUIAutomationCacheRequest request = cui.CreateCacheRequest();
+            request.TreeScope = TreeScope.TreeScope_Element | TreeScope.TreeScope_Descendants;
+            request.AddProperty(UIA_PropertyIds.UIA_NamePropertyId);
+            request.AddProperty(UIA_PropertyIds.UIA_ClassNamePropertyId);
+            request.AddProperty(UIA_PropertyIds.UIA_AutomationIdPropertyId);
+            request.AddProperty(UIA_PropertyIds.UIA_ControlTypePropertyId);
+            request.AddProperty(UIA_PropertyIds.UIA_BoundingRectanglePropertyId);
+            request.AddPattern(UIA_PatternIds.UIA_TextPatternId);
+            request.AddPattern(UIA_PatternIds.UIA_ValuePatternId);
+            //request.TreeFilter = cui.ContentViewCondition;
+
+            IUIAutomationCondition menuCondition = cui.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_MenuControlTypeId);
+
+            IUIAutomationElementArray menuElements = null;
+            try {
+                menuElements = desktop.FindAllBuildCache(TreeScope.TreeScope_Children, menuCondition, request);
+            } catch (Exception e) { Console.WriteLine(e.Message); }
+
+
+
+            if (menuElements != null && menuElements.Length > 0) {
+                List<IUIAutomationElement> allMenuItems = new List<IUIAutomationElement>();
+
+                for (int i = 0; i < menuElements.Length; i++) {
+                    IUIAutomationElement menu = menuElements.GetElement(i);
+
+                    // 获取 Menu 元素的所有子元素
+                    IUIAutomationElementArray menuItems = null;
+                    try {
+                        menuItems = menu.FindAllBuildCache(TreeScope.TreeScope_Children, cui.CreateTrueCondition(), request);
+                    } catch (Exception e) {
+                        Console.WriteLine(e.Message);
+                        continue;
+                    }
+
+                    if (menuItems != null && menuItems.Length > 0) {
+                        for (int j = 0; j < menuItems.Length; j++) {
+                            allMenuItems.Add(menuItems.GetElement(j));
+                        }
+                    }
+                }
+
+
+                // 将所有找到的 Menu 子元素转换为 IUIAutomationElementArray 并返回
+                List<JObject> elements = new List<JObject>();
+                foreach (IUIAutomationElement element in allMenuItems) {
+                    JObject obj = new JObject();
+                    JArray autoids = getAutoIds(element);
+                    //dump_element_info(element, ref obj);
+                    obj["autoids"] = autoids;
+                    obj["text"] = "";
+                    elements.Add(obj);
+                }
+
+                return elements;
+            }
+
+
+            return new List<JObject>();
+        }
+
+
         public static void dump_element_info(IUIAutomationElement element, ref JObject obj) {
             if (element != null) {
                 obj.Add("name", element.CachedName);

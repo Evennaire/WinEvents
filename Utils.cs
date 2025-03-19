@@ -19,13 +19,14 @@ namespace WinEvents {
     static class Utils {
         static public string process_name = "WinEvents";
         static public string window_name = "TaskMind";
-        static public string root_dir = Application.StartupPath;
-        static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
-        static public string res_dir = Path.Combine(Application.StartupPath, ".\\resource\\");
+        static public string root_dir = "D:\\projects\\winevents\\bin\\Release\\";//Application.StartupPath;
+        static public string log_dir = Path.Combine(root_dir, ".\\log\\");
+        static public string res_dir = Path.Combine(root_dir, ".\\resource\\");
         static public string screenshot_prefix = "log_";
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
-        static public string global_log_path = Path.Combine(Application.StartupPath, ".\\log\\", "log.txt");
+        static public string global_log_path = Path.Combine(root_dir, ".\\log\\", "log.txt");
+        static public string llm_model = "gpt-4-1106-preview";
 
         static public ChromeExtension extension = null;
         static public WordExtension word_extension = null;
@@ -88,7 +89,6 @@ namespace WinEvents {
                     //Console.WriteLine("File created.");
                 }
                 using (StreamWriter writer = File.AppendText(file_path)) {
-                    writer.WriteLine("=============================================");
                     writer.WriteLine(new_line);
                     writer.Flush();
                 }
@@ -131,6 +131,12 @@ namespace WinEvents {
             } catch (Exception e) { }
             
             return res;
+        }
+
+        public static string GenerateCustomTimestamp(string format = "yyyy-MM-ddTHH:mm:ss.fffZ") {
+            DateTime now = DateTime.UtcNow.AddHours(8);
+            string customTimestamp = now.ToString(format);
+            return customTimestamp;
         }
 
 

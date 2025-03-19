@@ -29,6 +29,7 @@ using static System.Windows.Forms.VisualStyles.VisualStyleElement.TextBox;
 using Emgu.CV.Stitching;
 using SharpToken;
 using System.Xml.Linq;
+using Sunny.UI;
 
 namespace WinEvents {
     public class Runner {
@@ -150,14 +151,7 @@ namespace WinEvents {
             int id = 0;
             foreach (JToken token in windows) {
                 JObject window = token as JObject;
-                string title = "";
-                if (window.ContainsKey("title")) {
-                    title += window["title"].ToString();
-                } 
-                if (window.ContainsKey("top_tab")) {
-                    title += window["top_tab"]["tab_title"].ToString();
-                }
-                ret += $"[id={id}, {window["process_name"]}, {title}]\n";
+                ret += $"[id={id}, {DependencyExtractor.Window2Text(window)}]\n";
                 id++;
             }
             return ret;
@@ -226,7 +220,7 @@ namespace WinEvents {
                         if (process_name == "EXCEL") {
                             if (element_tree.elements[i].text == "") {
                                 if (!(element_tree.elements[i].description.ContainsKey("column_header")
-                                     //&& elements_textonly[i].description.ContainsKey("other_properties")
+                                     //&& element_tree.elements[i].description.ContainsKey("other_properties")
                                      ) && element_tree.elements[i].type == "DataItem") {
                                     continue;
                                 }
@@ -234,6 +228,14 @@ namespace WinEvents {
                             //if (no_column_header && element_tree.elements_textonly[i].description.ContainsKey("column_header")) {
                             //    continue;
                             //}
+                        }
+
+                        if (process_name == "Chrome" && element_tree.elements[i].text == "" && element_tree.elements[i].name == "" && element_tree.elements[i].description.IsNullOrEmpty() && element_tree.elements[i].type != "INPUT" && element_tree.elements[i].type != "TEXTAREA") {
+                            continue;
+                        }
+
+                        if (process_name == "Chrome" && element_tree.elements[i].left == 0 && element_tree.elements[i].right == 0 && element_tree.elements[i].top == 0 && element_tree.elements[i].bottom == 0) {
+                            continue;
                         }
 
                         //List<List<string>> type_group = new List<List<string>>() {
@@ -260,12 +262,24 @@ namespace WinEvents {
                         elements_textonly.Add(element_tree.elements[i]);
                     }
 
+
+
+
+
+                    // 增加context menu
+                    List<JObject> context_menu_items = UIController.get_contextmenu_elements();
+                    foreach (JObject item in context_menu_items) {
+                        //Console.WriteLine(item);
+                        elements_textonly.Add(UIExtractor.element_info_without_uitree(item));
+                    }
+
+
                     /// 根据text长度对元素进行排序，取前200个，但保持顺序不变
                     /// （todo：可以改成别的规则或语义匹配度）
                     var indexedElements = elements_textonly.Select((node, index) => new { node, index }).ToList();
                     var top200ByLength = indexedElements
-                        .OrderByDescending(x => x.node.text.Length)
-                        .Take(300)
+                        //.OrderByDescending(x => x.node.text.Length)
+                        .Take(400)
                         .ToList();
                     List<TreeNode> orderedTop200 = top200ByLength.OrderBy(x => x.index).Select(x => x.node).ToList();
 
@@ -299,7 +313,7 @@ namespace WinEvents {
         }
 
 
-        public async Task<string> run_gpt(string data_file_path, string graph_filename, string task_goal) {
+        public async Task<string> run_gpt(string data_file_path, string graph_filename, string task_goal, string log_file_path) {
             string ret_str = "已为您执行完毕！";
             mainForm.update_app("正在准备执行(GPT)...");
             Console.WriteLine($"Runner start, {data_file_path}");
@@ -316,6 +330,9 @@ namespace WinEvents {
             // 用演示序列中出现过的窗口作为可选窗口
             JArray available_windows = new JArray();
             foreach (JToken op in demonstrated_operations) {
+                if (String.IsNullOrEmpty(op["top_window"]["process_name"].ToString())) {
+                    continue;
+                }
                 if (available_windows.Count == 0) {
                     available_windows.Add(op["top_window"]);
                 } else {
@@ -337,14 +354,18 @@ namespace WinEvents {
 
             // 初始化当前序列
             JArray completed_ops = new JArray();
+            JArray all_ops = new JArray();
+
+            //string goal = task_goal;
 
             // 补充循环任务信息
-            string goal = task_goal;
-            int iter_index = 0;
-            string iter_list_str = "";
-
             JObject graph = Utils.read_json(graph_filename) as JObject;
             string task_type = graph.Value<string>("type");
+
+            if (task_type == "iter") {
+                task_goal += Prompt.iterative_goal + "\n";
+            }
+
             JArray operations = graph.Value<JArray>("operations");
             Dictionary<int, JObject> indexed_operations = new Dictionary<int, JObject>();
             foreach (JObject operation in operations) {
@@ -352,30 +373,37 @@ namespace WinEvents {
             }
             iter_time = TaskGraph.get_iter_time(operations);
             fill_iter_param_list(indexed_operations);
+
+
+            List<int> iter_op_indices = new List<int>();
+            List<List<string>> iter_elements_str = new List<List<string>>();
+            int max_iter_time = 0;
+
             for (int i = 0; i < indexed_operations.Count; i++) {
                 JObject operation = operations[i] as JObject;
                 if (operation["param_type"].ToString() == "iter") {
-                    iter_index = i + 1;
-                    Dictionary<int, JObject>  iter_list = iter_param_list[i+1];
+                    iter_op_indices.Add(i+1);
+                    List<string> iter_elements_for_op = new List<string>();
+
+                    Dictionary<int, JObject> iter_list = iter_param_list[i+1];
 
                     foreach (KeyValuePair<int, JObject> kvp in iter_list) {
                         int key = kvp.Key;
                         JObject obj = kvp.Value;
 
                         if (key == 1) continue;
-                        iter_list_str += DependencyExtractor.Element2Text(obj["element"][0] as JObject) + "\n";
+                        iter_elements_for_op.Add(DependencyExtractor.Element2Text(obj["element"][0] as JObject));
                     }
+                    iter_elements_str.Add(iter_elements_for_op);
+                    //goal += String.Format("Operation {0}'s parameters is: {1}", iter_index, iter_list_str);
 
-                    break;
+                    max_iter_time = iter_elements_for_op.Count;
                 }
             }
-
-            if (task_type == "iter") {
-                goal = String.Format(Prompt.iterative_goal, iter_index, iter_list_str);
-            }
+            
 
 
-            int op_index = 0;
+            int step_idx = 0;
             while (true) {
                 // 接收停止信号
                 mainForm.down_keys_script_control.Clear();
@@ -384,8 +412,40 @@ namespace WinEvents {
                     Thread.Sleep(1000);
                     return "自动执行已终止";
                 }
-                Console.WriteLine($"--------- next action ----------");
+                Console.WriteLine($"------------------------- next action ---------------------------");
                 Console.Out.Flush();
+
+                step_idx += 1;
+
+
+                string goal = task_goal;
+                // 循环说明
+                if (task_type == "iter") {
+                    int iter_time = (step_idx - 1) / demonstrated_operations.Count;
+
+                    if (iter_time < max_iter_time) {
+                        goal += $"This is the {iter_time+2} st/nd/th iteration. At this iteration";
+
+                        for (int i = 0; i < iter_op_indices.Count; i++) {
+                            goal += String.Format(", operation {0}'s parameters is: {1}", iter_op_indices[i], iter_elements_str[i][iter_time]);
+                        }
+
+                        goal += "\n";
+                    } else {
+                        goal += "You have completed all the iterations.";
+                        Console.WriteLine("You have completed all the iterations.");
+                        Console.WriteLine("===============All Completed ops=================");
+                        Console.WriteLine(DependencyExtractor.IndexedInputs(all_ops));
+                        break;
+                    }
+                    
+                    
+                }
+
+
+                if ((step_idx - 1)% demonstrated_operations.Count == 0 && task_type == "iter") {
+                    completed_ops.Clear();
+                }
 
                 // 预测下一个op
                 string completed_ops_str = DependencyExtractor.IndexedInputs(completed_ops);
@@ -393,28 +453,45 @@ namespace WinEvents {
                     completed_ops_str = "This is the beginning of the task. No completed operations yet.";
                 }
 
-                JObject new_op = await get_next_action(demonstrated_operations_str, completed_ops, completed_ops_str, top_window, available_windows, goal);
+                string refer_type = demonstrated_operations[(step_idx - 1) % demonstrated_operations.Count]["type"].ToString();
+                if (step_idx > demonstrated_operations.Count && task_type == "normal") {
+                    refer_type = "End";
+                }
+                //((step_idx - 1) % demonstrated_operations.Count + 1).ToString() + ". " +
+
+                JObject new_op = await get_next_action(demonstrated_operations_str, completed_ops, completed_ops_str, top_window, available_windows, goal, refer_type);
 
                 // op预处理
                 if (new_op == null) {
+                    Console.WriteLine("===============All Completed ops=================");
+                    Console.WriteLine(DependencyExtractor.IndexedInputs(all_ops));
                     break;
                 }
 
-                bool update_element = true;
+                bool update_element = false;
+
 
                 // 运行
-                JObject old_op = demonstrated_operations[op_index % demonstrated_operations.Count] as JObject; // TODO: real?
-                JObject res = RunSTAOperation(new_op, old_op, update_element, op_index: 0);
+                JObject res = RunSTAOperation(new_op, update_element, op_index: 0);
+                
 
                 // 运行结果处理
                 if (res == null) {
                     Console.WriteLine("操作执行失败，退出");
+                    Console.WriteLine("===============All Completed ops=================");
+                    Console.WriteLine(DependencyExtractor.IndexedInputs(all_ops));
                     break;
                 }
                 //Console.WriteLine(res);
+
+                Utils.append_file(log_file_path, $"{step_idx}. {DependencyExtractor.Input2Text(new_op)}");
+
                 top_window = res["top_window"] as JObject;
 
                 completed_ops.Add(res);
+                all_ops.Add(res);
+                Console.WriteLine("===============All Completed ops=================");
+                Console.WriteLine(DependencyExtractor.IndexedInputs(all_ops));
             }
            
 
@@ -423,10 +500,10 @@ namespace WinEvents {
             return ret_str;
         }
 
-        public async Task<JObject> get_next_action(string demonstrated_operations_str, JArray completed_ops, string completed_ops_str, JObject top_window, JArray available_windows, string task_goal) {
+        public async Task<JObject> get_next_action(string demonstrated_operations_str, JArray completed_ops, string completed_ops_str, JObject top_window, JArray available_windows, string task_goal, string refer_type) {
             Console.WriteLine("start get next action");
             Console.Out.Flush();
-
+            Console.WriteLine(top_window);
             var elements_tuple = await get_elements(top_window);
             List<TreeNode> candidate_elements = elements_tuple.Item1;
             string elements_str = elements_tuple.Item2;
@@ -445,107 +522,133 @@ namespace WinEvents {
             // 查找并完成窗口依赖
             // same_window???
 
-            string prompt = String.Format(Prompt.gpt_next_action, demonstrated_operations_str, completed_ops_str, elements_str, windows_str, task_goal);
+            JArray prompt_messages = Prompt.gpt_next_action.DeepClone() as JArray;
+            prompt_messages[1]["content"] = String.Format(prompt_messages[1]["content"].ToString(), demonstrated_operations_str, completed_ops_str, elements_str, windows_str, task_goal, refer_type);
+            
+            Console.WriteLine("next action prompt:");
+            //Console.WriteLine(prompt_messages[0]["content"]);
+            string content = prompt_messages[1]["content"].ToString();
+            //Console.WriteLine(content.Substring(Math.Max(0, content.Length - 3000)));
+            Console.WriteLine(content);
 
-            Console.WriteLine("next action prompt: \n" + prompt);
-
-            JArray prompt_messages = new JArray {
-                new JObject {
-                    { "role", "user" },
-                    { "content", prompt }
-                }
-            };
-
-            string ret = Utils.GPT.call_gpt_azure(prompt_messages, temperature: 0.5, top_p: 0.5);
+            string ret = Utils.GPT.call_gpt_azure(prompt_messages, temperature: 0.1, top_p: 0.1, model: "gpt-4-1106-preview");
             Console.WriteLine(ret);
 
-            var regex = new Regex(@"Type:\s*(?<Type>[^,]+)(?:,\s*(?:Element:\s*id\s*=\s*(?<ElementId>.+)|Window:\s*id\s*=\s*(?<WindowId>.+)|Url:\s*""(?<Url>.+)""|Key:\s*""(?<Key>.+)""|Text:\s*""(?<Text>.+)""))*");
+            var regex = new Regex(@"Type:\s*(?<Type>[^,]+)(?:,\s*(?:Element:\s*id\s*=\s*(?<ElementId>[^\]]+\])|Window:\s*id\s*=\s*(?<WindowId>.+)|Url:\s*""(?<Url>[^""]+)""|Key:\s*""(?<Key>[^""]+)""|Text:\s*""(?<Text>[^""]*)""))*");
+            //var regex = new Regex(@"
+            //    Element:\s*id\s*=\s*(?<ElementId>.+)|
+            //    Window:\s*id\s*=\s*(?<WindowId>.+)|
+            //    Url:\s*""(?<Url>.+)""|
+            //    Key:\s*""(?<Key>.+)""|
+            //    Text:\s*""(?<Text>.*)""
+            //", RegexOptions.IgnorePatternWhitespace);
+            //new Regex(@"Type:\s*(?<Type>[^,]+)(?:,\s*(?:Element:\s*id\s*=\s*(?<ElementId>.+)|Window:\s*id\s*=\s*(?<WindowId>.+)|Url:\s*""(?<Url>.+)""|Key:\s*""(?<Key>.+)""|Text:\s*""(?<Text>.*)""))*");
 
-            var match = regex.Match(ret);
+            try {
 
-            if (match.Success) {
-                string type = match.Groups["Type"].Value.Trim('.');
-                string elementIdStr = match.Groups["ElementId"].Success ? match.Groups["ElementId"].Value : null;
-                string text = match.Groups["Text"].Success ? match.Groups["Text"].Value : null;
-                string url = match.Groups["Url"].Success ? match.Groups["Url"].Value : null;
-                string key = match.Groups["Key"].Success ? match.Groups["Key"].Value : null;
-                int WindowId = match.Groups["WindowId"].Success ? int.Parse(match.Groups["WindowId"].Value) : -1;
-                
+                var match = regex.Match(ret);
 
-
-                new_op["type"] = type;
-
-                if (type == "End") return null;
-                
-                if (text != null) {
-                    new_op["param"]["text"] = text;
-                }
-
-                if (url != null) {
-                    new_op["param"]["url"] = url;
-                }
-
-                if (key != null) {
-                    new_op["param"]["keydata"] = key;
-                }
-
-                if (elementIdStr != null) {
-                    string trimmedStr = elementIdStr.Trim('[', ']');
-                    int[] elementIds = trimmedStr
-                        .Split(',')
-                        .Select(int.Parse)
-                        .ToArray();
-
-                    JArray elements = new JArray();
-                    foreach (var elementId in elementIds) {
-                        elements.Add(candidate_elements[elementId].json_object_without_list());
+                if (match.Success) {
+                    string type_infer = match.Groups["Type"].Value.Trim('.');
+                    string type = refer_type;
+                    //if (type_infer == "End") {
+                    //    type = type_infer;
+                    //}
+                    if (refer_type == "End") {
+                        type = type_infer;
                     }
-                    new_op["param"]["element"] = elements;
+                    string elementIdStr = match.Groups["ElementId"].Success ? match.Groups["ElementId"].Value : null;
+                    string text = match.Groups["Text"].Success ? match.Groups["Text"].Value : null;
+                    string url = match.Groups["Url"].Success ? match.Groups["Url"].Value : null;
+                    string key = match.Groups["Key"].Success ? match.Groups["Key"].Value : null;
+                    int WindowId = match.Groups["WindowId"].Success ? int.Parse(match.Groups["WindowId"].Value.Trim('[').Trim(']')) : -1;
+
+                    if (String.IsNullOrEmpty(text) && type == "TextInput") {
+                        text = "";
+                    }
+
+                    new_op["type"] = type;
+
+                    if (type == "End") return null;
+
+                    if (text != null) {
+                        new_op["param"]["text"] = text;
+                    }
+
+                    if (url != null) {
+                        new_op["param"]["url"] = url;
+                    }
+
+                    if (key != null) {
+                        new_op["param"]["keydata"] = key;
+                    }
+
+                    if (elementIdStr != null) {
+                        string trimmedStr = elementIdStr.Trim('[', ']');
+                        Console.WriteLine("ElementIdStr: " + trimmedStr);
+                        int[] elementIds = trimmedStr
+                            .Split(',')
+                            .Select(int.Parse)
+                            .ToArray();
+
+                        JArray elements = new JArray();
+                        foreach (var elementId in elementIds) {
+                            elements.Add(candidate_elements[elementId].json_object_without_list());
+                        }
+                        new_op["param"]["element"] = elements;
+                    }
+
+                    if (WindowId != -1) {
+                        new_op["top_window"] = available_windows[WindowId];
+                        new_op["param"]["window"] = available_windows[WindowId];
+                    }
+
+                    if (new_op["top_window"]["process_name"].ToString() == "Chrome" || type == "NewTab") {
+                        new_op["src"] = "chrome";
+                    }
+
+
+
+
+                    //// 补丁：chrome paste操作补充参数为上一个click的元素 ???
+
+                    if (new_op["src"].ToString() == "chrome"
+                        && new_op["type"].ToString() == Operation.Paste.ToString()
+                        && completed_ops.Count > 0
+                        && completed_ops.Last()["src"].ToString() == "chrome"
+                        && completed_ops.Last()["type"].ToString() == Operation.Click.ToString()
+                        && ((JArray)completed_ops.Last()["param"]["element"]).Count > 0) {
+                        new_op["param"]["element"] = completed_ops.Last()["param"]["element"];
+                    }
+
+
+
+
+                    Console.WriteLine(new_op);
+
+
+
+
+
+
+                    return new_op;
+
+                } else {
+                    Console.WriteLine($"next action from gpt解析失败：{ret}");
+                    new_op["type"] = "None";
+                    return new_op;
+                    //return null;
                 }
-
-                if (WindowId != -1) {
-                    new_op["top_window"] = available_windows[WindowId];
-                    new_op["param"]["window"] = available_windows[WindowId];
-                }
-
-                if (new_op["top_window"]["process_name"].ToString() == "Chrome") {
-                    new_op["src"] = "chrome";
-                }
-
-
-
-
-                //// 补丁：chrome paste操作补充参数为上一个click的元素 ???
-
-                if (new_op["src"].ToString() == "chrome"
-                    && new_op["type"].ToString() == Operation.Paste.ToString()
-                    && completed_ops.Count > 0
-                    && completed_ops.Last()["src"].ToString() == "chrome"
-                    && completed_ops.Last()["type"].ToString() == Operation.Click.ToString()
-                    && ((JArray)completed_ops.Last()["param"]["element"]).Count > 0) {
-                    new_op["param"]["element"] = completed_ops.Last()["param"]["element"];
-                }
-
-
-
-
-                Console.WriteLine(new_op);
-
-
-
-
-
-
+            } catch (Exception e) {
+                Console.WriteLine($"解析失败，跳过");
+                new_op["type"] = "None";
                 return new_op;
-
-            } else {
-                Console.WriteLine($"next action from gpt解析失败：{ret}");
-                return null;
+                //return null;
             }
         }
 
 
-        public async Task<string> run(string graph_filename) {
+        public async Task<string> run(string graph_filename, string log_file_path) {
             string ret_str = "已为您执行完毕！";
             mainForm.update_app("正在准备执行...");
             JObject graph = Utils.read_json(graph_filename) as JObject;
@@ -569,6 +672,7 @@ namespace WinEvents {
             Console.WriteLine($"Runner start, task type: {task_type}");
             Console.Out.Flush();
             all_ops.Clear();
+            int step_idx = 0;
             if (task_type == "iter") { 
                 dependencies = graph.Value<JArray>("dependencies_iterable");
                 // 找出循环次数
@@ -595,6 +699,8 @@ namespace WinEvents {
                         }
                         Console.WriteLine($"--------- start relay op {op_index} {indexed_operations[op_index]["type"]}");
                         Console.Out.Flush();
+                        step_idx += 1;
+
                         JObject new_op = await get_param(indexed_operations, op_index, dependencies, iteration_number);
                         if (new_op == null || Utils.automating == false) {
                             //Console.WriteLine($"!!!!!--- get param failed");
@@ -616,7 +722,8 @@ namespace WinEvents {
                                               .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                    inputsArray.Any(input => input.Value<int>() == op_index));
                         //Console.WriteLine("!!!Update element:" + update_element);
-                        JObject res = RunSTAOperation(new_op, indexed_operations[op_index], update_element, op_index);
+                        JObject res = RunSTAOperation(new_op, update_element, op_index);
+                        Utils.append_file(log_file_path, $"{step_idx}. {DependencyExtractor.Input2Text(new_op)}");
                         //Console.WriteLine("!!!Update element res:" + op_index + " " + res);
                         if (res == null || Utils.automating == false) { // 执行失败
                             Console.WriteLine($"--------- replay op {op_index} {indexed_operations[op_index]["type"]} failed!!");
@@ -657,6 +764,9 @@ namespace WinEvents {
                     }
                     Console.WriteLine($"--------- start relay op {op_index} {indexed_operations[op_index]["type"]}");
                     Console.Out.Flush();
+
+                    step_idx += 1;
+
                     JObject new_op = await get_param(indexed_operations, op_index, dependencies);
                     
                     //if (new_op != null) {
@@ -674,7 +784,10 @@ namespace WinEvents {
                                           .Any(dependency => dependency["inputs"] is JArray inputsArray &&
                                                inputsArray.Any(input => input.Value<int>() == op_index));
 
-                    JObject res = RunSTAOperation(new_op, indexed_operations[op_index], update_element, op_index);
+                    JObject res = RunSTAOperation(new_op, update_element, op_index);
+
+                    Utils.append_file(log_file_path, $"{step_idx}. {DependencyExtractor.Input2Text(new_op)}");
+
                     if (res == null || Utils.automating == false) { // 执行失败
                         new_ops.Add(op_index, new_op);
                         all_ops.Add(new_op);
@@ -1147,8 +1260,6 @@ namespace WinEvents {
                 // 3. Element依赖
                 Console.WriteLine("Semantic Dependency: Element");
                 Console.Out.Flush();
-                string prompt_element_infer_path = Path.Combine(Utils.res_dir, "prompt-element-infer.txt");
-                string prompt_element_infer = File.ReadAllText(prompt_element_infer_path);
                 // relation
                 string xs = inputs.Count == 1 ? "x" : "x1";
                 for (int i = 1; i < inputs.Count; i++) {
@@ -1164,7 +1275,7 @@ namespace WinEvents {
                     inputs_str += $"x{i + 1}: {get_param_string_infer(inputs_param[i])}";
                 }
 
-                string output_str = $"y: id=\"<the chosen id>\" {get_param_string_infer(output_op["param"] as JObject, element_only: true)}";
+                string output_str = $"y: {get_param_string_infer(output_op["param"] as JObject, element_only: true)}";
                 string old_y_type = output_op["param"]["element"][0]["type"].ToString();
                 string op_type = output_op["type"].ToString();
                 bool no_column_header = !((JObject)output_op["param"]["element"][0]["description"]).ContainsKey("column_header");
@@ -1238,43 +1349,51 @@ namespace WinEvents {
                         List<TreeNode> elements_textonly = new List<TreeNode>();
                         //element_tree.print();
                         /// 过滤
-                        for (int i = 0; i < element_tree.elements_textonly.Count; i++) {
+                        for (int i = 0; i < element_tree.elements.Count; i++) {
                             // 对于excel，过滤掉text为空且（description没有column_header）的
                             if (process_name == "EXCEL") {
-                                if (element_tree.elements_textonly[i].text == "") {
-                                    if (!(element_tree.elements_textonly[i].description.ContainsKey("column_header")
-                                         //&& elements_textonly[i].description.ContainsKey("other_properties")
-                                         )) {
+                                if (element_tree.elements[i].text == "") {
+                                    if (!(element_tree.elements[i].description.ContainsKey("column_header")
+                                         //&& element_tree.elements[i].description.ContainsKey("other_properties")
+                                         ) && element_tree.elements[i].type == "DataItem") {
                                         continue;
                                     }
                                 }
-                                if (no_column_header && element_tree.elements_textonly[i].description.ContainsKey("column_header")) {
-                                    continue;
-                                }
+                                //if (no_column_header && element_tree.elements_textonly[i].description.ContainsKey("column_header")) {
+                                //    continue;
+                                //}
                             }
 
-                            List<List<string>> type_group = new List<List<string>>() {
-                                { new List<string>() { "MAIN", "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD", "SPAN" } },
-                                { new List<string>() { "INPUT", "TEXTAREA" } },
-                            };
-
-                            List<string> this_type_group = null;
-                            if (!(op_type == "Click" && old_y_type == "A")) {
-                                foreach (List<string> tmp in type_group) {
-                                    if (tmp.Contains(old_y_type)) {
-                                        this_type_group = tmp;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            // 试验：只选择和旧的y一样类型/一组的element作为备选
-                            if ((this_type_group == null && element_tree.elements_textonly[i].type != old_y_type)
-                                || this_type_group != null && !this_type_group.Contains(element_tree.elements_textonly[i].type)) {
+                            if (process_name == "Chrome" && element_tree.elements[i].text == "" && element_tree.elements[i].name == "" && element_tree.elements[i].description.IsNullOrEmpty() && element_tree.elements[i].type != "INPUT" && element_tree.elements[i].type != "TEXTAREA") {
                                 continue;
                             }
 
-                            elements_textonly.Add(element_tree.elements_textonly[i]);
+                            if (process_name == "Chrome" && element_tree.elements[i].left == 0 && element_tree.elements[i].right == 0 && element_tree.elements[i].top == 0 && element_tree.elements[i].bottom == 0) {
+                                continue;
+                            }
+
+                            //List<List<string>> type_group = new List<List<string>>() {
+                            //    { new List<string>() { "MAIN", "P", "DIV", "BLOCKQUOTE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "B", "TD", "SPAN" } },
+                            //    { new List<string>() { "INPUT", "TEXTAREA" } },
+                            //};
+
+                            //List<string> this_type_group = null;
+                            //if (!(op_type == "Click" && old_y_type == "A")) {
+                            //    foreach (List<string> tmp in type_group) {
+                            //        if (tmp.Contains(old_y_type)) {
+                            //            this_type_group = tmp;
+                            //            break;
+                            //        }
+                            //    }
+                            //}
+
+                            //// 试验：只选择和旧的y一样类型/一组的element作为备选
+                            //if ((this_type_group == null && element_tree.elements_textonly[i].type != old_y_type)
+                            //    || this_type_group != null && !this_type_group.Contains(element_tree.elements_textonly[i].type)) {
+                            //    continue;
+                            //}
+
+                            elements_textonly.Add(element_tree.elements[i]);
                         }
 
                         /// 根据text长度对元素进行排序，取前200个，但保持顺序不变
@@ -1282,7 +1401,7 @@ namespace WinEvents {
                         var indexedElements = elements_textonly.Select((node, index) => new { node, index }).ToList();
                         var top200ByLength = indexedElements
                             .OrderByDescending(x => x.node.text.Length)
-                            .Take(300)
+                            .Take(400)
                             .ToList();
                         var orderedTop200 = top200ByLength.OrderBy(x => x.index).Select(x => x.node).ToList();
 
@@ -1294,57 +1413,66 @@ namespace WinEvents {
                             elements_str += element_str;
 
                             char_cnt += element_str.Length;// Utils.GPT.get_token_num(element_str);
-                            if (char_cnt > 20000) break;// 7000
+                            if (char_cnt > 200000) break;// 7000
                         }
 
-                        prompt_element_infer = prompt_element_infer.Replace("/*RELATION*/", relation);
-                        prompt_element_infer = prompt_element_infer.Replace("/*INPUTS*/", inputs_str);
-                        prompt_element_infer = prompt_element_infer.Replace("/*OUTPUT*/", output_str);
-                        prompt_element_infer = prompt_element_infer.Replace("/*NEW_INPUTS*/", new_inputs);
-                        prompt_element_infer = prompt_element_infer.Replace("/*ELEMENTS*/", elements_str);
+                        JArray prompt_messages = new JArray() {
+                            new JObject() {
+                                { "role", "user" },
+                                { "content",  String.Format(Prompt.element_infer, elements_str, relation, inputs_str, output_str, new_inputs) }
+                            },
+                        };
 
-                        Console.WriteLine(prompt_element_infer);
-                        Console.Out.Flush();
-                        //prompt_element_infer = prompt_element_infer.Replace("\\\"", "\"").Replace("\"", "\\\"").Replace(Environment.NewLine, "\\n");
-                        //Console.WriteLine(prompt_element_infer.Replace("\\n", "\n"));
-                        //prompt_element_infer = JsonConvert.SerializeObject(prompt_element_infer);
-                        //Console.WriteLine(prompt_element_infer);
-                        //if (Utils.call_gpt == false) {
-                        //    Utils.GPT.call_gpt_4(prompt_element_infer, max_tokens: 256);
-                        //    new_op["param"] = output_op["param"];
-                        //    return new_op;
-                        //}
+                        Console.WriteLine(prompt_messages[0]["content"]);
+
                         Thread.Sleep(500);
                         string res = Utils.GPT.call_gpt_azure(
-                            new JArray() {
-                                new JObject() {
-                                    {"role", "user" },
-                                    {"content",  prompt_element_infer }
-                                },
-                            }, 
-                            0.2,
-                            0.1
+                            prompt_messages,
+                            0,
+                            0.1,
+                            model: "gpt-4-1106-preview"
                         );
                         Console.WriteLine(res);
                         Console.Out.Flush();
 
 
-                        Match match = Regex.Match(res, @"id=[\\""]+(\d+)[\\""]+");
+                        Match match = Regex.Match(res, @"id=\[(.*)\]");
 
                         if (match.Success) {
-                            int element_id = int.Parse(match.Groups[1].Value);
-                            TreeNode element = orderedTop200[element_id];
-                            // 对选中的元素补充列表信息
-                            element.list = UIExtractor.extend_param_element_node(element, 100);
-                            new_op["param"]["element"] = new JArray() { element.json_object() };
-                            if (new_op["type"].ToString() == "SelectText") {
-                                new_op["param"]["text"] = element.text;
+                            Console.WriteLine(match.Groups[1].Value);
+                            string[] ids_str = match.Groups[1].Value.Split(',');
+                            JArray elements = new JArray();
+                            foreach (string id_str in ids_str) {
+                                string id_str_num = id_str.Trim().Trim('\"');
+                                try {
+                                    int element_id = int.Parse(id_str_num);
+                                    TreeNode element = orderedTop200[element_id];
+                                    // 对选中的元素补充列表信息
+                                    element.list = UIExtractor.extend_param_element_node(element, 100);
+                                    elements.Add(element.json_object());
+                                    if (new_op["type"].ToString() == "SelectText") {
+                                        new_op["param"]["text"] = element.text;
+                                    }
+                                    
+                                } catch (Exception ex) {
+                                    Console.Error.WriteLine($"Element依赖推断:数字格式错误: {id_str}");
+                                    Console.Out.Flush();
+                                    // return null;
+                                    // 失败则返回原参数
+                                    new_op["param"] = output_op["param"];
+                                    return new_op;
+                                }
+                                
+
                             }
+
+                            new_op["param"]["element"] = elements;
                             //Console.WriteLine(new_op);
                             return new_op;
 
+
                         } else {
-                            Console.Error.WriteLine("Element依赖推断：格式错误");
+                            Console.Error.WriteLine($"Element依赖推断：格式错误， {res}");
                             Console.Out.Flush();
                             // return null;
                             // 失败则返回原参数
@@ -1502,12 +1630,13 @@ namespace WinEvents {
             if (param.ContainsKey("element")) {
                 JArray elements = param["element"] as JArray;
                 if (ret != "") ret += " ";
-                if (elements.Count > 0) ret += "Element:";
+                //if (elements.Count > 0) ret += "";
+                int cnt = 0;
                 foreach (JObject element in elements) {
                     if (param.ContainsKey("text")) {
                         element["text"] = param["text"];
                     }
-                    ret += $" {DependencyExtractor.Element2Text(element)}";
+                    ret += $"Element{cnt++}: {DependencyExtractor.Element2Text(element)} ";
                 }
                 
             }
@@ -1521,7 +1650,7 @@ namespace WinEvents {
 
 
 
-        JObject RunSTAOperation(JObject new_op, JObject old_op, bool update_element, int op_index) {
+        JObject RunSTAOperation(JObject new_op, bool update_element, int op_index) {
             //return true;
             // 创建一个TaskCompletionSource用于获取异步方法的结果
             var tcs = new TaskCompletionSource<JObject>();
@@ -1529,7 +1658,7 @@ namespace WinEvents {
             // 创建并配置一个新的STAThread
             Thread thread = new Thread(() =>
             {
-                run_operation(new_op, old_op, update_element, op_index).ContinueWith(t =>
+                run_operation(new_op, update_element, op_index).ContinueWith(t =>
                 {
                     if (t.IsFaulted) {
                         tcs.TrySetException(t.Exception);
@@ -1578,13 +1707,13 @@ namespace WinEvents {
         }
         */
         // 执行单个操作
-        public async Task<JObject> run_operation(JObject op, JObject old_op, bool update_element, int op_index) {
+        public async Task<JObject> run_operation(JObject op, bool update_element, int op_index) {
             if (op == null) return null;
             string type = op.Value<string>("type");
+            if (type == "None") return op;
             string src = op.Value<string>("src");
             JObject top_window = op["top_window"] as JObject;
             JObject param = op["param"] as JObject;
-            JObject old_param = old_op["param"] as JObject;
 
 
             /// 页面达到静态后再继续，still_threshold
@@ -1600,9 +1729,11 @@ namespace WinEvents {
             window_opened = true;
 
             bool succeeded = false;
+            bool none = false;
 
             Console.WriteLine("::: run operation " + type);
             Console.Out.Flush();
+
             //Console.WriteLine(op);
             mainForm.set_replay_text("Auto: " + op["type"]);
             Thread.Sleep(300);
@@ -1638,7 +1769,8 @@ namespace WinEvents {
             }
 
             // 切换窗口，但copy paste不用
-            if (!(src == "win" && (type == "Copy" || type == "Paste" || type == "Cut"))) {
+            //if (!(src == "win" && (type == "Copy" || type == "Paste" || type == "Cut"))) {
+            if (type == "WindowFocusChange") {
                 // 切换窗口，先判断是否为桌面
                 bool is_desktop = false;
                 if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
@@ -1705,12 +1837,15 @@ namespace WinEvents {
                     if (element_info_chrome_sent_back != null) {
                         JObject new_element_chrome = UIExtractor.element_info_without_uitree(element_info_chrome_sent_back).json_object();
 
-                        if (((JArray)param["element"]).Count > 0) {
-                            op["param"]["element"][0] = new_element_chrome;
+                        if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
+                            //op["param"]["element"][0] = new_element_chrome;
 
                         }
                         // todo: select text
                         if (type == Operation.SelectText.ToString()) {
+                            if (new_element_chrome["text"].ToString() == "") {
+                                new_element_chrome["text"] += new_element_chrome["description"].ToString();
+                            }
                             op["param"]["text"] = new_element_chrome["text"];
                             selected_text_chrome = new_element_chrome["text"].ToString();
                         }
@@ -1737,32 +1872,37 @@ namespace WinEvents {
                     case "TextInput":
                         if (param.ContainsKey("text")) {
                             JObject element = null;
-                            JObject old_element = null;
                             if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0)
                                 element = param["element"].First() as JObject;
-                            if (old_param.ContainsKey("element") && ((JArray)old_param["element"]).Count > 0)
-                                old_element = old_param["element"].First() as JObject;
                             string process_name = top_window.Value<string>("process_name");
                             string current_text = param.Value<string>("text");
-                            succeeded = textInput(current_text, element, process_name, old_element, update_element);
+                            succeeded = textInput(current_text, element, process_name, update_element);
+                        } else {
+                            none = true;
                         }
                         break;
                     case "Click":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
                             succeeded = click(element, update_element);
+                        } else {
+                            none = true;
                         }
                         break;
                     case "DoubleClick":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
                             succeeded = double_click(element, update_element);
+                        } else {
+                            none = true;
                         }
                         break;
                     case "WindowOpen":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
                             succeeded = double_click(element, update_element);
+                        } else {
+                            none = true;
                         }
                         if (succeeded) window_opened = false; /// 如果windowopen成功则等待窗口打开
                         break;
@@ -1770,12 +1910,16 @@ namespace WinEvents {
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
                             succeeded = windowClose(element);
+                        } else {
+                            none = true;
                         }
                         break;
                     case "RightClick":
                         if (param.ContainsKey("element") && ((JArray)param["element"]).Count > 0) {
                             JObject element = param["element"].First() as JObject;
                             succeeded = right_click(element, update_element);
+                        } else {
+                            none = true;
                         }
                         break;
                     case "MultiSelect":
@@ -1783,6 +1927,8 @@ namespace WinEvents {
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
                             succeeded = drag(element_from, element_to, update_element);
+                        } else {
+                            none = true;
                         }
                         break;
                     case "Move":
@@ -1790,6 +1936,8 @@ namespace WinEvents {
                             JObject element_from = param["element"].First() as JObject;
                             JObject element_to = param["element"].First.Next as JObject;
                             succeeded = move(element_from, element_to, update_element);
+                        } else {
+                            none = true;
                         }
                         break;
                     case "Drag":
@@ -1818,6 +1966,8 @@ namespace WinEvents {
                                 succeeded = click(element, update_element);
                             }
                             
+                        } else {
+                            none = true;
                         }
                         break;
                     case "Enter":
@@ -1826,6 +1976,8 @@ namespace WinEvents {
                     case "FunctionKey":
                         if (param.ContainsKey("keydata")) {
                             succeeded = functionKey(param["keydata"].ToString());
+                        } else {
+                            none = true;
                         }
                         break;
                     case "WindowFocusChange": // 参数已经在top_window里了
@@ -1836,6 +1988,8 @@ namespace WinEvents {
                             JObject element = param["element"].First() as JObject;
                             succeeded = select_text(element, update_element);
                             param["text"] = element["text"];
+                        } else {
+                            none = true;
                         }
                         break;
                     default:
@@ -1876,8 +2030,22 @@ namespace WinEvents {
 
             if (succeeded) {
                 return op;
+            } else if (none) {
+                return new JObject() {
+                    { "type", "None"},
+                    { "src", ""},
+                    { "top_window", op["top_window"]},
+                    { "param", new JObject() },
+                };
             } else {
-                return null;
+                //return null;
+                // 不失败，只跳过
+                return new JObject() {
+                    { "type", "None"},
+                    { "src", ""},
+                    { "top_window", op["top_window"]},
+                    { "param", new JObject() },
+                };
             }
         }
 
@@ -2351,7 +2519,7 @@ namespace WinEvents {
             return false;
         }
 
-        public bool textInput(string current_text, JObject element, string process_name, JObject old_element, bool update_element) {
+        public bool textInput(string current_text, JObject element, string process_name, bool update_element) {
             //if (element == null) return false;
             if (current_text == null) return false;
             if (current_text == "") return true;
@@ -2360,13 +2528,14 @@ namespace WinEvents {
 
             object target = find_element(element, update_element);
 
-            string old_text = "";
-            if (old_element != null && old_element.ContainsKey("text")) {
-                old_text = old_element["text"].ToString();
+            string origin_text = "";
+            if (element != null && element.ContainsKey("text")) {
+                origin_text = element["text"].ToString();
             }
 
-            if (target != null
-                && (element.Value<string>("type") != "TextRange" || old_text != "")) {
+            if (target != null && process_name != "explorer"
+                && (element.Value<string>("type") != "TextRange" || origin_text != "")
+                ) {
                 if (target is IUIAutomationElement) {
 
                     switch (process_name) {
@@ -2513,6 +2682,7 @@ namespace WinEvents {
 
         public bool do_textinput(IUIAutomationElement element, string text, string process_name) {
             if (element == null) return false;
+            Console.WriteLine("doing textinput!!!!!!!!!!!!!");
 
             var textPattern = element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId);
             var valuePattern = element.GetCurrentPattern(UIA_PatternIds.UIA_ValuePatternId);
@@ -2553,11 +2723,14 @@ namespace WinEvents {
                     }
                     SendKeys.SendWait("{BACKSPACE}");
                     Thread.Sleep(500);
+
+                    Console.WriteLine("!!!!!!!!!!!!! clear original");
                 }
 
                 do_textinput_as_paste(text);
             } else if (valuePattern != null) {
                 // case: 文件夹名称
+                Console.WriteLine("value pattern!!!!!!!!!!!!!!!!!");
                 var valuepattern = (IUIAutomationValuePattern)valuePattern;
                 string origin_text = valuepattern.CurrentValue;
                 if (text.StartsWith(origin_text)) {
@@ -2816,7 +2989,7 @@ namespace WinEvents {
                 Thread.Sleep(250);
                 return true;
             }
-            if (type == "SelectText") {
+            if (type == "SelectText" && param.ContainsKey("text")) {
                 selected_text_chrome = param["text"].ToString();
             } else {
                 selected_text_chrome = "";

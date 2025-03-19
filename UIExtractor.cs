@@ -117,6 +117,10 @@ namespace WinEvents {
                     ret += "\" text=\"" + this.text;
                 }
 
+                if (this.name != "") {
+                    ret += "\" name=\"" + this.name;
+                }
+
                 if (this.description.HasValues) {
                     ret += "\" info=\"" + descrption;
                 }
@@ -254,7 +258,7 @@ namespace WinEvents {
         public static string regexPattern = @"^[\s—·!:\$\(\)*+,-./:;<=>?@[\\\]^_`{|}~\u3000\uFF0C\u3002\uFF1F\uFF01\uFF1A\uFF1B\uFF08\uFF09\u201C\u201D\uE000-\uF8FF]+$";
 
         // 外部调用
-        public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path) {
+        public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path, string _log_file_path) {
 
             data_list = new List<JObject>();
 
@@ -484,6 +488,8 @@ namespace WinEvents {
                 }
             }
 
+            Utils.append_file(_log_file_path, $"[{Utils.GenerateCustomTimestamp()}] Demonstrated steps:\n{DependencyExtractor.IndexedInputs(new JArray(data_list))}");
+
             // write
             data_sw = File.CreateText(_data_file_path);
             data_json = new JsonTextWriter(data_sw);
@@ -627,6 +633,7 @@ namespace WinEvents {
                 string name = "";
                 if (((JObject)node["root_info"]).ContainsKey("name")) name = node["root_info"]["name"].ToString();
                 if (((JObject)node["root_info"]).ContainsKey("href")) name = node["root_info"]["href"].ToString();
+                if (name == "" && ((JObject)node["root_info"]).ContainsKey("aria-label")) name = node["root_info"]["aria-label"].ToString();
                 string text = "";
                 if (((JObject)node["root_info"]).ContainsKey("text")) text = node["root_info"]["text"].ToString();
                 if (text == "" && ((JObject)node["root_info"]).ContainsKey("value")) text = node["root_info"]["value"].ToString();
@@ -673,8 +680,9 @@ namespace WinEvents {
                 element = new TreeNode();
 
                 element.src = "chrome";
-                element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
-                element.id = element.id.Substring(0, Math.Min(element.id.Length, 100));
+                //element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
+                //element.id = element.id.Substring(0, Math.Min(element.id.Length, 100));
+                element.id = "";
                 element.type = type;
                 element.text = text;
                 element.name = name;
@@ -965,8 +973,10 @@ namespace WinEvents {
                 string name = "";
                 if (node.ContainsKey("name")) name = node["name"].ToString();
                 if (node.ContainsKey("href")) name = node["href"].ToString();
+                if (name == "" && node.ContainsKey("aria-label")) name = node["aria-label"].ToString();
                 string text = "";
                 if (node.ContainsKey("text")) text = node["text"].ToString();
+                if (text == "" && node.ContainsKey("value")) text = node["value"].ToString();
                 string xpath = node["XPath"].ToString();
 
                 class_ = Regex.Replace(class_, @"\s+", " ");

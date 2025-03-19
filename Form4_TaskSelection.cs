@@ -46,10 +46,16 @@ namespace WinEvents {
         }
 
         private void btnRun_Click(object sender, EventArgs e) {
+            //if (listBoxTasks.SelectedItem != null) {
+            //    SelectedTaskName = listBoxTasks.SelectedItem.ToString();
+            //    Console.WriteLine("run " + SelectedTaskName);
+            //    DialogResult = DialogResult.Yes;
+            //    Close();
+            //}
             if (listBoxTasks.SelectedItem != null) {
                 SelectedTaskName = listBoxTasks.SelectedItem.ToString();
-                Console.WriteLine("run " + SelectedTaskName);
-                DialogResult = DialogResult.Yes;
+                Console.WriteLine("edit-llm " + SelectedTaskName);
+                DialogResult = DialogResult.OK;
                 Close();
             }
         }

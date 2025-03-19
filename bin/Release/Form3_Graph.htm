@@ -14,7 +14,7 @@
                 color: #000; /* 设置文本颜色为 #aacddeff */
                 padding: 3px;
                 padding-right: 5px;
-                margin-right: 5px;
+                margin-right: 5px;卡套
                 border-radius: 5px;
             }
 
@@ -74,11 +74,20 @@
             border-radius: 10px;
             width: 200px;
         }
+        .taskgoal-input {
+            font-size: 14px;
+            margin: 2px;
+            background-color: #fff;
+            color: #000f;
+            padding: 5px 10px; /* 设置按钮内边距 */
+            border-radius: 10px;
+            width: 400px;
+        }
 
         .button-container {
             display: flex;
             flex-direction: column; /* 设置主轴方向为垂直方向 */
-            align-items: flex-start; /* 在交叉轴上居中对齐 */
+            align-items: flex-end; /* 在交叉轴上居中对齐 */
         }
 
             .button-container button {
@@ -109,17 +118,17 @@
 <body>
     <div>
         <div class="task-container">
-            <div>任务类型Task Type：</div>
+            <div>Task Type：</div>
             <form>
-                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">普通Normal</label></div>
-                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">循环Iterative</label></div>
+                <div class="normal_div"><input id="radio_normal" type="radio" name="option" value="normal" class="radiobox"> <label for="radio_normal">Normal</label></div>
+                <div class="iter_div"><input id="radio_iter" type="radio" name="option" value="iter" class="radiobox"> <label for="radio_iter">Iterative</label></div>
             </form>
         </div>
     </div>
 
     <div id="myDiagramDiv" style="border: solid 1px black; width: 100%; height: 400px; overflow-x: auto;"></div>
     <div style="">
-        <div id="evaluation_form" class="evaluation_form">
+        <!--<div id="evaluation_form" class="evaluation_form">
             <label class="input-field">生成的任务流程图是否符合您的任务需求？</label>
             <label class="input-field">Does the task graph meet your need?</label>
             <select id="evaluationSelect" class="evaluation-select">
@@ -127,15 +136,26 @@
                 <option value="need_many_modifications">需要修改很多Need to change a lot</option>
                 <option value="not_fit">完全不符合/看不懂Not fit/I cannot understand</option>
             </select>
+        </div>-->
+
+        <div id="instruction" class="input-button-container">
+            <label class="input-field">Task Name</label>
+            <input id="taskName2" type="text" class="taskname-input">
+
+            <label class="input-field">Automation Instruction</label>
+            <input id="taskGoal" type="text" class="taskgoal-input">
+
+            <div id="buttons" class="button-container">
+                <button id="rungptButton" class="rounded-button">RUN!</button>
+            </div>
         </div>
 
         <div id="task_config" class="input-button-container">
-            <label class="input-field">任务名Task Name：</label>
+            <label class="input-field">Task Name</label>
             <input id="taskName" type="text" class="taskname-input">
             <div id="buttons" class="button-container">
-                <button id="saveButton" class="rounded-button">保存Save</button>
-                <button id="runButton" class="rounded-button">运行Run!</button>
-                <button id="rungptButton" class="rounded-button">GPT运行</button>
+                <!--<button id="saveButton" class="rounded-button">保存Save</button>-->
+                <button id="runButton" class="rounded-button">RUN!</button>
             </div>
         </div>
     </div>
@@ -390,7 +410,7 @@
 
                         $(go.Shape, "Rectangle",
                             {
-                                width: 100, height: 70,
+                                width: 140, height: 140,
                                 portId: "", cursor: "pointer",  // the Shape is the port, not the whole Node
                                 // allow all kinds of links from and to this port
                                 fromLinkable: true, fromLinkableSelfNode: false, fromLinkableDuplicates: true,
@@ -411,7 +431,7 @@
                         ),
 
                         $(go.Panel, "Vertical",  // Position the text blocks vertically
-                            { margin: 8, alignment: go.Spot.Left },
+                            { margin: 5, alignment: go.Spot.Left },
                             //$(go.TextBlock,
                             //    { font: "bold 12px sans-serif", alignment: go.Spot.Left },
                             //    new go.Binding("text", "key")
@@ -420,7 +440,8 @@
                                 { font: "bold 14px sans-serif", alignment: go.Spot.Left },
                                 new go.Binding("text", "", function (data) {
 
-                                    var typeText = typeMap[data.type] || data.type;
+                                    //var typeText = typeMap[data.type] || data.type;
+                                    var typeText = data.type;
 
                                     return data.key + " " + typeText;
                                 })
@@ -429,7 +450,7 @@
                                 { font: "bold 5px sans-serif", text: " " },  // Add margin for spacing
                             ),
                             $(go.TextBlock,
-                                { font: "12px sans-serif", alignment: go.Spot.Left, width: 90, height: 36 },
+                                { font: "11px sans-serif", alignment: go.Spot.Left, width: 130, height: 40 },
                                 new go.Binding("text", "", function (data) {
                                     if (data.type === "Copy" || data.type === "Paste" || data.type === "Cut") {
                                         return "";
@@ -437,8 +458,12 @@
                                     var ret = "";
                                     if (data.text !== "") {
                                         ret = data.text;
-                                    } if (data.window != "") {
+                                    } else if (data.window != "") {
                                         ret = data.window;
+                                    } else if (data.url != "") {
+                                        ret = data.url;
+                                    } else if (data.keydata != "") {
+                                        ret = data.keydata;
                                     } else {
                                         if (data.element.length > 0) {
                                             if (data.element[0].text !== "") {
@@ -449,8 +474,8 @@
                                         }
                                     }
 
-                                    if (ret.length > 30) {
-                                        ret = ret.substring(0, 30) + '...';
+                                    if (ret.length > 60) {
+                                        ret = ret.substring(0, 60) + '...';
                                     }
                                     return ret;
                                     //return data.top_window.process_name;
@@ -458,8 +483,12 @@
                             ),
                             $(go.Picture,  // 插入图片元素
                                 {
-                                    margin: new go.Margin(0, 0, 5, 0),  // 图片与其他元素的间距
-                                    width: 50, height: 50,  // 图片尺寸
+                                    margin: new go.Margin(0, 0, 0, 0),  // 图片与其他元素的间距
+                                    //width: 100, 
+                                    //height: 70,
+                                    maxSize: new go.Size(130, 70),
+                                    //desiredSize: new go.Size(100, NaN),  // 设置所需宽度，保持高度为自动调整
+                                    imageStretch: go.GraphObject.Uniform
                                     //source: ""
                                 },
                                 new go.Binding("source", "img")  // 绑定图片路径
@@ -925,16 +954,16 @@
                                 $(go.Panel, "Vertical",
                                     { margin: 10 },
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '设置为参数入口Set as Slot', alignment: go.Spot.Left, margin: 4, },),
-                                        new go.Binding("visible", "", function (data) {
-                                            if (data.standard === "false"
-                                                && data.param_type === "normal") return true;
-                                            else return false;
-                                        }),
+                                        $(go.TextBlock, { text: '设置为任务参数', alignment: go.Spot.Left, margin: 4, },),
+                                        //new go.Binding("visible", "", function (data) {
+                                        //    if (data.standard === "false"
+                                        //        && data.param_type === "normal") return true;
+                                        //    else return false;
+                                        //}),
                                         { click: function (e, obj) { set_slot(obj); } }
                                     ),
                                     $('ContextMenuButton',
-                                        $(go.TextBlock, { text: '取消参数入口Cancel Slot', alignment: go.Spot.Left, margin: 4, },),
+                                        $(go.TextBlock, { text: '取消任务参数', alignment: go.Spot.Left, margin: 4, },),
                                         new go.Binding("visible", "", function (data) {
                                             if (data.param_type === "slot") return true;
                                             else return false;
@@ -1154,7 +1183,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightblue' }
                             ),
-                            $(go.TextBlock, '普通Normal',  // 文字
+                            $(go.TextBlock, 'Fixed',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1163,7 +1192,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: 'lightgreen' }
                             ),
-                            $(go.TextBlock, '参数Slot',  // 文字
+                            $(go.TextBlock, 'Independent',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1172,7 +1201,7 @@
                             $(go.Shape, 'Circle', // 形状 - 圆形色块
                                 { width: 20, height: 20, fill: '#f0b6b7ff' }
                             ),
-                            $(go.TextBlock, '循环Iteration',  // 文字
+                            $(go.TextBlock, 'Iterative',  // 文字
                                 { margin: new go.Margin(5, 0), stroke: 'black' }
                             )
                         ),
@@ -1309,28 +1338,36 @@
             }
 
 
-            // 保存
-            document.getElementById('saveButton').addEventListener('click', exportDiagram);
-            function exportDiagram() {
-                var json = myDiagram.model.toJson();
-                var task_name = document.getElementById('taskName').value;
-                var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
-                var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
-                if (task_name === "") {
-                    alert("未输入任务名！");
-                } else {
-                    CefSharp.PostMessage(JSON.stringify(res));
-                }
-            }
+            //// 保存
+            //document.getElementById('saveButton').addEventListener('click', exportDiagram);
+            //function exportDiagram() {
+            //    var json = myDiagram.model.toJson();
+            //    var task_name = document.getElementById('taskName').value;
+            //    var task_type = document.querySelector('input[name="option"]:checked').value;
+            //    var feedback = document.getElementById("evaluationSelect").value;
+            //    var res = { "cmd": "Save", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
+            //    if (task_name === "") {
+            //        alert("未输入任务名！");
+            //    } else {
+            //        CefSharp.PostMessage(JSON.stringify(res));
+            //    }
+            //}
 
             // 运行
             document.getElementById('runButton').addEventListener('click', run);
             function run() {
-                var json = myDiagram.model.toJson();
+                var json = { "nodeDataArray": myDiagram.model.nodeDataArray, "linkDataArray": myDiagram.model.linkDataArray }//myDiagram.model.toJson();
+                //json = json.replace(/\\n/g, "\\\\n")
+                //            .replace(/\\'/g, "\\\\'")
+                //            .replace(/\\"/g, '\\\\"')
+                //            .replace(/\\&/g, "\\\\&")
+                //            .replace(/\\r/g, "\\\\r")
+                //            .replace(/\\t/g, "\\\\t")
+                //            .replace(/\\b/g, "\\\\b")
+                //            .replace(/\\f/g, "\\\\f");
                 var task_name = document.getElementById('taskName').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
+                var feedback = "";// document.getElementById("evaluationSelect").value;
                 var res = { "cmd": "Run", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
@@ -1343,10 +1380,11 @@
             document.getElementById('rungptButton').addEventListener('click', rungpt);
             function rungpt() {
                 var json = myDiagram.model.toJson();
-                var task_name = document.getElementById('taskName').value;
+                var task_name = document.getElementById('taskName2').value;
                 var task_type = document.querySelector('input[name="option"]:checked').value;
-                var feedback = document.getElementById("evaluationSelect").value;
-                var res = { "cmd": "RunGPT", "task_name": task_name, "task_type": task_type, "graph": json, "feedback": feedback };
+                var task_goal = document.getElementById('taskGoal').value;
+                var feedback = "";//document.getElementById("evaluationSelect").value;
+                var res = { "cmd": "RunGPT", "task_name": task_name, "task_goal": task_goal, "task_type": task_type, "graph": json, "feedback": feedback };
                 if (task_name === "") {
                     alert("未输入任务名！");
                 } else {
@@ -1376,11 +1414,19 @@
             document.getElementById('radio_/*TASKTYPE*/').checked = true;
             task_type_changed(null, null)
             document.getElementById('taskName').value = "/*TASKNAME*/";
+            document.getElementById('taskName2').value = "/*TASKNAME*/";
+            document.getElementById('taskGoal').value = "/*TASKGOAL*/";
+            document.getElementById('instruction').style.display = "/*ISLLM*/" === "True" ? "block" : "none";
+            document.getElementById('task_config').style.display = "/*ISLLM*/" === "False"? "block" : "none";
         }
 
 
-        var initialNodes = /*NODES*/;
         var initialLinks = /*LINKS*/;
+
+        var initialNodes_base64str = "/*NODES*/";
+        var decodedNodes = decodeURIComponent(escape(atob(initialNodes_base64str))); // 解码Base64数据
+        var initialNodes = JSON.parse(decodedNodes); // 解析JSON数据
+
         initDiagram(initialNodes, initialLinks);
 
 

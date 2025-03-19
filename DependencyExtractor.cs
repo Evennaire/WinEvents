@@ -15,6 +15,7 @@ using System.Diagnostics;
 using Emgu.CV.Face;
 using System.Drawing.Printing;
 using System.ComponentModel;
+using Sunny.UI.Win32;
 
 namespace WinEvents {
     public class DependencyExtractor {
@@ -33,13 +34,13 @@ namespace WinEvents {
             // 加载operations
             data_arr = (JArray)Utils.read_json(_data_file_path);
 
-
-            JArray dependencies_structure = extract_structure_dependencies(data_arr);
-
             // operation数据转化成plain text
             string indexed_inputs = IndexedInputs(data_arr);
             Console.WriteLine(indexed_inputs);
             Console.Out.Flush();
+
+
+            JArray dependencies_structure = extract_structure_dependencies(data_arr);
 
             string res = "";
             string res2 = "";
@@ -75,11 +76,9 @@ namespace WinEvents {
 
             // prompt1调用
             Task task = Task.Factory.StartNew(() => {
-                res = Utils.GPT.call_gpt_azure(prompt_messages, 0, 0.1, model: "gpt-4");
-                //保存prompt1分析结果
+                res = Utils.GPT.call_gpt_azure(prompt_messages, 0, 0.1, model: Utils.llm_model);
+                //Console.WriteLine(res);
                 Form1_Main.actionInfoCollection = new ActionInfoCollection(res);
-                Console.WriteLine("#### save gpt result!");
-                Console.Out.Flush();
                 //Form1_Main.actionInfoCollection.printAll();
             });
 
@@ -89,47 +88,49 @@ namespace WinEvents {
             //});
 
             Task task2 = Task.Factory.StartNew(() => {
-                JArray prompt_messages_without_db = Prompt.dependency_extractor_message_without_db;
-                prompt_messages_without_db[3]["content"] = indexed_inputs;
-                string res_without_db = Utils.GPT.call_gpt_azure(prompt_messages_without_db, 0, 0.1, model: "gpt-4");
-                ActionInfoCollection collection_without_db = new ActionInfoCollection(res_without_db);
+                //JArray prompt_messages_without_db = Prompt.dependency_extractor_message_without_db;
+                //prompt_messages_without_db[3]["content"] = indexed_inputs;
+                //string res_without_db = Utils.GPT.call_gpt_azure(prompt_messages_without_db, 0, 0.1, model: Utils.llm_model);
+                ////Console.WriteLine(res_without_db);
+                //ActionInfoCollection collection_without_db = new ActionInfoCollection(res_without_db);
 
-                JArray dependencies_without_db = res2dependencies(res_without_db, collection_without_db);
-                dependencies_without_db = dependencies_filter(dependencies_without_db, data_arr);
-                dependencies_without_db = merge_structure_dependencies(dependencies_without_db, dependencies_structure);
-                Console.WriteLine("Semantic Dependency without DB:");
-                foreach (JToken dependency in dependencies_without_db) {
-                    if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
-                        Console.WriteLine(Dependency2str(dependency as JObject));
-                    }                
-                }
-                Console.WriteLine();
+                //JArray dependencies_without_db = res2dependencies(res_without_db, collection_without_db);
+                //dependencies_without_db = dependencies_filter(dependencies_without_db, data_arr);
+                //dependencies_without_db = merge_structure_dependencies(dependencies_without_db, dependencies_structure);
+                //Console.WriteLine(">>>>>>>>> Semantic Dependency without DB >>>>>>>>>");
+                //foreach (JToken dependency in dependencies_without_db) {
+                //    if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
+                //        Console.WriteLine(Dependency2str(dependency as JObject));
+                //    }
+                //}
+                //Console.WriteLine();
             });
 
             Task task3 = Task.Factory.StartNew(() => {
-                JArray prompt_messages_without_anything = Prompt.dependency_extractor_message_without_anything;
-                prompt_messages_without_anything[3]["content"] = indexed_inputs;
-                string res_without_anything = Utils.GPT.call_gpt_azure(prompt_messages_without_anything, 0, 0.1, model: "gpt-4");
-                ActionInfoCollection collection_without_anything = new ActionInfoCollection(res_without_anything);
+                //JArray prompt_messages_without_anything = Prompt.dependency_extractor_message_without_anything;
+                //prompt_messages_without_anything[3]["content"] = indexed_inputs;
+                //string res_without_anything = Utils.GPT.call_gpt_azure(prompt_messages_without_anything, 0, 0.1, Utils.llm_model);
+                ////Console.WriteLine(res_without_anything);
+                //ActionInfoCollection collection_without_anything = new ActionInfoCollection(res_without_anything);
 
-                JArray dependencies_without_anything = res2dependencies(res_without_anything, collection_without_anything);
-                dependencies_without_anything = dependencies_filter(dependencies_without_anything, data_arr);
-                dependencies_without_anything = merge_structure_dependencies(dependencies_without_anything, dependencies_structure);
-                Console.WriteLine("Semantic Dependency without Anything:");
-                foreach (JToken dependency in dependencies_without_anything) {
-                    if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
-                        Console.WriteLine(Dependency2str(dependency as JObject));
-                    }
-                }
-                Console.WriteLine();
+                //JArray dependencies_without_anything = res2dependencies(res_without_anything, collection_without_anything);
+                //dependencies_without_anything = dependencies_filter(dependencies_without_anything, data_arr);
+                //dependencies_without_anything = merge_structure_dependencies(dependencies_without_anything, dependencies_structure);
+                //Console.WriteLine(">>>>>>>>> Semantic Dependency without Anything >>>>>>>>>");
+                //foreach (JToken dependency in dependencies_without_anything) {
+                //    if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
+                //        Console.WriteLine(Dependency2str(dependency as JObject));
+                //    }
+                //}
+                //Console.WriteLine();
             });
 
 
             Task.WaitAll(task, task2, task3);
-            Utils.append_file(_log_file_path, $"prompt1: {prompt_messages}");
-            Utils.append_file(_log_file_path, $"prompt1 res: {res}");
-            Utils.append_file(_log_file_path, $"prompt2: {prompt_messages_2}");
-            Utils.append_file(_log_file_path, $"prompt2 res: {res2}");
+            //Utils.append_file(_log_file_path, $"prompt1: {prompt_messages}");
+            //Utils.append_file(_log_file_path, $"prompt1 res: {res}");
+            //Utils.append_file(_log_file_path, $"prompt2: {prompt_messages_2}");
+            //Utils.append_file(_log_file_path, $"prompt2 res: {res2}");
 
             //// 为 data_arr 添加 standard
             //List<int> resultTypes = new List<int>();
@@ -150,11 +151,12 @@ namespace WinEvents {
             //}
 
             // 提取global parameter of task
-            Regex regex = new Regex(@"TASK_PARAM\s*=\s*\[(.*?)\]");
+            Regex regex = new Regex(@"TASK_PARAM\s*=\s*(\d*)");
             Match match = regex.Match(res);
             List<int> taskParams = new List<int>();
             if (match.Success) {
                 string numbers = match.Groups[1].Value;
+                Console.WriteLine("slot: " + numbers);
                 foreach (var num in numbers.Split(',')) {
                     try {
                         taskParams.Add(int.Parse(num.Trim()));
@@ -170,8 +172,22 @@ namespace WinEvents {
             //Console.WriteLine($"【这是组装后的】: {data_arr}");
 
             JArray dependencies = res2dependencies(res, Form1_Main.actionInfoCollection);
+            //Console.WriteLine($"【gpt result1】:{dependencies}");
+
             dependencies = dependencies_filter(dependencies, data_arr);
+            //Console.WriteLine($"【gpt result1 after filtering】:{dependencies}");
+
             dependencies = merge_structure_dependencies(dependencies, dependencies_structure);
+
+            Console.WriteLine(">>>>>>>>> Semantic Dependency from TaskMind >>>>>>>>>");
+            string dep_str = "";
+            foreach (JToken dependency in dependencies) {
+                if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
+                    Console.WriteLine(Dependency2str(dependency as JObject));
+                    dep_str += Dependency2str(dependency as JObject) + "\n";
+                }
+            }
+            Console.WriteLine();
 
             JArray dependencies_normal = dependencies.DeepClone() as JArray;
 
@@ -205,20 +221,25 @@ namespace WinEvents {
             JObject task_graph = TaskGraph.build_graph(data_arr, dependencies_normal, dependencies_iterable);
 
 
-            //Console.WriteLine($"【gpt result1】:{dependencies}");
+            
             //Console.Out.Flush();
-            Utils.append_file(_log_file_path, "【gpt result1】" + dependencies);
-            //Console.WriteLine($"【gpt result1 after filtering】:{dependencies}");
+            //Utils.append_file(_log_file_path, "【gpt result1】" + dependencies);
+            //
 
             //Console.WriteLine($"【结构依赖】:{dependencies_structure}");
             //Console.Out.Flush();
-            Utils.append_file(_log_file_path, "【结构依赖】" + dependencies_structure);
+            //Utils.append_file(_log_file_path, "【结构依赖】" + dependencies_structure);
 
             //Console.WriteLine($"【gpt result merge结果】:{dependencies}");
             //Console.Out.Flush();
-            Utils.append_file(_log_file_path, "【gpt result merge结果】" + dependencies);
+            //Utils.append_file(_log_file_path, "【gpt result merge结果】" + dependencies);
 
-            Utils.append_file(_log_file_path, $"推断出的task_type: {task_graph["type"]}");
+
+
+            Utils.append_file(_log_file_path, $"[{Utils.GenerateCustomTimestamp()}] Generation - Dependency: \n{dep_str}");
+            Utils.append_file(_log_file_path, $"[{Utils.GenerateCustomTimestamp()}] Generation - Task Type: {task_graph["type"]}");
+            //Utils.append_file(_log_file, $"[{Utils.GenerateCustomTimestamp()}] Generation - Iter: {iter}");
+
             Utils.write_json(_gragh_file_path, task_graph);
 
         }
@@ -271,11 +292,12 @@ namespace WinEvents {
                 { "WindowClose", "Close window." },
                 { "SwitchTab", "Switch tab." },
                 { "SelectText", "Select text." },
-                { "Move", "Move file." }
+                { "Move", "Move file." },
+                { "None", "None" },
             };
 
             if (typeMap.ContainsKey(type)) {
-                string ret = $"Type: {type}."; // typeMap[type];
+                string ret = $"Type: {type},"; // typeMap[type];
 
                 //if (top_window.ContainsKey("process_name")) {
                 //    ret += $" Window: {top_window["process_name"]}.";
@@ -285,9 +307,9 @@ namespace WinEvents {
                     return ret;
                 }
 
-                if (paramDict.ContainsKey("text") && !string.IsNullOrEmpty(paramDict["text"].ToString())) {
+                if (paramDict.ContainsKey("text")) {
                     string text = paramDict["text"].ToString();
-                    ret += $" Text: \"{TextProcess(text)}\".";
+                    ret += $" Text: \"{TextProcess(text)}\",";
                 }
 
                 if (paramDict.ContainsKey("element")) {
@@ -296,17 +318,22 @@ namespace WinEvents {
                     foreach (JObject element in elementList) {
                         ret += $" {Element2Text(element)}";
                     }
-                    ret += ".";
+                    ret += ",";
                 }
 
                 if (paramDict.ContainsKey("url"))
-                    ret += $" Url: \"{paramDict["url"]}\".";
+                    ret += $" Url: \"{paramDict["url"]}\",";
 
                 if (paramDict.ContainsKey("keydata"))
-                    ret += $" Key: \"{paramDict["keydata"]}\".";
+                    ret += $" Key: \"{paramDict["keydata"]}\",";
 
                 if (paramDict.ContainsKey("window"))
-                    ret += $" Window: {paramDict["window"]["process_name"]}.";
+                    ret += $" Window: {Window2Text(paramDict["window"] as JObject)},";
+
+                if (ret.EndsWith(",")) {
+                    ret = ret.Trim(',');
+                    ret += ".";
+                }
 
                 return ret;
             } else {
@@ -320,7 +347,7 @@ namespace WinEvents {
                 string text = "<" + element["type"];
                 if (element.ContainsKey("text"))
                     text += " text=\"" + TextProcess(element["text"].ToString());
-                if (element.ContainsKey("name") && element.ContainsKey("src") && element["src"].ToString() == "win")
+                if (element.ContainsKey("name"))
                     text += "\" name=\"" + TextProcess(element["name"].ToString());
                 if (element.ContainsKey("description"))
                     text += "\" info=" + TextProcess(element["description"].ToString(Formatting.None));
@@ -329,6 +356,17 @@ namespace WinEvents {
             } else {
                 return "";
             }
+        }
+
+        public static string Window2Text(JObject window) {
+            string title = "";
+            if (window.ContainsKey("title")) {
+                title += window["title"].ToString();
+            }
+            if (window.ContainsKey("top_tab")) {
+                title += window["top_tab"]["tab_title"].ToString();
+            }
+            return $"{window["process_name"]}, {title}";
         }
 
         public static string TextProcess(string text) {
@@ -388,12 +426,16 @@ namespace WinEvents {
             } else {
                 for (int i = 0; i < infoCollection.GetActionCount(); i++) {
                     string content = infoCollection.GetActionContent(i);
-                    //Console.WriteLine(content);
+                    
                     foreach (Match match in Regex.Matches(content, @"(\d+)\s?=\s?([\w.]+)<([^>]+)>(\((\d+|iteration number)(,\s?\d+)*(,\s?iteration number)*)\)")) {
+                        //Console.WriteLine(match.Groups[0].Value);
                         int output = int.Parse(match.Groups[1].Value);
                         string className = match.Groups[2].Value;
                         string additional = match.Groups[3].Value;
                         string[] inputs_str = match.Groups[4].Value.Split(',');
+
+                        string[] parts = className.Split('.');
+                        className = parts[1] + "." + parts[0];
 
                         List<int> inputs = new List<int>();
                         for (int j = 5; j < match.Groups.Count; j++) {
@@ -455,11 +497,15 @@ namespace WinEvents {
                 }
 
                 if (output_op.ContainsKey("param_type") && output_op["param_type"].ToString() == "slot") {
-                    is_valid = false;
+                    //is_valid = false;
                 }
 
                 foreach (int input in inputs) {
                     if (input == 0) {
+                        is_valid = false;
+                        break;
+                    }
+                    if (output < input) {
                         is_valid = false;
                         break;
                     }

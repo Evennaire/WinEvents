@@ -91,7 +91,8 @@ namespace WinEvents {
             //this.ControlBox = false;
             //this.FormBorderStyle = FormBorderStyle.None;
 
-
+            this.AcceptButton = null;  // 取消回车键默认点击
+            this.CancelButton = null;  // 取消Esc键默认点击
 
         }
 
@@ -235,6 +236,8 @@ namespace WinEvents {
                 if (r) {
                     Console.WriteLine("\n\n\n\n====================== Start recording! ======================");
                     Console.Out.Flush();
+                    Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] User Action: start demonstartion");
+
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     Utils.extension.start_chrome();
@@ -295,6 +298,9 @@ namespace WinEvents {
                 hook.Stop();
                 Console.WriteLine("====================== Stop recording! ======================");
                 Console.Out.Flush();
+
+                Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] User Action: stop demonstartion");
+
                 btnUnInstall.Enabled = false;
                 btnInstallHook.Enabled = true;
                 Utils.extension.stop_chrome();
@@ -867,7 +873,7 @@ namespace WinEvents {
 
 
         public void button_loop_Click(object sender, EventArgs e) {
-
+            Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] User Action: start generating graph");
             if (load_file_path == "undefined") {
                 //load_file_path = "./log/test/log_1687251578863_event.json";
                 MessageBox.Show("未选择文件", "提示");
@@ -890,7 +896,7 @@ namespace WinEvents {
             // 从event文件生成op文件
             OperationList op = new OperationList(event_filename, op_filename); 
             // 调用UI模块挖掘单个operation语义信息，生成data文件
-            UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename);
+            UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename, log_filepath);
 
             update_app("耐心等待GPT结果...");
             Console.WriteLine("====================== Start DependencyExtractor ======================");
@@ -907,7 +913,7 @@ namespace WinEvents {
 
             update_app("GPT调用成功！");
 
-            show_task_graph(data_filename, graph_filename, goal_filename);
+            show_task_graph(data_filename, graph_filename, goal_filename, is_llm:false, task_token);
         }
 
         public void choose_file() {
@@ -922,6 +928,7 @@ namespace WinEvents {
                 load_file_path = dialog.FileName;
                 load_file_name = load_file_path.Split('\\').Last();
                 uitree_path = load_file_path.Replace("_event", "_uitree");
+                task_token = Path.GetFileName(Path.GetDirectoryName(load_file_path));
                 Console.WriteLine("Load " + load_file_path);
                 Console.Out.Flush();
             }
@@ -1029,13 +1036,12 @@ namespace WinEvents {
                     string graph_filename = "";
                     if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
 
-                    string[] goalFiles = Directory.GetFiles(task_path, "*_goal.txt");
-                    string goal_filename = "";
-                    if (goalFiles.Length > 0) { goal_filename = goalFiles[0]; }
+                    string goal_filename = Path.Combine(Path.GetDirectoryName(graph_filename), "log_goal.txt");
 
                     log_filepath = data_filename.Replace("_data.json", "_log.txt");
 
-                    show_task_graph(data_filename, graph_filename, goal_filename, taskSelectionForm.SelectedTaskName);
+
+                    show_task_graph(data_filename, graph_filename, goal_filename, is_llm: false, taskSelectionForm.SelectedTaskName);
                 } else {
                     MessageBox.Show("任务源文件已移除！", "提示");
                     TaskRepository.DeleteTask(taskSelectionForm.SelectedTaskName);
@@ -1044,34 +1050,65 @@ namespace WinEvents {
                 }
 
 
-            } else if (res == DialogResult.Yes) { // Run
-                Console.WriteLine("Task saved and run!");
+            //} else if (res == DialogResult.Yes) { // Run
+            //    Console.WriteLine("Task saved and run!");
+            //    string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
+            //    task_path = Path.Combine(Utils.log_dir, task_path);
+            //    string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
+            //    string graph_filename = "";
+            //    if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
+
+            //    string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
+            //    string data_filename = "";
+            //    if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
+
+            //    if (graph_filename != "") {
+            //        this.ActiveControl = null;
+            //        execute_script(data_filename, graph_filename);
+            //        Console.WriteLine("Task Run!");
+            //        Console.Out.Flush();
+
+            //    } else {
+            //        MessageBox.Show("找不到任务图文件！");
+            //    }
+            } else if (res == DialogResult.OK) { // Edit LLM instruction
                 string task_path = TaskRepository.GetTaskPath(taskSelectionForm.SelectedTaskName);
                 task_path = Path.Combine(Utils.log_dir, task_path);
-                string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
-                string graph_filename = "";
-                if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
+                // 获取task_path里的op文件
+                if (Directory.Exists(task_path)) {
+                    string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
+                    string data_filename = "";
+                    if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
 
-                string[] dataJsonFiles = Directory.GetFiles(task_path, "*_data.json");
-                string data_filename = "";
-                if (dataJsonFiles.Length > 0) { data_filename = dataJsonFiles[0]; }
+                    string[] graphJsonFiles = Directory.GetFiles(task_path, "*_graph.json");
+                    string graph_filename = "";
+                    if (graphJsonFiles.Length > 0) { graph_filename = graphJsonFiles[0]; }
 
-                if (graph_filename != "") {
-                    this.ActiveControl = null;
-                    execute_script(data_filename, graph_filename);
-                    Console.WriteLine("Task Run!");
-                    Console.Out.Flush();
+                    string goal_filename = Path.Combine(Path.GetDirectoryName(graph_filename), "log_goal.txt");
 
+                    log_filepath = data_filename.Replace("_data.json", "_log.txt");
+
+                    show_task_graph(data_filename, graph_filename, goal_filename, is_llm: true, taskSelectionForm.SelectedTaskName);
                 } else {
-                    MessageBox.Show("找不到任务图文件！");
+                    MessageBox.Show("任务源文件已移除！", "提示");
+                    TaskRepository.DeleteTask(taskSelectionForm.SelectedTaskName);
+                    show_task_selection();
+
                 }
+
+
             } else {
 
             }
         }
 
 
-        private void show_task_graph(string data_filename, string graph_filename, string goal_filename, string task_name = "") {
+        private void show_task_graph(string data_filename, string graph_filename, string goal_filename, bool is_llm, string task_name = "") {
+
+            string edit = "graph";
+            if (is_llm) edit = "command";
+            Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] User Action: start editing {edit}");
+
             Console.WriteLine("====================== Show graph ======================");
             Console.Out.Flush();
             if (task_graph == null) {
@@ -1083,7 +1120,7 @@ namespace WinEvents {
                 task_graph.Dispose();
                 task_graph = new Form3_Graph();
             }
-            task_graph.init(data_filename, graph_filename, task_name:task_name, log_file:log_filepath);
+            task_graph.init(data_filename, graph_filename, goal_filename, is_llm: is_llm, task_name:task_name, log_file:log_filepath);
             task_graph.ShowDialog();
 
             if (task_graph.DialogResult == DialogResult.OK) { // 执行
@@ -1113,7 +1150,7 @@ namespace WinEvents {
         // ====================================== 执行 ==========================================
 
 
-
+        
         /// 执行脚本
         Thread execute_script_thread = null;
         public void execute_script(string data_filename, string graph_filename, string goal_filename="", bool is_gpt = false) {
@@ -1124,6 +1161,11 @@ namespace WinEvents {
             bool r = hook_auto_control.Start();
             if (!r) Console.Error.WriteLine("!!!!!!!!!!!hook_auto_control start failed!!!!!!!!!!");
             Console.Out.Flush();
+
+            string run = "graph";
+            if (is_gpt) run = "command";
+            Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] User Action: start running {run}");
+
             if (is_gpt) {
                 execute_script_thread = new Thread(new ParameterizedThreadStart(execute_script_run_gpt));
                 execute_script_thread.SetApartmentState(ApartmentState.STA);
@@ -1143,7 +1185,7 @@ namespace WinEvents {
             Utils.extension.start_chrome();
             Utils.automating = true;
             Thread.Sleep(100);
-            string res = await script.run((string)graph_filename);
+            string res = await script.run((string)graph_filename, log_filepath);
             script = null;
             script_pause = true;
             Utils.extension.stop_chrome();
@@ -1155,6 +1197,8 @@ namespace WinEvents {
                 Console.WriteLine("====================== Stopping running script! ======================");
                 Console.Out.Flush();
 
+                Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] Running stoped!");
+
                 Form7_FeedBack fb = new Form7_FeedBack(res);
                 fb.ShowDialog();
                 if (fb.DialogResult == DialogResult.OK) {
@@ -1163,7 +1207,7 @@ namespace WinEvents {
                     Console.WriteLine(fb.feedback);
                     Console.Out.Flush();
                     if (log_filepath != "undefined") {
-                        Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
+                        //Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
                     }
                 }
                 fb.Dispose();
@@ -1190,7 +1234,7 @@ namespace WinEvents {
             Utils.extension.start_chrome();
             Utils.automating = true;
             Thread.Sleep(100);
-            string res = await script.run_gpt(data_filename, graph_filename, goal);
+            string res = await script.run_gpt(data_filename, graph_filename, goal, log_filepath);
             script = null;
             script_pause = true;
             Utils.extension.stop_chrome();
@@ -1201,6 +1245,7 @@ namespace WinEvents {
                 hook_auto_control.Stop();
                 Console.WriteLine("====================== Stopping running script! ======================");
                 Console.Out.Flush();
+                Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] Running stoped!");
             }
         }
 
@@ -1263,7 +1308,7 @@ namespace WinEvents {
                 }
                 Utils.waiting_cnt = 0;
 
-
+                Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] Running aborted!");
                 Form7_FeedBack fb = new Form7_FeedBack("自动执行已中止");
                 fb.ShowDialog();
                 if (fb.DialogResult == DialogResult.OK) {
@@ -1272,7 +1317,7 @@ namespace WinEvents {
                     Console.WriteLine(fb.feedback);
                     Console.Out.Flush();
                     if (log_filepath != "undefined") {
-                        Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
+                        //Utils.append_file(log_filepath, $"new run, res: {fb.res}, success: {fb.success}, feedback:{fb.feedback}");
                     }
                 }
                 fb.Dispose();
@@ -1381,7 +1426,38 @@ namespace WinEvents {
             settings_form.ShowDialog();
         }
 
+        private void button_llm_Click(object sender, EventArgs e) {
+            if (load_file_path == "undefined") {
+                //load_file_path = "./log/test/log_1687251578863_event.json";
+                MessageBox.Show("未选择文件", "提示");
+                return;
+            }
 
+            string event_filename = load_file_path;
+            string op_filename = event_filename.Replace("_event.json", "_op.json");
+            string ui_filename = event_filename.Replace("_event.json", "_uitree.json");
+            string data_filename = event_filename.Replace("_event.json", "_data.json");
+            string graph_filename = event_filename.Replace("_event.json", "_graph.json");
+            string goal_filename = Path.Combine(Path.GetDirectoryName(event_filename), "log_goal.txt");
+            log_filepath = event_filename.Replace("_event.json", "_log.txt");
+            Console.WriteLine("====================== Start UIExtractor ======================");
+            Console.WriteLine(event_filename);
+            Console.Out.Flush();
+
+            update_app("正在分析任务...");
+
+            // 从event文件生成op文件
+            OperationList op = new OperationList(event_filename, op_filename);
+            // 调用UI模块挖掘单个operation语义信息，生成data文件
+            UIExtractor ui = new UIExtractor(op_filename, ui_filename, data_filename, log_filepath);
+
+            JArray data_arr = (JArray)Utils.read_json(data_filename);
+            JObject task_graph = TaskGraph.build_graph(data_arr, new JArray(), new JArray());
+
+            Utils.write_json(graph_filename, task_graph);
+
+            show_task_graph(data_filename, graph_filename, goal_filename, is_llm: true, task_token);
+        }
     }
 
 }
