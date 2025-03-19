@@ -24,6 +24,10 @@ using static System.Net.Mime.MediaTypeNames;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.ListView;
 using Sunny.UI.Win32;
 using UIAutomationClient;
+using System.Drawing.Imaging;
+using Image = System.Drawing.Image;
+using Newtonsoft.Json;
+using CefSharp.DevTools.IndexedDB;
 
 namespace WinEvents {
 
@@ -35,13 +39,16 @@ namespace WinEvents {
 
         public string _data_filename = "";
         public string _graph_filename = "";
+        public string _goal_filename = "";
         public string _log_file = "";
 
         private Form6_SelectElement select_element_form;
         GlobalHook select_hook = null;
         public Form3_Graph() {
             InitializeComponent();
-            
+
+            this.WindowState = FormWindowState.Maximized;
+
             chromiumWebBrowser1.Dock = DockStyle.Fill;
             chromiumWebBrowser1.JavascriptMessageReceived += OnBrowserJavascriptMessageReceived;
 
@@ -184,7 +191,7 @@ namespace WinEvents {
                 JObject gojsModel = JObject.Parse(graph);
                 if (res.ContainsKey("feedback")) {
                     string feedback = res["feedback"].ToString();
-                    Utils.append_file(_log_file, $"graph generated: {feedback}");
+                    //Utils.append_file(_log_file, $"graph generated: {feedback}");
                 }
                 
                 // 从用户反馈后的model里更新依赖关系和其它信息
@@ -212,11 +219,10 @@ namespace WinEvents {
                 JObject gojsModel = JObject.Parse(graph);
                 if (res.ContainsKey("feedback")) {
                     string feedback = res["feedback"].ToString();
-                    Utils.append_file(_log_file, $"graph generated: {feedback}");
+                    //Utils.append_file(_log_file, $"graph generated: {feedback}");
                 }
 
                 if (update_task(gojsModel, task_type)) {
-                    // 循环任务直接运行
 
                     char[] separators = { '\\', '/' };
                     string[] paths = _data_filename.Split(separators);
@@ -233,6 +239,36 @@ namespace WinEvents {
                     MessageBox.Show("任务保存失败，请检查任务参数设置", "提示");
                 }
                 
+            } else if (cmd == "RunGPT") {
+                string task_name = res["task_name"].ToString();
+                string task_goal = res["task_goal"].ToString();
+                string task_type = res["task_type"].ToString();
+                string graph = res["graph"].ToString();
+                JObject gojsModel = JObject.Parse(graph);
+                if (res.ContainsKey("feedback")) {
+                    string feedback = res["feedback"].ToString();
+                    //Utils.append_file(_log_file, $"graph generated: {feedback}");
+                }
+
+                File.WriteAllText(_goal_filename, task_goal);
+
+                if (update_task(gojsModel, task_type, only_nodes: true, command: task_goal)) {
+
+                    char[] separators = { '\\', '/' };
+                    string[] paths = _data_filename.Split(separators);
+                    string task_path = paths[paths.Length - 2];
+                    if (TaskRepository.AddTask(task_name, task_path)) {
+                        //MessageBox.Show("任务保存成功！", "提示");
+                        Close_Form(DialogResult.Retry);
+                    } else {
+                        MessageBox.Show("任务保存失败，请检查任务是否重名", "提示");
+                    }
+
+
+                } else {
+                    MessageBox.Show("任务保存失败，请检查任务参数设置", "提示");
+                }
+
             } else if (cmd == "EditIter") {
                 string data = res["data"].ToString();
                 string node_key = res["node_key"].ToString();
@@ -406,7 +442,7 @@ namespace WinEvents {
 
 
 
-        public bool update_task(JObject jsmodel, string task_type) {
+        public bool update_task(JObject jsmodel, string task_type, bool only_nodes = false, string command = "") {
             //Console.WriteLine(jsmodel);
             JArray links = jsmodel["linkDataArray"] as JArray;
             JArray nodes = jsmodel["nodeDataArray"] as JArray;
@@ -495,6 +531,7 @@ namespace WinEvents {
             // from nodes to operations
             JArray operations = (Utils.read_json(_graph_filename) as JObject)["operations"] as JArray;
             JArray new_operations = new JArray();
+            string iter = "";
 
             foreach (JObject node in nodes) {
                 int index = node.Value<int>("key");
@@ -516,6 +553,10 @@ namespace WinEvents {
                     // 更新param_type
                     string param_type = node.Value<string>("param_type");
                     new_operation["param_type"] = param_type;
+
+                    if (param_type == "iter") {
+                        iter += $"op {index}, ";
+                    }
 
                     // 更新slot value
                     string slot_text = node.Value<string>("slot_text");
@@ -555,8 +596,46 @@ namespace WinEvents {
             }
 
             if (_log_file != "") {
-                Utils.append_file(_log_file, $"用户修改后的：\ntask_type:{task_type}\nrestoredDependencies:{restoredDependencies}\nrestoredDependencies_iterable:{restoredDependencies_iterable}");
+                //Utils.append_file(_log_file, $"用户修改后的：\ntask_type:{task_type}\nrestoredDependencies:{restoredDependencies}\nrestoredDependencies_iterable:{restoredDependencies_iterable}");
+
+
+                if (only_nodes) {
+                    Utils.append_file(_log_file, $"[{Utils.GenerateCustomTimestamp()}] Modification - Command: {command}");
+                    Utils.append_file(_log_file, $"[{Utils.GenerateCustomTimestamp()}] Modification - Iter: {iter}");
+                } else {
+
+                    JArray new_dependencies = new JArray();
+                    if (task_type == "normal") {
+                        new_dependencies = restoredDependencies;
+                    } else {
+                        new_dependencies = restoredDependencies_iterable;
+                    }
+
+                    string dep_str = "";
+                    foreach (JToken dependency in new_dependencies) {
+                        if (dependency["type"].ToString() == "Element" || dependency["type"].ToString() == "Text") {
+                            dep_str += DependencyExtractor.Dependency2str(dependency as JObject) + "\n";
+                        }
+                    }
+
+                    Utils.append_file(_log_file, $"[{Utils.GenerateCustomTimestamp()}] Modification - Dependency: \n{dep_str}");
+                    Utils.append_file(_log_file, $"[{Utils.GenerateCustomTimestamp()}] Modification - Task Type: {task_type}");
+                    Utils.append_file(_log_file, $"[{Utils.GenerateCustomTimestamp()}] Modification - Iter: {iter}");
+                }
             }
+
+            
+
+
+            if (only_nodes) {
+                JObject graph = Utils.read_json(_graph_filename) as JObject;
+                graph["operations"] = new_operations;
+                graph["type"] = task_type;
+                Utils.write_json(_graph_filename, graph);
+                Utils.write_json(_data_filename, new_operations);
+                return true;
+            }
+
 
             // 用户反馈
             if (Utils.do_prompt_reflection) {
@@ -774,13 +853,20 @@ namespace WinEvents {
             return new JArray(result);
         }
 
-        public void init(string data_filename, string graph_filename, string task_name="", string log_file="") {
+        public void init(string data_filename, string graph_filename, string goal_filename, bool is_llm, string task_name="", string log_file="") {
             _data_filename = data_filename;
             _graph_filename = graph_filename;
+            _goal_filename = goal_filename;
             _log_file = log_file;
 
             JObject graph = Utils.read_json(graph_filename) as JObject;
-
+            
+            if (!File.Exists(goal_filename)) {
+                using (FileStream fs = File.Create(goal_filename)) {
+                    // 使用 using 语句确保文件流在使用后立即关闭
+                }
+            }
+            string task_goal = File.ReadAllText(goal_filename);
 
             // 初始化原始节点
             string graph_type = graph["type"].ToString();
@@ -791,18 +877,18 @@ namespace WinEvents {
             Console.WriteLine("");
             Console.Out.Flush();
 
-            List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
+            JArray nodes = new JArray();
             List<Dictionary<string, string>> links = new List<Dictionary<string, string>>();
 
 
             // 所有任务都加一个Counter
             bool is_iter = graph_type == "iter";
-            var node_counter = new Dictionary<string, object>() {
+            var node_counter = new JObject() {
                 { "key", "0" },
                 { "category", "Counter" },
                 { "type", "Counter" },
                 { "param_type", "" },
-                { "element", new List<Dictionary<string, object>>() },
+                { "element", new JArray() },
                 { "text", "" },
                 { "window", "" },
                 { "visible", is_iter }
@@ -822,14 +908,18 @@ namespace WinEvents {
                 string iterable = op.Value<string>("iterable");
 
                 // top_window
-                Dictionary<string, object> top_window = null;
+                JObject top_window = null;
                 if (op.ContainsKey("top_window")) {
-                    top_window = (op["top_window"] as JObject).ToObject<Dictionary<string, object>>();
+                    top_window = (op["top_window"] as JObject);
                 }
 
                 // param
                 string op_text = "";
-                List<Dictionary<string, object>> op_elements = new List<Dictionary<string, object>>();
+                string op_window = "";
+                JArray op_elements = new JArray();
+                string op_img_base64 = "";
+                string op_url = "";
+                string op_key = "";
                 
                 JObject param = op["param"] as JObject;
                 if (param.ContainsKey("text")) {
@@ -840,9 +930,9 @@ namespace WinEvents {
 
 
                     foreach (JObject element in elements) {
-                        Dictionary<string, object> list = element["list"].ToObject<Dictionary<string, object>>();
+                        JObject list = element["list"] as JObject;
 
-                        Dictionary<string, object> element_dict = new Dictionary<string, object>() {
+                        JObject element_dict = new JObject() {
                             { "type",  element["type"].ToString() },
                             { "name", element["name"].ToString() },
                             { "text", element["text"].ToString() },
@@ -851,13 +941,53 @@ namespace WinEvents {
                         };
 
                         op_elements.Add(element_dict);
+
+                        if (element["img_path"].ToString() != "") {
+                            string filepath = element["img_path"].ToString();
+                            filepath = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(filepath)), task_name, Path.GetFileName(filepath));
+
+                            if (File.Exists(filepath)) {
+
+                                float left = element["left"].Value<float>();
+                                float top = element["top"].Value<float>();
+                                float right = element["right"].Value<float>();
+                                float bottom = element["bottom"].Value<float>();
+                                int left_margin = 50;
+                                int top_margin = 30;
+
+                                using (Image originalImage = Image.FromFile(filepath)) {
+                                    int cutWidth = (int)(right - left) + 2 * left_margin;
+                                    int cutHeight = (int)(bottom - top) + 2 * top_margin;
+                                    Point pos = new Point((int)Math.Max(left - left_margin, 0), (int)Math.Max(top - top_margin, 0));
+
+                                    // 裁剪图片
+                                    Image croppedImage = ImageRecognition.cutImage(originalImage, pos, cutWidth, cutHeight);
+
+                                    // 将裁剪后的图片转换为Base64
+                                    using (MemoryStream ms = new MemoryStream()) {
+                                        croppedImage.Save(ms, ImageFormat.Jpeg);
+                                        op_img_base64 = Convert.ToBase64String(ms.ToArray());
+                                    }
+                                }
+                            }
+
+                        }
                     }
+                }
+                if (param.ContainsKey("window")) {
+                    op_window = DependencyExtractor.Window2Text(param["window"] as JObject);
+                }
+                if (param.ContainsKey("keydata")) {
+                    op_key = param["keydata"].ToString();
+                }
+                if (param.ContainsKey("url")) {
+                    op_url = param["url"].ToString();
                 }
 
                 // slot value
                 string slot_text = "";
-                List<Dictionary<string, object>> slot_elements = null;
-                Dictionary<string, object> slot_top_window = null;
+                JArray slot_elements = null;
+                JObject slot_top_window = null;
 
                 if (op.ContainsKey("slot_value")) {
                     JObject slot_value = op["slot_value"] as JObject;
@@ -866,15 +996,15 @@ namespace WinEvents {
                     }
                     if (slot_value.ContainsKey("element")) {
                         JArray elements = slot_value["element"] as JArray;
-                        slot_elements = elements.ToObject<List<Dictionary<string, object>>>();
+                        slot_elements = elements;
                     }
                     if (slot_value.ContainsKey("top_window")) {
-                        slot_top_window = (slot_value["top_window"] as JObject).ToObject<Dictionary<string, object>>();
+                        slot_top_window = (slot_value["top_window"] as JObject);
                     }
                 }
 
 
-                var node = new Dictionary<string, object>() {
+                var node = new JObject() {
                     { "key", index.ToString() },
                     { "type", op_type },
                     { "standard", standard_type },
@@ -882,11 +1012,14 @@ namespace WinEvents {
                     { "iterable", iterable },
                     { "element", op_elements },
                     { "text", op_text },
+                    { "window", op_window },
+                    { "url", op_url },
+                    { "keydata", op_key },
                     { "top_window", top_window },
                     { "slot_text", slot_text },
                     { "slot_element", slot_elements },
                     { "slot_top_window", slot_top_window },
-                    { "selecting_status", "选择参数Slot" },
+                    { "img", $"data:image/jpeg;base64,{op_img_base64}" },
                 };
                 nodes.Add(node);
 
@@ -959,29 +1092,50 @@ namespace WinEvents {
             }
 
 
-            string nodesJson = Newtonsoft.Json.JsonConvert.SerializeObject(nodes);
-            string linksJson = Newtonsoft.Json.JsonConvert.SerializeObject(links);
+            if (is_llm) {
+                links.Clear();
+            }
+            
+            string linksJson = JsonConvert.SerializeObject(links);
+
+            string nodesJson = nodes.ToString();//JsonConvert.SerializeObject(nodes);
+            byte[] nodesJsonBytes = Encoding.UTF8.GetBytes(nodesJson);
+            string base64NodesJson = Convert.ToBase64String(nodesJsonBytes);
+
 
             string htmlFilePath = "WinEvents.Form3_Graph.htm";//Path.Combine(Utils.res_dir, "Form_Graph.htm");
             //string htmlFileUrl = new Uri(htmlFilePath).AbsoluteUri;
 
             string html = Utils.GetEmbeddedResource(htmlFilePath);//File.ReadAllText(htmlFilePath);
-            html = html.Replace("/*NODES*/", nodesJson);
+            html = html.Replace("/*NODES*/", base64NodesJson);
             html = html.Replace("/*LINKS*/", linksJson);
             html = html.Replace("/*TASKNAME*/", task_name);
             html = html.Replace("/*TASKTYPE*/", graph_type);
+            html = html.Replace("/*TASKGOAL*/", task_goal);
+            html = html.Replace("/*ISLLM*/", is_llm.ToString());
+            Console.WriteLine(is_llm.ToString());
 
             BrowserSettings settings = new BrowserSettings {
                 DefaultEncoding = "utf-8"
             };
-            if (html.Length >= 2097152) {
-                MessageBox.Show("任务数据过长!");
-            } else {
-                chromiumWebBrowser1.BrowserSettings = settings;
-                chromiumWebBrowser1.LoadHtml(html, base64Encode: true);
-                //chromiumWebBrowser1.Load(htmlFileUrl);
+            //if (html.Length >= 2097152) {
+            //    MessageBox.Show("任务数据过长!");
+            //} else {
 
-            }
+                // 创建临时文件路径
+                string tempFilePath = Path.Combine(Path.GetTempPath(), "temp_task.html");
+
+                // 将 HTML 写入临时文件
+                File.WriteAllText(tempFilePath, html);
+
+                // 使用文件 URL 加载 HTML
+                string fileUrl = "file:///" + tempFilePath.Replace("\\", "/");
+
+                chromiumWebBrowser1.BrowserSettings = settings;
+                //chromiumWebBrowser1.LoadHtml(html, base64Encode: true);
+                chromiumWebBrowser1.Load(fileUrl);
+
+            //}
 
         }
 

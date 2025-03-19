@@ -27,9 +27,10 @@
             // 
             // Form5_EditIter
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(11F, 21F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1031, 747);
+            this.ClientSize = new System.Drawing.Size(2113, 1813);
+            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.Name = "Form5_EditIter";
             this.Text = "Form5_EditIter";
             this.ResumeLayout(false);

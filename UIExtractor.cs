@@ -117,6 +117,10 @@ namespace WinEvents {
                     ret += "\" text=\"" + this.text;
                 }
 
+                if (this.name != "") {
+                    ret += "\" name=\"" + this.name;
+                }
+
                 if (this.description.HasValues) {
                     ret += "\" info=\"" + descrption;
                 }
@@ -254,7 +258,7 @@ namespace WinEvents {
         public static string regexPattern = @"^[\s—·!:\$\(\)*+,-./:;<=>?@[\\\]^_`{|}~\u3000\uFF0C\u3002\uFF1F\uFF01\uFF1A\uFF1B\uFF08\uFF09\u201C\u201D\uE000-\uF8FF]+$";
 
         // 外部调用
-        public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path) {
+        public UIExtractor(string _op_file_path, string _ui_file_path, string _data_file_path, string _log_file_path) {
 
             data_list = new List<JObject>();
 
@@ -427,21 +431,71 @@ namespace WinEvents {
 
                 data.Add("param", param_new);
 
-
+                if (data_list.Count == 0 || !compare_window(data_list.Last()["top_window"] as JObject, data["top_window"] as JObject)) {
+                    data_list.Add(new JObject() {
+                        { "src", "" },
+                        { "type", Operation.WindowFocusChange.ToString() },
+                        { "top_window", data["top_window"] },
+                        { "param", new JObject() {
+                            { "window", data["top_window"] },
+                        } },
+                    });
+                }
 
 
                 data_list.Add(data);
                 tail += 1;
             }
 
+            // 过滤unintentional operations
+            if (Utils.filter_unintended) {
+                Console.WriteLine(DependencyExtractor.IndexedInputs(new JArray(data_list)));
 
+                string ret = Utils.GPT.call_gpt_azure(new JArray() {
+                    new JObject() {
+                        { "role", "system" },
+                        { "content", Prompt.filter_unintended },
+                    },
+                    new JObject() {
+                        { "role", "user" },
+                        { "content", DependencyExtractor.IndexedInputs(new JArray(data_list)) },
+                    }
+                }, 0.2, 0.1, model: "gpt-4");
+
+                Console.WriteLine(ret);
+
+                string pattern = @"\[(.*?)\]";
+                var regex = new Regex(pattern);
+                var match = regex.Match(ret);
+                if (match.Success) {
+                    string steps = match.Groups[1].Value;
+                    var indices = new List<int>();
+                    foreach (var step in steps.Split(',')) {
+                        if (int.TryParse(step.Trim(), out int index)) {
+                            indices.Add(index);
+                        }
+                    }
+
+                    var selectedData = new List<JObject>();
+                    foreach (int index in indices) {
+                        if (index <= data_list.Count) {
+                            selectedData.Add(data_list[index - 1]);
+                        }
+                    }
+                    data_list = selectedData;
+                } else {
+                    Console.WriteLine($"过滤unintended操作，解析失败：{ret}");
+                }
+            }
+
+            Utils.append_file(_log_file_path, $"[{Utils.GenerateCustomTimestamp()}] Demonstrated steps:\n{DependencyExtractor.IndexedInputs(new JArray(data_list))}");
 
             // write
             data_sw = File.CreateText(_data_file_path);
             data_json = new JsonTextWriter(data_sw);
             data_json.Formatting = Formatting.Indented;
             data_json.WriteStartArray();
-            for (int i = 0; i < op_list.Count; i++) {
+            for (int i = 0; i < data_list.Count; i++) {
                 data_list[i].WriteTo(data_json);
                 data_json.Flush();
             }
@@ -579,13 +633,16 @@ namespace WinEvents {
                 string name = "";
                 if (((JObject)node["root_info"]).ContainsKey("name")) name = node["root_info"]["name"].ToString();
                 if (((JObject)node["root_info"]).ContainsKey("href")) name = node["root_info"]["href"].ToString();
+                if (name == "" && ((JObject)node["root_info"]).ContainsKey("aria-label")) name = node["root_info"]["aria-label"].ToString();
                 string text = "";
                 if (((JObject)node["root_info"]).ContainsKey("text")) text = node["root_info"]["text"].ToString();
+                if (text == "" && ((JObject)node["root_info"]).ContainsKey("value")) text = node["root_info"]["value"].ToString();
                 string xpath = node["root_info"]["XPath"].ToString();
 
                 class_ = Regex.Replace(class_, @"\s+", " ");
                 name = Regex.Replace(name, @"\s+", " ");
                 text = Regex.Replace(text, @"\s+", " ");
+                text = text.Trim();
 
                 string text_trim = text.Replace("\n", "");
                 text_trim = text_trim.Replace("\r", "");
@@ -605,7 +662,7 @@ namespace WinEvents {
                 float center_y = (top + bottom) / 2;
 
 
-                // 如果元素的type是input或textarea，但是位置为0，则找到它的父级元素（可以视情况多找几级）
+                // 如果元素的type是input或textarea，但是size为0，则找到它的父级元素（可以视情况多找几级）
                 // 如果父级元素不为0，则将父级元素的bb作为该元素的bb
                 // 如果父级元素都是0，则无视该元素，不加入候选集
                 // 由此可以得到所有的可视元素
@@ -623,8 +680,9 @@ namespace WinEvents {
                 element = new TreeNode();
 
                 element.src = "chrome";
-                element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
-                element.id = element.id.Substring(0, Math.Min(element.id.Length, 100));
+                //element.id = string.Join("+", xpath.Split(Path.GetInvalidFileNameChars())).Replace(":", "+");
+                //element.id = element.id.Substring(0, Math.Min(element.id.Length, 100));
+                element.id = "";
                 element.type = type;
                 element.text = text;
                 element.name = name;
@@ -789,7 +847,7 @@ namespace WinEvents {
 
                                 // 找同行元素和它们的表头
                                 match = Regex.Match(element_tmp.name, $@"([A-Za-z]+){row_index}$");
-                                if (match.Success && element_tmp.text != "") {
+                                if (match.Success) {
                                     string col = match.Groups[1].Value;
                                     values[col] = element_tmp.text;
                                 }
@@ -799,14 +857,27 @@ namespace WinEvents {
                             foreach (KeyValuePair<string, string> value in values) {
                                 if (headers.ContainsKey(value.Key)) {
                                     string key = headers[value.Key];
-                                    if (other_properties.ContainsKey(key)) {
-                                        other_properties[key] = value.Value;
-                                    } else {
-                                        other_properties.Add(key, value.Value);
+                                    if (key != "" || value.Value != "") {
+                                        if (other_properties.ContainsKey(key)) {
+                                            other_properties[key] = value.Value;
+                                        } else {
+                                            other_properties.Add(key, value.Value);
+                                        }
                                     }
                                 }
 
                             }
+
+                            // 如果value都是空的，那整个poperty就得是空的
+                            bool allEmpty = true;
+                            foreach (var prop in other_properties.Properties()) {
+                                if (!string.IsNullOrEmpty(prop.Value.ToString())) {
+                                    allEmpty = false;
+                                    break;
+                                }
+                            }
+                            if (allEmpty) other_properties.RemoveAll();
+
 
                             if (other_properties.HasValues) {
                                 description["other_properties"] = other_properties;
@@ -902,8 +973,10 @@ namespace WinEvents {
                 string name = "";
                 if (node.ContainsKey("name")) name = node["name"].ToString();
                 if (node.ContainsKey("href")) name = node["href"].ToString();
+                if (name == "" && node.ContainsKey("aria-label")) name = node["aria-label"].ToString();
                 string text = "";
                 if (node.ContainsKey("text")) text = node["text"].ToString();
+                if (text == "" && node.ContainsKey("value")) text = node["value"].ToString();
                 string xpath = node["XPath"].ToString();
 
                 class_ = Regex.Replace(class_, @"\s+", " ");
@@ -1029,6 +1102,32 @@ namespace WinEvents {
                     return true;
                 }
             }
+            return false;
+        }
+
+        public static bool compare_window(JObject top_window1, JObject top_window2) {
+            //"top_window": {
+            //    "process_name": < string >,
+            //    "title" ?: < string >,
+            //    "top_tab" ?: { // proccess_name == "Chrome"时才有
+            //        "tab_id": < long >,
+            //        "tab_url": < string >,
+            //        "tab_title": < string >
+            //    }
+            //}
+            if (top_window1 == null || top_window2 == null) return false;
+            if (top_window1["process_name"].ToString() == top_window2["process_name"].ToString()) {
+                if (top_window1.ContainsKey("title") && top_window2.ContainsKey("title") &&
+                    top_window1["title"].ToString() == top_window2["title"].ToString()) {
+                    return true;
+                }
+                if (top_window1.ContainsKey("top_tab") && top_window2.ContainsKey("top_tab")) {
+                    if (top_window1["top_tab"]["tab_title"] == top_window2["top_tab"]["tab_title"]) {
+                        return true;
+                    }
+                }
+            }
+
             return false;
         }
 
@@ -1336,8 +1435,9 @@ namespace WinEvents {
                             } else {
                                 horizontal_successive_cnt += 1;
                                 // 默认选择text不为空的元素进行迭代
-                                if (sibling_node.text == "" && !(sibling_node.description.ContainsKey("column_header")
-                                                                && sibling_node.description.ContainsKey("other_properties"))) {
+                                if (sibling_node.text == "" 
+                                    && !(sibling_node.description.ContainsKey("column_header")
+                                    && sibling_node.description.ContainsKey("other_properties"))) {
                                     stop_select = true;
                                     selected = "false";
                                 }

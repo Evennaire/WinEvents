@@ -30,14 +30,14 @@ namespace WinEvents
             actions = new List<ActionInfo>();
 
             // 使用正则表达式提取信息
-            string pattern = @"(\d+)\.\s?(.+?)\.?\s+Action\s?\d+:(.+?)\s+Type:\s?(standardized|non-standardized)\.?";
+            string pattern = @"(\d+)\.\s?(.+?)\.?\s+Operation\s?\d+:(.+?)\s+Conclusion:\s?(fixed|unfixed)\.?";
             MatchCollection matches = Regex.Matches(origin_response, pattern);
 
             foreach (Match match in matches)
             {               
                 string content = match.Value;
                 string actionName = match.Groups[2].Value;
-                bool isStandardized = match.Groups[4].Value == "standardized";
+                bool isStandardized = match.Groups[4].Value == "fixed";
                 actions.Add(new ActionInfo
                 {
                     ActionName = actionName,
@@ -86,7 +86,7 @@ namespace WinEvents
         {
             foreach(ActionInfo action in actions)
             {
-                Console.WriteLine("name="+action.ActionName+"\ncontent="+action.Content+ "\nIsStandardized="+ action.IsStandardized.ToString()+"\n");
+                Console.WriteLine("name="+action.ActionName+"\ncontent="+action.Content+ "\nIsFixed="+ action.IsStandardized.ToString()+"\n");
                 Console.Out.Flush();
             }
         }

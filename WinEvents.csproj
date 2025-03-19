@@ -5,7 +5,7 @@
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProjectGuid>{570E5AE7-F299-4E91-8747-1FD74080FFE0}</ProjectGuid>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Library</OutputType>
     <RootNamespace>WinEvents</RootNamespace>
     <AssemblyName>WinEvents</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
@@ -80,6 +80,7 @@
     <Compile Include="Form8_GlobalSettings.Designer.cs">
       <DependentUpon>Form8_GlobalSettings.cs</DependentUpon>
     </Compile>
+    <Compile Include="Prompt.cs" />
     <Compile Include="PromptEvolvement.cs" />
     <Compile Include="Form6_SelectElement.cs">
       <SubType>Form</SubType>
@@ -114,7 +115,7 @@
     </Compile>
     <Compile Include="LoopTask.cs" />
     <Compile Include="Operation.cs" />
-    <Compile Include="Program.cs" />
+    <Compile Include="Main_Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ScreenRecorder.cs" />
     <Compile Include="ShowEvent.cs" />

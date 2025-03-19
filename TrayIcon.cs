@@ -92,7 +92,7 @@ namespace WinEvents {
             // ChooseFileMenuItem
             this.ChooseFileMenuItem.Name = "ChooseFileMenuItem";
             this.ChooseFileMenuItem.Size = new Size(152, 22);
-            this.ChooseFileMenuItem.Text = "加载记录文件";
+            this.ChooseFileMenuItem.Text = "加载记录文件(event.json)";
             this.ChooseFileMenuItem.Click += new EventHandler(this.ChooseFileMenuItem_Click);
             // OpenFileMenuItem
             this.OpenFileMenuItem.Name = "OpenFileMenuItem";

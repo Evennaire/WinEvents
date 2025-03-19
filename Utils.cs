@@ -13,18 +13,20 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using SharpToken;
+using System.Net.Http;
 
 namespace WinEvents {
     static class Utils {
         static public string process_name = "WinEvents";
         static public string window_name = "TaskMind";
-        static public string root_dir = Application.StartupPath;
-        static public string log_dir = Path.Combine(Application.StartupPath, ".\\log\\");
-        static public string res_dir = Path.Combine(Application.StartupPath, ".\\resource\\");
+        static public string root_dir = "D:\\projects\\winevents\\bin\\Release\\";//Application.StartupPath;
+        static public string log_dir = Path.Combine(root_dir, ".\\log\\");
+        static public string res_dir = Path.Combine(root_dir, ".\\resource\\");
         static public string screenshot_prefix = "log_";
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
-        static public string global_log_path = Path.Combine(Application.StartupPath, ".\\log\\", "log.txt");
+        static public string global_log_path = Path.Combine(root_dir, ".\\log\\", "log.txt");
+        static public string llm_model = "gpt-4-1106-preview";
 
         static public ChromeExtension extension = null;
         static public WordExtension word_extension = null;
@@ -32,6 +34,7 @@ namespace WinEvents {
         static public bool print_to_log_file = false;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
+        static public bool filter_unintended = false;
 
         static public int max_iter_num = 100;
 
@@ -59,6 +62,7 @@ namespace WinEvents {
             Operation.Paste.ToString(),
             Operation.Cut.ToString(),
             Operation.Enter.ToString(),
+            Operation.WindowFocusChange.ToString(),
         };
 
 
@@ -85,7 +89,6 @@ namespace WinEvents {
                     //Console.WriteLine("File created.");
                 }
                 using (StreamWriter writer = File.AppendText(file_path)) {
-                    writer.WriteLine("=============================================");
                     writer.WriteLine(new_line);
                     writer.Flush();
                 }
@@ -130,6 +133,12 @@ namespace WinEvents {
             return res;
         }
 
+        public static string GenerateCustomTimestamp(string format = "yyyy-MM-ddTHH:mm:ss.fffZ") {
+            DateTime now = DateTime.UtcNow.AddHours(8);
+            string customTimestamp = now.ToString(format);
+            return customTimestamp;
+        }
+
 
         public class GPT {
             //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 // PCG
@@ -167,6 +176,19 @@ namespace WinEvents {
                 var encoding = GptEncoding.GetEncodingForModel("gpt-4");
                 var encoded = encoding.Encode(prompt); // Output: [9906, 11, 1917, 0]
                 return encoded.Count;
+            }
+
+            public static JArray construct_message(string system, string user) {
+                return new JArray() {
+                    new JObject() {
+                        { "role", "system" },
+                        { "content", system },
+                    },
+                    new JObject() {
+                        { "role", "user" },
+                        { "content", user },
+                    },
+                };
             }
 
             public static string call_gpt_4(string prompt, int max_tokens=2048, int api_idx=0, string model="gpt-4-0613") {
@@ -435,6 +457,91 @@ namespace WinEvents {
                         }
                     }
                 }
+            }
+
+
+
+            public static string call_gpt_azure(JArray messages, double temperature, double top_p, string model="gpt-4-1106-preview") {
+                string endpoint = "https://pcg-sweden-central.openai.azure.com/";
+                string apiKey = "ccc220011aa14b3691ae7969db27aef2";
+                string version = "2024-02-01";
+                
+
+                if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(apiKey)) {
+                    Console.WriteLine("请设置环境变量 AZURE_OPENAI_ENDPOINT 和 AZURE_OPENAI_KEY。");
+                    return "";
+                }
+
+                string url = $"{endpoint}/openai/deployments/{model}/chat/completions?api-version={version}";
+
+                //构造request
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.Headers["api-key"] = apiKey;
+                request.ContentType = "application/json";
+                request.Timeout = 10 * 60 * 1000; // 设置超时时间，单位为毫秒 10分钟
+
+
+                JObject request_obj = new JObject() {
+                    { "model" , model},
+                    { "messages", messages },
+                    { "temperature", temperature }, //0.2
+                    { "max_tokens", 2048 },
+                    { "top_p", top_p }, //0.1
+                    { "frequency_penalty", 0},
+                    { "presence_penalty", 0},
+                };
+
+                string requestBody = request_obj.ToString();
+
+                byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
+                request.ContentLength = byteArray.Length;
+
+                using (Stream dataStream = request.GetRequestStream()) {
+                    dataStream.Write(byteArray, 0, byteArray.Length);
+                }
+
+                try {
+                    using (WebResponse response = request.GetResponse()) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string responseJson = reader.ReadToEnd();
+                                Console.WriteLine($"Response from Azure: " + responseJson);
+                                Console.Out.Flush();
+                                JObject res = JObject.Parse(responseJson);
+                                return res["choices"][0]["message"]["content"].ToString();
+                            }
+                        }
+                    }
+                } catch (WebException ex) {
+                    if (ex.Response == null) {
+                        Console.WriteLine(ex);
+                        Console.Out.Flush();
+                        return "";
+                    }
+                    using (WebResponse response = ex.Response) {
+                        using (Stream responseStream = response.GetResponseStream()) {
+                            using (StreamReader reader = new StreamReader(responseStream)) {
+                                string errorJson = reader.ReadToEnd();
+                                Console.WriteLine(errorJson);
+                                Console.Out.Flush();
+                                JObject error = JObject.Parse(errorJson);
+                                try {
+                                    if (error["error"]["code"].ToString() == "rate_limit_exceeded") {
+                                        Thread.Sleep(3000);
+                                        return call_gpt_azure(messages, temperature, top_p);
+                                    }
+                                } catch {
+                                    Console.Error.WriteLine("GPT结果解析错误");
+                                    Console.Out.Flush();
+                                }
+
+                                return "";
+                            }
+                        }
+                    }
+                }
+
             }
         }
 

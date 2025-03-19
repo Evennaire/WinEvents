@@ -225,7 +225,9 @@
 
                 if (direction === "vertical") {
                     elements[i].list.vertical.siblings.forEach(function (sibling) {
-                        sibling.selected = isChecked ? "true" : "false";
+                        if (sibling.index != elements[i].list.vertical.index) {
+                            sibling.selected = isChecked ? "true" : "false";
+                        }
                     });
                     /*
                     var selectElements = column.querySelectorAll('.select');
@@ -236,7 +238,9 @@
 
                 } else if (direction === "horizontal") {
                     elements[i].list.horizontal.siblings.forEach(function (sibling) {
-                        sibling.selected = isChecked ? "true" : "false";
+                        if (sibling.index != elements[i].list.horizontal.index) {
+                            sibling.selected = isChecked ? "true" : "false";
+                        }
                     });
                     /*
                     var selectElements = column.querySelectorAll('.select');

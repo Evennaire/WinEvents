@@ -183,11 +183,14 @@ function get_element_info(element){
   }
 	element_info["text"] = text
 
+  // 获取设备像素比
+var devicePixelRatio = window.devicePixelRatio
+
 	var bbox = element.getBoundingClientRect() // 相对于浏览器的位置
-	element_info["left"] = bbox.left
-	element_info["right"] = bbox.right
-	element_info["top"] = bbox.top
-	element_info["bottom"] = bbox.bottom
+	element_info["left"] = bbox.left * devicePixelRatio
+	element_info["right"] = bbox.right* devicePixelRatio
+	element_info["top"] = bbox.top* devicePixelRatio
+	element_info["bottom"] = bbox.bottom* devicePixelRatio
 
 	return element_info
 }
@@ -222,7 +225,7 @@ function get_element_focused() {
 /// 获取整个界面DOM树
 function get_dom() {
   t1 = new Date().getTime()
-  var root = document.documentElement
+  var root = document.body
   var dom_tree = {}
   get_dom_recursive(root, dom_tree)
 
