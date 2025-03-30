@@ -5,7 +5,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 namespace WinEvents {
-    class MyApplicationContext : ApplicationContext {
+    public class MyApplicationContext : ApplicationContext {
         //Component declarations
         private NotifyIcon TrayIcon;
         private ContextMenuStrip TrayIconContextMenu;
@@ -17,7 +17,7 @@ namespace WinEvents {
         private ToolStripMenuItem ReplayMenuItem;
         private ToolStripMenuItem MiddleClickMenuItem;
         private ToolStripMenuItem ConfigMenuItem;
-        private Form1_Main mainForm;
+        public Form1_Main mainForm;
 
         public MyApplicationContext() {
             Application.ApplicationExit += new EventHandler(this.OnApplicationExit);

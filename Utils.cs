@@ -14,22 +14,25 @@ using System.Reflection;
 using System.Threading.Tasks;
 using SharpToken;
 using System.Net.Http;
+using System.Web;
+using System.Runtime.InteropServices;
+using System.Drawing;
 
 namespace WinEvents {
     static class Utils {
         static public string process_name = "WinEvents";
         static public string window_name = "TaskMind";
-        static public string root_dir = "D:\\projects\\winevents\\bin\\Release\\";//Application.StartupPath;
+        static public string root_dir = Application.StartupPath;
         static public string log_dir = Path.Combine(root_dir, ".\\log\\");
-        static public string res_dir = Path.Combine(root_dir, ".\\resource\\");
+        static public string global_log_path = Path.Combine(root_dir, ".\\log\\", "log.txt");
+
+        static public string res_dir = Path.Combine(Application.StartupPath, ".\\resource\\");
         static public string screenshot_prefix = "log_";
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
-        static public string global_log_path = Path.Combine(root_dir, ".\\log\\", "log.txt");
         static public string llm_model = "gpt-4-1106-preview";
 
         static public ChromeExtension extension = null;
-        static public WordExtension word_extension = null;
 
         static public bool print_to_log_file = false;
         static public bool call_gpt = true;
@@ -54,6 +57,51 @@ namespace WinEvents {
         static public bool selecting = false;
         static public bool automating = false;
         static public bool getting_uitree = false;
+
+        // Screen info
+        #region Win32 API
+
+        [DllImport("user32.dll")]
+        static extern IntPtr GetDC(IntPtr ptr);
+        [DllImport("gdi32.dll")]
+        static extern int GetDeviceCaps(
+        IntPtr hdc, // handle to DC
+        int nIndex // index of capability
+        );
+        [DllImport("user32.dll", EntryPoint = "ReleaseDC")]
+        static extern IntPtr ReleaseDC(IntPtr hWnd, IntPtr hDc);
+
+        #endregion
+
+        #region DeviceCaps - 设备属性 常量
+
+        const int HORZRES = 8;
+        const int VERTRES = 10;
+        const int LOGPIXELSX = 88;
+        const int LOGPIXELSY = 90;
+        const int DESKTOPVERTRES = 117;
+        const int DESKTOPHORZRES = 118;
+
+        #endregion
+
+        // 获取屏幕分辨率当前物理大小
+        public static Size WorkingArea {
+            get {
+                IntPtr hdc = GetDC(IntPtr.Zero);
+                Size size = new Size();
+                size.Width = GetDeviceCaps(hdc, HORZRES);
+                size.Height = GetDeviceCaps(hdc, VERTRES);
+                ReleaseDC(IntPtr.Zero, hdc);
+                return size;
+            }
+        }
+
+        public static void reset_log_dir(string new_root_dir) {
+            root_dir = new_root_dir;
+            log_dir = root_dir + "\\";
+            global_log_path = Path.Combine(root_dir, "log.txt");
+
+        }
 
 
         // 规定没有参数的操作，不可能为standard

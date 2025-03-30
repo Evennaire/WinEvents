@@ -368,10 +368,8 @@ namespace WinEvents {
 
 
         public static string capture_screen(string task_token, int id=-1) {
-            Screen s = Screen.PrimaryScreen;
-            Rectangle r = s.Bounds;
-            int iWidth = r.Width;
-            int iHeight = r.Height;
+            int iWidth = Utils.WorkingArea.Width;
+            int iHeight = Utils.WorkingArea.Height;
 
             string id_str; if (id == -1) id_str = Guid.NewGuid().ToString(); else id_str = id.ToString();
             string path = Path.Combine(Utils.log_dir, task_token, Utils.screenshot_prefix + task_token + "_" + id_str + Utils.screenshot_suffix);

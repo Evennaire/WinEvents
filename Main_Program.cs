@@ -14,29 +14,15 @@ namespace WinEvents
         /// </summary>
         /// 
         [STAThread]
-        public static void Main() {
+        public static void Main(string[] args) {
             //test_op();test_data();return;
-
-            //string ret = "dsafadfs, s Type: FunctionKey, Element: id=[180], Key: \"LControlKey D\"";
-
-            //var regex = new Regex(@"Type:\s*(?<Type>[^,]+)(?:,\s*(?:Element:\s*id\s*=\s*(?<ElementId>[^\]]+\])|Window:\s*id\s*=\s*(?<WindowId>.+)|Url:\s*""(?<Url>[^""]+)""|Key:\s*""(?<Key>[^""]+)""|Text:\s*""(?<Text>[^""]*)""))*");
-
-            //var match = regex.Match(ret);
-
-            //if (match.Success) {
-            //    string type_infer = match.Groups["Type"].Value.Trim('.');
-            //    string elementIdStr = match.Groups["ElementId"].Success ? match.Groups["ElementId"].Value : null;
-            //    string text = match.Groups["Text"].Success ? match.Groups["Text"].Value : null;
-            //    string url = match.Groups["Url"].Success ? match.Groups["Url"].Value : null;
-            //    string key = match.Groups["Key"].Success ? match.Groups["Key"].Value : null;
-            //    int WindowId = match.Groups["WindowId"].Success ? int.Parse(match.Groups["WindowId"].Value.Trim('[').Trim(']')) : -1;
-            //    Console.WriteLine(elementIdStr);
-            //    Console.WriteLine(key);
-            //}
-            //return;
 
             Utils.GPT.load_apikey();
 
+            if (args.Length > 0) {
+                string new_root_dir = args[0];
+                Utils.reset_log_dir(new_root_dir);
+            }
             
 
             if (!Directory.Exists(Utils.log_dir)) {
@@ -53,6 +39,8 @@ namespace WinEvents
                 Console.SetOut(Utils.logWriter);
                 Console.SetError(Utils.logWriter);
             }
+
+            Console.WriteLine("start applicaition.run");
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             //try {

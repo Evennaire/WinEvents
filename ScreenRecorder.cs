@@ -13,14 +13,15 @@ using System.IO;
 
 namespace Captura {
     public class ScreenRecorder {
+
         public ScreenRecorder(string filename, int FrameRate, FourCC Encoder, int Quality) {
             FileName = filename;
             FramesPerSecond = FrameRate;
             Codec = Encoder;
             this.Quality = Quality;
 
-            Height = Screen.PrimaryScreen.Bounds.Height;
-            Width = Screen.PrimaryScreen.Bounds.Width;
+            Height = WinEvents.Utils.WorkingArea.Height; // Screen.PrimaryScreen.Bounds.Height;
+            Width = WinEvents.Utils.WorkingArea.Width; // Screen.PrimaryScreen.Bounds.Width;
         }
 
         string FileName;

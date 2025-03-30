@@ -167,10 +167,13 @@ namespace WinEvents
                         MouseHookProcedure,
                         Marshal.GetHINSTANCE(
                         Assembly.GetExecutingAssembly().GetModules()[0]),
-                        0);
+                    0);
                 }
                 catch (Exception err)
-                { }
+                { 
+                    Console.WriteLine("安装鼠标钩子失败: " + err.Message);
+                    Console.Out.Flush();
+                }
                 //如果安装鼠标钩子失败
                 if (_hMouseHook == 0)
                 {
@@ -192,7 +195,10 @@ namespace WinEvents
                         0);
                 }
                 catch (Exception err2)
-                { }
+                { 
+                    Console.WriteLine("安装键盘钩子失败: " + err2.Message);
+                    Console.Out.Flush();
+                }
                 //如果安装键盘钩子失败
                 if (_hKeyboardHook == 0)
                 {
@@ -211,7 +217,8 @@ namespace WinEvents
                         Assembly.GetExecutingAssembly().GetModules()[0]),
                         AppDomain.GetCurrentThreadId());
                 } catch (Exception err3) { 
-                    Console.WriteLine("!!!!!!!!!!!!!!!!!!!"+err3.Message);
+                    Console.WriteLine("安装事件后钩子失败: " + err3.Message);
+                    Console.Out.Flush();
                 }
                 //如果安装事件后钩子失败
                 if (_hRetHook == 0) {

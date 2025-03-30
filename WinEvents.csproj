@@ -133,7 +133,6 @@
     <Compile Include="UIExtractor.cs" />
     <Compile Include="UITree.cs" />
     <Compile Include="ImageRecognition.cs" />
-    <Compile Include="WordExtension.cs" />
     <EmbeddedResource Include="Form1_Main.resx">
       <DependentUpon>Form1_Main.cs</DependentUpon>
     </EmbeddedResource>

@@ -96,10 +96,7 @@ namespace WinEvents {
 
         }
 
-        private void Form1_Load(object sender, EventArgs e) {
-            SetProcessDPIAware();
-
-
+        public void Form1_Load(object sender, EventArgs e) {
             int x = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Width - this.Width;
             int y = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Height - this.Height;
             Point p = new Point(x, y);
@@ -185,12 +182,11 @@ namespace WinEvents {
             if (Utils.extension != null) {
                 Utils.extension.stop();
             }
-            if (Utils.word_extension != null) {
-                Utils.word_extension.stop();
-            }
         }
 
-        private void initialize() {
+        public void initialize() {
+            SetProcessDPIAware();
+
             // 初始化钩子对象
             if (hook == null) {
                 hook = new GlobalHook();
@@ -210,8 +206,6 @@ namespace WinEvents {
             /// 初始化chrome插件
             Utils.extension = new ChromeExtension(this);
             Utils.extension.start(50000);
-            Utils.word_extension = new WordExtension();
-            Utils.word_extension.start(50001);
 
             /// 记录文件
             if (!Directory.Exists(Utils.log_dir)) {
@@ -234,9 +228,7 @@ namespace WinEvents {
             if (btnInstallHook.Enabled == true) {
                 bool r = hook.Start();
                 if (r) {
-                    Console.WriteLine("\n\n\n\n====================== Start recording! ======================");
-                    Console.Out.Flush();
-                    Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] User Action: start demonstartion");
+                    
 
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
@@ -280,6 +272,10 @@ namespace WinEvents {
                     rec = new Recorder(new ScreenRecorder(Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_rec.avi"), 5, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
+
+                    Console.WriteLine("\n\n\n\n====================== Start recording! ======================");
+                    Console.Out.Flush();
+                    Utils.append_file(log_filepath, $"[{Utils.GenerateCustomTimestamp()}] User Action: start demonstartion");
 
                 } else {
                     MessageBox.Show("安装钩子失败!");
@@ -595,15 +591,6 @@ namespace WinEvents {
                 record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
             }
 
-            //和word通讯
-            if (top_window_info != null && top_window_info["autoids"] != null && top_window_info["autoids"].ToString() != "[]"
-                && top_window_info["autoids"][0]["name"] != null && top_window_info["autoids"][0]["name"].ToString().Contains(".docx")) { //判断是word类型
-                Trace.WriteLine("detect click in word window");
-                JObject msg = new JObject();
-                msg.Add("from", "winevents");
-                msg.Add("request", "word_info");
-                Utils.word_extension.send(msg.ToString());
-            }
 
             Utils.stopwatch.Stop();
             TimeSpan tt = Utils.stopwatch.Elapsed;

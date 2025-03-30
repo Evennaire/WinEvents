@@ -35,8 +35,8 @@
             this.btnInstallHook = new System.Windows.Forms.Button();
             this.label_process = new System.Windows.Forms.Label();
             this.button_loop = new System.Windows.Forms.Button();
-            this.button_repo = new System.Windows.Forms.Button();
             this.button_llm = new System.Windows.Forms.Button();
+            this.button_repo = new System.Windows.Forms.Button();
             this.tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
             this.textBox_auto = new System.Windows.Forms.TextBox();
             this.button_auto_pause = new System.Windows.Forms.Button();
@@ -147,21 +147,6 @@
             this.button_loop.UseVisualStyleBackColor = true;
             this.button_loop.Click += new System.EventHandler(this.button_loop_Click);
             // 
-            // button_repo
-            // 
-            this.button_repo.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button_repo.AutoEllipsis = true;
-            this.button_repo.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_repo.BackgroundImage")));
-            this.button_repo.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.button_repo.Font = new System.Drawing.Font("Microsoft YaHei", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
-            this.button_repo.Location = new System.Drawing.Point(322, 16);
-            this.button_repo.Name = "button_repo";
-            this.button_repo.Size = new System.Drawing.Size(40, 40);
-            this.button_repo.TabIndex = 7;
-            this.button_repo.TabStop = false;
-            this.button_repo.UseVisualStyleBackColor = true;
-            this.button_repo.Click += new System.EventHandler(this.button_repo_Click);
-            // 
             // button_llm
             // 
             this.button_llm.Anchor = System.Windows.Forms.AnchorStyles.None;
@@ -176,6 +161,21 @@
             this.button_llm.Text = "→";
             this.button_llm.UseVisualStyleBackColor = true;
             this.button_llm.Click += new System.EventHandler(this.button_llm_Click);
+            // 
+            // button_repo
+            // 
+            this.button_repo.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.button_repo.AutoEllipsis = true;
+            this.button_repo.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("button_repo.BackgroundImage")));
+            this.button_repo.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
+            this.button_repo.Font = new System.Drawing.Font("Microsoft YaHei", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel, ((byte)(134)));
+            this.button_repo.Location = new System.Drawing.Point(322, 16);
+            this.button_repo.Name = "button_repo";
+            this.button_repo.Size = new System.Drawing.Size(40, 40);
+            this.button_repo.TabIndex = 7;
+            this.button_repo.TabStop = false;
+            this.button_repo.UseVisualStyleBackColor = true;
+            this.button_repo.Click += new System.EventHandler(this.button_repo_Click);
             // 
             // tableLayoutPanel3
             // 
