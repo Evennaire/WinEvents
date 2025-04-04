@@ -293,6 +293,7 @@ namespace WinEvents {
                 { "SwitchTab", "Switch tab." },
                 { "SelectText", "Select text." },
                 { "Move", "Move file." },
+                { "Scroll", "Scroll. " },
                 { "None", "None" },
             };
 

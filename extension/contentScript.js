@@ -17,7 +17,9 @@ document.addEventListener("cut", record_action, true)
 //document.addEventListener("drag", record_action, true)
 document.addEventListener("drop", record_action, true)
 //document.addEventListener("dblclick", record_action, true)
+document.addEventListener("wheel", record_action, { capture: true, passive: true });
 
+var last_event = ""
 
 
 
@@ -71,6 +73,7 @@ function doStuff(text) {
 /// 记录一个action
 function record_action(e) {
   console.log("new action " + e.type + " value: " + e.target.value);
+  
   type_from_chrome = e.type
   if (e.type === "keyup") {
     if (e.key === "Enter") {
@@ -110,7 +113,7 @@ function record_action(e) {
 
 
 
-  if (e.type != "input") {
+  if (e.type != "input" && !(e.type === "wheel" && last_event === "wheel")) {
     dom_tree = get_dom()
     getDepth = function (obj) {
       var depth = 0;
@@ -130,6 +133,8 @@ function record_action(e) {
 
   var message = {cmd:"AddEvent", data:data}
   console.log(message)
+
+  last_event = type_from_chrome
   
   try {
     chrome.runtime.sendMessage(

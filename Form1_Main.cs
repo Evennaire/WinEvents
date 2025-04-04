@@ -53,7 +53,8 @@ namespace WinEvents {
         TimeSpan DOUBLECLICK_THRESHOLD = new TimeSpan(TimeSpan.TicksPerMillisecond * 400);// 400ms=0.4s
 
         //是否记录鼠标中键
-        public bool record_middle = false;
+        public bool record_middle = true;
+        public string last_event = "";
 
         public string load_file_path = "undefined";
         public string load_file_name = "undefined";
@@ -398,6 +399,7 @@ namespace WinEvents {
                             t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                             */
+                            last_event = "doubleclick";
                         } catch (Exception x) { MessageBox.Show("mouse double click error: " + x.ToString()); }
 
 
@@ -416,8 +418,9 @@ namespace WinEvents {
                             t.SetApartmentState(ApartmentState.STA);
                             t.Start();
                             */
+                            last_event = "click";
                         } catch (Exception x) { MessageBox.Show("mouse left click error: " + x.ToString()); }
-                        
+
 
                     }
 
@@ -432,13 +435,15 @@ namespace WinEvents {
                         t.SetApartmentState(ApartmentState.STA);
                         t.Start();
                         */
+                        last_event = "rightclick";
                     } catch (Exception x) { MessageBox.Show("mouse right click error: " + x.ToString()); }
                 } else if (e.Button == MouseButtons.Left & e.Clicks == -1) {// ?
                 } else if (record_middle && e.Button == MouseButtons.Middle) {
                     try {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-                        middle_click(event_object, e, get_timestamp_ms());
+                        middle_click(event_object, e, get_timestamp_ms(), last_event != "middleclick");
+                        last_event = "middleclick";
                     } catch (Exception x) { MessageBox.Show("mouse middle error: " + x.ToString()); }
                 }
             }
@@ -473,6 +478,7 @@ namespace WinEvents {
                             JObject event_object = new JObject();
                             event_list_add(event_object);
                             left_click(event_object, e, get_timestamp_ms(), true);
+                            last_event = "click";
                         }
                     } catch (Exception x) {
                         MessageBox.Show("在event list中识别插入mouseup事件错误: " + x.ToString());
@@ -505,6 +511,7 @@ namespace WinEvents {
                 JObject event_object = new JObject();
                 event_list_add(event_object);
                 key_input(event_object, e, get_timestamp_ms());
+                last_event = "keyinput";
             } catch (Exception x) {
                 MessageBox.Show("key down error: " + x.Message);
             }
@@ -663,7 +670,8 @@ namespace WinEvents {
         /// <summary>
         /// MiddleClick事件处理
         /// </summary>
-        private void middle_click(JObject event_object, MouseEventArgs e, long timestamp) {
+        private void middle_click(JObject event_object, MouseEventArgs e, long timestamp, bool record=false) {
+            Console.WriteLine("middle");
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -686,21 +694,21 @@ namespace WinEvents {
 
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
-            if (true) { //AutomationTree.getFocusedElementInfo(element_focused) == false) {
-                event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => UIController.getFocusedElementInfo(element_focused, true)));
-                t1.SetApartmentState(ApartmentState.STA);
-                t1.Start();
-            }
+            //if (true) { //AutomationTree.getFocusedElementInfo(element_focused) == false) {
+            //    event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
+            //    Thread t1 = new Thread(new ThreadStart(() => UIController.getFocusedElementInfo(element_focused, true)));
+            //    t1.SetApartmentState(ApartmentState.STA);
+            //    t1.Start();
+            //}
 
-            //event_object.Add("context", AutomationTree.getContext());
+            event_object.Add("context", UIController.getContext());
             IUIAutomationElement top_window = null;
             JObject top_window_info = UIController.get_top_window(ref top_window);
             event_object.Add("top_window", top_window_info);
 
             event_object.Add("clipboard", UIController.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            //record_uitree(ui_list, event_object.Value<int>("event_index"));
+            if (record) record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
         }
 
         /// <summary>

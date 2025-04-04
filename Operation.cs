@@ -20,7 +20,7 @@ using UIAutomationClient;
 
 namespace WinEvents {
     enum Operation { Event, Copy, Paste, Save, WindowFocusChange, WindowOpen, WindowClose, Rename, 
-                     Click, RightClick, DoubleClick, MiddleClick, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move, Cut, 
+                     Click, RightClick, DoubleClick, Scroll, TextInput, Enter, FunctionKey, MultiSelect, Drag, Move, Cut, 
                      NewTab, UpdateTab, CloseTab, SwitchTab, SelectText }
     public class OperationList {
         public List<JObject> op_list = null;
@@ -461,6 +461,13 @@ namespace WinEvents {
                 op_object.Add("y", current_event["y"]);
                 JObject param = new JObject();
                 param.Add("element_chrome", current_event["element"]);
+                op_object.Add("param", param);
+
+            } else if (current_event["type_from_chrome"].ToString() == "wheel") {
+                op_object.Add("type", Operation.Scroll.ToString());
+                op_object.Add("timestamp_ms", current_event["timestamp_ms"]);
+                op_object.Add("event_index", current_event["event_index"]);
+                JObject param = new JObject();
                 op_object.Add("param", param);
 
             } else if (current_event["type_from_chrome"].ToString() == "input") {
@@ -1278,7 +1285,7 @@ namespace WinEvents {
                 current_op["data"]["button"].ToString() == "Middle") {
                 JObject op_object = new JObject();
                 op_object.Add("src", "win");
-                op_object.Add("type", Operation.MiddleClick.ToString());
+                op_object.Add("type", Operation.Scroll.ToString());
                 op_object.Add("timestamp_ms", current_op["timestamp_ms"]);
                 op_object.Add("event_index", current_op["event_index"]);
                 op_object.Add("element", current_op["data"]["element"]);
