@@ -67,18 +67,17 @@ namespace WinEvents {
             event_object.Add("cap_path", cap_path);
 
             JObject element_fromcursor = new JObject();
-            UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor);
+            UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, UIController.get_process());
             event_object.Add("element", element_fromcursor);
             
             IUIAutomationElement top_window_element = null;
             JObject top_window_info = UIController.get_top_window(ref top_window_element);
             event_object.Add("top_window", top_window_info);
 
-            List<JObject> ui_list = new List<JObject>();
             var element_arr = UIController.cache_uitree();
-            UIController.record_uitree_run(element_arr, ui_list);
-            if (ui_list.Count > 0) {
-                event_object.Add("uitree", ui_list[0]["uitree"]);
+            JObject uitree_item = UIController.record_uitree_run(element_arr);
+            if (uitree_item != null) {
+                event_object.Add("uitree", uitree_item["uitree"]);
             } else {
                 event_object.Add("uitree", null);
             }

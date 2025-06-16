@@ -13,13 +13,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Xml.Linq;
-//using System.Windows.Automation;
+
 using UIAutomationClient;
 
 namespace WinEvents {
     public static class UIController {
 
-        public static CUIAutomation cui = new CUIAutomation();
+        public static CUIAutomation8 cui = new CUIAutomation8();
 
         public static bool check_empty(IUIAutomationElement element) {
             string autoid = element.CurrentAutomationId;
@@ -120,16 +120,15 @@ namespace WinEvents {
 
 
                     if (top_window != null) {
-                        autoids = getAutoIds(top_window);
-
+                        
                         Process p = Process.GetProcessById(top_window.CurrentProcessId);
                         process_name = p.ProcessName;
                         if (process_name == "explorer") {
                             title = top_window.CurrentName;
                         } else {
-                            title = p.MainWindowTitle;
+                            title = top_window.CurrentName; //p.MainWindowTitle;
                         }
-                        
+                        autoids = getAutoIds(top_window, process_name);
                         path = p.MainModule.FileName;
                     }
                 } catch {
@@ -303,19 +302,24 @@ namespace WinEvents {
             return text;
         }
 
-        public static bool getElementInfo(IUIAutomationElement element, JObject element_obj) {
+        public static bool getElementInfo(IUIAutomationElement element, JObject element_obj, string process_name) {
             if (element == null) {
                 return false;
             }
 
             element_obj.RemoveAll();
             element_obj.Add("text", getText(element));
-            element_obj.Add("autoids", getAutoIds(element));
+            Utils.stopwatch.Restart();
+            element_obj.Add("autoids", getAutoIds(element, process_name));
 
+            TimeSpan tt1 = Utils.stopwatch.Elapsed;
+            double at1 = tt1.TotalMilliseconds;
+            Console.WriteLine("from 1 run time: " + at1.ToString());
+            Console.Out.Flush();
             return true;
         }
 
-        public static bool getTextRangeInfo(IUIAutomationTextRange text_range, JObject element_obj) {
+        public static bool getTextRangeInfo(IUIAutomationTextRange text_range, JObject element_obj, string process_name) {
             if (text_range == null) {
                 return false;
             }
@@ -339,7 +343,7 @@ namespace WinEvents {
                                 JObject range_obj = new JObject();
                                 dump_textrange_info(range_i, ref range_obj, i);
                                 element_obj["text"] = range_obj["text"];
-                                element_obj["autoids"] = getAutoIds(element_enclosure);
+                                element_obj["autoids"] = getAutoIds(element_enclosure, process_name);
                                 ((JArray)element_obj["autoids"]).AddFirst(range_obj);
                                 return true;
                             }
@@ -354,18 +358,33 @@ namespace WinEvents {
             return false;
         }
 
-        public static JArray getAutoIds(IUIAutomationElement element) {
+        public static JArray getAutoIds(IUIAutomationElement element, string process_name) {
             //TryGetCurrentProperty; while? if-break
             JArray autoids = new JArray();
             try {
-                string autoid = element.CurrentAutomationId;
-                string name = element.CurrentName;
-                string classname = element.CurrentClassName;
-                string controltype = getControlTypeStringbyId(element.CurrentControlType);
-                string process_name = Process.GetProcessById(element.CurrentProcessId).ProcessName;
+                
+                string autoid, name, classname, controltype;
+                tagRECT rect;
+                //string process_name = Process.GetProcessById(element.CurrentProcessId).ProcessName;
 
-                while (autoid != "" || name != "" || classname != "" || controltype != "") {
-                    //if (autoid == null && name == null) break;
+                while (element != null) {
+
+                    //IUIAutomationCacheRequest request = cui.CreateCacheRequest();
+                    //request.TreeScope = TreeScope.TreeScope_Element;
+                    //request.AddProperty(UIA_PropertyIds.UIA_NamePropertyId);
+                    //request.AddProperty(UIA_PropertyIds.UIA_ClassNamePropertyId);
+                    //request.AddProperty(UIA_PropertyIds.UIA_AutomationIdPropertyId);
+                    //request.AddProperty(UIA_PropertyIds.UIA_ControlTypePropertyId);
+                    //request.AddProperty(UIA_PropertyIds.UIA_BoundingRectanglePropertyId);
+                    //var element_cached = element.BuildUpdatedCache(request);
+
+                    autoid = element.CurrentAutomationId;
+                    name = element.CurrentName;
+                    classname = element.CurrentClassName;
+                    controltype = getControlTypeStringbyId(element.CurrentControlType);
+                    if (autoid == "" && name == "" && classname == "" && controltype == "") break;
+                    rect = element.CurrentBoundingRectangle;
+
                     JObject temp = new JObject();
                     temp.Add("autoid", autoid);
                     temp.Add("name", name);
@@ -373,11 +392,11 @@ namespace WinEvents {
                     temp.Add("control_type", controltype);
                     temp.Add("process_name", process_name);
                     //temp.Add("text", getText(element));
-                    temp.Add("left", element.CurrentBoundingRectangle.left);
-                    temp.Add("right", element.CurrentBoundingRectangle.right);
-                    temp.Add("top", element.CurrentBoundingRectangle.top);
-                    temp.Add("bottom", element.CurrentBoundingRectangle.bottom);
-                    //Console.WriteLine("{0}, {1}",temp["autoid"].ToString(), temp["name"].ToString());
+                    temp.Add("left", rect.left);
+                    temp.Add("right", rect.right);
+                    temp.Add("top", rect.top);
+                    temp.Add("bottom", rect.bottom);
+                    //Console.WriteLine("{0}, {1}", temp["autoid"].ToString(), temp["name"].ToString());
                     autoids.Add(temp);
 
                     // 如果是window下的，则只记录到window层
@@ -387,19 +406,15 @@ namespace WinEvents {
 
                     IUIAutomationTreeWalker walker = cui.ControlViewWalker;
                     element = walker.GetParentElement(element);
-                    if (element != null) {
-                        autoid = element.CurrentAutomationId;
-                        name = element.CurrentName;
-                        classname = element.CurrentClassName;
-                        controltype = getControlTypeStringbyId(element.CurrentControlType);
-                    } else {
-                        break;
-                    }
                 }
+                Console.WriteLine(autoids);
+
+
             } catch (Exception e){ 
                 Console.WriteLine(e);
                 return new JArray(); 
             }
+
             return autoids;
         }
 
@@ -408,6 +423,19 @@ namespace WinEvents {
             CursorPoint cp = new CursorPoint(x, y);
             GetPhysicalCursorPos(ref cp);
             System.Windows.Point point = new System.Windows.Point(cp.X, cp.Y);
+
+            //// 激活辅助功能模式
+            //IntPtr hwnd = WindowFromPoint(new System.Drawing.Point((int)point.X, (int)point.Y));
+            //Guid IID_IAccessible = new Guid("618736e0-3c3d-11cf-810c-00aa00389b71");
+            //object accObj = null;
+            //AccessibleObjectFromWindow(hwnd, 0, ref IID_IAccessible, ref accObj);
+
+            var ppt = Process.GetProcessesByName("POWERPNT").First();
+            var root = cui.ElementFromHandle(ppt.MainWindowHandle);
+            var wk = root.FindFirst(TreeScope.TreeScope_Descendants, cui.CreatePropertyCondition(UIA_PropertyIds.UIA_AutomationIdPropertyId, "1071"));
+            Console.WriteLine("Found: " + wk.CurrentControlType.ToString() + " - " + wk.CurrentName + " - " + wk.CurrentAutomationId);
+            Dump(0, wk);
+
             IUIAutomationElement element = null;
 
             tagPOINT p = new tagPOINT();
@@ -415,6 +443,7 @@ namespace WinEvents {
             p.y = (int)point.Y;
             try {
                 element = cui.ElementFromPoint(p);
+                //Thread.Sleep(100);
             } catch (COMException) {
                 return null;
             } catch (TimeoutException) {
@@ -422,8 +451,66 @@ namespace WinEvents {
             }
 
 
-            //UIElement.highlight(element);
+            // 对explorer里的项目列表特殊处理
+            IUIAutomationTreeWalker walker = cui.RawViewWalker;
+
+            if (element.CurrentClassName == "UIItem") {
+                return element;
+            }
+            IUIAutomationElement parent = walker.GetParentElement(element);
+            if (parent != null && parent.CurrentClassName == "UIItem") {
+                return parent;
+            }
+
+            return FindDeepestContainingPoint(element, p);
+        }
+
+        static void Dump(int indent, IUIAutomationElement element) {
+            if (element == null)
+                return;
+
+            var sindent = new string(' ', indent);
+            var array = element.FindAll(TreeScope.TreeScope_Children, cui.CreateTrueCondition());
+            for (var i = 0; i < array.Length; i++) {
+                var child = array.GetElement(i);
+                Console.WriteLine($"{sindent}Element: {child.CurrentName} - {child.CurrentAutomationId}");
+                Dump(indent + 1, child);
+            }
+        }
+
+        private static IUIAutomationElement FindDeepestContainingPoint(IUIAutomationElement element, tagPOINT pt) {
+            IUIAutomationTreeWalker walker = cui.RawViewWalker;
+
+            IUIAutomationElement child = walker.GetFirstChildElement(element);
+            IUIAutomationElement result = null;
+
+            while (child != null) {
+                // 获取当前子元素的边界
+                double left, top, width, height;
+                left = child.CurrentBoundingRectangle.left;
+                top = child.CurrentBoundingRectangle.top; // 获取左上角坐标
+                width = child.CurrentBoundingRectangle.right - child.CurrentBoundingRectangle.left; // 计算宽度
+                height = child.CurrentBoundingRectangle.bottom - child.CurrentBoundingRectangle.top; // 计算高度
+                
+                // 检查点是否在这个子元素里
+                if (PointInRect(pt, left, top, width, height)) {
+                    // 如果在里面，递归进入子元素
+                    result = FindDeepestContainingPoint(child, pt);
+                    if (result != null)
+                        return result;
+                }
+
+                // 继续找兄弟节点
+                child = walker.GetNextSiblingElement(child);
+            }
+
+            // 没有更深的子节点，返回当前元素
             return element;
+        }
+
+        private static bool PointInRect(tagPOINT pt, double left, double top, double width, double height) {
+            return pt.x >= left && pt.x <= left + width &&
+                   pt.y >= top && pt.y <= top + height;
         }
 
         public static IUIAutomationElement getFocusedElement() {
@@ -458,7 +545,7 @@ namespace WinEvents {
         }
 
 
-        public static IUIAutomationElement getElementInfoFromCursor(int x, int y, JObject element_obj, bool thread = false) {
+        public static IUIAutomationElement getElementInfoFromCursor(int x, int y, JObject element_obj, string process_name, bool thread = false) {
             IUIAutomationElement element = getElementFromCursor(x, y);
             if (element == null) {
                 if (thread) {
@@ -472,7 +559,9 @@ namespace WinEvents {
                 element = walker.GetParentElement(element);
             }
 
-            getElementInfo(element, element_obj);
+            process_name = Process.GetProcessById(element.CurrentProcessId).ProcessName;
+
+            getElementInfo(element, element_obj, process_name);
 
             // 针对word特殊处理：获取点击了哪一段textRange，对每一段textrange进行排查
             if (element_obj["autoids"].Count() > 0
@@ -535,8 +624,8 @@ namespace WinEvents {
             }
 
             //Console.WriteLine(element_obj.ToString());
-            //highlight(element);
-
+            highlight(element);
+            
             //UIElement.get_cursor_type();
 
             if (thread) {
@@ -547,7 +636,7 @@ namespace WinEvents {
         }
 
 
-        public static IUIAutomationElement getFocusedElementInfo(JObject element_obj, bool thread = false) {
+        public static IUIAutomationElement getFocusedElementInfo(JObject element_obj, string process_name, bool thread = false) {
             Utils.stopwatch.Restart();
 
             IUIAutomationElement element = getFocusedElement();
@@ -583,7 +672,7 @@ namespace WinEvents {
             Utils.stopwatch.Restart();
             //highlight(element);
 
-            getElementInfo(element, element_obj);
+            getElementInfo(element, element_obj, process_name);
 
 
 
@@ -635,13 +724,13 @@ namespace WinEvents {
                                     if (enclosing_autoid != null && enclosing_autoid == "Body") {
                                         // 当前range作为element
                                         element_obj["text"] = range_obj["text"];
-                                        element_obj["autoids"] = getAutoIds(element_enclosure);
+                                        element_obj["autoids"] = getAutoIds(element_enclosure, process_name);
                                         ((JArray)element_obj["autoids"]).AddFirst(range_obj);
                                     } else {
                                         // 把enclosing element作为焦点element
                                         //highlight(element_enclosure);
                                         element_obj["text"] = getText(element_enclosure);
-                                        element_obj["autoids"] = getAutoIds(element_enclosure);
+                                        element_obj["autoids"] = getAutoIds(element_enclosure, process_name);
                                     }
 
 
@@ -655,7 +744,7 @@ namespace WinEvents {
 
                     
                 } // 针对PPT特殊处理
-                else if (get_process() == "POWERPNT"
+                else if (process_name == "POWERPNT"
                          && element_obj["autoids"][0]["control_type"].ToString() == "Custom"
                          && element_obj["autoids"].Count() > 1
                          && element_obj["autoids"][1]["autoid"].ToString() == "SlidePane") {
@@ -670,7 +759,7 @@ namespace WinEvents {
                         }
                         if (selected != null) {
                             //highlight(selected);
-                            element_obj["autoids"] = getAutoIds(selected);
+                            element_obj["autoids"] = getAutoIds(selected, process_name);
                             element_obj["text"] = getText(selected);
                         }
                         
@@ -765,7 +854,7 @@ namespace WinEvents {
 
 
 
-        static public void thread_run(List<JObject> ui_list, int event_index, string task_token, Form1_Main form) {
+        static public void thread_run(int event_index, string task_token, Form1_Main form) {
             Thread.Sleep(200);
 
             Thread t = null;
@@ -777,7 +866,10 @@ namespace WinEvents {
                     alltime.Start();
 
                     var element_arr = cache_uitree(event_index, task_token, form);
-                    record_uitree_run(element_arr, ui_list, event_index);
+                    JObject uitree_item = record_uitree_run(element_arr, event_index);
+                    if (uitree_item != null) {
+                        form.ui_list_add(uitree_item);
+                    }
 
                     alltime.Stop();
                     TimeSpan tt = alltime.Elapsed;
@@ -802,12 +894,12 @@ namespace WinEvents {
 
         static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, Form1_Main form=null, JObject target_top_window = null) {
             if (task_token != null) {
-                string this_frame = UITree.capture_screen(task_token, event_idx);
+                //string this_frame = UITree.capture_screen(task_token, event_idx);
             }
             List<string> disabled_process = new List<string> { 
                 "WeChat", 
                 "Notion", 
-                "Code",  
+                "Code",
                 "Typora",
                 "MATLAB",
             };
@@ -870,8 +962,8 @@ namespace WinEvents {
             
         }
 
-        public static void record_uitree_run(IUIAutomationElementArray element_arr, List<JObject> uitree_arr, int event_idx=0) {
-            if (element_arr == null) return;
+        public static JObject record_uitree_run(IUIAutomationElementArray element_arr, int event_idx=0) {
+            if (element_arr == null) return null;
 
             JObject uitree = new JObject();
             uitree.Add("type", "accessibility");
@@ -888,7 +980,7 @@ namespace WinEvents {
             JObject uitree_obj = new JObject();
             uitree_obj.Add("event_index", event_idx);
             uitree_obj.Add("uitree", uitree);
-            uitree_arr.Add(uitree_obj);
+            return uitree_obj;
             //Console.WriteLine("RECORD uitree end " + Thread.CurrentThread.ManagedThreadId.ToString());
         }
 
@@ -938,7 +1030,7 @@ namespace WinEvents {
         }
 
 
-        public static List<JObject> get_contextmenu_elements() {
+        public static List<JObject> get_contextmenu_elements(string process_name) {
             IUIAutomationElement desktop = getRootElement();
             IUIAutomationTreeWalker walker = cui.ControlViewWalker;
             IUIAutomationElement child = walker.GetFirstChildElement(desktop);
@@ -991,7 +1083,7 @@ namespace WinEvents {
                 List<JObject> elements = new List<JObject>();
                 foreach (IUIAutomationElement element in allMenuItems) {
                     JObject obj = new JObject();
-                    JArray autoids = getAutoIds(element);
+                    JArray autoids = getAutoIds(element, process_name);
                     //dump_element_info(element, ref obj);
                     obj["autoids"] = autoids;
                     obj["text"] = "";
@@ -1975,6 +2067,17 @@ namespace WinEvents {
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         static extern bool EnumChildWindows(IntPtr hwndParent, WNDENUMPROC lpEnumFunc, IntPtr lParam);
+
+        [DllImport("oleacc.dll")]
+        public static extern int AccessibleObjectFromWindow(
+            IntPtr hwnd,
+            uint dwId,
+            ref Guid riid,
+            [In, Out, MarshalAs(UnmanagedType.IUnknown)] ref object ppvObject);
+
+
+        [DllImport("user32.dll")]
+        static extern IntPtr WindowFromPoint(System.Drawing.Point pt);
 
     }
 

@@ -3,6 +3,7 @@ using System.Drawing;
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace WinEvents {
     public class MyApplicationContext : ApplicationContext {
@@ -14,12 +15,16 @@ namespace WinEvents {
         private ToolStripMenuItem StopRecordMenuItem;
         private ToolStripMenuItem ChooseFileMenuItem;
         private ToolStripMenuItem OpenFileMenuItem;
+        private ToolStripMenuItem OpenLogDirMenuItem;
         private ToolStripMenuItem ReplayMenuItem;
-        private ToolStripMenuItem MiddleClickMenuItem;
+        private ToolStripMenuItem ReloadAPIKeyMenuItem;
         private ToolStripMenuItem ConfigMenuItem;
         public Form1_Main mainForm;
 
+        public static MyApplicationContext Instance { get; private set; }
+
         public MyApplicationContext() {
+            Instance = this;
             Application.ApplicationExit += new EventHandler(this.OnApplicationExit);
             InitializeComponent();
             TrayIcon.Visible = true;
@@ -35,12 +40,12 @@ namespace WinEvents {
             TrayIcon.BalloonTipText =
               "I noticed that you double-clicked me! What can I do for you?";
             TrayIcon.BalloonTipTitle = "You called Master?";
-            TrayIcon.Text = "My fabulous tray icon demo application";
+            TrayIcon.Text = "TaskMind: Task Agent for Recording and Automation";
 
 
             //The icon is added to the project resources.
             //Here, I assume that the name of the file is 'TrayIcon.ico'
-            TrayIcon.Icon = new Icon(Path.Combine(Utils.res_dir, "icon.ico"));
+            TrayIcon.Icon = new Icon(Path.Combine(Utils.res_dir, IsLightTheme() ? "taskmind-black.ico" : "taskmind.ico"));
 
             //Optional - handle doubleclicks on the icon:
             TrayIcon.MouseClick += TrayIcon_Click;
@@ -52,8 +57,9 @@ namespace WinEvents {
             StopRecordMenuItem = new ToolStripMenuItem();
             ChooseFileMenuItem = new ToolStripMenuItem();
             OpenFileMenuItem = new ToolStripMenuItem();
+            OpenLogDirMenuItem = new ToolStripMenuItem();
             ReplayMenuItem = new ToolStripMenuItem();
-            MiddleClickMenuItem = new ToolStripMenuItem();
+            ReloadAPIKeyMenuItem = new ToolStripMenuItem();
             ConfigMenuItem = new ToolStripMenuItem();
             TrayIconContextMenu.SuspendLayout();
 
@@ -61,13 +67,14 @@ namespace WinEvents {
             // TrayIconContextMenu
             // 
             this.TrayIconContextMenu.Items.AddRange(new ToolStripItem[] {
-                StartRecordMenuItem, 
+                StartRecordMenuItem,
                 StopRecordMenuItem,
                 ChooseFileMenuItem,
-                OpenFileMenuItem,
-                ReplayMenuItem,
-                MiddleClickMenuItem,
-                ConfigMenuItem,
+                //OpenFileMenuItem,
+                OpenLogDirMenuItem,
+                //ReplayMenuItem,
+                //ReloadAPIKeyMenuItem,
+                //ConfigMenuItem,
                 CloseMenuItem,
             });
             this.TrayIconContextMenu.Name = "TrayIconContextMenu";
@@ -99,17 +106,22 @@ namespace WinEvents {
             this.OpenFileMenuItem.Size = new Size(152, 22);
             this.OpenFileMenuItem.Text = "打开记录文件";
             this.OpenFileMenuItem.Click += new EventHandler(this.OpenFileMenuItem_Click);
+            // OpenLogDirMenuItem
+            this.OpenLogDirMenuItem.Name = "OpenLogDirMenuItem";
+            this.OpenLogDirMenuItem.Size = new Size(152, 22);
+            this.OpenLogDirMenuItem.Text = "打开记录文件位置";
+            this.OpenLogDirMenuItem.Click += new EventHandler(this.OpenLogDirMenuItem_Click);
             // ReplayMenuItem
             this.ReplayMenuItem.Name = "ReplayMenuItem";
             this.ReplayMenuItem.Size = new Size(152, 22);
             this.ReplayMenuItem.Text = "复现记录操作";
             this.ReplayMenuItem.Click += new EventHandler(this.ReplayMenuItem_Click);
-            // MiddleClickMenuItem
-            this.MiddleClickMenuItem.Name = "MiddleClickMenuItem";
-            this.MiddleClickMenuItem.Size = new Size(152, 22);
-            this.MiddleClickMenuItem.Text = "重新加载Reload API Key";
-            this.MiddleClickMenuItem.Click += new EventHandler(this.MiddleClickMenuItem_Click);
-            this.MiddleClickMenuItem.Checked = false;
+            // ReloadAPIKeyMenuItem
+            this.ReloadAPIKeyMenuItem.Name = "ReloadAPIKeyMenuItem";
+            this.ReloadAPIKeyMenuItem.Size = new Size(152, 22);
+            this.ReloadAPIKeyMenuItem.Text = "重新加载Reload API Key";
+            this.ReloadAPIKeyMenuItem.Click += new EventHandler(this.ReloadAPIKeyMenuItem_Click);
+            this.ReloadAPIKeyMenuItem.Checked = false;
             // ConfigMenuItem
             this.ConfigMenuItem.Name = "ConfigMenuItem";
             this.ConfigMenuItem.Size = new Size(152, 22);
@@ -127,24 +139,23 @@ namespace WinEvents {
             //TrayIcon.ShowBalloonTip(10000);
             if (e.Button == MouseButtons.Left) {
                 mainForm.Show();
+                mainForm.WindowState = FormWindowState.Normal; // 恢复最小化
+                mainForm.Activate(); // 激活并置顶
             }
-            
+
         }
 
 
         private void StartRecordMenuItem_Click(object sender, EventArgs e) {
             mainForm.btnInstallHook_Click(null, null);
-            StopRecordMenuItem.Enabled = true;
-            StartRecordMenuItem.Enabled = false;
+
         }
 
         private void StopRecordMenuItem_Click(object sender, EventArgs e) {
             mainForm.btnUnInstall_Click(null, null);
-            mainForm.Show();
+            //mainForm.Show();
             Thread.Sleep(1000);
-            mainForm.button_loop_Click(null, null);
-            StopRecordMenuItem.Enabled = false;
-            StartRecordMenuItem.Enabled = true;
+            //mainForm.button_loop_Click(null, null);
         }
 
         private void ChooseFileMenuItem_Click(Object sender, EventArgs e) {
@@ -159,11 +170,15 @@ namespace WinEvents {
             }
         }
 
+        private void OpenLogDirMenuItem_Click(Object sender, EventArgs e) {
+            System.Diagnostics.Process.Start(Utils.log_dir);
+        }
+
         private void ReplayMenuItem_Click(object sender, EventArgs e) {
             mainForm.replay();
         }
 
-        private void MiddleClickMenuItem_Click(object sender, EventArgs e) {
+        private void ReloadAPIKeyMenuItem_Click(object sender, EventArgs e) {
             //this.MiddleClickMenuItem.Checked = !this.MiddleClickMenuItem.Checked;
             //mainForm.record_middle = !mainForm.record_middle;
             Utils.GPT.load_apikey();
@@ -185,6 +200,33 @@ namespace WinEvents {
             }*/
             TrayIcon.Visible = false;
             Application.Exit();
+        }
+
+        public void change_icon_normal() { 
+            TrayIcon.Icon = new Icon(Path.Combine(Utils.res_dir, IsLightTheme() ? "taskmind-black.ico" : "taskmind.ico"));
+            StopRecordMenuItem.Enabled = false;
+            StartRecordMenuItem.Enabled = true;
+        }
+
+        public void change_icon_recording() {
+            TrayIcon.Icon = new Icon(Path.Combine(Utils.res_dir, IsLightTheme() ? "taskmind-recording-black.ico" : "taskmind-recording.ico"));
+            StopRecordMenuItem.Enabled = true;
+            StartRecordMenuItem.Enabled = false;
+        }
+
+        public static bool IsLightTheme() {
+            try {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) {
+                    if (key != null) {
+                        object value = key.GetValue("SystemUsesLightTheme");
+                        if (value != null) {
+                            return (int)value > 0;
+                        }
+                    }
+                }
+            } catch { }
+            // 默认深色
+            return false;
         }
 
         private void OnApplicationExit(object sender, EventArgs e) {

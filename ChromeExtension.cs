@@ -111,10 +111,11 @@ namespace WinEvents {
                             uitree_item.Add("event_index", new_event["event_index"]);
                             uitree_item.Add("uitree", jsonObject["uitree"]);
                             ((JObject)uitree_item["uitree"]).Add("type", "dom");
-                            mainForm.ui_list.Add(uitree_item);
+                            mainForm.ui_list_add(uitree_item);
                         }
 
                         new_event.Add("uncomplete", 0);
+                        mainForm.TryWriteEventToFile(new_event);
                     } else if (mainForm != null && mainForm.task_graph != null && Utils.selecting) {
                         // 选择参数
                         if (jsonObject["type_from_chrome"].ToString() == "click") {

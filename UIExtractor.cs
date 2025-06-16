@@ -99,7 +99,7 @@ namespace WinEvents {
             Console.WriteLine(get_string(true));
         }
 
-        public string get_string(bool pos = false) {
+        public string get_string(bool pos = false, bool info = true) {
             string descrption = "{}";
             if (this.description != null) {
                 descrption = this.description.ToString(Formatting.None);
@@ -121,7 +121,7 @@ namespace WinEvents {
                     ret += "\" name=\"" + this.name;
                 }
 
-                if (this.description.HasValues) {
+                if (info && this.description.HasValues) {
                     ret += "\" info=\"" + descrption;
                 }
                 
@@ -422,6 +422,9 @@ namespace WinEvents {
                 if (param != null && param.ContainsKey("url")) {
                     param_new["url"] = param["url"];
                 }
+                if (param != null && param.ContainsKey("delta")) {
+                    param_new["delta"] = param["delta"];
+                }
                 if (param != null && param.ContainsKey("from_x")) {
                     param_new["from_x"] = param["from_x"];
                     param_new["from_y"] = param["from_y"];
@@ -431,16 +434,17 @@ namespace WinEvents {
 
                 data.Add("param", param_new);
 
-                if (data_list.Count == 0 || !compare_window(data_list.Last()["top_window"] as JObject, data["top_window"] as JObject)) {
-                    data_list.Add(new JObject() {
-                        { "src", "" },
-                        { "type", Operation.WindowFocusChange.ToString() },
-                        { "top_window", data["top_window"] },
-                        { "param", new JObject() {
-                            { "window", data["top_window"] },
-                        } },
-                    });
-                }
+                // 插入WindowFocusChange
+                //if (data_list.Count == 0 || !compare_window(data_list.Last()["top_window"] as JObject, data["top_window"] as JObject)) {
+                //    data_list.Add(new JObject() {
+                //        { "src", "" },
+                //        { "type", Operation.WindowFocusChange.ToString() },
+                //        { "top_window", data["top_window"] },
+                //        { "param", new JObject() {
+                //            { "window", data["top_window"] },
+                //        } },
+                //    });
+                //}
 
 
                 data_list.Add(data);

@@ -62,6 +62,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ActionInfoCollection.cs" />
+    <Compile Include="ScreenRecorder-FFmpeg.cs" />
+    <Compile Include="Form2_Loop_Panel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="Form5_EditIter.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -127,9 +131,6 @@
       <DependentUpon>Form4_TaskSelection.cs</DependentUpon>
     </Compile>
     <Compile Include="TrayIcon.cs" />
-    <Compile Include="Form2_Loop_Panel.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
     <Compile Include="UIExtractor.cs" />
     <Compile Include="UITree.cs" />
     <Compile Include="ImageRecognition.cs" />

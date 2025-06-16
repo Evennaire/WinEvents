@@ -21,6 +21,7 @@ using CefSharp;
 
 namespace WinEvents {
     public partial class Form1_Main : Form {
+        public static Form1_Main Instance { get; private set; }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         internal static extern bool SetProcessDPIAware();
@@ -72,8 +73,9 @@ namespace WinEvents {
         // execute
         public Runner script = null;
         bool script_pause = true;
-        
+
         // record screen
+        //FFmpegScreenRecorder rec = new FFmpegScreenRecorder();
         Recorder rec = null;
 
         // 记录点击element
@@ -84,6 +86,7 @@ namespace WinEvents {
         
 
         public Form1_Main() {
+            Instance = this;
             InitializeComponent();
             //NotifyIcon nicon = new NotifyIcon();
             //nicon.Icon = new Icon("icon.ico");
@@ -98,14 +101,23 @@ namespace WinEvents {
         }
 
         public void Form1_Load(object sender, EventArgs e) {
-            int x = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Width - this.Width;
-            int y = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Size.Height - this.Height;
+            SetProcessDPIAware();
+
+            int x = Utils.WorkingArea.Width - this.Width;
+            int y = Utils.WorkingArea.Height - this.Height * 2;
             Point p = new Point(x, y);
             this.PointToScreen(p);
             this.Location = p;
 
 
+
             TopMost = true;
+            //this.ShowInTaskbar = false;
+            this.WindowState = FormWindowState.Minimized;
+            this.ShowInTaskbar = false; // 不在任务栏显示
+            this.Visible = false; // 可选：启动时直接隐藏窗口
+
+
             btnInstallHook.Enabled = true;
             btnUnInstall.Enabled = false;
             this.AutoScaleMode = AutoScaleMode.Dpi;
@@ -186,8 +198,6 @@ namespace WinEvents {
         }
 
         public void initialize() {
-            SetProcessDPIAware();
-
             // 初始化钩子对象
             if (hook == null) {
                 hook = new GlobalHook();
@@ -230,11 +240,15 @@ namespace WinEvents {
                 bool r = hook.Start();
                 if (r) {
                     
+                    
 
                     btnInstallHook.Enabled = false;
                     btnUnInstall.Enabled = true;
                     Utils.extension.start_chrome();
                     Utils.recording = true;
+
+                    this.WindowState = FormWindowState.Minimized; // 最小化窗口
+                    MyApplicationContext.Instance.change_icon_recording(); // 更改托盘图标为录制状态
 
                     /// 设置记录文件
                     task_token = get_timestamp_ms().ToString(); // 根据时间戳随机生成task记录名，也可以自己指定
@@ -265,12 +279,14 @@ namespace WinEvents {
                     ui_streamWriter = File.CreateText(uitree_file);
                     ui_json = new JsonTextWriter(ui_streamWriter);
                     ui_json.Formatting = Formatting.Indented;
+                    ui_json.WriteStartArray();
                     ui_list = new List<JObject>();
 
                     // op_list = new OperationList(this, ref event_list, op_file);
                     // op_list.callback += loop_info;
 
                     rec = new Recorder(new ScreenRecorder(Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_rec.avi"), 5, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+                    //rec.StartRecording(Path.Combine(Utils.res_dir, "ffmpeg.exe"), Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_rec.mp4"));
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
 
@@ -303,42 +319,48 @@ namespace WinEvents {
                 Utils.extension.stop_chrome();
                 Utils.recording = false;
 
-                // 保存文件
-                for (int i = 0; i < event_list.Count; i++) {
-                    event_list[i].WriteTo(json);
-                    json.Flush();
-                }
-                json.WriteEndArray();
-                //event_list.WriteTo(json);
-                json.Flush();
-                streamWriter.Close();
+                //this.WindowState = FormWindowState.Normal; // 恢复窗口
+                MyApplicationContext.Instance.change_icon_normal(); // 更改托盘图标为正常状态
+
+                //// 保存文件
+                //for (int i = 0; i < event_list.Count; i++) {
+                //    event_list[i].WriteTo(json);
+                //    json.Flush();
+                //}
+                //json.WriteEndArray();
+                ////event_list.WriteTo(json);
+                //json.Flush();
+                //streamWriter.Close();
 
 
-                // 记录UI树
-                ui_json.WriteStartArray();
-                for (int i = 0; i < ui_list.Count; i++) {
-                    ui_list[i].WriteTo(ui_json);
-                    ui_json.Flush();
-                }
-                ui_json.WriteEndArray();
-                ui_json.Flush();
-                ui_streamWriter.Close();
+                //// 记录UI树
+                //ui_json.WriteStartArray();
+                //for (int i = 0; i < ui_list.Count; i++) {
+                //    ui_list[i].WriteTo(ui_json);
+                //    ui_json.Flush();
+                //}
+                //ui_json.WriteEndArray();
+                //ui_json.Flush();
+                //ui_streamWriter.Close();
 
-                ui_list.Clear();
-                ui_list = null;
+                //ui_list.Clear();
+                //ui_list = null;
 
 
-                if (op_list != null) {
-                    op_list.event_num = event_list.Count;
-                }
+                //if (op_list != null) {
+                //    op_list.event_num = event_list.Count;
+                //}
 
-                //last_frame = null;
-                event_idx = 0;
+                ////last_frame = null;
+                //event_idx = 0;
 
-                if (rec != null) {
-                    rec.Dispose();
-                    rec = null;
-                }
+                //if (rec != null) {
+                //    //rec.StopRecording();
+                //    rec.Dispose();
+                //    rec = null;
+                //}
+
+                FlushAndCloseAll(); // 保存所有数据到文件
 
 
 
@@ -348,12 +370,73 @@ namespace WinEvents {
         }
 
 
+
+        // 静态清理方法
+        public static void SafeCleanupOnCrash() {
+            try {
+                Instance?.FlushAndCloseAll();
+            } catch { }
+        }
+
+        // 实例方法，关闭所有流和录制器
+        public void FlushAndCloseAll() {
+            try {
+                // 保存文件
+                //for (int i = 0; i < event_list.Count; i++) {
+                //    event_list[i].WriteTo(json);
+                //    json.Flush();
+                //}
+                json.WriteEndArray();
+                //event_list.WriteTo(json);
+                json.Flush();
+                streamWriter.Close();
+
+                //last_frame = null;
+                event_idx = 0;
+
+                if (op_list != null) {
+                    op_list.event_num = event_list.Count;
+                }
+            } catch { }
+
+            try {
+                // 记录UI树
+                //ui_json.WriteStartArray();
+                //for (int i = 0; i < ui_list.Count; i++) {
+                //    ui_list[i].WriteTo(ui_json);
+                //    ui_json.Flush();
+                //}
+                ui_json.WriteEndArray();
+                ui_json.Flush();
+                ui_streamWriter.Close();
+
+                ui_list.Clear();
+                ui_list = null;
+
+                
+
+                
+            } catch { }
+
+            try {
+                rec?.Dispose();
+                rec = null;
+            } catch { }
+
+        }
+
+
+
+
+
         // leftclick, rightclick, doubleclick, middleclick, key
         public void event_list_add(JObject event_obj) {
             if (event_list != null) {
                 event_obj.Add("event_index", event_idx++);
                 event_list.Add(event_obj);
             }
+
+            
 
             /*
             if (event_list.Count > buffer_len + safe_len) {
@@ -377,14 +460,40 @@ namespace WinEvents {
 
         }
 
+        public void TryWriteEventToFile(JObject event_obj) {
+            lock (event_obj) {
+                if ((int)event_obj["uncomplete"] == 0 && event_obj["written"] == null) {
+                    event_obj["written"] = true;
+                    lock (json) {
+                        event_obj.WriteTo(json);
+                        json.Flush();
+                        streamWriter.Flush();
+                    }
+                }
+            }
+        }
+
+
+        public void ui_list_add(JObject uitree_item) {
+            if (ui_list != null) {
+                ui_list.Add(uitree_item);
+
+                // 实时写入到文件
+                if (ui_json != null) {
+                    uitree_item.WriteTo(ui_json);
+                    ui_json.Flush();
+                    ui_streamWriter.Flush();
+                }
+            }
+        }
+
         /// <summary>
         /// 鼠标事件
         /// </summary>
         void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp) {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
-                if (UIController.get_process() == "chrome") {
-                    return;
-                }
+                string process_name = UIController.get_process();
+                if (process_name == "chrome") return;
 
                 //fillLastBitOfTextInput();
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键按下
@@ -393,7 +502,7 @@ namespace WinEvents {
                         try {
                             JObject event_object = new JObject();
                             event_list_add(event_object);
-                            double_click(event_object, e, get_timestamp_ms());
+                            double_click(event_object, e, get_timestamp_ms(), process_name);
                             /*
                             Thread t = new Thread(new ThreadStart(() => double_click(event_object, e, get_timestamp_ms())));
                             t.SetApartmentState(ApartmentState.STA);
@@ -411,7 +520,7 @@ namespace WinEvents {
                             mouseHorizontalPosition = e.X;
                             JObject event_object = new JObject();
                             event_list_add(event_object);
-                            left_click(event_object, e, get_timestamp_ms(), false);
+                            left_click(event_object, e, get_timestamp_ms(), false, process_name);
 
                             /*
                             Thread t = new Thread(new ThreadStart(() => left_click(event_object, e, get_timestamp_ms())));
@@ -428,7 +537,7 @@ namespace WinEvents {
                     try {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-                        right_click(event_object, e, get_timestamp_ms());
+                        right_click(event_object, e, get_timestamp_ms(), process_name);
 
                         /*
                         Thread t = new Thread(new ThreadStart(() => right_click(event_object, e, get_timestamp_ms())));
@@ -442,7 +551,7 @@ namespace WinEvents {
                     try {
                         JObject event_object = new JObject();
                         event_list_add(event_object);
-                        middle_click(event_object, e, get_timestamp_ms(), last_event != "middleclick");
+                        middle_click(event_object, e, get_timestamp_ms(), process_name, last_event != "middleclick");
                         last_event = "middleclick";
                     } catch (Exception x) { MessageBox.Show("mouse middle error: " + x.ToString()); }
                 }
@@ -457,9 +566,8 @@ namespace WinEvents {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
                 //fillLastBitOfTextInput();
 
-                if (UIController.get_process() == "chrome") {
-                    return;
-                }
+                string process_name = UIController.get_process();
+                if (process_name == "chrome") return;
 
                 if (e.Button == MouseButtons.Left & e.Clicks == 1) { /// 左键抬起
                                                                      /// 单击事件
@@ -477,7 +585,7 @@ namespace WinEvents {
                         if (last != null && !(abs(e.X - (int)last["x"]) < distance && (e.Y - (int)last["y"]) < distance)) {
                             JObject event_object = new JObject();
                             event_list_add(event_object);
-                            left_click(event_object, e, get_timestamp_ms(), true);
+                            left_click(event_object, e, get_timestamp_ms(), true, process_name);
                             last_event = "click";
                         }
                     } catch (Exception x) {
@@ -504,13 +612,12 @@ namespace WinEvents {
                     down_keys.Add(e.KeyData.ToString());
                 }
 
-                if (UIController.get_process() == "chrome") {
-                    return;
-                }
+                string process_name = UIController.get_process();
+                if (process_name == "chrome") return;
 
                 JObject event_object = new JObject();
                 event_list_add(event_object);
-                key_input(event_object, e, get_timestamp_ms());
+                key_input(event_object, e, get_timestamp_ms(), process_name);
                 last_event = "keyinput";
             } catch (Exception x) {
                 MessageBox.Show("key down error: " + x.Message);
@@ -543,7 +650,7 @@ namespace WinEvents {
         /// <summary>
         /// LeftClick事件处理
         /// </summary>
-        private void left_click(JObject event_object, MouseEventArgs e, long timestamp, bool is_up) {
+        private void left_click(JObject event_object, MouseEventArgs e, long timestamp, bool is_up, string process_name) {
             
             Utils.stopwatch.Restart();
 
@@ -562,17 +669,23 @@ namespace WinEvents {
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if ((clicked = UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor)) == null) {
+            if ((clicked = UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, process_name, false)) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => clicked = UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
+                Thread t1 = new Thread(new ThreadStart(() => {
+                    clicked = UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, process_name, true);
+                    TryWriteEventToFile(event_object);
+                }));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
-            if (UIController.getFocusedElementInfo(element_focused) == null) {
+            if (UIController.getFocusedElementInfo(element_focused, process_name, false) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => UIController.getFocusedElementInfo(element_focused, true)));
+                Thread t1 = new Thread(new ThreadStart(() => {
+                    UIController.getFocusedElementInfo(element_focused, process_name, true);
+                    TryWriteEventToFile(event_object);
+                }));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -593,9 +706,10 @@ namespace WinEvents {
             event_object.Add("top_window", top_window_info);
             event_object.Add("clipboard", UIController.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            
+            TryWriteEventToFile(event_object);
+
             if (!is_up) {
-                record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
+                record_uitree(event_object.Value<int>("event_index"), task_token);
             }
 
 
@@ -609,7 +723,7 @@ namespace WinEvents {
         /// <summary>
         /// RightClick事件处理
         /// </summary>
-        private void right_click(JObject event_object, MouseEventArgs e, long timestamp) {
+        private void right_click(JObject event_object, MouseEventArgs e, long timestamp, string process_name) {
             Utils.stopwatch.Restart();
 
             event_object.Add("timestamp_ms", timestamp);
@@ -622,18 +736,24 @@ namespace WinEvents {
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == null) {
+            if (UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, process_name, false) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
+                Thread t1 = new Thread(new ThreadStart(() => {
+                    UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, process_name, true);
+                    TryWriteEventToFile(event_object);
+                }));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
 
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
-            if (UIController.getFocusedElementInfo(element_focused) == null) {
+            if (UIController.getFocusedElementInfo(element_focused, process_name, false) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => UIController.getFocusedElementInfo(element_focused, true)));
+                Thread t1 = new Thread(new ThreadStart(() => {
+                    UIController.getFocusedElementInfo(element_focused, process_name, true);
+                    TryWriteEventToFile(event_object);
+                }));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -656,9 +776,10 @@ namespace WinEvents {
 
             event_object.Add("clipboard", UIController.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            TryWriteEventToFile(event_object);
 
 
-            record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
+            record_uitree(event_object.Value<int>("event_index"), task_token);
 
             Utils.stopwatch.Stop();
             TimeSpan tt = Utils.stopwatch.Elapsed;
@@ -670,7 +791,7 @@ namespace WinEvents {
         /// <summary>
         /// MiddleClick事件处理
         /// </summary>
-        private void middle_click(JObject event_object, MouseEventArgs e, long timestamp, bool record=false) {
+        private void middle_click(JObject event_object, MouseEventArgs e, long timestamp, string process_name, bool record=false) {
             Console.WriteLine("middle");
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
@@ -686,7 +807,10 @@ namespace WinEvents {
             event_object.Add("element", element_fromcursor);
             if (true) { //(AutomationTree.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
+                Thread t1 = new Thread(new ThreadStart(() => {
+                    UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, process_name, true);
+                    TryWriteEventToFile(event_object);
+                }));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -708,13 +832,14 @@ namespace WinEvents {
 
             event_object.Add("clipboard", UIController.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            if (record) record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
+            TryWriteEventToFile(event_object);
+            if (record) record_uitree(event_object.Value<int>("event_index"), task_token);
         }
 
         /// <summary>
         /// 双击事件处理
         /// </summary>
-        private void double_click(JObject event_object, MouseEventArgs e, long timestamp) {
+        private void double_click(JObject event_object, MouseEventArgs e, long timestamp, string process_name) {
             event_object.Add("timestamp_ms", timestamp);
             event_object.Add("type", "mouse");
             event_object.Add("button", e.Button.ToString());
@@ -725,18 +850,24 @@ namespace WinEvents {
 
             JObject element_fromcursor = new JObject();
             event_object.Add("element", element_fromcursor);
-            if (UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor) == null) {
+            if (UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, process_name, false) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, true)));
+                Thread t1 = new Thread(new ThreadStart(() => {
+                    UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, process_name, true);
+                    TryWriteEventToFile(event_object);
+                }));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
 
             JObject element_focused = new JObject();
             event_object.Add("focused_element", element_focused);
-            if (UIController.getFocusedElementInfo(element_focused) == null) {
+            if (UIController.getFocusedElementInfo(element_focused, process_name, false) == null) {
                 event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                Thread t1 = new Thread(new ThreadStart(() => UIController.getFocusedElementInfo(element_focused, true)));
+                Thread t1 = new Thread(new ThreadStart(() => {
+                    UIController.getFocusedElementInfo(element_focused, process_name, true);
+                    TryWriteEventToFile(event_object);
+                }));
                 t1.SetApartmentState(ApartmentState.STA);
                 t1.Start();
             }
@@ -758,6 +889,7 @@ namespace WinEvents {
 
             event_object.Add("clipboard", UIController.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            TryWriteEventToFile(event_object);
             /// 双击时不记录，因为上一个单击事件已经记录了
             //record_uitree(ui_list, event_object.Value<int>("event_index"));
         }
@@ -766,7 +898,7 @@ namespace WinEvents {
         /// <summary>
         /// keyboard事件处理
         /// </summary>
-        private void key_input(object _event_object, object _e, long timestamp) {
+        private void key_input(object _event_object, object _e, long timestamp, string process_name) {
 
             Utils.stopwatch.Restart();
 
@@ -797,9 +929,12 @@ namespace WinEvents {
             //if (label_process.Text == "POWERPNT" && is_valid) {// 对于特定app，用上一次点击的元素作为当前正在编辑输入的元素
                 //UIController.getElementInfo(clicked, element_focused);
             //} else { // 否则用focused element作为当前正在编辑元素
-                if (UIController.getFocusedElementInfo(element_focused) == null) {
+                if (UIController.getFocusedElementInfo(element_focused, process_name, false) == null) {
                     event_object["uncomplete"] = (int)event_object["uncomplete"] + 1;
-                    Thread t1 = new Thread(new ThreadStart(() => UIController.getFocusedElementInfo(element_focused, true)));
+                    Thread t1 = new Thread(new ThreadStart(() => {
+                        UIController.getFocusedElementInfo(element_focused, process_name, true);
+                        TryWriteEventToFile(event_object);
+                    }));
                     t1.SetApartmentState(ApartmentState.STA);
                     t1.Start();
                 }
@@ -828,10 +963,11 @@ namespace WinEvents {
 
             event_object.Add("clipboard", UIController.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            TryWriteEventToFile(event_object);
 
 
             if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return") {
-                record_uitree(ui_list, event_object.Value<int>("event_index"), task_token);
+                record_uitree(event_object.Value<int>("event_index"), task_token);
             }
 
             Utils.stopwatch.Stop();
@@ -847,13 +983,16 @@ namespace WinEvents {
             return times;
         }
 
-        public void record_uitree(List<JObject> ui_list, int event_index, string task_token) {
+        public void record_uitree(int event_index, string task_token) {
             //var element_arr = AutomationTree.cache_uitree(event_index);
             //AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
             //return;
             Thread t = new Thread(
                 new ThreadStart(
-                    () => UIController.thread_run(ui_list, event_index, task_token, this)
+                    () => {
+                        UIController.thread_run(event_index, task_token, this);
+
+                    }
                 )
             );
             t.SetApartmentState(ApartmentState.STA);

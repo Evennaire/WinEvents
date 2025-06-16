@@ -163,7 +163,7 @@ namespace WinEvents {
                 string process_name = top_window["process_name"].ToString();
                 // 切换
                 UIController.windowFocusChange(false, top_window);
-                List<JObject> ui_list = new List<JObject>();
+                JObject uitree_item = null;
                 JObject target_top_window = null;
                 if (top_window.ContainsKey("title"))
                     target_top_window = top_window;
@@ -186,7 +186,7 @@ namespace WinEvents {
                     }
 
                     if (this.uitree != null) {
-                        ui_list.Add(new JObject() { { "uitree", this.uitree } });
+                        uitree_item = this.uitree["uitree"] as JObject;
                     }
 
 
@@ -197,7 +197,10 @@ namespace WinEvents {
                     alltime.Start();
 
                     var element_arr = UIController.cache_uitree(target_top_window: target_top_window);
-                    UIController.record_uitree_run(element_arr, ui_list);
+                    uitree_item = UIController.record_uitree_run(element_arr);
+                    if (uitree_item == null) {
+                        uitree_item = uitree_item["uitree"] as JObject;
+                    }
 
                     alltime.Stop();
                     TimeSpan tt = alltime.Elapsed;
@@ -208,10 +211,9 @@ namespace WinEvents {
 
 
 
-                if (ui_list.Count > 0 && ui_list[0].ContainsKey("uitree")) {
-                    JObject uitree = ui_list[0]["uitree"] as JObject;
+                if (uitree_item != null) {
 
-                    ElementTree element_tree = UIExtractor.ui2tree(uitree, process_name);
+                    ElementTree element_tree = UIExtractor.ui2tree(uitree_item, process_name);
                     List<TreeNode> elements_textonly = new List<TreeNode>();
                     //element_tree.print();
                     /// 过滤
@@ -267,7 +269,7 @@ namespace WinEvents {
 
 
                     // 增加context menu
-                    List<JObject> context_menu_items = UIController.get_contextmenu_elements();
+                    List<JObject> context_menu_items = UIController.get_contextmenu_elements(process_name);
                     foreach (JObject item in context_menu_items) {
                         //Console.WriteLine(item);
                         elements_textonly.Add(UIExtractor.element_info_without_uitree(item));
@@ -531,7 +533,7 @@ namespace WinEvents {
             //Console.WriteLine(content.Substring(Math.Max(0, content.Length - 3000)));
             Console.WriteLine(content);
 
-            string ret = Utils.GPT.call_gpt_azure(prompt_messages, temperature: 0.1, top_p: 0.1, model: "gpt-4-1106-preview");
+            string ret = Utils.GPT.call_gpt_azure(prompt_messages, temperature: 0.1, top_p: 0.1, model: "gpt-4o");
             Console.WriteLine(ret);
 
             var regex = new Regex(@"Type:\s*(?<Type>[^,]+)(?:,\s*(?:Element:\s*id\s*=\s*(?<ElementId>[^\]]+\])|Window:\s*id\s*=\s*(?<WindowId>.+)|Url:\s*""(?<Url>[^""]+)""|Key:\s*""(?<Key>[^""]+)""|Text:\s*""(?<Text>[^""]*)""))*");
@@ -1297,7 +1299,7 @@ namespace WinEvents {
                     string process_name = top_window["process_name"].ToString();
                     // 切换
                     UIController.windowFocusChange(false, top_window);
-                    List<JObject> ui_list = new List<JObject>();
+                    JObject uitree_item = null;
                     JObject target_top_window = null;
                     if (top_window.ContainsKey("title"))
                         target_top_window = top_window;
@@ -1320,7 +1322,7 @@ namespace WinEvents {
                         }
 
                         if (this.uitree != null) {
-                            ui_list.Add(new JObject() { { "uitree", this.uitree } });
+                            uitree_item = this.uitree["uitree"] as JObject;
                         }
                         
                         
@@ -1331,7 +1333,10 @@ namespace WinEvents {
                         alltime.Start();
 
                         var element_arr = UIController.cache_uitree(target_top_window: target_top_window);
-                        UIController.record_uitree_run(element_arr, ui_list);
+                        uitree_item = UIController.record_uitree_run(element_arr);
+                        if (uitree_item != null) {
+                            uitree_item = uitree_item["uitree"] as JObject;
+                        }
 
                         alltime.Stop();
                         TimeSpan tt = alltime.Elapsed;
@@ -1342,10 +1347,8 @@ namespace WinEvents {
                     
                     
 
-                    if (ui_list.Count > 0 && ui_list[0].ContainsKey("uitree")) {
-                        JObject uitree = ui_list[0]["uitree"] as JObject;
-
-                        ElementTree element_tree = UIExtractor.ui2tree(uitree, process_name);
+                    if (uitree_item != null) {
+                        ElementTree element_tree = UIExtractor.ui2tree(uitree_item, process_name);
                         List<TreeNode> elements_textonly = new List<TreeNode>();
                         //element_tree.print();
                         /// 过滤
@@ -1364,7 +1367,9 @@ namespace WinEvents {
                                 //}
                             }
 
-                            if (process_name == "Chrome" && element_tree.elements[i].text == "" && element_tree.elements[i].name == "" && element_tree.elements[i].description.IsNullOrEmpty() && element_tree.elements[i].type != "INPUT" && element_tree.elements[i].type != "TEXTAREA") {
+                            if (process_name == "Chrome" && element_tree.elements[i].text.Length < 10 && element_tree.elements[i].name == "" 
+                                // && element_tree.elements[i].description.IsNullOrEmpty() 
+                                && element_tree.elements[i].type != "INPUT" && element_tree.elements[i].type != "TEXTAREA") {
                                 continue;
                             }
 
@@ -1401,7 +1406,7 @@ namespace WinEvents {
                         var indexedElements = elements_textonly.Select((node, index) => new { node, index }).ToList();
                         var top200ByLength = indexedElements
                             .OrderByDescending(x => x.node.text.Length)
-                            .Take(400)
+                            .Take(300)
                             .ToList();
                         var orderedTop200 = top200ByLength.OrderBy(x => x.index).Select(x => x.node).ToList();
 
@@ -1409,19 +1414,30 @@ namespace WinEvents {
                         int char_cnt = 0;
                         for (int i = 0; i < orderedTop200.Count; i++) {
                             orderedTop200[i].id = i.ToString();
-                            string element_str = $"{orderedTop200[i].get_string()}\n";
+                            string element_str = $"{orderedTop200[i].get_string(info: false)}\n";
                             elements_str += element_str;
 
                             char_cnt += element_str.Length;// Utils.GPT.get_token_num(element_str);
                             if (char_cnt > 200000) break;// 7000
                         }
 
+                 
+
                         JArray prompt_messages = new JArray() {
+                            new JObject() {
+                                { "role", "system" },
+                                { "content",  "You are an intelligent agent, and you need to choose the most possible element(s) y that should be click or select from the available elements on the current screen, based on the instruction (relate), and print out the element id in the list format id=[\"<the chosen id>\", ..]. There might be multiple elements. You should filter out those irrelevant and meaningless elements, and choose the most suitable element(s). 你应该选择最符合要求的、信息最全的一个element。" }
+                            },
                             new JObject() {
                                 { "role", "user" },
                                 { "content",  String.Format(Prompt.element_infer, elements_str, relation, inputs_str, output_str, new_inputs) }
                             },
                         };
+
+
+
+                        Console.WriteLine(prompt_messages);
+
 
                         Console.WriteLine(prompt_messages[0]["content"]);
 
@@ -1430,7 +1446,7 @@ namespace WinEvents {
                             prompt_messages,
                             0,
                             0.1,
-                            model: "gpt-4-1106-preview"
+                            model: "gpt-4o"
                         );
                         Console.WriteLine(res);
                         Console.Out.Flush();
@@ -2111,19 +2127,18 @@ namespace WinEvents {
                 JObject element_raw = new JObject();
                 bool success = false;
                 if (element is IUIAutomationElement) {
-                    success = UIController.getElementInfo(element as IUIAutomationElement, element_raw);
+                    success = UIController.getElementInfo(element as IUIAutomationElement, element_raw, UIController.get_process());
                 } else if (element is IUIAutomationTextRange) {
-                    success =  UIController.getTextRangeInfo(element as IUIAutomationTextRange, element_raw);
+                    success =  UIController.getTextRangeInfo(element as IUIAutomationTextRange, element_raw, UIController.get_process());
                 }
 
                 if (success) {
                     // 更新全部element信息
                     JObject ui_raw = null;
-                    List<JObject> ui_list = new List<JObject>();
                     var element_arr = UIController.cache_uitree();
-                    UIController.record_uitree_run(element_arr, ui_list);
-                    if (ui_list.Count > 0) {
-                        ui_raw = ui_list[0]["uitree"] as JObject;
+                    JObject uitree_item = UIController.record_uitree_run(element_arr);
+                    if (uitree_item != null) {
+                        ui_raw = uitree_item["uitree"] as JObject;
                     }
                     ElementTree element_tree = UIExtractor.ui2tree(ui_raw, UIController.get_process(), text_only: false);
                     JObject element_full = UIExtractor.element_info(element_raw, element_tree);
@@ -2642,19 +2657,18 @@ namespace WinEvents {
                     JObject element_raw = new JObject();
                     bool success = false;
                     if (new_element is IUIAutomationElement) {
-                        success = UIController.getElementInfo(new_element as IUIAutomationElement, element_raw);
+                        success = UIController.getElementInfo(new_element as IUIAutomationElement, element_raw, process_name);
                     } else if (new_element is IUIAutomationTextRange) {
-                        success = UIController.getTextRangeInfo(new_element as IUIAutomationTextRange, element_raw);
+                        success = UIController.getTextRangeInfo(new_element as IUIAutomationTextRange, element_raw, process_name);
                     }
 
                     if (success) {
                         // 更新全部element信息
                         JObject ui_raw = null;
-                        List<JObject> ui_list = new List<JObject>();
                         var element_arr = UIController.cache_uitree();
-                        UIController.record_uitree_run(element_arr, ui_list);
-                        if (ui_list.Count > 0) {
-                            ui_raw = ui_list[0]["uitree"] as JObject;
+                        JObject uitree_item = UIController.record_uitree_run(element_arr);
+                        if (uitree_item != null) {
+                            ui_raw = uitree_item["uitree"] as JObject;
                         }
                         ElementTree element_tree = UIExtractor.ui2tree(ui_raw, UIController.get_process(), text_only: false);
                         JObject element_full = UIExtractor.element_info(element_raw, element_tree);

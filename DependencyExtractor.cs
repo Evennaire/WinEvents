@@ -300,9 +300,6 @@ namespace WinEvents {
             if (typeMap.ContainsKey(type)) {
                 string ret = $"Type: {type},"; // typeMap[type];
 
-                //if (top_window.ContainsKey("process_name")) {
-                //    ret += $" Window: {top_window["process_name"]}.";
-                //}
 
                 if (Utils.operation_no_param.Contains(type) && type != Operation.WindowFocusChange.ToString()) {
                     return ret;
@@ -328,12 +325,19 @@ namespace WinEvents {
                 if (paramDict.ContainsKey("keydata"))
                     ret += $" Key: \"{paramDict["keydata"]}\",";
 
+                if (paramDict.ContainsKey("delta"))
+                    ret += $" Delta: {paramDict["delta"]},";
+
                 if (paramDict.ContainsKey("window"))
                     ret += $" Window: {Window2Text(paramDict["window"] as JObject)},";
 
                 if (ret.EndsWith(",")) {
                     ret = ret.Trim(',');
                     ret += ".";
+                }
+
+                if (top_window.ContainsKey("process_name")) {
+                    ret += $" Window: {top_window["title"]}."; //{top_window["process_name"]},
                 }
 
                 return ret;
@@ -374,8 +378,10 @@ namespace WinEvents {
             if (text == null)
                 return "";
             text = text.Replace("\r", "\n");
-            if (text.Length > 500)
-                text = text.Replace("\n", "").Replace("\t", "").Substring(0, 500);
+            text = text.Replace("\n", "\\n").Replace("\t", "\\t");
+            if (text.Length > 500) {
+                text = text.Substring(0, 500);
+            }
             return text;
         }
 

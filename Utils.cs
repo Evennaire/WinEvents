@@ -30,7 +30,7 @@ namespace WinEvents {
         static public string screenshot_prefix = "log_";
         static public string screenshot_suffix = "_cap.jpg";
         static public string screenshot_diff_prefix = "diff_";
-        static public string llm_model = "gpt-4-1106-preview";
+        static public string llm_model = "gpt-4o";
 
         static public ChromeExtension extension = null;
 
@@ -87,6 +87,7 @@ namespace WinEvents {
         // 获取屏幕分辨率当前物理大小
         public static Size WorkingArea {
             get {
+                
                 IntPtr hdc = GetDC(IntPtr.Zero);
                 Size size = new Size();
                 size.Width = GetDeviceCaps(hdc, HORZRES);
@@ -94,7 +95,7 @@ namespace WinEvents {
                 ReleaseDC(IntPtr.Zero, hdc);
                 return size;
             }
-        }
+        } 
 
         public static void reset_log_dir(string new_root_dir) {
             root_dir = new_root_dir;
@@ -249,7 +250,7 @@ namespace WinEvents {
                     return "";
                 }
                 if (!call_gpt) return "";
-                var endpoint = "https://api.openai.com/v1/chat/completions";
+                var endpoint = "https://gpt-yyw-canada-east.openai.azure.com";
 
                 var request = (HttpWebRequest)WebRequest.Create(endpoint);
                 request.Method = "POST";
@@ -509,10 +510,10 @@ namespace WinEvents {
 
 
 
-            public static string call_gpt_azure(JArray messages, double temperature, double top_p, string model="gpt-4-1106-preview") {
-                string endpoint = "https://pcg-sweden-central.openai.azure.com/";
-                string apiKey = "ccc220011aa14b3691ae7969db27aef2";
-                string version = "2024-02-01";
+            public static string call_gpt_azure(JArray messages, double temperature, double top_p, string model="gpt-4o") {
+                string endpoint = "https://gpt-yyw-canada-east.openai.azure.com";
+                string apiKey = "81j7b202WzjlCodIN5nBRWI4LV0xDUCJ2ed9OgP4NyQXdhiEYeLvJQQJ99BEACREanaXJ3w3AAABACOGnsMp";
+                string version = "2025-01-01-preview";
                 
 
                 if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(apiKey)) {

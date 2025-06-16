@@ -17,7 +17,7 @@ namespace Captura {
         public ScreenRecorder(string filename, int FrameRate, FourCC Encoder, int Quality) {
             FileName = filename;
             FramesPerSecond = FrameRate;
-            Codec = Encoder;
+            Codec = Encoder; 
             this.Quality = Quality;
 
             Height = WinEvents.Utils.WorkingArea.Height; // Screen.PrimaryScreen.Bounds.Height;
@@ -67,6 +67,17 @@ namespace Captura {
         Thread screenThread;
         ManualResetEvent stopThread = new ManualResetEvent(false);
         #endregion
+        
+        [DllImport("user32.dll")]
+        static extern bool GetCursorInfo(out CURSORINFO pci);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct CURSORINFO {
+            public int cbSize;
+            public int flags;
+            public IntPtr hCursor;
+            public Point ptScreenPos;
+        }
 
         public Recorder(ScreenRecorder Params) {
             this.Params = Params;
@@ -125,11 +136,21 @@ namespace Captura {
         }
         
         public void Screenshot(byte[] Buffer) {
+            CURSORINFO ci = new CURSORINFO();
+            ci.cbSize = Marshal.SizeOf(typeof(CURSORINFO));
+            
             using (var BMP = new Bitmap(Params.Width, Params.Height)) {
                 using (var g = Graphics.FromImage(BMP)) {
                     try {
+
                         g.CopyFromScreen(Point.Empty, Point.Empty, new Size(Params.Width, Params.Height), CopyPixelOperation.SourceCopy);
-                        g.DrawIcon(new Icon(Path.Combine(WinEvents.Utils.res_dir, "cursor.ico")), Cursor.Position.X, Cursor.Position.Y);
+
+                        if (GetCursorInfo(out ci) && ci.flags == 1) {
+                            Cursor cursor = new Cursor(ci.hCursor);
+                            //g.DrawIcon(new Icon(Path.Combine(WinEvents.Utils.res_dir, "cursor.ico")), Cursor.Position.X, Cursor.Position.Y);
+                            g.DrawIcon(Icon.FromHandle(ci.hCursor), ci.ptScreenPos.X, ci.ptScreenPos.Y);
+                        }
+
                         g.Flush();
 
                         var bits = BMP.LockBits(new Rectangle(0, 0, Params.Width, Params.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);

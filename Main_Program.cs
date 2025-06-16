@@ -41,6 +41,10 @@ namespace WinEvents
             }
 
             Console.WriteLine("start applicaition.run");
+
+            //Application.ThreadException += (sender, args_) => HandleException(args_.Exception);
+            //AppDomain.CurrentDomain.UnhandledException += (sender, args_) => HandleException(args_.ExceptionObject as Exception);
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             //try {
@@ -58,6 +62,13 @@ namespace WinEvents
             */
             
             
+        }
+
+        static void HandleException(Exception ex) {
+            // 这里可以记录异常信息到日志
+            Form1_Main.SafeCleanupOnCrash();
+            MessageBox.Show("程序发生异常并已自动保存数据：" + ex?.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Environment.Exit(1);
         }
 
         static void test_op() {
