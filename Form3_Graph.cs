@@ -67,11 +67,11 @@ namespace WinEvents {
             event_object.Add("cap_path", cap_path);
 
             JObject element_fromcursor = new JObject();
-            UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, UIController.get_process());
+            Process process = null;
+            UIController.getElementInfoFromCursor(e.X, e.Y, element_fromcursor, ref process);
             event_object.Add("element", element_fromcursor);
             
-            IUIAutomationElement top_window_element = null;
-            JObject top_window_info = UIController.get_top_window(ref top_window_element);
+            JObject top_window_info = UIController.get_top_window(process);
             event_object.Add("top_window", top_window_info);
 
             var element_arr = UIController.cache_uitree();
@@ -89,7 +89,7 @@ namespace WinEvents {
 
         void hook_OnMouseActivity(object sender, MouseEventArgs e, int timestamp) {
             if (e.Button != MouseButtons.None) { /// 点击/滚轮（非移动事件）
-                if (UIController.get_process() == "chrome") {
+                if (UIController.IsChromeWindow()) {
                     return;
                 }
 

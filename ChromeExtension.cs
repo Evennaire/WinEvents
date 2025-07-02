@@ -82,6 +82,7 @@ namespace WinEvents {
 
                         new_event.Add("type", "chrome");
                         new_event.Remove("uitree");
+                        new_event.Remove("capture");
 
 
                         // 记录uitree (DOM Tree)

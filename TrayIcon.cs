@@ -66,18 +66,34 @@ namespace WinEvents {
             // 
             // TrayIconContextMenu
             // 
-            this.TrayIconContextMenu.Items.AddRange(new ToolStripItem[] {
-                StartRecordMenuItem,
-                StopRecordMenuItem,
-                ChooseFileMenuItem,
-                //OpenFileMenuItem,
-                OpenLogDirMenuItem,
-                //ReplayMenuItem,
-                //ReloadAPIKeyMenuItem,
-                //ConfigMenuItem,
-                CloseMenuItem,
-            });
-            this.TrayIconContextMenu.Name = "TrayIconContextMenu";
+            if (Utils.release) {
+                this.TrayIconContextMenu.Items.AddRange(new ToolStripItem[] {
+                    StartRecordMenuItem,
+                    StopRecordMenuItem,
+                    //ChooseFileMenuItem,
+                    //OpenFileMenuItem,
+                    OpenLogDirMenuItem,
+                    //ReplayMenuItem,
+                    //ReloadAPIKeyMenuItem,
+                    //ConfigMenuItem,
+                    CloseMenuItem,
+                });
+            } else {
+                this.TrayIconContextMenu.Items.AddRange(new ToolStripItem[] {
+                    StartRecordMenuItem,
+                    StopRecordMenuItem,
+                    ChooseFileMenuItem,
+                    //OpenFileMenuItem,
+                    OpenLogDirMenuItem,
+                    //ReplayMenuItem,
+                    //ReloadAPIKeyMenuItem,
+                    //ConfigMenuItem,
+                    CloseMenuItem,
+                });
+            }
+
+
+                this.TrayIconContextMenu.Name = "TrayIconContextMenu";
             this.TrayIconContextMenu.Size = new Size(153, 70);
             // CloseMenuItem
             this.CloseMenuItem.Name = "CloseMenuItem";
@@ -138,9 +154,13 @@ namespace WinEvents {
             //Here, you can do stuff if the tray icon is doubleclicked
             //TrayIcon.ShowBalloonTip(10000);
             if (e.Button == MouseButtons.Left) {
-                mainForm.Show();
-                mainForm.WindowState = FormWindowState.Normal; // 恢复最小化
-                mainForm.Activate(); // 激活并置顶
+                if (Utils.release) {
+
+                } else {
+                    mainForm.Show();
+                    mainForm.WindowState = FormWindowState.Normal; // 恢复最小化
+                    mainForm.Activate(); // 激活并置顶
+                }
             }
 
         }

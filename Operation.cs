@@ -1,21 +1,21 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.IO;
-using System.Diagnostics;
-
+using Emgu.CV.CvEnum;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Sunny.UI;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
-using System.Windows.Forms;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 //using System.Windows.Automation;
 
 using System.Threading;
-using System.Drawing.Imaging;
-using Sunny.UI;
-using System.Security.Cryptography;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 using UIAutomationClient;
 
 namespace WinEvents {
@@ -1363,19 +1363,29 @@ namespace WinEvents {
         }
 
 
-
         public static string get_text_append(string before, string after) {
-            int index = 0;
-            while (index < before.Length && index < after.Length && before[index] == after[index]) {
-                index++;
+            int minLen = Math.Min(before.Length, after.Length);
+            int start_i = 0;
+
+            // 从前往后找第一个不同的位置
+            while (start_i < minLen && before[start_i] == after[start_i]) {
+                start_i++;
             }
 
-            if (index == before.Length && index == after.Length) {
-                return "";
-            } else {
-                return after.Substring(index);
+            // 从后往前找不同位置
+            int end_i = 0;
+            while (end_i < (minLen - start_i)
+                && before[before.Length - 1 - end_i] == after[after.Length - 1 - end_i]) {
+                end_i++;
             }
+
+            int newLen = after.Length - start_i - end_i;
+            if (newLen <= 0)
+                return ""; // 没有新增内容
+
+            return after.Substring(start_i, newLen);
         }
+
 
         public static bool compare_element(JObject element1, JObject element2) {
             if (element1 == null || element2 == null) { return false; }

@@ -301,24 +301,24 @@ namespace WinEvents {
 
 
                 // 找到下一个op对应的top_window
-                JObject op_next = op_list[tail];
-                /*
-                if (tail < op_list.Count - 1) {
-                    op_next = op_list[tail + 1];
-                }
+                //JObject op_next = op_list[tail];
+                ///*
+                //if (tail < op_list.Count - 1) {
+                //    op_next = op_list[tail + 1];
+                //}
                 
-                if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
-                    || op["type"].ToString() == Operation.WindowFocusChange.ToString()
-                    || op["type"].ToString() == Operation.WindowOpen.ToString()
-                    || (op_next["top_window"]["process_name"].ToString() == "Chrome" && op["top_window"]["process_name"].ToString() != "Chrome")
-                    || op["top_window"]["process_name"].ToString() == "Chrome") {
-                    op_next = op_list[tail];
-                }
-                */
-                JObject next_top_window = new JObject(op_next["top_window"] as JObject);
+                //if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
+                //    || op["type"].ToString() == Operation.WindowFocusChange.ToString()
+                //    || op["type"].ToString() == Operation.WindowOpen.ToString()
+                //    || (op_next["top_window"]["process_name"].ToString() == "Chrome" && op["top_window"]["process_name"].ToString() != "Chrome")
+                //    || op["top_window"]["process_name"].ToString() == "Chrome") {
+                //    op_next = op_list[tail];
+                //}
+                //*/
+                JObject top_window = new JObject(op["top_window"] as JObject);
                 string top_window_process = "";
-                if (next_top_window != null) {
-                    top_window_process = next_top_window["process_name"].ToString();
+                if (top_window != null) {
+                    top_window_process = top_window["process_name"].ToString();
                 }
                 // 根据元素autoid确定窗口，针对直接点击另一个窗口的元素造成窗口切换的情况
                 if (//top_window_process == "explorer"
@@ -327,9 +327,9 @@ namespace WinEvents {
                     && (element_list[0]["autoids"] as JArray).Count > 0) {
                     JArray autoids = element_list[0]["autoids"] as JArray;
                     if (top_window_process != "explorer" || autoids[autoids.Count - 1]["classname"].ToString() != "#32769") {
-                        next_top_window["title"] = autoids[autoids.Count - 1]["name"];
-                        next_top_window["process_name"] = autoids[autoids.Count - 1]["process_name"];
-                        next_top_window["autoids"] = new JArray() { autoids[autoids.Count - 1] };
+                        top_window["title"] = autoids[autoids.Count - 1]["name"];
+                        top_window["process_name"] = autoids[autoids.Count - 1]["process_name"];
+                        top_window["autoids"] = new JArray() { autoids[autoids.Count - 1] };
                     }
                 }
 
@@ -342,8 +342,8 @@ namespace WinEvents {
                 int last_event_index = op_last.Value<int>("event_index");
 
                 // 找到op对应的ui
-                JObject ui = get_uitree(last_event_index, next_top_window, ui_dict);
-                Console.WriteLine($"try find uitree of event_index {op.Value<int>("event_index")} with process {next_top_window["process_name"]} {next_top_window["title"]}");
+                JObject ui = get_uitree(last_event_index, top_window, ui_dict);
+                Console.WriteLine($"try find uitree of event_index {op.Value<int>("event_index")} with process {top_window["process_name"]} {top_window["title"]}");
                 if (ui != null) Console.WriteLine($"found uitree of index {ui["event_index"]}");
 
 
@@ -383,24 +383,25 @@ namespace WinEvents {
 
                 data.Add("src", op["src"]);
                 data.Add("type", op["type"]);
+                data.Add("timestamp_ms", op.ContainsKey("timestamp_ms") ? op["timestamp_ms"] : 0);
 
-                // 把next_top_window作为当前top_window
-                if (next_top_window != null && next_top_window.ToString() != "") {
+                // 提取top window
+                if (top_window != null && top_window.ToString() != "") {
                     JObject top_window_new = new JObject();
-                    if (next_top_window.ContainsKey("process_name")) {
-                        top_window_new.Add("process_name", next_top_window["process_name"]);
+                    if (top_window.ContainsKey("process_name")) {
+                        top_window_new.Add("process_name", top_window["process_name"]);
                     } else {
                         top_window_new.Add("process_name", "");
                     }
 
-                    if (next_top_window.ContainsKey("title")) {
-                        top_window_new.Add("title", next_top_window["title"]);
+                    if (top_window.ContainsKey("title")) {
+                        top_window_new.Add("title", top_window["title"]);
                     } else {
                         top_window_new.Add("title", "");
                     }
 
-                    if (next_top_window.ContainsKey("top_tab")) {
-                        top_window_new.Add("top_tab", next_top_window["top_tab"]);
+                    if (top_window.ContainsKey("top_tab")) {
+                        top_window_new.Add("top_tab", top_window["top_tab"]);
                     }
                     data.Add("top_window", top_window_new);
                 } else {
@@ -415,6 +416,9 @@ namespace WinEvents {
                 }
                 if (param != null && param.ContainsKey("text")) {
                     param_new["text"] = param["text"];
+                }
+                if (param != null && param.ContainsKey("text_append")) {
+                    param_new["text_append"] = param["text_append"];
                 }
                 if (param != null && param.ContainsKey("keydata")) {
                     param_new["keydata"] = param["keydata"];
@@ -446,7 +450,7 @@ namespace WinEvents {
                 //    });
                 //}
 
-
+                
                 data_list.Add(data);
                 tail += 1;
             }

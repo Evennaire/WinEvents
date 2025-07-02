@@ -116,19 +116,24 @@ namespace Captura {
             var timeTillNextFrame = TimeSpan.Zero;
 
             while (!stopThread.WaitOne(timeTillNextFrame)) {
-                var timestamp = DateTime.Now;
+                try {
+                    var timestamp = DateTime.Now;
 
-                Screenshot(buffer);
+                    Screenshot(buffer);
 
-                // Wait for the previous frame is written
-                videoWriteTask?.Wait();
+                    // Wait for the previous frame is written
+                    videoWriteTask?.Wait();
+
+                    // Start asynchronous (encoding and) writing of the new frame
+                    videoWriteTask = videoStream.WriteFrameAsync(true, buffer, 0, buffer.Length);
+
+                    timeTillNextFrame = timestamp + frameInterval - DateTime.Now;
+                    if (timeTillNextFrame < TimeSpan.Zero)
+                        timeTillNextFrame = TimeSpan.Zero;
+                } catch (Exception e) {
+                    Console.WriteLine("RecordScreen Error: " + e.ToString());
+                }
                 
-                // Start asynchronous (encoding and) writing of the new frame
-                videoWriteTask = videoStream.WriteFrameAsync(true, buffer, 0, buffer.Length);
-                
-                timeTillNextFrame = timestamp + frameInterval - DateTime.Now;
-                if (timeTillNextFrame < TimeSpan.Zero)
-                    timeTillNextFrame = TimeSpan.Zero;
             }
 
             // Wait for the last frame is written
@@ -138,11 +143,11 @@ namespace Captura {
         public void Screenshot(byte[] Buffer) {
             CURSORINFO ci = new CURSORINFO();
             ci.cbSize = Marshal.SizeOf(typeof(CURSORINFO));
-            
-            using (var BMP = new Bitmap(Params.Width, Params.Height)) {
-                using (var g = Graphics.FromImage(BMP)) {
-                    try {
 
+            try {
+                using (var BMP = new Bitmap(Params.Width, Params.Height)) {
+                using (var g = Graphics.FromImage(BMP)) {
+                        
                         g.CopyFromScreen(Point.Empty, Point.Empty, new Size(Params.Width, Params.Height), CopyPixelOperation.SourceCopy);
 
                         if (GetCursorInfo(out ci) && ci.flags == 1) {
@@ -156,10 +161,11 @@ namespace Captura {
                         var bits = BMP.LockBits(new Rectangle(0, 0, Params.Width, Params.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
                         Marshal.Copy(bits.Scan0, Buffer, 0, Buffer.Length);
                         BMP.UnlockBits(bits);
-                    } catch (Exception e) {
-                        Console.WriteLine(e.ToString());
+                    
                     }
                 }
+            } catch (Exception e) {
+                Console.WriteLine("Avi Recorder Screenshot Error: " + e.ToString());
             }
         }
     }

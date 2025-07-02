@@ -34,7 +34,8 @@ namespace WinEvents {
 
         static public ChromeExtension extension = null;
 
-        static public bool print_to_log_file = false;
+        static public bool release = false;
+        static public bool print_to_log_file = release;
         static public bool call_gpt = true;
         static public bool do_prompt_reflection = false;
         static public bool filter_unintended = false;

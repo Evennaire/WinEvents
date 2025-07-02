@@ -29,6 +29,8 @@ namespace WinEvents {
         }
 
         public static string get_process() {
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
             IntPtr handle = GetForegroundWindow();
             while (true) {
                 IntPtr parent = GetParent(handle);
@@ -37,14 +39,46 @@ namespace WinEvents {
                 } else break;
             }
 
+            
             if (handle != null && handle != IntPtr.Zero) {
                 try {
-                    IUIAutomationElement top_window = cui.ElementFromHandle(handle);
-                    if (top_window != null) {
-                        Process p = Process.GetProcessById(top_window.CurrentProcessId);
-                        string process_name = p.ProcessName;
-                        return process_name;
+                    string process_name = "";
+
+                    //IUIAutomationElement top_window = cui.ElementFromHandle(handle);
+                    //if (top_window != null) {
+                    //    Process p = Process.GetProcessById(top_window.CurrentProcessId);
+                    //    process_name = p.ProcessName;
+                    //    //Console.WriteLine("get process name from uielement: " + process_name);
+                    //    //return process_name;
+                    //}
+
+                    uint pid;
+                    GetWindowThreadProcessId(handle, out pid);
+                    if (pid != 0) {
+                        Process p = Process.GetProcessById((int)pid);
+                        process_name = p.ProcessName;
+                        //Console.WriteLine("get process name from getwindowthread: " + process_name);
                     }
+
+                    //uint pid;
+                    //GetWindowThreadProcessId(handle, out pid);
+                    //if (pid != 0) {
+                    //    IntPtr hProcess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (int)pid);
+                    //    if (hProcess != IntPtr.Zero) {
+                    //        StringBuilder sb = new StringBuilder(256);
+                    //        GetModuleBaseName(hProcess, IntPtr.Zero, sb, sb.Capacity);
+                    //        Console.WriteLine($"get_process 1 执行时间: {stopwatch.ElapsedMilliseconds} ms");
+                    //        CloseHandle(hProcess);
+                    //        process_name = sb.ToString();
+                    //        Console.WriteLine("get process name from GetModuleBaseName: " + process_name);
+                    //    }
+                    //}
+
+                    stopwatch.Stop();
+                    Console.WriteLine($"get_process 执行时间: {stopwatch.ElapsedMilliseconds} ms");
+
+                    return process_name;
+
                 } catch {
                     return "";
                 }
@@ -54,6 +88,16 @@ namespace WinEvents {
             return "";
 
         }
+
+        // 判断是否是Chrome窗口发生的事件
+        public static bool IsChromeWindow() {
+            IntPtr hwnd = GetForegroundWindow();
+            StringBuilder sb = new StringBuilder(256);
+            GetWindowTextW(hwnd, sb, sb.Capacity);
+            string title = sb.ToString();
+            return title.Contains("Chrome");
+        }
+
 
         public static IUIAutomationElement get_top_window_element(JObject target_top_window=null) {
             // get top window
@@ -97,6 +141,7 @@ namespace WinEvents {
                     top_window = cui.ElementFromHandle(handle);
                 } catch { }
             }
+
             return top_window;
         }
 
@@ -168,6 +213,75 @@ namespace WinEvents {
             return top_window_info;
 
         }
+
+
+        public static JObject get_top_window(Process process) {
+            if (process == null) {
+                return new JObject();
+            }
+
+            JArray autoids = new JArray();
+            string process_name = "";
+            string title = "";
+            string path = "";
+
+            IntPtr main_window_handle = process.MainWindowHandle;
+            while (true) {
+                IntPtr parent = GetParent(main_window_handle);
+                if (parent != IntPtr.Zero) {
+                    main_window_handle = parent;
+                } else break;
+            }
+
+            IUIAutomationElement top_window = null;
+            if (main_window_handle != null && main_window_handle != IntPtr.Zero) {
+                try {
+                    top_window = cui.ElementFromHandle(main_window_handle);
+
+                    if (top_window != null) {
+                        process_name = process.ProcessName;
+                        title = top_window.CurrentName;
+                        autoids = getAutoIds(top_window, process_name);
+                        path = process.MainModule.FileName;
+                    }
+                } catch {
+                    top_window = null;
+                }
+
+            }
+
+            /// 如果是excel，记录sheet信息
+            string sheet_name = "";
+            if (top_window != null && process_name == "EXCEL") {
+                IUIAutomationCondition condition = cui.CreatePropertyCondition(UIA_PropertyIds.UIA_ClassNamePropertyId, "ExcelBookTabControl");
+                IUIAutomationElement ExcelBookTabControl = top_window.FindFirst(TreeScope.TreeScope_Descendants, condition);
+                IUIAutomationTreeWalker walker = cui.ControlViewWalker;
+                if (ExcelBookTabControl != null) {
+                    IUIAutomationElement sheet = walker.GetNextSiblingElement(ExcelBookTabControl);
+                    while (sheet != null) {
+                        if (walker.GetFirstChildElement(sheet) != null) {
+                            sheet_name = sheet.CurrentAutomationId;
+                            break;
+                        }
+                        sheet = walker.GetNextSiblingElement(sheet);
+                    }
+                }
+
+            }
+
+            JObject top_window_info = new JObject {
+                { "autoids", autoids },
+                { "handle", main_window_handle.ToInt64() },
+                { "process_name", process_name },
+                { "title", title },
+                { "path", path },
+                { "changed", "false" },
+                { "sheet", sheet_name }
+            };
+            return top_window_info;
+
+        }
+
 
         public static JObject getContext() {
             JObject o = new JObject();
@@ -309,13 +423,8 @@ namespace WinEvents {
 
             element_obj.RemoveAll();
             element_obj.Add("text", getText(element));
-            Utils.stopwatch.Restart();
             element_obj.Add("autoids", getAutoIds(element, process_name));
 
-            TimeSpan tt1 = Utils.stopwatch.Elapsed;
-            double at1 = tt1.TotalMilliseconds;
-            Console.WriteLine("from 1 run time: " + at1.ToString());
-            Console.Out.Flush();
             return true;
         }
 
@@ -407,7 +516,7 @@ namespace WinEvents {
                     IUIAutomationTreeWalker walker = cui.ControlViewWalker;
                     element = walker.GetParentElement(element);
                 }
-                Console.WriteLine(autoids);
+                //Console.WriteLine(autoids);
 
 
             } catch (Exception e){ 
@@ -430,11 +539,12 @@ namespace WinEvents {
             //object accObj = null;
             //AccessibleObjectFromWindow(hwnd, 0, ref IID_IAccessible, ref accObj);
 
-            var ppt = Process.GetProcessesByName("POWERPNT").First();
-            var root = cui.ElementFromHandle(ppt.MainWindowHandle);
-            var wk = root.FindFirst(TreeScope.TreeScope_Descendants, cui.CreatePropertyCondition(UIA_PropertyIds.UIA_AutomationIdPropertyId, "1071"));
-            Console.WriteLine("Found: " + wk.CurrentControlType.ToString() + " - " + wk.CurrentName + " - " + wk.CurrentAutomationId);
-            Dump(0, wk);
+            //var ppt = Process.GetProcessesByName("POWERPNT").First();
+            //var root = cui.ElementFromHandle(ppt.MainWindowHandle);
+            //var wk = root.FindFirst(TreeScope.TreeScope_Descendants, cui.CreatePropertyCondition(UIA_PropertyIds.UIA_AutomationIdPropertyId, "1071"));
+            //Console.WriteLine("Found: " + wk.CurrentControlType.ToString() + " - " + wk.CurrentName + " - " + wk.CurrentAutomationId);
+            //Dump(0, wk);
+
 
             IUIAutomationElement element = null;
 
@@ -454,7 +564,7 @@ namespace WinEvents {
             // 对explorer里的项目列表特殊处理
             IUIAutomationTreeWalker walker = cui.RawViewWalker;
 
-            if (element.CurrentClassName == "UIItem") {
+            if (element != null && element.CurrentClassName == "UIItem") {
                 return element;
             }
             IUIAutomationElement parent = walker.GetParentElement(element);
@@ -465,18 +575,18 @@ namespace WinEvents {
             return FindDeepestContainingPoint(element, p);
         }
 
-        static void Dump(int indent, IUIAutomationElement element) {
-            if (element == null)
-                return;
+        //static void Dump(int indent, IUIAutomationElement element) {
+        //    if (element == null)
+        //        return;
 
-            var sindent = new string(' ', indent);
-            var array = element.FindAll(TreeScope.TreeScope_Children, cui.CreateTrueCondition());
-            for (var i = 0; i < array.Length; i++) {
-                var child = array.GetElement(i);
-                Console.WriteLine($"{sindent}Element: {child.CurrentName} - {child.CurrentAutomationId}");
-                Dump(indent + 1, child);
-            }
-        }
+        //    var sindent = new string(' ', indent);
+        //    var array = element.FindAll(TreeScope.TreeScope_Children, cui.CreateTrueCondition());
+        //    for (var i = 0; i < array.Length; i++) {
+        //        var child = array.GetElement(i);
+        //        Console.WriteLine($"{sindent}Element: {child.CurrentName} - {child.CurrentAutomationId}");
+        //        Dump(indent + 1, child);
+        //    }
+        //}
 
         private static IUIAutomationElement FindDeepestContainingPoint(IUIAutomationElement element, tagPOINT pt) {
             IUIAutomationTreeWalker walker = cui.RawViewWalker;
@@ -545,7 +655,8 @@ namespace WinEvents {
         }
 
 
-        public static IUIAutomationElement getElementInfoFromCursor(int x, int y, JObject element_obj, string process_name, bool thread = false) {
+        public static IUIAutomationElement getElementInfoFromCursor(int x, int y, JObject element_obj, ref Process process, bool thread = false) {
+            //var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             IUIAutomationElement element = getElementFromCursor(x, y);
             if (element == null) {
                 if (thread) {
@@ -556,12 +667,18 @@ namespace WinEvents {
 
             while (check_empty(element)) {
                 IUIAutomationTreeWalker walker = cui.ControlViewWalker;
-                element = walker.GetParentElement(element);
+                IUIAutomationElement parent = walker.GetParentElement(element);
+                if (parent == null) break;
+                element = parent;
             }
 
-            process_name = Process.GetProcessById(element.CurrentProcessId).ProcessName;
+            //Console.WriteLine($"getElementInfoFromCursor 1 执行时间: {stopwatch.ElapsedMilliseconds} ms");
 
+            process = Process.GetProcessById(element.CurrentProcessId);
+            string process_name = process.ProcessName;
             getElementInfo(element, element_obj, process_name);
+
+            //Console.WriteLine($"getElementInfoFromCursor 2 执行时间: {stopwatch.ElapsedMilliseconds} ms");
 
             // 针对word特殊处理：获取点击了哪一段textRange，对每一段textrange进行排查
             if (element_obj["autoids"].Count() > 0
@@ -624,7 +741,7 @@ namespace WinEvents {
             }
 
             //Console.WriteLine(element_obj.ToString());
-            highlight(element);
+            //highlight(element);
             
             //UIElement.get_cursor_type();
 
@@ -632,12 +749,15 @@ namespace WinEvents {
                 element_obj.Parent.Parent["uncomplete"] = (int)element_obj.Parent.Parent["uncomplete"] - 1;
             }
 
+            //stopwatch.Stop();
+            //Console.WriteLine($"getElementInfoFromCursor 执行时间: {stopwatch.ElapsedMilliseconds} ms");
+
             return element;
         }
 
 
-        public static IUIAutomationElement getFocusedElementInfo(JObject element_obj, string process_name, bool thread = false) {
-            Utils.stopwatch.Restart();
+        public static IUIAutomationElement getFocusedElementInfo(JObject element_obj, ref Process process, bool thread = false) {
+            //Utils.stopwatch.Restart();
 
             IUIAutomationElement element = getFocusedElement();
             if (element == null) {
@@ -665,13 +785,15 @@ namespace WinEvents {
             }
 
 
-            Utils.stopwatch.Stop();
-            TimeSpan tt = Utils.stopwatch.Elapsed;
-            double at = tt.TotalMilliseconds;
+            //Utils.stopwatch.Stop();
+            //TimeSpan tt = Utils.stopwatch.Elapsed;
+            //double at = tt.TotalMilliseconds;
             //Console.WriteLine("get focused element split run time: " + at.ToString());
-            Utils.stopwatch.Restart();
+            //Utils.stopwatch.Restart();
             //highlight(element);
 
+            process = Process.GetProcessById(element.CurrentProcessId);
+            string process_name = process.ProcessName;
             getElementInfo(element, element_obj, process_name);
 
 
@@ -777,9 +899,9 @@ namespace WinEvents {
             }
 
 
-            Utils.stopwatch.Stop();
-            tt = Utils.stopwatch.Elapsed;
-            at = tt.TotalMilliseconds;
+            //Utils.stopwatch.Stop();
+            //tt = Utils.stopwatch.Elapsed;
+            //at = tt.TotalMilliseconds;
             //Console.WriteLine("get focused element total run time: " + at.ToString());
 
             return element;
@@ -854,47 +976,51 @@ namespace WinEvents {
 
 
 
-        static public void thread_run(int event_index, string task_token, Form1_Main form) {
+        static public void thread_run(int event_index, string task_token, JObject top_window_info, Form1_Main form) {
             Thread.Sleep(200);
+            try {
 
-            Thread t = null;
-            Task task = Task.Run(() => {
-                t = Thread.CurrentThread;
+ 
+                Thread t = null;
+                Task task = Task.Run(() => {
+                    t = Thread.CurrentThread;
 
-                try {
-                    Stopwatch alltime = new Stopwatch();
-                    alltime.Start();
+                    try {
+                        Stopwatch alltime = new Stopwatch();
+                        alltime.Start();
 
-                    var element_arr = cache_uitree(event_index, task_token, form);
-                    JObject uitree_item = record_uitree_run(element_arr, event_index);
-                    if (uitree_item != null) {
-                        form.ui_list_add(uitree_item);
+                        var element_arr = cache_uitree(event_index, task_token, top_window_info, form);
+                        JObject uitree_item = record_uitree_run(element_arr, event_index);
+                        if (uitree_item != null) {
+                            form.ui_list_add(uitree_item);
+                        }
+
+                        alltime.Stop();
+                        string process_name = (top_window_info != null && top_window_info.ContainsKey("process_name")) ? top_window_info["process_name"].ToString() : "unknown";
+                        Console.WriteLine($"RECORD {process_name} total run time: {alltime.ElapsedMilliseconds} ms");
+                    } catch (AccessViolationException) {
+                        Console.WriteLine("RECORD canceled");
                     }
-
-                    alltime.Stop();
-                    TimeSpan tt = alltime.Elapsed;
-                    double at = tt.TotalMilliseconds;
-                    //Console.WriteLine("RECORD total run time: " + at.ToString());
-                } catch (AccessViolationException) {
-                    //Console.WriteLine("RECORD canceled");
-                }
                 
 
-            });
-            if (!task.Wait(TimeSpan.FromMilliseconds(500))) {
-                //Console.WriteLine("RECORD thread timeout");
-                //if (t != null) {
-                    //t.Abort();
-                    //Console.WriteLine("RECORD aborted");
-                //}
+                });
+                if (!task.Wait(TimeSpan.FromMilliseconds(500))) {
+                    //Console.WriteLine("RECORD thread timeout");
+                    //if (t != null) {
+                        //t.Abort();
+                        //Console.WriteLine("RECORD aborted");
+                    //}
+                }
+            } catch (Exception e) {
+                Console.WriteLine("record thread_run Error: " + e.ToString());
             }
-            
-            
+
+
         }
 
-        static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, Form1_Main form=null, JObject target_top_window = null) {
+        static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, JObject top_window_info=null, Form1_Main form=null, JObject target_top_window = null) {
             if (task_token != null) {
-                //string this_frame = UITree.capture_screen(task_token, event_idx);
+                string this_frame = UITree.capture_screen(task_token, event_idx);
             }
             List<string> disabled_process = new List<string> { 
                 "WeChat", 
@@ -902,6 +1028,7 @@ namespace WinEvents {
                 "Code",
                 "Typora",
                 "MATLAB",
+                "WeChatAppEx",
             };
 
             // get top window
@@ -913,9 +1040,16 @@ namespace WinEvents {
                 return null;
             }
             try {
-                Process p = Process.GetProcessById(top_window.CurrentProcessId);
-                string process_name = p.ProcessName;
-                string title = p.MainWindowTitle;
+                string process_name = "";
+                string title = "";
+                if (top_window_info != null && top_window_info.ContainsKey("process_name") && top_window_info.ContainsKey("title")) {
+                    process_name = top_window_info["process_name"].ToString();
+                    title = top_window_info["title"].ToString();
+                } else {
+                    Console.WriteLine("top_window_info is null");
+                    return null;
+                }
+                    
 
                 if (form != null) {
                     form.update_app(process_name);

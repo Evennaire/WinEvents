@@ -40,26 +40,25 @@ namespace WinEvents
                 Console.SetError(Utils.logWriter);
             }
 
-            Console.WriteLine("start applicaition.run");
 
             //Application.ThreadException += (sender, args_) => HandleException(args_.Exception);
             //AppDomain.CurrentDomain.UnhandledException += (sender, args_) => HandleException(args_.ExceptionObject as Exception);
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            //try {
-            Application.Run(new MyApplicationContext());
+            try {
+                Application.Run(new MyApplicationContext());
 
-            Utils.logWriter.Flush();
-            Utils.logWriter.Close();
-            /*} catch (Exception ex) {
+                Utils.logWriter.Flush();
+                Utils.logWriter.Close();
+            } catch (Exception ex) {
                 Console.Error.WriteLine("程序异常退出，错误信息：\n" + ex.Message, "提示");
                 Console.Out.Flush();
                 Utils.logWriter.Flush();
                 Utils.logWriter.Close();
-                MessageBox.Show("程序异常退出，错误信息：\n"+ex.Message, "提示");
-                
-            */
+                MessageBox.Show("程序异常退出，错误信息：\n" + ex.Message, "提示");
+
+            }
             
             
         }
