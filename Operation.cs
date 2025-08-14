@@ -686,6 +686,8 @@ namespace WinEvents {
             }
 
             /// 0. 对上一个操作处理
+
+
             /// 如果上一个操作是Copy，把当前剪切板内容补充到上一个操作的param中
             /// 网页操作没有clipboard
             if (last_op_1 != null && last_op_1["type"].ToString() == Operation.Copy.ToString()) {
@@ -810,6 +812,17 @@ namespace WinEvents {
                 last_op_1["param"]["element"] = current_op["data"]["focused_element"];
             }
 
+
+            /// 0. Scroll merge 需要时间差小于200ms
+            if (last_op_1 != null
+             && last_op_1["type"].ToString() == Operation.Scroll.ToString()
+             && current_op["type"].ToString() == Operation.Scroll.ToString()) {
+                if (Math.Abs(((long)current_op["timestamp_ms"] - (long)last_op_1["timestamp_ms"])) <= 200) {
+                    current_op["timestamp_ms_start"] = last_op_1["timestamp_ms_start"];
+                    op_list.Remove(last_op_1);
+                    return true;
+                }
+            }
 
             /// 1. keyboard merge TextInput
             /// 包括 TextInput-TextInput和TextInput-Enter-TextInput（两个element一样）
