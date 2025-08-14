@@ -306,7 +306,7 @@ namespace WinEvents {
                 //if (tail < op_list.Count - 1) {
                 //    op_next = op_list[tail + 1];
                 //}
-                
+
                 //if (op_next["type"].ToString() == Operation.WindowFocusChange.ToString()
                 //    || op["type"].ToString() == Operation.WindowFocusChange.ToString()
                 //    || op["type"].ToString() == Operation.WindowOpen.ToString()
@@ -315,6 +315,7 @@ namespace WinEvents {
                 //    op_next = op_list[tail];
                 //}
                 //*/
+                Console.WriteLine(op["top_window"]);
                 JObject top_window = new JObject(op["top_window"] as JObject);
                 string top_window_process = "";
                 if (top_window != null) {
@@ -384,6 +385,8 @@ namespace WinEvents {
                 data.Add("src", op["src"]);
                 data.Add("type", op["type"]);
                 data.Add("timestamp_ms", op.ContainsKey("timestamp_ms") ? op["timestamp_ms"] : 0);
+                data.Add("timestamp_ms_start", op.ContainsKey("timestamp_ms_start") ? op["timestamp_ms_start"] : 0);
+                data.Add("event_index", op.ContainsKey("event_index") ? op["event_index"] : 0);
 
                 // 提取top window
                 if (top_window != null && top_window.ToString() != "") {

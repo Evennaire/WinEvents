@@ -5,6 +5,7 @@
 
 /// 事件监听
 document.addEventListener("click", record_action, true)
+document.addEventListener("mousedown", record_action, true)
 // document.addEventListener("select", record_action, true)
 // document.addEventListener("focusin", record_action, true)
 document.addEventListener("input", record_action, true)
@@ -20,7 +21,7 @@ document.addEventListener("drop", record_action, true)
 document.addEventListener("wheel", record_action, { capture: true, passive: true });
 
 var last_event = ""
-
+var last_mouse_down_timestamp_ms = 0
 
 
 // 为iframe添加事件监听
@@ -73,6 +74,10 @@ function doStuff(text) {
 /// 记录一个action
 function record_action(e) {
   console.log("new action " + e.type + " value: " + e.target.value);
+  if (e.type === "mousedown") {
+    last_mouse_down_timestamp_ms = new Date().getTime()
+    return
+  }
   
   type_from_chrome = e.type
   if (e.type === "keyup") {
@@ -108,10 +113,9 @@ function record_action(e) {
     if (text != "" && e.target.contains(text.anchorNode)) { // 改成选择事件
       data["text"] = text.toString()
       data["type_from_chrome"] = "selectText"
+      data["timestamp_ms_start"] = last_mouse_down_timestamp_ms
     }
   }
-
-
 
   if (e.type != "input" && !(e.type === "wheel" && last_event === "wheel")) {
     dom_tree = get_dom()

@@ -79,8 +79,14 @@ namespace Captura {
             public Point ptScreenPos;
         }
 
+        Bitmap screenBitmap = null;
+        Graphics g = null;
+
         public Recorder(ScreenRecorder Params) {
             this.Params = Params;
+
+            this.screenBitmap = new Bitmap(Params.Width, Params.Height, PixelFormat.Format32bppRgb);
+            this.g = Graphics.FromImage(screenBitmap);
 
             // Create AVI writer and specify FPS
             writer = Params.CreateAviWriter();
@@ -145,27 +151,25 @@ namespace Captura {
             ci.cbSize = Marshal.SizeOf(typeof(CURSORINFO));
 
             try {
-                using (var BMP = new Bitmap(Params.Width, Params.Height)) {
-                using (var g = Graphics.FromImage(BMP)) {
                         
-                        g.CopyFromScreen(Point.Empty, Point.Empty, new Size(Params.Width, Params.Height), CopyPixelOperation.SourceCopy);
+                this.g.CopyFromScreen(Point.Empty, Point.Empty, new Size(Params.Width, Params.Height), CopyPixelOperation.SourceCopy);
 
-                        if (GetCursorInfo(out ci) && ci.flags == 1) {
-                            Cursor cursor = new Cursor(ci.hCursor);
-                            //g.DrawIcon(new Icon(Path.Combine(WinEvents.Utils.res_dir, "cursor.ico")), Cursor.Position.X, Cursor.Position.Y);
-                            g.DrawIcon(Icon.FromHandle(ci.hCursor), ci.ptScreenPos.X, ci.ptScreenPos.Y);
-                        }
-
-                        g.Flush();
-
-                        var bits = BMP.LockBits(new Rectangle(0, 0, Params.Width, Params.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
-                        Marshal.Copy(bits.Scan0, Buffer, 0, Buffer.Length);
-                        BMP.UnlockBits(bits);
-                    
-                    }
+                if (GetCursorInfo(out ci) && ci.flags == 1) {
+                    Cursor cursor = new Cursor(ci.hCursor);
+                    //g.DrawIcon(new Icon(Path.Combine(WinEvents.Utils.res_dir, "cursor.ico")), Cursor.Position.X, Cursor.Position.Y);
+                    this.g.DrawIcon(Icon.FromHandle(ci.hCursor), ci.ptScreenPos.X, ci.ptScreenPos.Y);
                 }
+
+                this.g.Flush();
+
+                var bits = this.screenBitmap.LockBits(new Rectangle(0, 0, Params.Width, Params.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+                Marshal.Copy(bits.Scan0, Buffer, 0, Buffer.Length);
+                this.screenBitmap.UnlockBits(bits);
+                    
             } catch (Exception e) {
                 Console.WriteLine("Avi Recorder Screenshot Error: " + e.ToString());
+
+
             }
         }
     }

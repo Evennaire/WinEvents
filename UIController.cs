@@ -1019,9 +1019,9 @@ namespace WinEvents {
         }
 
         static public IUIAutomationElementArray cache_uitree(int event_idx=0, string task_token=null, JObject top_window_info=null, Form1_Main form=null, JObject target_top_window = null) {
-            if (task_token != null) {
-                string this_frame = UITree.capture_screen(task_token, event_idx);
-            }
+            //if (task_token != null) {
+            //    string this_frame = UITree.capture_screen(task_token, event_idx);
+            //}
             List<string> disabled_process = new List<string> { 
                 "WeChat", 
                 "Notion", 

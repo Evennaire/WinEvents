@@ -337,7 +337,11 @@ namespace WinEvents {
                 }
 
                 if (top_window.ContainsKey("process_name")) {
-                    ret += $" Window: {top_window["title"]}."; //{top_window["process_name"]},
+                    if (top_window.ContainsKey("top_tab") && top_window["top_tab"].HasValues && ((JObject)top_window["top_tab"]).ContainsKey("tab_title")) {
+                        ret += $" Tab: {top_window["top_tab"]["tab_title"]}.";
+                    } else {
+                        ret += $" Window: {top_window["title"]}."; //{top_window["process_name"]},
+                    }
                 }
 
                 return ret;

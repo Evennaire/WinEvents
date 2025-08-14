@@ -126,34 +126,34 @@ chrome.tabs.onRemoved.addListener(function(tabId, removeInfo) {
 });
 
 
-/// switchTab
-// chrome.tabs.onActivated.addListener(function(activeInfo) {
-//     chrome.tabs.get(activeInfo.tabId, function(tab) {
-//         if (tab.status === 'complete') {
-//             console.log("switchtab")
-//             timestamp_ms = new Date().getTime()
+// switchTab
+chrome.tabs.onActivated.addListener(function(activeInfo) {
+    chrome.tabs.get(activeInfo.tabId, function(tab) {
+        if (tab.status === 'complete') {
+            console.log("switchtab")
+            timestamp_ms = new Date().getTime()
         
-//             var tabId = activeInfo.tabId
-//             var url = ""
-//             var title = ""
-//             if (tabId in tabStore) {
-//                 url = tabStore[tabId].url
-//                 title = tabStore[tabId].title
-//             }
+            var tabId = activeInfo.tabId
+            var url = ""
+            var title = ""
+            if (tabId in tabStore) {
+                url = tabStore[tabId].url
+                title = tabStore[tabId].title
+            }
         
-//             var data = {}
-//             data["type_from_chrome"] = "switchTab"
-//             data["timestamp_ms"] = timestamp_ms
-//             data["context"] = get_all_tabs()
-//             data["top_tab"] = get_current_tab()
-//             data["tab_id"] = tabId
-//             data["tab_url"] = url
-//             data["tab_title"] = title
-//             send({cmd:"AddEvent", data:data})
-//             update_current_tab()
-//         }
-//       });
-// });
+            var data = {}
+            data["type_from_chrome"] = "switchTab"
+            data["timestamp_ms"] = timestamp_ms
+            data["context"] = get_all_tabs()
+            data["top_tab"] = get_current_tab()
+            data["tab_id"] = tabId
+            data["tab_url"] = url
+            data["tab_title"] = title
+            send({cmd:"AddEvent", data:data})
+            update_current_tab()
+        }
+      });
+});
 
 
 

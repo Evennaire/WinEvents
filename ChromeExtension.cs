@@ -81,6 +81,7 @@ namespace WinEvents {
                         
 
                         new_event.Add("type", "chrome");
+                        new_event.Add("clipboard", UIController.get_clipboard());
                         new_event.Remove("uitree");
                         new_event.Remove("capture");
 

@@ -18,6 +18,7 @@ using Captura;
 using UIAutomationClient;
 using CefSharp.WinForms;
 using CefSharp;
+using Sunny.UI;
 
 namespace WinEvents {
     public partial class Form1_Main : Form {
@@ -285,7 +286,7 @@ namespace WinEvents {
                     // op_list = new OperationList(this, ref event_list, op_file);
                     // op_list.callback += loop_info;
 
-                    rec = new Recorder(new ScreenRecorder(Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_rec.avi"), 5, 0, 30)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
+                    rec = new Recorder(new ScreenRecorder(Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_rec.avi"), FrameRate: 5, 0, Quality: 60)); //SharpAvi.KnownFourCCs.Codecs.MotionJpeg
                     //rec.StartRecording(Path.Combine(Utils.res_dir, "ffmpeg.exe"), Path.Combine(Utils.log_dir, task_token, "log_" + task_token + "_rec.mp4"));
 
                     //Automation.AddStructureChangedEventHandler(AutomationElement.RootElement, TreeScope.Children, OnStructureChanged);
@@ -724,6 +725,7 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             TryWriteEventToFile(event_object);
 
+            record_screen(event_object.Value<int>("event_index"), task_token);
             if (!is_up) {
                 record_uitree(event_object.Value<int>("event_index"), task_token, top_window_info);
             }
@@ -765,7 +767,7 @@ namespace WinEvents {
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             TryWriteEventToFile(event_object);
 
-
+            record_screen(event_object.Value<int>("event_index"), task_token);
             record_uitree(event_object.Value<int>("event_index"), task_token, top_window_info);
 
             Utils.stopwatch.Stop();
@@ -797,7 +799,7 @@ namespace WinEvents {
             bool has_top_window = false;
             for (int i = event_list.Count - 2; i >= 0; i--) {
                 JObject t = event_list[i];
-                if (t.ContainsKey("top_window")) {
+                if (t.ContainsKey("top_window") && !((JObject)t["top_window"]).IsNullOrEmpty()) {
                     event_object.Add("top_window", t["top_window"]);
                     event_object["top_window"]["changed"] = false;
                     has_top_window = true;
@@ -814,7 +816,11 @@ namespace WinEvents {
             event_object.Add("clipboard", UIController.get_clipboard());
             event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
             TryWriteEventToFile(event_object);
-            if (record) record_uitree(event_object.Value<int>("event_index"), task_token, null);
+            //record_screen(event_object.Value<int>("event_index"), task_token);
+            if (record) {
+                record_uitree(event_object.Value<int>("event_index"), task_token, null);
+                record_screen(event_object.Value<int>("event_index"), task_token);
+            }
 
             Utils.stopwatch.Stop();
             Console.WriteLine($"middle click total run time: {Utils.stopwatch.ElapsedMilliseconds} ms");
@@ -904,6 +910,8 @@ namespace WinEvents {
             TryWriteEventToFile(event_object);
 
 
+
+            record_screen(event_object.Value<int>("event_index"), task_token);
             if (OperationList.IsFunctionalKey(e.KeyData.ToString()) || e.KeyData.ToString() == "Return") {
                 record_uitree(event_object.Value<int>("event_index"), task_token, top_window_info);
             }
@@ -935,6 +943,21 @@ namespace WinEvents {
             t.Start();
         }
 
+
+        public void record_screen(int event_index, string task_token) {
+            //var element_arr = AutomationTree.cache_uitree(event_index);
+            //AutomationTree.record_uitree_run(element_arr, ui_list, event_index);
+            //return;
+            Thread t = new Thread(
+                new ThreadStart(
+                    () => {
+                        string this_frame = UITree.capture_screen(task_token, event_index);
+                    }
+                )
+            );
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }
 
 
 
