@@ -478,6 +478,9 @@ namespace WinEvents {
                 op_object.Add("timestamp_ms_start", current_event["timestamp_ms"]);
                 op_object.Add("event_index", current_event["event_index"]);
                 JObject param = new JObject();
+                if (current_event.ContainsKey("delta")) {
+                    param.Add("delta", current_event["delta"]);
+                }
                 op_object.Add("param", param);
 
             } else if (current_event["type_from_chrome"].ToString() == "input") {
@@ -687,6 +690,24 @@ namespace WinEvents {
 
             /// 0. 对上一个操作处理
 
+            /// 0. Scroll merge 需要时间差小于200ms
+
+            if (last_op_2 != null
+             && last_op_2["type"].ToString() == Operation.Scroll.ToString()
+             && last_op_1["type"].ToString() == Operation.Scroll.ToString()) {
+
+                if (Math.Abs(((long)last_op_2["timestamp_ms"] - (long)last_op_1["timestamp_ms"])) <= 200) {
+                    last_op_1["timestamp_ms_start"] = last_op_2["timestamp_ms_start"];
+
+                    // 合并滚动的delta
+                    if (((JObject)last_op_1["param"]).ContainsKey("delta")
+                        && ((JObject)last_op_2["param"]).ContainsKey("delta")) {
+                        last_op_1["param"]["delta"] = (float)last_op_1["param"]["delta"] + (float)last_op_2["param"]["delta"];
+                    }
+                    op_list.Remove(last_op_2);
+                }
+            }
+
 
             /// 如果上一个操作是Copy，把当前剪切板内容补充到上一个操作的param中
             /// 网页操作没有clipboard
@@ -731,12 +752,12 @@ namespace WinEvents {
                 current_op["param"]["element"] = last_op_1["element"].DeepClone();
             }
 
-
             /// 补充上一个TextInput的内容、上上个TextInput的内容
             if (last_op_1 != null 
                 && last_op_1["type"].ToString() == Operation.TextInput.ToString()
                 && last_op_1["src"].ToString() == "win"
-                && current_op["type"].ToString() != Operation.TextInput.ToString()) {
+                && current_op["type"].ToString() != Operation.TextInput.ToString()
+                && current_op["type"].ToString() != Operation.Scroll.ToString()) {
 
                 JObject focused_element;
                 if (current_op["type"].ToString() == Operation.Event.ToString()) {
@@ -812,17 +833,6 @@ namespace WinEvents {
                 last_op_1["param"]["element"] = current_op["data"]["focused_element"];
             }
 
-
-            /// 0. Scroll merge 需要时间差小于200ms
-            if (last_op_1 != null
-             && last_op_1["type"].ToString() == Operation.Scroll.ToString()
-             && current_op["type"].ToString() == Operation.Scroll.ToString()) {
-                if (Math.Abs(((long)current_op["timestamp_ms"] - (long)last_op_1["timestamp_ms"])) <= 200) {
-                    current_op["timestamp_ms_start"] = last_op_1["timestamp_ms_start"];
-                    op_list.Remove(last_op_1);
-                    return true;
-                }
-            }
 
             /// 1. keyboard merge TextInput
             /// 包括 TextInput-TextInput和TextInput-Enter-TextInput（两个element一样）

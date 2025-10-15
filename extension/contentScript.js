@@ -117,6 +117,11 @@ function record_action(e) {
     }
   }
 
+   if (e.type === "wheel") {
+    // console.log(e.deltaX, e.deltaY, e.deltaZ)
+    data['delta'] = e.deltaY
+  }
+
   if (e.type != "input" && !(e.type === "wheel" && last_event === "wheel")) {
     dom_tree = get_dom()
     getDepth = function (obj) {

@@ -318,7 +318,7 @@ namespace WinEvents {
                 Console.WriteLine(op["top_window"]);
                 JObject top_window = new JObject(op["top_window"] as JObject);
                 string top_window_process = "";
-                if (top_window != null) {
+                if (top_window != null && top_window.ContainsKey("process_name")) {
                     top_window_process = top_window["process_name"].ToString();
                 }
                 // 根据元素autoid确定窗口，针对直接点击另一个窗口的元素造成窗口切换的情况
@@ -1149,7 +1149,7 @@ namespace WinEvents {
             if (ui_dict.Keys.Count == 0 || top_window == null) {
                 return res;
             }
-
+            if (!top_window.ContainsKey("process_name")) return res;
             string process_name = top_window["process_name"].ToString();
 
             /*

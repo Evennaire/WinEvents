@@ -1,0 +1,52 @@
+{
+	"manifest_version": 3,
+	"name":"pc-helper",
+	"version": "2.0.0",
+	"description": "Automating Your Task",
+	"icons": {
+		"16": "icon.png",
+		"48": "icon.png",
+		"128": "icon.png"
+	},
+	"background": {
+		"service_worker": "service_worker.js",
+		"type": "module"
+    },
+	"permissions": [
+		"contextMenus",
+		"nativeMessaging",
+		"tabs",
+		"webNavigation",
+		"clipboardRead",
+		"activeTab",
+		"storage"
+	],
+	"host_permissions": [
+		"http://*/",
+		"https://*/",
+		"<all_urls>"
+	],
+	"content_scripts": [
+		{
+			"matches": [
+				"http://*/*",
+				"https://*/*"
+			],
+			"js": [
+				"contentScript.js"
+			],
+			"run_at": "document_end" 
+		}
+	],
+	"web_accessible_resources": [
+		{
+			"resources": [
+				"rpa/*.json"
+			],
+			"matches": [
+				"*://*/*"
+			]
+		}
+	]
+	
+}
