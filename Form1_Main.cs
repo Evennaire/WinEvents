@@ -470,6 +470,8 @@ namespace WinEvents {
                         json.Flush();
                         streamWriter.Flush();
                     }
+                } else {
+                    Console.WriteLine("Event not complete yet, cannot write to file.");
                 }
             }
         }
@@ -628,6 +630,12 @@ namespace WinEvents {
         /// 键盘按下
         /// </summary>
         void hook_KeyDown(object sender, KeyEventArgs e) {
+            //Console.WriteLine(e.KeyData.ToString());
+            //if (e.KeyData.ToString() == "LControlKey") {
+            //    rec.StartAudioRecording();
+            //    return;
+            //}
+
             try {
                 bool contains = false;
                 foreach (JToken key in down_keys) {
@@ -638,14 +646,18 @@ namespace WinEvents {
                 }
                 if (!contains) {
                     down_keys.Add(e.KeyData.ToString());
+
+                    if (UIController.IsChromeWindow()) return;
+
+                    JObject event_object = new JObject();
+                    event_list_add(event_object);
+                    key_input(event_object, e, get_timestamp_ms());
+                    last_event = "keyinput";
+                } else {
+                    // 不记录按下后hold的情况
                 }
 
-                if (UIController.IsChromeWindow()) return;
-
-                JObject event_object = new JObject();
-                event_list_add(event_object);
-                key_input(event_object, e, get_timestamp_ms());
-                last_event = "keyinput";
+                
             } catch (Exception x) {
                 //MessageBox.Show("key down error: " + x.Message);
                 Console.WriteLine("key down error: " + x.Message);
@@ -657,6 +669,11 @@ namespace WinEvents {
         /// 键盘抬起
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e) {
+            //if (e.KeyData.ToString() == "LControlKey") {
+            //    rec.StopAudioRecording();
+            //    return;
+            //}
+
             try {
                 foreach (JToken key in down_keys) {
                     if (key.ToString() == e.KeyData.ToString()) {
@@ -881,7 +898,7 @@ namespace WinEvents {
 
             // focused element作为当前正在编辑元素
             Process process = null;
-            UIController.getFocusedElementInfo(element_focused, ref process, false); // 同步记录
+            //UIController.getFocusedElementInfo(element_focused, ref process, false); // 同步记录
             
             event_object.Add("context", UIController.getContext());
 
@@ -906,9 +923,19 @@ namespace WinEvents {
 
 
             event_object.Add("clipboard", UIController.get_clipboard());
-            event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
-            TryWriteEventToFile(event_object);
+            //event_object["uncomplete"] = (int)event_object["uncomplete"] - 1;
+            //TryWriteEventToFile(event_object);
 
+
+            Thread t1 = new Thread(new ThreadStart(() => {
+                // sleep 100ms
+                Thread.Sleep(100);
+                UIController.getFocusedElementInfo(element_focused, ref process, true);
+                event_object["uncomplete"] = 0;
+                TryWriteEventToFile(event_object);
+            }));
+            t1.SetApartmentState(ApartmentState.STA);
+            t1.Start();
 
 
             record_screen(event_object.Value<int>("event_index"), task_token);

@@ -205,7 +205,7 @@
             this.textBox_auto.Location = new System.Drawing.Point(3, 3);
             this.textBox_auto.Name = "textBox_auto";
             this.textBox_auto.ReadOnly = true;
-            this.textBox_auto.Size = new System.Drawing.Size(190, 35);
+            this.textBox_auto.Size = new System.Drawing.Size(190, 27);
             this.textBox_auto.TabIndex = 2;
             this.textBox_auto.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
@@ -290,7 +290,7 @@
             // 
             // Form1_Main
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(20F, 42F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(15F, 31F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
             this.BackColor = System.Drawing.Color.MintCream;

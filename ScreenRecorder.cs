@@ -1,17 +1,21 @@
-﻿using System;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
+﻿using NAudio.Wave;
 using SharpAvi;
 using SharpAvi.Codecs;
 using SharpAvi.Output;
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using WinEvents;
-using System.IO;
 
 namespace Captura {
+
+
+
     public class ScreenRecorder {
 
         public ScreenRecorder(string filename, int FrameRate, FourCC Encoder, int Quality) {
@@ -24,7 +28,7 @@ namespace Captura {
             Width = WinEvents.Utils.WorkingArea.Width; // Screen.PrimaryScreen.Bounds.Width;
         }
 
-        string FileName;
+        public string FileName;
         public int FramesPerSecond, Quality;
         FourCC Codec;
 
@@ -66,8 +70,15 @@ namespace Captura {
         IAviVideoStream videoStream;
         Thread screenThread;
         ManualResetEvent stopThread = new ManualResetEvent(false);
+
+
+        // 音频录制相关字段
+        WaveInEvent waveIn;
+        WaveFileWriter audioWriter;
+        bool isRecordingAudio = false;
+        int audio_cnt = 0;
         #endregion
-        
+
         [DllImport("user32.dll")]
         static extern bool GetCursorInfo(out CURSORINFO pci);
 
@@ -103,6 +114,38 @@ namespace Captura {
             };
 
             screenThread.Start();
+
+            // 初始化音频录制
+            waveIn = new WaveInEvent();
+            waveIn.WaveFormat = new WaveFormat(44100, 1); // 单声道，44.1kHz
+            waveIn.DataAvailable += OnAudioDataAvailable;
+
+            StartAudioRecording();
+
+        }
+
+        public void StartAudioRecording() {
+            if (!isRecordingAudio) {
+                //audio_cnt += 1;
+                //"-" + audio_cnt.ToString() +
+                string audioFileName = Path.ChangeExtension(Params.FileName, ".wav");
+                audioWriter = new WaveFileWriter(audioFileName, waveIn.WaveFormat);
+                waveIn.StartRecording();
+                isRecordingAudio = true;
+            }
+        }
+
+        public void StopAudioRecording() {
+            if (isRecordingAudio) {
+                waveIn.StopRecording();
+                audioWriter?.Dispose();
+                audioWriter = null;
+                isRecordingAudio = false;
+            }
+        }
+
+        private void OnAudioDataAvailable(object sender, WaveInEventArgs e) {
+            audioWriter?.Write(e.Buffer, 0, e.BytesRecorded);
         }
 
         public void Dispose() {
@@ -113,6 +156,11 @@ namespace Captura {
             writer.Close();
 
             stopThread.Dispose();
+
+            // 清理音频录制资源
+            StopAudioRecording();
+            waveIn?.Dispose();
+            audioWriter?.Dispose();
         }
 
         void RecordScreen() {
