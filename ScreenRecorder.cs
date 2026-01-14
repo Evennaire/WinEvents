@@ -120,15 +120,15 @@ namespace Captura {
             waveIn.WaveFormat = new WaveFormat(44100, 1); // 单声道，44.1kHz
             waveIn.DataAvailable += OnAudioDataAvailable;
 
-            StartAudioRecording();
+            //StartAudioRecording();
 
         }
 
-        public void StartAudioRecording() {
+        public void StartAudioRecording(long timestamp) {
             if (!isRecordingAudio) {
                 //audio_cnt += 1;
                 //"-" + audio_cnt.ToString() +
-                string audioFileName = Path.ChangeExtension(Params.FileName, ".wav");
+                string audioFileName = Params.FileName.Replace(".avi", "-" + timestamp.ToString() + ".wav");
                 audioWriter = new WaveFileWriter(audioFileName, waveIn.WaveFormat);
                 waveIn.StartRecording();
                 isRecordingAudio = true;
@@ -158,7 +158,7 @@ namespace Captura {
             stopThread.Dispose();
 
             // 清理音频录制资源
-            StopAudioRecording();
+            //StopAudioRecording();
             waveIn?.Dispose();
             audioWriter?.Dispose();
         }

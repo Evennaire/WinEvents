@@ -631,10 +631,11 @@ namespace WinEvents {
         /// </summary>
         void hook_KeyDown(object sender, KeyEventArgs e) {
             //Console.WriteLine(e.KeyData.ToString());
-            //if (e.KeyData.ToString() == "LControlKey") {
-            //    rec.StartAudioRecording();
-            //    return;
-            //}
+            if (e.KeyData.ToString() == "F2") {
+                rec.StartAudioRecording(get_timestamp_ms());
+                return;
+
+            }
 
             try {
                 bool contains = false;
@@ -669,10 +670,10 @@ namespace WinEvents {
         /// 键盘抬起
         /// </summary>
         void hook_KeyUp(object sender, KeyEventArgs e) {
-            //if (e.KeyData.ToString() == "LControlKey") {
-            //    rec.StopAudioRecording();
-            //    return;
-            //}
+            if (e.KeyData.ToString() == "F2") {
+                rec.StopAudioRecording();
+                return;
+            }
 
             try {
                 foreach (JToken key in down_keys) {

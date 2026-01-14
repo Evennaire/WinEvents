@@ -59,12 +59,14 @@ namespace WinEvents {
 
 
             // todo:判断excel的sheet，sheet不同，window也不同
-            string sheet_name = top_window["sheet"].ToString();
-            string uitree_sheet = UITree.get_sheet(uitree);
-            if ((sheet_name != "" && uitree_sheet != "") && sheet_name != uitree_sheet) {
-                return false;
-            }
-
+            if (top_window.ContainsKey("sheet")) {
+                string sheet_name = top_window["sheet"].ToString();
+                string uitree_sheet = UITree.get_sheet(uitree);
+                if ((sheet_name != "" && uitree_sheet != "") && sheet_name != uitree_sheet) {
+                    return false;
+                }
+            } 
+            
             //否则返回true
             return true;
         }
